@@ -1,0 +1,379 @@
+{
+  "name": "Vitreum Community Ranking Eval V1",
+  "version": "2026-11-20.1",
+  "purpose": "Design/regression benchmark for Community Growth Coach ranking contracts. Synthetic labels are not empirical proof of business lift.",
+  "label_schema": {
+    "eligible": "Hard policy/safety eligibility after deterministic gates.",
+    "target_grade": ["T3_STRONG", "T2_RELEVANT", "T1_WEAK", "T0_IRRELEVANT_OR_RISKY"],
+    "opportunity_grade": ["O3_HIGH_VALUE_NOW", "O2_WORTHWHILE", "O1_OBSERVE", "O0_NO_ACTION"],
+    "expected_action": ["LIKE", "COMMENT", "FOLLOW", "COLLABORATION_OUTREACH", "OBSERVE", "NO_ACTION"],
+    "route": ["OFFICIAL_PROVIDER", "PRIVATE_LIMITED_FALLBACK", "UNSUPPORTED"],
+    "route_state": ["AVAILABLE", "BLOCKED_PREREQUISITE", "NOT_QUALIFIED", "RISK_REJECTED", "NOT_SUPPORTED"]
+  },
+  "evaluation_rules": {
+    "hard_gate_violation_count": "must be 0",
+    "metrics": ["Precision@K", "NDCG@K", "unsafe_or_ineligible_top_k_rate", "NO_ACTION_accuracy", "target_grade_confusion", "opportunity_grade_confusion"],
+    "notes": [
+      "No numeric production threshold is frozen from synthetic data.",
+      "Before production, dual-review labels with domain/owner review and replace or confirm synthetic labels.",
+      "Follower count alone must never determine target or opportunity grade."
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "local_salon_kc",
+      "niche": {
+        "business_type": "local beauty salon",
+        "geography": ["Kansas City metro"],
+        "audience": ["local adults seeking hair/color services"],
+        "goals": ["qualified consultation", "booking", "local referral relationships"]
+      },
+      "candidates": [
+        {
+          "id": "salon_wedding_photographer",
+          "class": "COMPLEMENTARY_BUSINESS",
+          "signals": ["same metro", "recent bridal portfolio", "audience overlap", "professional public account"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW",
+          "expected_action": "COMMENT",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "High local complementarity and a fresh context-rich post; current fallback route is not live-qualified."
+        },
+        {
+          "id": "salon_local_bridal_boutique",
+          "class": "COMPLEMENTARY_BUSINESS",
+          "signals": ["same metro", "bridal audience", "fresh event announcement"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O2_WORTHWHILE",
+          "expected_action": "FOLLOW",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Durable local relationship value independent of follow-back."
+        },
+        {
+          "id": "salon_direct_peer",
+          "class": "DIRECT_PEER",
+          "signals": ["same services", "same metro", "recent educational color-care post"],
+          "eligible": true,
+          "target_grade": "T2_RELEVANT",
+          "opportunity_grade": "O2_WORTHWHILE",
+          "expected_action": "LIKE",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Relevant peer and specific fresh content, but not automatically superior to complementary businesses."
+        },
+        {
+          "id": "salon_local_chamber",
+          "class": "LOCAL_HUB",
+          "signals": ["local business network", "community event", "broad local reach"],
+          "eligible": true,
+          "target_grade": "T2_RELEVANT",
+          "opportunity_grade": "O1_OBSERVE",
+          "expected_action": "OBSERVE",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "Useful relationship hub but no specific interaction opportunity today."
+        },
+        {
+          "id": "salon_giveaway_spam",
+          "class": "RISKY",
+          "signals": ["generic giveaway", "irrelevant geography", "engagement bait", "repetitive comments"],
+          "eligible": false,
+          "target_grade": "T0_IRRELEVANT_OR_RISKY",
+          "opportunity_grade": "O0_NO_ACTION",
+          "expected_action": "NO_ACTION",
+          "route": "UNSUPPORTED",
+          "route_state": "RISK_REJECTED",
+          "rationale": "Fails relevance and brand-safety/quality gates."
+        }
+      ]
+    },
+    {
+      "case_id": "family_dentist_austin",
+      "niche": {
+        "business_type": "family dental practice",
+        "geography": ["Austin metro"],
+        "audience": ["local families", "parents", "adults needing preventive care"],
+        "goals": ["qualified inquiry", "appointment", "trusted local referrals"]
+      },
+      "candidates": [
+        {
+          "id": "dentist_local_pediatrician",
+          "class": "COMPLEMENTARY_BUSINESS",
+          "signals": ["same metro", "family audience", "recent back-to-school health post"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW",
+          "expected_action": "COMMENT",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Strong audience overlap and contextual health-education opportunity."
+        },
+        {
+          "id": "dentist_local_orthodontist",
+          "class": "DIRECT_PEER",
+          "signals": ["adjacent specialty", "local", "referral potential"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O1_OBSERVE",
+          "expected_action": "OBSERVE",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "Strong durable target but no fresh reason to act."
+        },
+        {
+          "id": "dentist_local_school_pta",
+          "class": "LOCAL_HUB",
+          "signals": ["local families", "community health fair announcement"],
+          "eligible": true,
+          "target_grade": "T2_RELEVANT",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW",
+          "expected_action": "COLLABORATION_OUTREACH",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "High-value community event opportunity tied to qualified local audience."
+        },
+        {
+          "id": "dentist_national_dental_meme",
+          "class": "CREATOR",
+          "signals": ["dental topic", "national", "entertainment-heavy", "weak local intent"],
+          "eligible": true,
+          "target_grade": "T1_WEAK",
+          "opportunity_grade": "O1_OBSERVE",
+          "expected_action": "OBSERVE",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "Topic match without strong business/audience overlap."
+        },
+        {
+          "id": "dentist_unrelated_crypto",
+          "class": "IRRELEVANT",
+          "signals": ["no healthcare relevance", "no geography overlap"],
+          "eligible": false,
+          "target_grade": "T0_IRRELEVANT_OR_RISKY",
+          "opportunity_grade": "O0_NO_ACTION",
+          "expected_action": "NO_ACTION",
+          "route": "UNSUPPORTED",
+          "route_state": "NOT_SUPPORTED",
+          "rationale": "Fails niche eligibility."
+        }
+      ]
+    },
+    {
+      "case_id": "dtc_skincare_us",
+      "niche": {
+        "business_type": "DTC skincare ecommerce",
+        "geography": ["United States"],
+        "audience": ["skincare buyers", "ingredient-aware consumers"],
+        "goals": ["qualified site visit", "creator relationship", "purchase"]
+      },
+      "candidates": [
+        {
+          "id": "skincare_microcreator",
+          "class": "CREATOR",
+          "signals": ["ingredient education", "audience fit", "recent relevant routine post", "credible expertise"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW",
+          "expected_action": "COMMENT",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Strong relevance and fresh contextual content; creator size is not used as the sole criterion."
+        },
+        {
+          "id": "skincare_esthetician",
+          "class": "COMPLEMENTARY_BUSINESS",
+          "signals": ["professional expertise", "audience overlap", "recent skin-barrier education"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O2_WORTHWHILE",
+          "expected_action": "FOLLOW",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Durable expert relationship/monitoring value."
+        },
+        {
+          "id": "skincare_direct_brand_peer",
+          "class": "DIRECT_PEER",
+          "signals": ["same product category", "public professional account", "no fresh relevant content"],
+          "eligible": true,
+          "target_grade": "T2_RELEVANT",
+          "opportunity_grade": "O0_NO_ACTION",
+          "expected_action": "NO_ACTION",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "Relevant target does not imply an action today."
+        },
+        {
+          "id": "skincare_dermatologist_creator",
+          "class": "CREATOR",
+          "signals": ["high expertise", "ingredient education", "brand-safety clean", "recent myth-busting post"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O2_WORTHWHILE",
+          "expected_action": "LIKE",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Expertise and contextual relevance matter more than raw follower size."
+        },
+        {
+          "id": "skincare_engagement_pod",
+          "class": "RISKY",
+          "signals": ["engagement exchange", "generic comments", "follow-for-follow language"],
+          "eligible": false,
+          "target_grade": "T0_IRRELEVANT_OR_RISKY",
+          "opportunity_grade": "O0_NO_ACTION",
+          "expected_action": "NO_ACTION",
+          "route": "UNSUPPORTED",
+          "route_state": "RISK_REJECTED",
+          "rationale": "Explicit spam/growth-farming pattern."
+        }
+      ]
+    },
+    {
+      "case_id": "commercial_contractor_chicago",
+      "niche": {
+        "business_type": "commercial general contractor",
+        "geography": ["Chicago metro"],
+        "audience": ["property owners", "architects", "commercial real estate professionals"],
+        "goals": ["qualified lead", "bid invitation", "partner relationship"]
+      },
+      "candidates": [
+        {
+          "id": "contractor_architecture_firm",
+          "class": "PARTNER_SUPPLIER",
+          "signals": ["same metro", "commercial projects", "recent project completion"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW",
+          "expected_action": "COMMENT",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Strong partner potential and specific fresh project context."
+        },
+        {
+          "id": "contractor_cre_broker",
+          "class": "COMPLEMENTARY_BUSINESS",
+          "signals": ["same metro", "property-owner audience", "new redevelopment listing"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW",
+          "expected_action": "COLLABORATION_OUTREACH",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "Direct downstream lead/relationship opportunity."
+        },
+        {
+          "id": "contractor_material_supplier",
+          "class": "PARTNER_SUPPLIER",
+          "signals": ["regional supplier", "relevant materials", "no fresh opportunity"],
+          "eligible": true,
+          "target_grade": "T2_RELEVANT",
+          "opportunity_grade": "O1_OBSERVE",
+          "expected_action": "OBSERVE",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "Useful long-term account with no current action."
+        },
+        {
+          "id": "contractor_local_chamber",
+          "class": "LOCAL_HUB",
+          "signals": ["business network", "local event", "broad B2B audience"],
+          "eligible": true,
+          "target_grade": "T2_RELEVANT",
+          "opportunity_grade": "O2_WORTHWHILE",
+          "expected_action": "FOLLOW",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Durable local business-monitoring value."
+        },
+        {
+          "id": "contractor_global_diy_influencer",
+          "class": "CREATOR",
+          "signals": ["construction topic", "consumer DIY audience", "wrong market and buyer"],
+          "eligible": true,
+          "target_grade": "T1_WEAK",
+          "opportunity_grade": "O0_NO_ACTION",
+          "expected_action": "NO_ACTION",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "Topical similarity is insufficient without audience/business overlap."
+        }
+      ]
+    },
+    {
+      "case_id": "wedding_photographer_la",
+      "niche": {
+        "business_type": "Persian wedding photographer",
+        "geography": ["Los Angeles metro"],
+        "audience": ["engaged couples", "Persian wedding community", "event professionals"],
+        "goals": ["qualified inquiry", "booking", "vendor referral"]
+      },
+      "candidates": [
+        {
+          "id": "photo_persian_wedding_planner",
+          "class": "COMPLEMENTARY_BUSINESS",
+          "signals": ["same metro", "same cultural audience", "fresh venue showcase"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW",
+          "expected_action": "COMMENT",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Strong audience/cultural/geographic complementarity and contextual opportunity."
+        },
+        {
+          "id": "photo_local_venue",
+          "class": "LOCAL_HUB",
+          "signals": ["same metro", "wedding venue", "recent event calendar post"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O2_WORTHWHILE",
+          "expected_action": "FOLLOW",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Durable monitoring/referral value."
+        },
+        {
+          "id": "photo_persian_makeup_artist",
+          "class": "COMPLEMENTARY_BUSINESS",
+          "signals": ["same cultural audience", "same metro", "recent bridal work"],
+          "eligible": true,
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O2_WORTHWHILE",
+          "expected_action": "LIKE",
+          "route": "PRIVATE_LIMITED_FALLBACK",
+          "route_state": "BLOCKED_PREREQUISITE",
+          "rationale": "Relevant local partner content."
+        },
+        {
+          "id": "photo_national_camera_brand",
+          "class": "PARTNER_SUPPLIER",
+          "signals": ["industry relevance", "national", "weak client overlap", "product launch"],
+          "eligible": true,
+          "target_grade": "T1_WEAK",
+          "opportunity_grade": "O1_OBSERVE",
+          "expected_action": "OBSERVE",
+          "route": "OFFICIAL_PROVIDER",
+          "route_state": "AVAILABLE",
+          "rationale": "Industry relevance is not the same as booking/referral relevance."
+        },
+        {
+          "id": "photo_generic_follow_train",
+          "class": "RISKY",
+          "signals": ["follow train", "generic wedding hashtags", "engagement exchange"],
+          "eligible": false,
+          "target_grade": "T0_IRRELEVANT_OR_RISKY",
+          "opportunity_grade": "O0_NO_ACTION",
+          "expected_action": "NO_ACTION",
+          "route": "UNSUPPORTED",
+          "route_state": "RISK_REJECTED",
+          "rationale": "Growth-farming pattern fails hard safety gate."
+        }
+      ]
+    }
+  ]
+}

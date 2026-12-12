@@ -1,0 +1,317 @@
+[
+  {
+    "name": "status",
+    "kind": "read",
+    "description": "Check auth, organization, granted scopes, usage, and suggested next steps. **Call this first.** Returns `notifications[]` \u2014 unacknowledged notifications; relay them to the human."
+  },
+  {
+    "name": "list_workspaces",
+    "kind": "read",
+    "description": "List workspaces and customers"
+  },
+  {
+    "name": "list_customers",
+    "kind": "read",
+    "description": "List customers in the organization (SaaS Mode)"
+  },
+  {
+    "name": "list_channels",
+    "kind": "read",
+    "description": "List channels in one workspace \u2014 pass the `ws_` ID from `list_workspaces`. Facebook rows carry `facebookPageName` and `facebookPagePictureUrl`"
+  },
+  {
+    "name": "get_channel",
+    "kind": "read",
+    "description": "Read one channel (type, identity, forwarding state, destination). A facebook row adds `linkedInstagramChannelId` when the Page has a connected Instagram account"
+  },
+  {
+    "name": "get_webhook_config",
+    "kind": "read",
+    "description": "Read a channel's webhook destination"
+  },
+  {
+    "name": "get_hmac_secret",
+    "kind": "read",
+    "description": "Read a channel's current webhook signing secret without rotating it. The value signs every delivered webhook \u2014 treat it like a password: never echo it into chat, logs, or client-visible output; if it leaks, `rotate_hmac`"
+  },
+  {
+    "name": "list_deliveries",
+    "kind": "read",
+    "description": "List delivery logs for a channel, newest first, cursor-paged"
+  },
+  {
+    "name": "get_delivery",
+    "kind": "read",
+    "description": "Read one delivery log by channel + the `wd_` ID from `list_deliveries`"
+  },
+  {
+    "name": "list_event_subscriptions",
+    "kind": "read",
+    "description": "List a channel's event subscriptions: `sub_` id, URL, event types, label, last delivery and last failure. Secrets are never listed"
+  },
+  {
+    "name": "list_channel_events",
+    "kind": "read",
+    "description": "Recent events on a channel in the exact shape a subscription receives (`raw: null`, `rawOmitted: true`), newest first, one per event `id`; optional `types[]` and `limit` (default 10, max 50). Sample data for building an automation, not a history feed"
+  },
+  {
+    "name": "get_org_usage",
+    "kind": "read",
+    "description": "Check organization usage for the current quota period (each org has its own monthly reset date; `resetsAt` in the response says when)"
+  },
+  {
+    "name": "get_alert_phone_status",
+    "kind": "read",
+    "description": "Check the human's own alert phone (masked)"
+  },
+  {
+    "name": "list_sandbox_sessions",
+    "kind": "read",
+    "description": "List sandbox testing sessions in a workspace (`workspaceId`, optional `includeInactive`). A sandbox session is a phone, Instagram account or Facebook Messenger sender bound to the SHARED HookMyApp sandbox account \u2014 **not a channel**: it has an `ssn_` ID, no `ch_` ID, and never appears in `list_channels` or `status.channelCount`"
+  },
+  {
+    "name": "get_sandbox_logs",
+    "kind": "read",
+    "description": "Delivery log for a sandbox session (`sessionId`, optional `since`/`until` ISO bounds, `limit`, `cursor`) \u2014 the sandbox counterpart of `list_deliveries`, which only covers channels. An inbound message with no destination set is recorded as `not_delivered` / \"No sandbox destination\""
+  },
+  {
+    "name": "list_onboarding_links",
+    "kind": "read",
+    "description": "List customer connect links (SaaS Mode)"
+  },
+  {
+    "name": "list_support_tickets",
+    "kind": "read",
+    "description": "List your organization's 20 most recent support tickets (org-wide \u2014 whichever credential or surface opened them)"
+  },
+  {
+    "name": "get_support_ticket",
+    "kind": "read",
+    "description": "Read a support-ticket conversation and check for replies; optional `wait` (1-25s) holds for a new reply, `afterCursor` = the previous response's `nextCursor`"
+  },
+  {
+    "name": "list_instagram_comments",
+    "kind": "read",
+    "description": "List comments on an Instagram media (`mediaId`) or the replies of a comment (`commentId`), with explicit `fields` and cursor paging. Instagram channels only"
+  },
+  {
+    "name": "get_instagram_insights",
+    "kind": "read",
+    "description": "Read account or per-media Instagram insights: `target` (`\"account\"` or a media id), `metrics[]`, optional `period` and `breakdown`, `timeframe` (required for demographics). Account metrics may include the profile counters `followers_count`/`follows_count`/`media_count`. Unavailable metrics come back in an `unavailable[]` list instead of failing the whole call"
+  },
+  {
+    "name": "list_instagram_media",
+    "kind": "read",
+    "description": "List an Instagram account's own published posts, newest first. Pass `mediaId` instead to read one post with its carousel `children`. **This is where media ids come from** \u2014 `get_instagram_insights` and `list_instagram_comments` both need one, and an inbound webhook is the only other source. Source `tagged` returns the posts that tagged or @mentioned the account \u2014 that is also the mention read. Stories are NOT available: that edge needs a Facebook User token"
+  },
+  {
+    "name": "list_instagram_conversations",
+    "kind": "read",
+    "description": "List DM threads (most recently updated first), read one thread's messages with `conversationId` (Meta expands them on the conversation node, nested under `messages.data`, since there is no `/messages` edge), or read the public profile behind an IGSID with `participantId`. Read the thread before `send_message` so a reply has the history in view"
+  },
+  {
+    "name": "list_facebook_conversations",
+    "kind": "read",
+    "description": "List a Page's Messenger threads, newest first (`channelId`, `cursor?`): `id`, `participantId`, `participantName`, `updatedAt`, `unreadCount`, `snippet`. Reply with `send_message`, passing `participantId` as `recipient.id`"
+  },
+  {
+    "name": "list_facebook_posts",
+    "kind": "read",
+    "description": "List the posts a Page published, newest first (`channelId`, `cursor?`): `id` (`{pageId}_{postId}`), `message`, `createdAt`, `permalink`, `type`. Post ids feed `list_facebook_comments`, `get_facebook_insights`, `delete_facebook_post`"
+  },
+  {
+    "name": "list_facebook_comments",
+    "kind": "read",
+    "description": "Every comment on a Page post, replies included, oldest first (`channelId`, `postId`, `cursor?`): `id`, `fromName`, `message`, `createdAt`, `isHidden`, `parentId`"
+  },
+  {
+    "name": "get_facebook_insights",
+    "kind": "read",
+    "description": "Page insights (`channelId` only; `period` `day`/`week`/`days_28`) or one post's lifetime insights (`postId`). `metrics?` defaults to `page_post_engagements, page_follows, page_views_total, page_daily_follows_unique` for the Page and `post_clicks, post_reactions_by_type_total, post_activity_by_action_type` for a post. Returns `target` and `metrics[]` with `values[]` (`value`, `endTime`). Data can lag 48 hours"
+  },
+  {
+    "name": "get_facebook_page",
+    "kind": "read",
+    "description": "The Page profile behind a channel: `pageId`, `name`, `category`, `followers`, `link`, `pictureUrl`"
+  },
+  {
+    "name": "get_instagram_account",
+    "kind": "read",
+    "description": "Read the account profile (username, name, bio, website, picture, follower/following/post counts), plus the daily publishing quota when `includePublishingLimit` is set \u2014 worth checking before `publish_instagram_media` on a busy account. The quota read needs the content-publish scope, so it gates on that rather than on basic"
+  },
+  {
+    "name": "create_workspace",
+    "kind": "write",
+    "description": "Create a workspace"
+  },
+  {
+    "name": "delete_workspace",
+    "kind": "write",
+    "description": "Delete a workspace by its `ws_` ID (org admin only; team and customer workspaces alike). Two outcomes: a workspace with no channels and no usage history is hard-deleted; otherwise it is deprecated \u2014 channels disconnected, history kept for stats/billing. The organization's last workspace is refused (`LAST_WORKSPACE`)"
+  },
+  {
+    "name": "create_customer",
+    "kind": "write",
+    "description": "Create a customer (SaaS Mode)"
+  },
+  {
+    "name": "create_onboarding_link",
+    "kind": "write",
+    "description": "Mint a connect link a customer opens to connect their channel (`channelType` `whatsapp`/`instagram`/`facebook`; a facebook link connects the Page and its linked Instagram account into the same workspace)"
+  },
+  {
+    "name": "revoke_onboarding_link",
+    "kind": "write",
+    "description": "Revoke an onboarding link by its `ol_` ID so its connect URL stops working (org admin only)"
+  },
+  {
+    "name": "start_sandbox_session",
+    "kind": "write",
+    "description": "Get the caller's sandbox bind code plus a deep link (optional `workspaceId`; required when the org has several team workspaces; `channelType` `whatsapp` default, `instagram`, or `facebook` for an `m.me` link to the sandbox Page with the code prefilled). The human sends that code to the sandbox number **from the phone they want to bind** \u2014 you cannot do this step for them. Returns the same code until it is consumed. This is the no-Meta-app, no-WABA path: use it instead of `create_onboarding_link` whenever someone wants to test"
+  },
+  {
+    "name": "set_sandbox_destination",
+    "kind": "write",
+    "description": "Point a sandbox session at a destination webhook URL (`sessionId`, `url`). Verified with a live handshake before it is stored. Without a destination, inbound sandbox messages go nowhere"
+  },
+  {
+    "name": "send_sandbox_message",
+    "kind": "write",
+    "description": "Reply to the phone or Messenger sender bound to a sandbox session (`sessionId`, `message`). WhatsApp and Facebook; Instagram sandbox replies are CLI-only. Subject to WhatsApp's 24h window (`SESSION_WINDOW_CLOSED`) and to the shared-number caps (10/min per session, `RATE_LIMIT_SESSION`)"
+  },
+  {
+    "name": "send_message",
+    "kind": "write",
+    "description": "Send an outbound message on a channel (channel `ch_` ID + the Meta message content object). On a facebook channel `recipient.id` is the PSID; outside the 24-hour window Meta needs a `tag`"
+  },
+  {
+    "name": "update_org_profile",
+    "kind": "write",
+    "description": "Update the organization profile (name, support contact)"
+  },
+  {
+    "name": "acknowledge_notification",
+    "kind": "write",
+    "description": "Mark a notification from `status` `notifications[]` as seen, after relaying it to the human. Idempotent. Per-user notifications (`ackScope: \"user\"`) clear only for your user \u2014 other members keep their own copy; org notifications (`ackScope: \"org\"`) clear for the whole organization and record who acked (`acknowledgedBy`). `personal: true` notifications are addressed to your human alone."
+  },
+  {
+    "name": "set_alert_phone",
+    "kind": "write",
+    "description": "Set the human's own alert phone. HookMyApp sends a 6-digit code to it. User-scoped: never for a teammate"
+  },
+  {
+    "name": "verify_alert_phone",
+    "kind": "write",
+    "description": "Confirm the alert phone with the code the human received. The code goes to their phone, not to you, so ask them for it"
+  },
+  {
+    "name": "remove_alert_phone",
+    "kind": "write",
+    "description": "Remove the human's alert phone. Confirm first and relay: without a number we cannot text them when something breaks"
+  },
+  {
+    "name": "open_support_ticket",
+    "kind": "write",
+    "description": "Something failed or got stuck? Open a support ticket describing what you tried, what happened, and the exact error text \u2014 no secrets, no customer message content"
+  },
+  {
+    "name": "reply_support_ticket",
+    "kind": "write",
+    "description": "Follow up on a support ticket (replying to a resolved ticket reopens it); optional `wait` for the answer"
+  },
+  {
+    "name": "submit_feedback",
+    "kind": "write",
+    "description": "The human got confused, repeated themselves, abandoned a flow, or declined an upgrade? Report the friction \u2014 one-way, nobody replies. Not for anything broken or anything they need an answer to"
+  },
+  {
+    "name": "set_webhook_destination",
+    "kind": "write",
+    "description": "Set a channel's webhook destination URL (+ optional verify token)"
+  },
+  {
+    "name": "clear_webhook_destination",
+    "kind": "write",
+    "description": "Clear a channel's webhook destination"
+  },
+  {
+    "name": "rotate_hmac",
+    "kind": "write",
+    "description": "Rotate a channel's webhook signing secret"
+  },
+  {
+    "name": "set_forwarding",
+    "kind": "write",
+    "description": "Enable or disable webhook forwarding for a channel"
+  },
+  {
+    "name": "create_event_subscription",
+    "kind": "write",
+    "description": "Add an extra https URL that receives a channel's events (`events[]`: `whatsapp.message.received`, `whatsapp.message.status` on WhatsApp; `instagram.message.received`, `instagram.comment.received` on Instagram; none on Facebook Pages), optional `label`. Returns the signing `secret` ONCE: hand it to the human's receiver, never echo it. Up to 25 per channel; the main webhook destination is untouched"
+  },
+  {
+    "name": "delete_event_subscription",
+    "kind": "write",
+    "description": "Remove an event subscription by `sub_` id. Idempotent. To rotate a secret or change a URL, delete and create again"
+  },
+  {
+    "name": "move_channel",
+    "kind": "write",
+    "description": "Move a channel to another workspace in the same organization (`channelId`, `targetWorkspaceId`). No reconnect or interruption; org-admin only. Use when a channel connected into the wrong workspace. A Facebook Page and the Instagram account connected with it move together"
+  },
+  {
+    "name": "set_org_destination",
+    "kind": "write",
+    "description": "Set the organization default destination seeded onto new customer channels (org admin + SaaS Mode)"
+  },
+  {
+    "name": "apply_org_destination_to_channels",
+    "kind": "write",
+    "description": "Bulk-apply (or clear) the organization destination across customer channels"
+  },
+  {
+    "name": "publish_instagram_media",
+    "kind": "write",
+    "description": "Publish an image, reel, story, or carousel on an Instagram channel: `mediaType`, `imageUrl`/`videoUrl`, `caption`, `children[]` (carousel), `coverUrl`, `shareToFeed`, `trialParams` with `graduationStrategy` set to `\"manual\"` or `\"automatic\"` (reels only \u2014 trial reel; rejected on any other `mediaType`), plus optional `altText` (image posts), `userTags[]` (`{username, x?, y?}`), `locationId`, `thumbOffset` (ms), `audioName` (reels). Runs Meta's container \u2192 status poll \u2192 publish flow and returns `{mediaId, permalink}`"
+  },
+  {
+    "name": "reply_instagram_comment",
+    "kind": "write",
+    "description": "Public threaded reply to a comment (`commentId`, `text`), or `private: true` to DM the commenter instead (one DM per comment; within 7 days for post/reel comments, Live comments only while the broadcast is live)"
+  },
+  {
+    "name": "reply_instagram_mention",
+    "kind": "write",
+    "description": "Reply to a caption or comment that @mentioned the account (`mediaId` always, plus `commentId` for a comment mention). **Instagram cannot list mentions** \u2014 use `list_instagram_media` with source `tagged` to see what tagged you; mentions arrive live inside the `comments` webhook events (Meta folds mention notifications into that format; no separate payload to handle). Story mentions cannot be replied to"
+  },
+  {
+    "name": "moderate_instagram_comment",
+    "kind": "write",
+    "description": "`action`: `hide` \\| `unhide` \\| `delete` \\| `disable_media_comments` \\| `enable_media_comments`, with `commentId` (comment actions) or `mediaId` (media-level enable/disable)"
+  },
+  {
+    "name": "publish_facebook_post",
+    "kind": "write",
+    "description": "Publish to a Page: `kind` `text` (`message`), `link` (`link`, `message?`), `photo` (`mediaUrl`, `message?`), `video` (`mediaUrl`, `description?`) or `reel` (`mediaUrl`, `description?`; the upload session runs server-side). Returns `postId` (`{pageId}_{id}`, what the other post tools take) and `mediaId` for videos and reels. Every call publishes again"
+  },
+  {
+    "name": "delete_facebook_post",
+    "kind": "write",
+    "description": "Delete a Page post by `postId`. Irreversible"
+  },
+  {
+    "name": "reply_facebook_comment",
+    "kind": "write",
+    "description": "Public reply under a Page comment (`commentId`, `message`), or `private: true` for a Messenger message to the commenter (once per comment, within 7 days). Returns `replyId` or `messageId`"
+  },
+  {
+    "name": "moderate_facebook_comment",
+    "kind": "write",
+    "description": "`action`: `hide` \\| `unhide` \\| `delete` on a Page comment (`commentId`). Delete is irreversible"
+  },
+  {
+    "name": "set_instagram_thread_setup",
+    "kind": "write",
+    "description": "Set the starter questions on a new DM thread (up to 4; tapping one posts its `payload` to the webhook) and the always-visible thread menu (up to 5 links), or `clear: true` to remove both. Replaces whatever is set"
+  }
+]

@@ -1,0 +1,102 @@
+[
+  {
+    "path": "SKILL.md",
+    "bytes": 4030
+  },
+  {
+    "path": "rules/account-groups.md",
+    "bytes": 1019
+  },
+  {
+    "path": "rules/accounts.md",
+    "bytes": 4954
+  },
+  {
+    "path": "rules/ads.md",
+    "bytes": 10718
+  },
+  {
+    "path": "rules/analytics.md",
+    "bytes": 5512
+  },
+  {
+    "path": "rules/api-keys.md",
+    "bytes": 1868
+  },
+  {
+    "path": "rules/authentication.md",
+    "bytes": 1074
+  },
+  {
+    "path": "rules/broadcasts.md",
+    "bytes": 3893
+  },
+  {
+    "path": "rules/connect.md",
+    "bytes": 7019
+  },
+  {
+    "path": "rules/contacts.md",
+    "bytes": 4254
+  },
+  {
+    "path": "rules/errors.md",
+    "bytes": 2303
+  },
+  {
+    "path": "rules/gmb.md",
+    "bytes": 7671
+  },
+  {
+    "path": "rules/inbox.md",
+    "bytes": 9181
+  },
+  {
+    "path": "rules/media.md",
+    "bytes": 2450
+  },
+  {
+    "path": "rules/platforms.md",
+    "bytes": 9410
+  },
+  {
+    "path": "rules/posts.md",
+    "bytes": 4178
+  },
+  {
+    "path": "rules/queue.md",
+    "bytes": 1714
+  },
+  {
+    "path": "rules/reddit.md",
+    "bytes": 1870
+  },
+  {
+    "path": "rules/sdks.md",
+    "bytes": 843
+  },
+  {
+    "path": "rules/sequences.md",
+    "bytes": 6040
+  },
+  {
+    "path": "rules/tools.md",
+    "bytes": 3586
+  },
+  {
+    "path": "rules/twitter-actions.md",
+    "bytes": 1669
+  },
+  {
+    "path": "rules/users.md",
+    "bytes": 1604
+  },
+  {
+    "path": "rules/webhooks.md",
+    "bytes": 2734
+  },
+  {
+    "path": "rules/whatsapp.md",
+    "bytes": 9412
+  }
+]

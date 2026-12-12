@@ -1,0 +1,2702 @@
+[
+  {
+    "title": "Agent skills",
+    "url": "https://docs.hookmyapp.com/facebook/agent-skills",
+    "path": "/facebook/agent-skills",
+    "category": "facebook",
+    "headings": [
+      "Install skill",
+      "Skill capabilities",
+      "Skill safety rules",
+      "Next steps"
+    ],
+    "chars": 1848,
+    "sha256": "3551e793058a77f0868b674be925cf88a6e4f1975970866bbd1ed96cc2afd1e5"
+  },
+  {
+    "title": "Get channel",
+    "url": "https://docs.hookmyapp.com/facebook/api/channels/get-channel",
+    "path": "/facebook/api/channels/get-channel",
+    "category": "facebook",
+    "headings": [],
+    "chars": 55,
+    "sha256": "78e53a02f728e6898b821f08062c3e1b9509ac6dae01f6db633da81dfbe699f7"
+  },
+  {
+    "title": "Get channel token",
+    "url": "https://docs.hookmyapp.com/facebook/api/channels/get-channel-token",
+    "path": "/facebook/api/channels/get-channel-token",
+    "category": "facebook",
+    "headings": [],
+    "chars": 161,
+    "sha256": "40f4cfe62fa99895f296f765c1e661fe0ee6c29e1118905f296d3b021ef42c17"
+  },
+  {
+    "title": "List channels in a workspace",
+    "url": "https://docs.hookmyapp.com/facebook/api/channels/list-channels-in-a-workspace",
+    "path": "/facebook/api/channels/list-channels-in-a-workspace",
+    "category": "facebook",
+    "headings": [],
+    "chars": 536,
+    "sha256": "05d1630fafbf6c0de8d14c229101a0eb08b7848aeec3c56fb0712a2bd32fd3db"
+  },
+  {
+    "title": "Rotate channel token",
+    "url": "https://docs.hookmyapp.com/facebook/api/channels/rotate-channel-token",
+    "path": "/facebook/api/channels/rotate-channel-token",
+    "category": "facebook",
+    "headings": [],
+    "chars": 129,
+    "sha256": "295368fb02926af50c72e2dd575a4af4ac2e9249e9b6060009e62c721b45943c"
+  },
+  {
+    "title": "Delete a comment",
+    "url": "https://docs.hookmyapp.com/facebook/api/comments/delete-comment",
+    "path": "/facebook/api/comments/delete-comment",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 835,
+    "sha256": "2746376f048cb4d4558729e260e941f3c90bdc7868acd2186f68b0d0b5122002"
+  },
+  {
+    "title": "Hide or unhide a comment",
+    "url": "https://docs.hookmyapp.com/facebook/api/comments/hide-comment",
+    "path": "/facebook/api/comments/hide-comment",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 948,
+    "sha256": "c187f04c805536dfe075702aee6beada3507505923f49cf879f56dd81ae2fb4a"
+  },
+  {
+    "title": "List comments",
+    "url": "https://docs.hookmyapp.com/facebook/api/comments/list-comments",
+    "path": "/facebook/api/comments/list-comments",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Query parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1548,
+    "sha256": "e5ee3909c1c418c38a5ecb97c534b64c0ba5a8bf2d5f947611fb4f1253bf3ad1"
+  },
+  {
+    "title": "Private reply",
+    "url": "https://docs.hookmyapp.com/facebook/api/comments/private-reply",
+    "path": "/facebook/api/comments/private-reply",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1315,
+    "sha256": "d6382bd861f777197bd0211ccb43f78613868173aee38042c1e14cc168795df3"
+  },
+  {
+    "title": "Reply to a comment",
+    "url": "https://docs.hookmyapp.com/facebook/api/comments/reply-to-comment",
+    "path": "/facebook/api/comments/reply-to-comment",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1078,
+    "sha256": "bf651a74a5f3f6a9799166e011f91fbfe5d86ac04d1d62155f8e1d21eb53dd1a"
+  },
+  {
+    "title": "Get a delivery log",
+    "url": "https://docs.hookmyapp.com/facebook/api/deliveries/get-a-delivery-log",
+    "path": "/facebook/api/deliveries/get-a-delivery-log",
+    "category": "facebook",
+    "headings": [],
+    "chars": 133,
+    "sha256": "c3e581ad5f1d4ef123f4e82fd02af7a24d96404b10262ac887a20d4a2893ee9e"
+  },
+  {
+    "title": "List delivery logs",
+    "url": "https://docs.hookmyapp.com/facebook/api/deliveries/list-delivery-logs",
+    "path": "/facebook/api/deliveries/list-delivery-logs",
+    "category": "facebook",
+    "headings": [],
+    "chars": 231,
+    "sha256": "fbc1a45efab01c36de49f99291dfaec99a2903e804f0fa5f093e05a9a27a6e23"
+  },
+  {
+    "title": "Get Page insights",
+    "url": "https://docs.hookmyapp.com/facebook/api/insights/get-page-insights",
+    "path": "/facebook/api/insights/get-page-insights",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Query parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1268,
+    "sha256": "a1327805922d393e3afc56b0ac4425c710b65c1d8beac232e86c7829837c0de1"
+  },
+  {
+    "title": "Get post insights",
+    "url": "https://docs.hookmyapp.com/facebook/api/insights/get-post-insights",
+    "path": "/facebook/api/insights/get-post-insights",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Query parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1117,
+    "sha256": "390835522d89a52a0b3f091ac41a2d3955fc6b318e0f540c1bd4950b8e4d0ddd"
+  },
+  {
+    "title": "Send a message",
+    "url": "https://docs.hookmyapp.com/facebook/api/messages/send-message",
+    "path": "/facebook/api/messages/send-message",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response",
+      "Outside the 24-hour window"
+    ],
+    "chars": 2559,
+    "sha256": "e07c745e0c64e4bea524bf92765538ccf03c08d51e94a823f454431dfb2afe7b"
+  },
+  {
+    "title": "API overview",
+    "url": "https://docs.hookmyapp.com/facebook/api/overview",
+    "path": "/facebook/api/overview",
+    "category": "facebook",
+    "headings": [
+      "What you can do",
+      "Authentication",
+      "Next steps"
+    ],
+    "chars": 2270,
+    "sha256": "08005b1f77244689ec024019e516d6c98e82ba20b9bacda1118325c07c8f817f"
+  },
+  {
+    "title": "Delete a post",
+    "url": "https://docs.hookmyapp.com/facebook/api/publishing/delete-post",
+    "path": "/facebook/api/publishing/delete-post",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 721,
+    "sha256": "78f89e71c022b6653685bf6e65e0d419308215caf16c090b60826c942d42c1aa"
+  },
+  {
+    "title": "List posts",
+    "url": "https://docs.hookmyapp.com/facebook/api/publishing/list-posts",
+    "path": "/facebook/api/publishing/list-posts",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Query parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1362,
+    "sha256": "7ff1c855961b9a5f2131767d7c597c4f34e87bc6e78d770e1bb6f619789cdca9"
+  },
+  {
+    "title": "Publish a photo",
+    "url": "https://docs.hookmyapp.com/facebook/api/publishing/publish-photo",
+    "path": "/facebook/api/publishing/publish-photo",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1134,
+    "sha256": "76ca640d7b12c97c9dca4466c6446603ce1714ef59631242e90aba0ae1a6c969"
+  },
+  {
+    "title": "Publish a text or link post",
+    "url": "https://docs.hookmyapp.com/facebook/api/publishing/publish-post",
+    "path": "/facebook/api/publishing/publish-post",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1114,
+    "sha256": "f7528650ea587894f812a101fec74a9c1f0b1e2a90b76ea615ead76097c8e062"
+  },
+  {
+    "title": "Publish a reel",
+    "url": "https://docs.hookmyapp.com/facebook/api/publishing/publish-reel",
+    "path": "/facebook/api/publishing/publish-reel",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response",
+      "Errors"
+    ],
+    "chars": 1871,
+    "sha256": "d3d8ddea2bf4b251c708c72faeaf3d63eda6826990d7717c9e01631cc8fd0d48"
+  },
+  {
+    "title": "Publish a video",
+    "url": "https://docs.hookmyapp.com/facebook/api/publishing/publish-video",
+    "path": "/facebook/api/publishing/publish-video",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1110,
+    "sha256": "3211101ddcb85daa0ecd47656c8abeab4cb3a09db5ca9faac089c26c606a1a19"
+  },
+  {
+    "title": "Clear webhook destination",
+    "url": "https://docs.hookmyapp.com/facebook/api/webhooks/clear-webhook-destination",
+    "path": "/facebook/api/webhooks/clear-webhook-destination",
+    "category": "facebook",
+    "headings": [],
+    "chars": 112,
+    "sha256": "1b99d36d278aca2dae4b530437c6e57d026138bafcddc50e67ffdfa0fead524a"
+  },
+  {
+    "title": "Create webhook destination",
+    "url": "https://docs.hookmyapp.com/facebook/api/webhooks/create-webhook-destination",
+    "path": "/facebook/api/webhooks/create-webhook-destination",
+    "category": "facebook",
+    "headings": [],
+    "chars": 74,
+    "sha256": "4c52f19ff60753bbdf5e45ea2b0abf262794f0ed4a8c242eaf2fa959657f9a99"
+  },
+  {
+    "title": "Get webhook destination",
+    "url": "https://docs.hookmyapp.com/facebook/api/webhooks/get-webhook-destination",
+    "path": "/facebook/api/webhooks/get-webhook-destination",
+    "category": "facebook",
+    "headings": [],
+    "chars": 218,
+    "sha256": "43f758b0f843260dd47f5186d991226df4ae3d634ef8916ea554fa335c05295a"
+  },
+  {
+    "title": "Get webhook signing secret",
+    "url": "https://docs.hookmyapp.com/facebook/api/webhooks/get-webhook-signing-secret",
+    "path": "/facebook/api/webhooks/get-webhook-signing-secret",
+    "category": "facebook",
+    "headings": [],
+    "chars": 473,
+    "sha256": "43cd254f9f9743665fd42118e599eccd694e8e5fb896983a819b83c7e391d08c"
+  },
+  {
+    "title": "Rotate webhook signing secret",
+    "url": "https://docs.hookmyapp.com/facebook/api/webhooks/rotate-webhook-signing-secret",
+    "path": "/facebook/api/webhooks/rotate-webhook-signing-secret",
+    "category": "facebook",
+    "headings": [],
+    "chars": 219,
+    "sha256": "101d9311cf8aa80c9311e7c375677c82c5cb893825271f2b90444cc6f31b3fcc"
+  },
+  {
+    "title": "Update webhook destination",
+    "url": "https://docs.hookmyapp.com/facebook/api/webhooks/update-webhook-destination",
+    "path": "/facebook/api/webhooks/update-webhook-destination",
+    "category": "facebook",
+    "headings": [],
+    "chars": 447,
+    "sha256": "b8dca613d403c90475d392c9f2ceba779c6f5b9e00d58a0dbb891f53d6037c00"
+  },
+  {
+    "title": "Build with AI",
+    "url": "https://docs.hookmyapp.com/facebook/build-with-ai",
+    "path": "/facebook/build-with-ai",
+    "category": "facebook",
+    "headings": [
+      "One-prompt setup",
+      "1. CLI",
+      "2. Agent skills",
+      "3. Project MCP",
+      "4. Docs MCP",
+      "5. llms.txt",
+      "Which to use",
+      "Next steps"
+    ],
+    "chars": 4015,
+    "sha256": "000be4dcbdb5845d03935bbdf99f85af9cb702683137876e89249953b78ce71d"
+  },
+  {
+    "title": "CLI",
+    "url": "https://docs.hookmyapp.com/facebook/cli",
+    "path": "/facebook/cli",
+    "category": "facebook",
+    "headings": [
+      "Install",
+      "Authenticate",
+      "Workspaces",
+      "Channels",
+      "Facebook commands",
+      "Messages",
+      "Inbox",
+      "Posts",
+      "Comments",
+      "Insights and profile",
+      "Receive webhooks",
+      "Sandbox",
+      "Customers",
+      "Output formats"
+    ],
+    "chars": 6573,
+    "sha256": "66383eea9da8bf77d1d077b7e28e26a11d9859a8aa8e3b4bc73567daaa62cd3b"
+  },
+  {
+    "title": "Comments",
+    "url": "https://docs.hookmyapp.com/facebook/comments",
+    "path": "/facebook/comments",
+    "category": "facebook",
+    "headings": [
+      "Ids",
+      "List comments",
+      "Reply publicly",
+      "Reply privately",
+      "Hide, unhide and delete",
+      "Moderate with the CLI",
+      "Moderate with MCP",
+      "Next steps"
+    ],
+    "chars": 3783,
+    "sha256": "3ad9040d59bae42da19ee6f8abd2a6f4445f89e03f3c40972c540b3a6cf133e1"
+  },
+  {
+    "title": "Connect a Page",
+    "url": "https://docs.hookmyapp.com/facebook/connect",
+    "path": "/facebook/connect",
+    "category": "facebook",
+    "headings": [
+      "Prerequisites",
+      "Connect from the dashboard",
+      "What you get back",
+      "Token lifetimes and rotation",
+      "Reconnect",
+      "Disconnect",
+      "Next steps"
+    ],
+    "chars": 2364,
+    "sha256": "76ec4a238d932eba82d3af76bb79974ed0dda2548a99a0e9175da054b4e18b45"
+  },
+  {
+    "title": "Development advice",
+    "url": "https://docs.hookmyapp.com/facebook/development-advice",
+    "path": "/facebook/development-advice",
+    "category": "facebook",
+    "headings": [
+      "1. Log every failed call to a file",
+      "2. Set your alert phone",
+      "3. Handle limits by code",
+      "4. Keep the webhook route out of your auth middleware",
+      "5. Use the CLI tunnel, not a hand-rolled one",
+      "Health check when something breaks"
+    ],
+    "chars": 7930,
+    "sha256": "056931320d9ff619c7de1a0dbfc4fd7b3d45e8b8cf8ce5dfe12a4ca2803ca094"
+  },
+  {
+    "title": "Inbox",
+    "url": "https://docs.hookmyapp.com/facebook/inbox",
+    "path": "/facebook/inbox",
+    "category": "facebook",
+    "headings": [
+      "Conversation history",
+      "Read the inbox with the CLI",
+      "Read the inbox with MCP",
+      "Next steps"
+    ],
+    "chars": 2013,
+    "sha256": "74b727867226455b65ad1c03d04c6e5e068871f4543a9aa0564d851136b50661"
+  },
+  {
+    "title": "Introduction",
+    "url": "https://docs.hookmyapp.com/facebook/index",
+    "path": "/facebook/index",
+    "category": "facebook",
+    "headings": [
+      "Set up with your AI agent",
+      "Quickstart",
+      "Explore"
+    ],
+    "chars": 2354,
+    "sha256": "896674a812c15bf58c7c00435cc78a5e62af2151f9728bb7c31298a348ad8eea"
+  },
+  {
+    "title": "Insights",
+    "url": "https://docs.hookmyapp.com/facebook/insights",
+    "path": "/facebook/insights",
+    "category": "facebook",
+    "headings": [
+      "Page insights",
+      "Post insights",
+      "What to expect from the data",
+      "Read insights with the CLI",
+      "Read insights with MCP",
+      "Next steps"
+    ],
+    "chars": 2647,
+    "sha256": "0b44dd3f806c2fe8ebb59e09e1ca231d7288f4f4561008e41ec2509a0f148f82"
+  },
+  {
+    "title": "MCP",
+    "url": "https://docs.hookmyapp.com/facebook/mcp-server",
+    "path": "/facebook/mcp-server",
+    "category": "facebook",
+    "headings": [
+      "Authentication",
+      "Connect",
+      "HookMyApp CLI",
+      "Sign in from your client",
+      "API key",
+      "Use X-API-Key instead",
+      "Tools",
+      "Examples",
+      "Project MCP vs docs MCP"
+    ],
+    "chars": 10572,
+    "sha256": "a0233f5a44248702aa810ab0b79e0328f62f11d1baca26e0290d43e951e823b6"
+  },
+  {
+    "title": "Personal AI agent",
+    "url": "https://docs.hookmyapp.com/facebook/personal-agent",
+    "path": "/facebook/personal-agent",
+    "category": "facebook",
+    "headings": [
+      "What you need",
+      "Connect Facebook Page",
+      "Configure agent",
+      "Agent capabilities",
+      "Send messages",
+      "Listen to conversations",
+      "Use with agent framework",
+      "Next steps"
+    ],
+    "chars": 4544,
+    "sha256": "4fcfa1a6d33697e0dc88d7e8597aa308fbbbd3ef5f86643ce0d351b3a5c2ab57"
+  },
+  {
+    "title": "Publish",
+    "url": "https://docs.hookmyapp.com/facebook/publish",
+    "path": "/facebook/publish",
+    "category": "facebook",
+    "headings": [
+      "Text and links",
+      "Photos",
+      "Videos",
+      "Reels",
+      "List posts",
+      "Delete a post",
+      "Publish with the CLI",
+      "Publish with MCP",
+      "Next steps"
+    ],
+    "chars": 4445,
+    "sha256": "6f7601070f5038528a253d0b43554c7b450903f6c0d3f2c514a3bbd2c017d5f6"
+  },
+  {
+    "title": "Quickstart",
+    "url": "https://docs.hookmyapp.com/facebook/quickstart",
+    "path": "/facebook/quickstart",
+    "category": "facebook",
+    "headings": [
+      "What you will have",
+      "Install and authenticate",
+      "Connect a Page",
+      "List channels",
+      "Listen for messages",
+      "Send a message",
+      "Set deployed webhook URL",
+      "Next steps"
+    ],
+    "chars": 2067,
+    "sha256": "cafb145586c5f75f9c49523913a3cfcfe2a9c7938bac2e4837df9a666addb6f7"
+  },
+  {
+    "title": "Receive webhooks",
+    "url": "https://docs.hookmyapp.com/facebook/receive-webhooks",
+    "path": "/facebook/receive-webhooks",
+    "category": "facebook",
+    "headings": [
+      "Message body",
+      "Other message events",
+      "Comment and post events",
+      "What counts as a message",
+      "Verification GET",
+      "Signature verification",
+      "Acknowledge fast",
+      "Two ways to receive events",
+      "Next steps"
+    ],
+    "chars": 8465,
+    "sha256": "ae9189b88c18fc4a798049619ab51aad3acaf26da2b9de3c78dba3165f106a02"
+  },
+  {
+    "title": "Sandbox",
+    "url": "https://docs.hookmyapp.com/facebook/sandbox",
+    "path": "/facebook/sandbox",
+    "category": "facebook",
+    "headings": [
+      "How it works",
+      "Start a session",
+      "Receive messages",
+      "Reply",
+      "Read the log",
+      "Next steps"
+    ],
+    "chars": 3370,
+    "sha256": "5880a93081e17f39cc3d7fbe8e223290823a071e97753e182798526a94f361ab"
+  },
+  {
+    "title": "Send messages",
+    "url": "https://docs.hookmyapp.com/facebook/send-messages",
+    "path": "/facebook/send-messages",
+    "category": "facebook",
+    "headings": [
+      "Send text",
+      "Send an attachment",
+      "The 24-hour window",
+      "Mark as seen and typing",
+      "Reply to a comment in private",
+      "Send with the CLI",
+      "Send with MCP",
+      "Next steps"
+    ],
+    "chars": 3595,
+    "sha256": "3019fb2f4220a4b9bc94c0338e82aec56e81a50121fc9acae674ebff6573f87a"
+  },
+  {
+    "title": "Introduction",
+    "url": "https://docs.hookmyapp.com/index",
+    "path": "/index",
+    "category": "index",
+    "headings": [
+      "Set up with your AI agent",
+      "Quickstart",
+      "Explore"
+    ],
+    "chars": 2023,
+    "sha256": "1a3fd8c6b09036358eefe04ef105877be410f4c2e85f3b1b166edfc98d490efc"
+  },
+  {
+    "title": "Agent skills",
+    "url": "https://docs.hookmyapp.com/instagram/agent-skills",
+    "path": "/instagram/agent-skills",
+    "category": "instagram",
+    "headings": [
+      "Install skill",
+      "Skill capabilities",
+      "Skill safety rules",
+      "Next steps"
+    ],
+    "chars": 1626,
+    "sha256": "10317af2fe111fe9b71cc1708343a1e5e3741f6f4a1b4a1e539c8d537aba1774"
+  },
+  {
+    "title": "Get channel",
+    "url": "https://docs.hookmyapp.com/instagram/api/channels/get-channel",
+    "path": "/instagram/api/channels/get-channel",
+    "category": "instagram",
+    "headings": [],
+    "chars": 55,
+    "sha256": "78e53a02f728e6898b821f08062c3e1b9509ac6dae01f6db633da81dfbe699f7"
+  },
+  {
+    "title": "Get channel environment variables",
+    "url": "https://docs.hookmyapp.com/instagram/api/channels/get-channel-environment-variables",
+    "path": "/instagram/api/channels/get-channel-environment-variables",
+    "category": "instagram",
+    "headings": [],
+    "chars": 106,
+    "sha256": "73d32b60adafaf4e83b268a818ead0a587b590da254c82bb0a99091f627294bf"
+  },
+  {
+    "title": "Get channel token",
+    "url": "https://docs.hookmyapp.com/instagram/api/channels/get-channel-token",
+    "path": "/instagram/api/channels/get-channel-token",
+    "category": "instagram",
+    "headings": [],
+    "chars": 161,
+    "sha256": "40f4cfe62fa99895f296f765c1e661fe0ee6c29e1118905f296d3b021ef42c17"
+  },
+  {
+    "title": "List channels in a workspace",
+    "url": "https://docs.hookmyapp.com/instagram/api/channels/list-channels-in-a-workspace",
+    "path": "/instagram/api/channels/list-channels-in-a-workspace",
+    "category": "instagram",
+    "headings": [],
+    "chars": 536,
+    "sha256": "05d1630fafbf6c0de8d14c229101a0eb08b7848aeec3c56fb0712a2bd32fd3db"
+  },
+  {
+    "title": "Rotate channel token",
+    "url": "https://docs.hookmyapp.com/instagram/api/channels/rotate-channel-token",
+    "path": "/instagram/api/channels/rotate-channel-token",
+    "category": "instagram",
+    "headings": [],
+    "chars": 129,
+    "sha256": "295368fb02926af50c72e2dd575a4af4ac2e9249e9b6060009e62c721b45943c"
+  },
+  {
+    "title": "Delete a comment",
+    "url": "https://docs.hookmyapp.com/instagram/api/comments/delete-comment",
+    "path": "/instagram/api/comments/delete-comment",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 707,
+    "sha256": "0a40ef475a3bee76fae649468866a51d49278b5f8376f6a1e0db627c3d5ca5ad"
+  },
+  {
+    "title": "Delete a comment (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/comments/delete-comment-api-key",
+    "path": "/instagram/api/comments/delete-comment-api-key",
+    "category": "instagram",
+    "headings": [],
+    "chars": 718,
+    "sha256": "22ad21a39c864c8b91461edf16aff084d8fe1815e16bdd95c04df5811b00c97b"
+  },
+  {
+    "title": "Hide or unhide a comment",
+    "url": "https://docs.hookmyapp.com/instagram/api/comments/hide-comment",
+    "path": "/instagram/api/comments/hide-comment",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Query parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 995,
+    "sha256": "2cf202ce01ebc883b8768f38e6bd4fe63d22a934e118bf1e87d2314f1e075db3"
+  },
+  {
+    "title": "Hide or unhide a comment (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/comments/hide-comment-api-key",
+    "path": "/instagram/api/comments/hide-comment-api-key",
+    "category": "instagram",
+    "headings": [],
+    "chars": 707,
+    "sha256": "eb864788563619902d2b05f91055655ce905497813d512737addf729b4fb4c74"
+  },
+  {
+    "title": "List comments",
+    "url": "https://docs.hookmyapp.com/instagram/api/comments/list-comments",
+    "path": "/instagram/api/comments/list-comments",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Query parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1417,
+    "sha256": "6d9523236eee520ca9d5b10d918590a8a6f09c69eafe3be3ecd5492d4b3f260f"
+  },
+  {
+    "title": "Reply to a comment",
+    "url": "https://docs.hookmyapp.com/instagram/api/comments/reply-to-comment",
+    "path": "/instagram/api/comments/reply-to-comment",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1110,
+    "sha256": "02e08a8bf998dafa689729c4a5ce9aa1045b33deda17aae87760fa4cabfa9569"
+  },
+  {
+    "title": "Reply to a comment (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/comments/reply-to-comment-api-key",
+    "path": "/instagram/api/comments/reply-to-comment-api-key",
+    "category": "instagram",
+    "headings": [],
+    "chars": 842,
+    "sha256": "4d4e29fecb289a3b9de25311ca97824d6c70a6b6524d5240eb9a64497fe8b060"
+  },
+  {
+    "title": "Enable or disable comments on media (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/comments/toggle-media-comments",
+    "path": "/instagram/api/comments/toggle-media-comments",
+    "category": "instagram",
+    "headings": [],
+    "chars": 728,
+    "sha256": "aa23a1e1aa0e9b5a6d5129c12d4dcdf51dbbb7bae0d081982146594a385daf51"
+  },
+  {
+    "title": "Get a delivery log",
+    "url": "https://docs.hookmyapp.com/instagram/api/deliveries/get-a-delivery-log",
+    "path": "/instagram/api/deliveries/get-a-delivery-log",
+    "category": "instagram",
+    "headings": [],
+    "chars": 133,
+    "sha256": "c3e581ad5f1d4ef123f4e82fd02af7a24d96404b10262ac887a20d4a2893ee9e"
+  },
+  {
+    "title": "List delivery logs",
+    "url": "https://docs.hookmyapp.com/instagram/api/deliveries/list-delivery-logs",
+    "path": "/instagram/api/deliveries/list-delivery-logs",
+    "category": "instagram",
+    "headings": [],
+    "chars": 231,
+    "sha256": "fbc1a45efab01c36de49f99291dfaec99a2903e804f0fa5f093e05a9a27a6e23"
+  },
+  {
+    "title": "Create an event subscription",
+    "url": "https://docs.hookmyapp.com/instagram/api/event-subscriptions/create-event-subscription",
+    "path": "/instagram/api/event-subscriptions/create-event-subscription",
+    "category": "instagram",
+    "headings": [],
+    "chars": 831,
+    "sha256": "6429f0f1649c3a826881e4e6ffa2bfc2f44e7b2a94e5283587792ef1e48e61b5"
+  },
+  {
+    "title": "Delete an event subscription",
+    "url": "https://docs.hookmyapp.com/instagram/api/event-subscriptions/delete-event-subscription",
+    "path": "/instagram/api/event-subscriptions/delete-event-subscription",
+    "category": "instagram",
+    "headings": [],
+    "chars": 194,
+    "sha256": "f540f3db9964ebbb951f0c577c41cfde5c783b77b053553c6ed8f18c593a07bd"
+  },
+  {
+    "title": "Get an event subscription",
+    "url": "https://docs.hookmyapp.com/instagram/api/event-subscriptions/get-event-subscription",
+    "path": "/instagram/api/event-subscriptions/get-event-subscription",
+    "category": "instagram",
+    "headings": [],
+    "chars": 175,
+    "sha256": "66af3e694f149e3968bd3c82ae0f136a93eaf5f7cee94804358a53fd6d25f933"
+  },
+  {
+    "title": "List event subscriptions",
+    "url": "https://docs.hookmyapp.com/instagram/api/event-subscriptions/list-event-subscriptions",
+    "path": "/instagram/api/event-subscriptions/list-event-subscriptions",
+    "category": "instagram",
+    "headings": [],
+    "chars": 125,
+    "sha256": "ee1c7fecdb85db8081380f3978e1d16141e448f33d8d38be2a617cb1270ed61e"
+  },
+  {
+    "title": "List recent channel events",
+    "url": "https://docs.hookmyapp.com/instagram/api/event-subscriptions/list-recent-channel-events",
+    "path": "/instagram/api/event-subscriptions/list-recent-channel-events",
+    "category": "instagram",
+    "headings": [],
+    "chars": 567,
+    "sha256": "2abb3cdd5504e6f7bd9715b6c708e15c76926928d411740bc01383fa1bbb328c"
+  },
+  {
+    "title": "Get account insights",
+    "url": "https://docs.hookmyapp.com/instagram/api/insights/get-account-insights",
+    "path": "/instagram/api/insights/get-account-insights",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Query parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 2430,
+    "sha256": "f1dadd9383fb4ced21591c29c7a7d9b19cdb77c7c720ad7c68e82282b5539af0"
+  },
+  {
+    "title": "Get media insights",
+    "url": "https://docs.hookmyapp.com/instagram/api/insights/get-media-insights",
+    "path": "/instagram/api/insights/get-media-insights",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Query parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1387,
+    "sha256": "16bc2e53ca3594073a2cd48adfb249a47eab4d89f3936f9bd2dc02f32263eccd"
+  },
+  {
+    "title": "Reply to a mention (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/mentions/reply-to-mention",
+    "path": "/instagram/api/mentions/reply-to-mention",
+    "category": "instagram",
+    "headings": [],
+    "chars": 817,
+    "sha256": "d1ce5fae615bcbd129e968817e4a64051c2ec8c0ba179a13d13e630fe5ecb467"
+  },
+  {
+    "title": "Send a message",
+    "url": "https://docs.hookmyapp.com/instagram/api/messages/send-message",
+    "path": "/instagram/api/messages/send-message",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response",
+      "Supported message types"
+    ],
+    "chars": 2460,
+    "sha256": "b72c8dff93e82ca2f3cd18bb3411431cc21b1175d1052218f330a3209e316582"
+  },
+  {
+    "title": "Send a message (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/messages/send-message-api-key",
+    "path": "/instagram/api/messages/send-message-api-key",
+    "category": "instagram",
+    "headings": [],
+    "chars": 939,
+    "sha256": "c6997584602311c9c9c23aba421ff329c51aaa663082e20abb0fbb6fd82036f6"
+  },
+  {
+    "title": "API overview",
+    "url": "https://docs.hookmyapp.com/instagram/api/overview",
+    "path": "/instagram/api/overview",
+    "category": "instagram",
+    "headings": [
+      "What you can do",
+      "Authentication",
+      "Next steps"
+    ],
+    "chars": 2365,
+    "sha256": "54897ac1e603b83b1d39836bbddf9bf4352af4e17b371317bf1549db5ad6ee54"
+  },
+  {
+    "title": "Create a media container (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/publishing/create-container-api-key",
+    "path": "/instagram/api/publishing/create-container-api-key",
+    "category": "instagram",
+    "headings": [],
+    "chars": 1006,
+    "sha256": "e5f0dad9312b797175e18225ae2abfc21f1fd900edd8778765fb646565b30780"
+  },
+  {
+    "title": "Create a media container",
+    "url": "https://docs.hookmyapp.com/instagram/api/publishing/create-media-container",
+    "path": "/instagram/api/publishing/create-media-container",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 3291,
+    "sha256": "888e7e7ef79bd8b7c8130bf5f5c079e28d36c37f39655c1229fb5ad863d54555"
+  },
+  {
+    "title": "Get container status",
+    "url": "https://docs.hookmyapp.com/instagram/api/publishing/get-container-status",
+    "path": "/instagram/api/publishing/get-container-status",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1112,
+    "sha256": "f8d96be17cc37f07185c0db0803c70fb300f1195bfe7c1a8983821d325bc223d"
+  },
+  {
+    "title": "Get container status (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/publishing/get-container-status-api-key",
+    "path": "/instagram/api/publishing/get-container-status-api-key",
+    "category": "instagram",
+    "headings": [],
+    "chars": 843,
+    "sha256": "1493ba517983e49dd7fca64db47a42c46b2fd22892e7fb6135286a52ed7ad2ac"
+  },
+  {
+    "title": "Publish a media container (API key)",
+    "url": "https://docs.hookmyapp.com/instagram/api/publishing/publish-container-api-key",
+    "path": "/instagram/api/publishing/publish-container-api-key",
+    "category": "instagram",
+    "headings": [],
+    "chars": 919,
+    "sha256": "907107da4897664a3525085e2eb235056f48c1131e76bc10909f716eee3c2b18"
+  },
+  {
+    "title": "Publish media",
+    "url": "https://docs.hookmyapp.com/instagram/api/publishing/publish-media",
+    "path": "/instagram/api/publishing/publish-media",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1315,
+    "sha256": "46bafc2ffc224efe40fd6fe92902b782a706267641da30940644b986abc5fcbb"
+  },
+  {
+    "title": "Clear webhook destination",
+    "url": "https://docs.hookmyapp.com/instagram/api/webhooks/clear-webhook-destination",
+    "path": "/instagram/api/webhooks/clear-webhook-destination",
+    "category": "instagram",
+    "headings": [],
+    "chars": 112,
+    "sha256": "1b99d36d278aca2dae4b530437c6e57d026138bafcddc50e67ffdfa0fead524a"
+  },
+  {
+    "title": "Create webhook destination",
+    "url": "https://docs.hookmyapp.com/instagram/api/webhooks/create-webhook-destination",
+    "path": "/instagram/api/webhooks/create-webhook-destination",
+    "category": "instagram",
+    "headings": [],
+    "chars": 74,
+    "sha256": "4c52f19ff60753bbdf5e45ea2b0abf262794f0ed4a8c242eaf2fa959657f9a99"
+  },
+  {
+    "title": "Get webhook destination",
+    "url": "https://docs.hookmyapp.com/instagram/api/webhooks/get-webhook-destination",
+    "path": "/instagram/api/webhooks/get-webhook-destination",
+    "category": "instagram",
+    "headings": [],
+    "chars": 218,
+    "sha256": "43f758b0f843260dd47f5186d991226df4ae3d634ef8916ea554fa335c05295a"
+  },
+  {
+    "title": "Get webhook signing secret",
+    "url": "https://docs.hookmyapp.com/instagram/api/webhooks/get-webhook-signing-secret",
+    "path": "/instagram/api/webhooks/get-webhook-signing-secret",
+    "category": "instagram",
+    "headings": [],
+    "chars": 473,
+    "sha256": "43cd254f9f9743665fd42118e599eccd694e8e5fb896983a819b83c7e391d08c"
+  },
+  {
+    "title": "Rotate webhook signing secret",
+    "url": "https://docs.hookmyapp.com/instagram/api/webhooks/rotate-webhook-signing-secret",
+    "path": "/instagram/api/webhooks/rotate-webhook-signing-secret",
+    "category": "instagram",
+    "headings": [],
+    "chars": 219,
+    "sha256": "101d9311cf8aa80c9311e7c375677c82c5cb893825271f2b90444cc6f31b3fcc"
+  },
+  {
+    "title": "Update webhook destination",
+    "url": "https://docs.hookmyapp.com/instagram/api/webhooks/update-webhook-destination",
+    "path": "/instagram/api/webhooks/update-webhook-destination",
+    "category": "instagram",
+    "headings": [],
+    "chars": 447,
+    "sha256": "b8dca613d403c90475d392c9f2ceba779c6f5b9e00d58a0dbb891f53d6037c00"
+  },
+  {
+    "title": "Build with AI",
+    "url": "https://docs.hookmyapp.com/instagram/build-with-ai",
+    "path": "/instagram/build-with-ai",
+    "category": "instagram",
+    "headings": [
+      "One-prompt setup",
+      "1. CLI",
+      "2. Agent skills",
+      "3. Project MCP",
+      "4. Docs MCP",
+      "5. llms.txt",
+      "Which to use",
+      "Next steps"
+    ],
+    "chars": 4000,
+    "sha256": "03126bcbbea01d360e27173bd0076324577181ef397a2991979fd8a0701f7a5c"
+  },
+  {
+    "title": "Ice breakers and menus",
+    "url": "https://docs.hookmyapp.com/instagram/chat-setup",
+    "path": "/instagram/chat-setup",
+    "category": "instagram",
+    "headings": [
+      "Ice breakers",
+      "Persistent menu",
+      "Next steps",
+      "Set it up with MCP"
+    ],
+    "chars": 2789,
+    "sha256": "18f25eb81f2f7da3809bb9aadd7cf5802daf2e7f5ed1e2a5fa738429c04fcd44"
+  },
+  {
+    "title": "CLI",
+    "url": "https://docs.hookmyapp.com/instagram/cli",
+    "path": "/instagram/cli",
+    "category": "instagram",
+    "headings": [
+      "Install",
+      "Authenticate",
+      "Workspaces",
+      "Channels",
+      "Instagram commands",
+      "Messages",
+      "Comments",
+      "Publish",
+      "Insights",
+      "Receive webhooks",
+      "Sandbox",
+      "Alerts",
+      "Notifications",
+      "Billing",
+      "Config",
+      "Output formats",
+      "Help",
+      "Next steps"
+    ],
+    "chars": 8548,
+    "sha256": "f5cf0aef9d306e1629a090d99dd13c614d330850c08ef3301637e306b99a8657"
+  },
+  {
+    "title": "Comments",
+    "url": "https://docs.hookmyapp.com/instagram/comments",
+    "path": "/instagram/comments",
+    "category": "instagram",
+    "headings": [
+      "List comments",
+      "Reply publicly",
+      "Reply privately",
+      "Hide, delete, and disable",
+      "Moderate with the CLI",
+      "Moderate with MCP",
+      "Next steps"
+    ],
+    "chars": 5314,
+    "sha256": "37b79e0eab7b37bd871126986c02560212d56df89e75aa21ec928716fcbe0c5e"
+  },
+  {
+    "title": "Connect Instagram",
+    "url": "https://docs.hookmyapp.com/instagram/connect",
+    "path": "/instagram/connect",
+    "category": "instagram",
+    "headings": [
+      "Prerequisites",
+      "Run connect command",
+      "Connected through a Facebook Page",
+      "What you get back",
+      "Token lifetimes and rotation",
+      "Reconnect",
+      "Next steps"
+    ],
+    "chars": 2709,
+    "sha256": "d28324f85ffc9b2e19b2c03697481d22d969fe825ed29d403fae5465dd04188d"
+  },
+  {
+    "title": "Development advice",
+    "url": "https://docs.hookmyapp.com/instagram/development-advice",
+    "path": "/instagram/development-advice",
+    "category": "instagram",
+    "headings": [
+      "1. Log every failed call to a file",
+      "2. Set your alert phone",
+      "3. Handle limits by code",
+      "4. Keep the webhook route out of your auth middleware",
+      "5. Use the CLI tunnel, not a hand-rolled one",
+      "Health check when something breaks"
+    ],
+    "chars": 7932,
+    "sha256": "b025133b1d58ab30b404fd3960cdc5864a3d6b6b8055a06c2226b8d620e4bc3b"
+  },
+  {
+    "title": "Event subscriptions",
+    "url": "https://docs.hookmyapp.com/instagram/event-subscriptions",
+    "path": "/instagram/event-subscriptions",
+    "category": "instagram",
+    "headings": [
+      "Event types",
+      "Events",
+      "Create a subscription",
+      "List and delete",
+      "Verify the signature",
+      "Delivery and retries",
+      "Sample events",
+      "For automation platform builders",
+      "Errors"
+    ],
+    "chars": 6298,
+    "sha256": "a57dfce3be553c39342abf8fb30ab83ee5b77e099a2059aade4af3f653271d0d"
+  },
+  {
+    "title": "Inbox and sender profiles",
+    "url": "https://docs.hookmyapp.com/instagram/inbox",
+    "path": "/instagram/inbox",
+    "category": "instagram",
+    "headings": [
+      "Conversation history",
+      "Who you are talking to",
+      "Next steps",
+      "Read the inbox with the CLI",
+      "Read the inbox with MCP"
+    ],
+    "chars": 3268,
+    "sha256": "861d9fcf3326688d8e055deb56ccb5b8a8508e64b78c62c9936bb5e55bb6cd0f"
+  },
+  {
+    "title": "Introduction",
+    "url": "https://docs.hookmyapp.com/instagram/index",
+    "path": "/instagram/index",
+    "category": "instagram",
+    "headings": [
+      "Set up with your AI agent",
+      "Quickstart",
+      "Explore"
+    ],
+    "chars": 2328,
+    "sha256": "68f6e09bbe6738af8441e51091ceee9a78421f83f70e9a4dd46a06a33daf06d3"
+  },
+  {
+    "title": "Insights",
+    "url": "https://docs.hookmyapp.com/instagram/insights",
+    "path": "/instagram/insights",
+    "category": "instagram",
+    "headings": [
+      "Account insights",
+      "Demographics",
+      "Media insights",
+      "What to expect from the data",
+      "Read insights with the CLI",
+      "Read insights with MCP",
+      "Next steps"
+    ],
+    "chars": 6673,
+    "sha256": "47e31aaa4a6a817d27735841175c400a0e35a1699af3ad4b1744533ce7b31221"
+  },
+  {
+    "title": "MCP",
+    "url": "https://docs.hookmyapp.com/instagram/mcp-server",
+    "path": "/instagram/mcp-server",
+    "category": "instagram",
+    "headings": [
+      "Authentication",
+      "Connect",
+      "HookMyApp CLI",
+      "Sign in from your client",
+      "API key",
+      "Use X-API-Key instead",
+      "Tools",
+      "Examples",
+      "Project MCP vs docs MCP"
+    ],
+    "chars": 16999,
+    "sha256": "32700d9a0246d9725f7d671974b8ea4acde97123bf47dbc7ba86df97cd228c4f"
+  },
+  {
+    "title": "Mentions",
+    "url": "https://docs.hookmyapp.com/instagram/mentions",
+    "path": "/instagram/mentions",
+    "category": "instagram",
+    "headings": [
+      "How mentions reach you",
+      "See what you were tagged in",
+      "Reply to the mention",
+      "Mentions with the CLI",
+      "Mentions with MCP",
+      "Next steps"
+    ],
+    "chars": 2656,
+    "sha256": "320a4e491298bd275585af057d0fb815655a24aac55cacd1f95e611fa5ebb411"
+  },
+  {
+    "title": "Personal AI agent",
+    "url": "https://docs.hookmyapp.com/instagram/personal-agent",
+    "path": "/instagram/personal-agent",
+    "category": "instagram",
+    "headings": [
+      "What you need",
+      "Connect Instagram account",
+      "Configure agent",
+      "Agent capabilities",
+      "Send messages",
+      "Listen to conversations",
+      "Use with agent framework",
+      "Next steps"
+    ],
+    "chars": 4516,
+    "sha256": "350a569e94710d0a1552ab28fd0aa1ff0e47786abbe718e5a8536ef17bad8387"
+  },
+  {
+    "title": "Publish content",
+    "url": "https://docs.hookmyapp.com/instagram/publish-content",
+    "path": "/instagram/publish-content",
+    "category": "instagram",
+    "headings": [
+      "How publishing works",
+      "Media requirements",
+      "Optional fields",
+      "Trial reels",
+      "Publishing quota",
+      "Publish with the CLI",
+      "Publish with MCP",
+      "Next steps"
+    ],
+    "chars": 8181,
+    "sha256": "546548b79826e913efb989e7af4f1bf47b9d5863112d90b747dc32b06dfdf275"
+  },
+  {
+    "title": "Quickstart",
+    "url": "https://docs.hookmyapp.com/instagram/quickstart",
+    "path": "/instagram/quickstart",
+    "category": "instagram",
+    "headings": [
+      "What you will have",
+      "Install and authenticate",
+      "Start sandbox session",
+      "Clone and run starter kit",
+      "Listen for messages",
+      "Send test message",
+      "Connect Instagram account",
+      "List channels",
+      "Pull account env values",
+      "Listen locally to account",
+      "Set deployed webhook URL",
+      "Next steps"
+    ],
+    "chars": 3594,
+    "sha256": "15bec2f5d23a77fb254b27e854b9b12e0178af171a286efb6c41bc1c5dfa0306"
+  },
+  {
+    "title": "Receive webhooks",
+    "url": "https://docs.hookmyapp.com/instagram/receive-webhooks",
+    "path": "/instagram/receive-webhooks",
+    "category": "instagram",
+    "headings": [
+      "Message body",
+      "Comment events",
+      "Other message events",
+      "Verification GET",
+      "Signature verification",
+      "Acknowledge fast",
+      "Three ways to receive DMs",
+      "Next steps"
+    ],
+    "chars": 9459,
+    "sha256": "221004afc3dd23ff9affb5a3e888b4dbd5509c9cd960ab7c4f78924424c2695a"
+  },
+  {
+    "title": "Sandbox",
+    "url": "https://docs.hookmyapp.com/instagram/sandbox",
+    "path": "/instagram/sandbox",
+    "category": "instagram",
+    "headings": [
+      "Start session",
+      "Listen for messages locally",
+      "Send test message",
+      "Env values",
+      "Manage session",
+      "Inspect messages",
+      "Without a terminal (MCP)",
+      "Limitations",
+      "Next steps"
+    ],
+    "chars": 4115,
+    "sha256": "69a2c7ccfd4c1195e0184fc561510d4fd32141b82531a9bf7d6cf1b252ed7984"
+  },
+  {
+    "title": "Send audio",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/audio",
+    "path": "/instagram/send-messages/audio",
+    "category": "instagram",
+    "headings": [],
+    "chars": 455,
+    "sha256": "3a21ccc8e131a8ccb724b6b50abc0e3d4ebf061e786b709c363b314639288777"
+  },
+  {
+    "title": "Send a card",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/card",
+    "path": "/instagram/send-messages/card",
+    "category": "instagram",
+    "headings": [],
+    "chars": 962,
+    "sha256": "be2ff917c63eed9b7402b7e7c7d468452f1ea40eb92d8326c6c7d4dea6ac2540"
+  },
+  {
+    "title": "Send a file",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/file",
+    "path": "/instagram/send-messages/file",
+    "category": "instagram",
+    "headings": [],
+    "chars": 474,
+    "sha256": "c989077f38c44e587c81f45b1bcfd8db696b46ca3fc5e5f18a6da8cb6ffbb652"
+  },
+  {
+    "title": "Send image",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/image",
+    "path": "/instagram/send-messages/image",
+    "category": "instagram",
+    "headings": [
+      "Send multiple images"
+    ],
+    "chars": 1206,
+    "sha256": "a68a0e7dc55fdc1a73395787ce84962f7c99d3a14237d2d13ee70e06c2164bcc"
+  },
+  {
+    "title": "Quick replies",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/quick-replies",
+    "path": "/instagram/send-messages/quick-replies",
+    "category": "instagram",
+    "headings": [],
+    "chars": 592,
+    "sha256": "e8b1a4f718863ae1cfc20ea5567cac2cf8ca189d4ce91bacdd1b2c3ed325cb46"
+  },
+  {
+    "title": "React to a message",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/react",
+    "path": "/instagram/send-messages/react",
+    "category": "instagram",
+    "headings": [
+      "Remove a reaction"
+    ],
+    "chars": 893,
+    "sha256": "17f74850f1182652fe7e8465a951e17423c4e065eb5c136aa902e2d510065261"
+  },
+  {
+    "title": "Sender actions",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/sender-actions",
+    "path": "/instagram/send-messages/sender-actions",
+    "category": "instagram",
+    "headings": [],
+    "chars": 347,
+    "sha256": "6d5b719c7b192c48d0d1dede6d0f6d87c27a2e5fe82dc5341d5ad2757dde9594"
+  },
+  {
+    "title": "Send one of your posts",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/share-post",
+    "path": "/instagram/send-messages/share-post",
+    "category": "instagram",
+    "headings": [],
+    "chars": 603,
+    "sha256": "c52c625f90d82730020f1e89f88f2bd68eb06a2ca4494fdca02f7f30d34c70e4"
+  },
+  {
+    "title": "Send a sticker",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/sticker",
+    "path": "/instagram/send-messages/sticker",
+    "category": "instagram",
+    "headings": [],
+    "chars": 543,
+    "sha256": "ed9ca92aac870d098c1dca44d97d63edee49a0f3a62b96fed14f80e04a0350a0"
+  },
+  {
+    "title": "Send text",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/text",
+    "path": "/instagram/send-messages/text",
+    "category": "instagram",
+    "headings": [],
+    "chars": 526,
+    "sha256": "9ed1864ec19a292974c09d681718ec1998c1077e7677c83ef9470ad39daf8145"
+  },
+  {
+    "title": "Send video",
+    "url": "https://docs.hookmyapp.com/instagram/send-messages/video",
+    "path": "/instagram/send-messages/video",
+    "category": "instagram",
+    "headings": [],
+    "chars": 453,
+    "sha256": "82d34a6d0b651a065ff8b179f151e698021aca44adf9c3e99dac6fbe89983c53"
+  },
+  {
+    "title": "Webhook routing",
+    "url": "https://docs.hookmyapp.com/instagram/webhook-routing",
+    "path": "/instagram/webhook-routing",
+    "category": "instagram",
+    "headings": [
+      "Listen in sandbox",
+      "Listen to account locally",
+      "Deployed webhook URL",
+      "Verify delivery end-to-end",
+      "When things break",
+      "Next steps"
+    ],
+    "chars": 3192,
+    "sha256": "2f0a55456fafeae540fe112cd30a3a367194db1207a51a5b9dbe500dfa10625c"
+  },
+  {
+    "title": "Your posts and profile",
+    "url": "https://docs.hookmyapp.com/instagram/your-content",
+    "path": "/instagram/your-content",
+    "category": "instagram",
+    "headings": [
+      "List your posts",
+      "Get one post",
+      "Story ids",
+      "Posts you are tagged in",
+      "Your profile",
+      "List your posts with the CLI",
+      "List your posts with MCP",
+      "Next steps"
+    ],
+    "chars": 3951,
+    "sha256": "d64d37df604e52723a98a84ac49f3cbe1fff20c5e00b47995a757c09880aec73"
+  },
+  {
+    "title": "Exchange OTP for agent credential",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/agent-auth/exchange-otp-for-agent-credential",
+    "path": "/saas-mode/api/agent-auth/exchange-otp-for-agent-credential",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 165,
+    "sha256": "e5255e539a97362231b4351be2b698e6c3dfb95dfe6ac0e11d83e43015d05648"
+  },
+  {
+    "title": "List agent credentials",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/agent-auth/list-agent-credentials",
+    "path": "/saas-mode/api/agent-auth/list-agent-credentials",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 54,
+    "sha256": "66a3250bb95d1f15078c174583762f008a633062cc8536d554ff36d1997cc73d"
+  },
+  {
+    "title": "Register (single-call variants)",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/agent-auth/register-single-call-variants",
+    "path": "/saas-mode/api/agent-auth/register-single-call-variants",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 257,
+    "sha256": "027f0c39f0116b83aab80188620cf813402273f42f58fdc8c46e29fbd0873c29"
+  },
+  {
+    "title": "Revoke agent credential",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/agent-auth/revoke-agent-credential",
+    "path": "/saas-mode/api/agent-auth/revoke-agent-credential",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 129,
+    "sha256": "bdd3b5cc5ffc21e2612c5980eb4a14008e60e5abf40436d21bb073ebc8283c53"
+  },
+  {
+    "title": "Start email-OTP registration",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/agent-auth/start-email-otp-registration",
+    "path": "/saas-mode/api/agent-auth/start-email-otp-registration",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 198,
+    "sha256": "4efc219ab6e5ad20b4957340ee7734ccc67ae85a1b777d419f6700b6a0c52fa9"
+  },
+  {
+    "title": "Get a delivery log",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channel-delivery-logs/get-a-delivery-log",
+    "path": "/saas-mode/api/customer-channel-delivery-logs/get-a-delivery-log",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 133,
+    "sha256": "c3e581ad5f1d4ef123f4e82fd02af7a24d96404b10262ac887a20d4a2893ee9e"
+  },
+  {
+    "title": "List delivery logs",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channel-delivery-logs/list-delivery-logs",
+    "path": "/saas-mode/api/customer-channel-delivery-logs/list-delivery-logs",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 231,
+    "sha256": "fbc1a45efab01c36de49f99291dfaec99a2903e804f0fa5f093e05a9a27a6e23"
+  },
+  {
+    "title": "Clear webhook destination",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/clear-webhook-destination",
+    "path": "/saas-mode/api/customer-channel-webhooks/clear-webhook-destination",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 112,
+    "sha256": "1b99d36d278aca2dae4b530437c6e57d026138bafcddc50e67ffdfa0fead524a"
+  },
+  {
+    "title": "Create webhook destination",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/create-webhook-destination",
+    "path": "/saas-mode/api/customer-channel-webhooks/create-webhook-destination",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 74,
+    "sha256": "4c52f19ff60753bbdf5e45ea2b0abf262794f0ed4a8c242eaf2fa959657f9a99"
+  },
+  {
+    "title": "Get webhook destination",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/get-webhook-destination",
+    "path": "/saas-mode/api/customer-channel-webhooks/get-webhook-destination",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 218,
+    "sha256": "43f758b0f843260dd47f5186d991226df4ae3d634ef8916ea554fa335c05295a"
+  },
+  {
+    "title": "Get webhook signing secret",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/get-webhook-signing-secret",
+    "path": "/saas-mode/api/customer-channel-webhooks/get-webhook-signing-secret",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 473,
+    "sha256": "43cd254f9f9743665fd42118e599eccd694e8e5fb896983a819b83c7e391d08c"
+  },
+  {
+    "title": "Rotate webhook signing secret",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/rotate-webhook-signing-secret",
+    "path": "/saas-mode/api/customer-channel-webhooks/rotate-webhook-signing-secret",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 219,
+    "sha256": "101d9311cf8aa80c9311e7c375677c82c5cb893825271f2b90444cc6f31b3fcc"
+  },
+  {
+    "title": "Update webhook destination",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/update-webhook-destination",
+    "path": "/saas-mode/api/customer-channel-webhooks/update-webhook-destination",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 447,
+    "sha256": "b8dca613d403c90475d392c9f2ceba779c6f5b9e00d58a0dbb891f53d6037c00"
+  },
+  {
+    "title": "Get channel",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel",
+    "path": "/saas-mode/api/customer-channels/get-channel",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 55,
+    "sha256": "78e53a02f728e6898b821f08062c3e1b9509ac6dae01f6db633da81dfbe699f7"
+  },
+  {
+    "title": "Get channel environment variables",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel-environment-variables",
+    "path": "/saas-mode/api/customer-channels/get-channel-environment-variables",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 106,
+    "sha256": "73d32b60adafaf4e83b268a818ead0a587b590da254c82bb0a99091f627294bf"
+  },
+  {
+    "title": "Get channel token",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel-token",
+    "path": "/saas-mode/api/customer-channels/get-channel-token",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 161,
+    "sha256": "40f4cfe62fa99895f296f765c1e661fe0ee6c29e1118905f296d3b021ef42c17"
+  },
+  {
+    "title": "List channels in a workspace",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channels/list-channels-in-a-workspace",
+    "path": "/saas-mode/api/customer-channels/list-channels-in-a-workspace",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 536,
+    "sha256": "05d1630fafbf6c0de8d14c229101a0eb08b7848aeec3c56fb0712a2bd32fd3db"
+  },
+  {
+    "title": "Move channel",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channels/move-channel",
+    "path": "/saas-mode/api/customer-channels/move-channel",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 125,
+    "sha256": "0e7414f987b5ae733a8dfe596f5b27c31070d183e88b5317623084f5a1971329"
+  },
+  {
+    "title": "Rotate channel token",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customer-channels/rotate-channel-token",
+    "path": "/saas-mode/api/customer-channels/rotate-channel-token",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 129,
+    "sha256": "295368fb02926af50c72e2dd575a4af4ac2e9249e9b6060009e62c721b45943c"
+  },
+  {
+    "title": "Create customer",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customers/create-customer",
+    "path": "/saas-mode/api/customers/create-customer",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 120,
+    "sha256": "6d4c52056dbe286dcc726b50a89a467cd9c201d91a5fc276b950bb6f7a11cee3"
+  },
+  {
+    "title": "List organization workspaces",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/customers/list-organization-workspaces",
+    "path": "/saas-mode/api/customers/list-organization-workspaces",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 217,
+    "sha256": "45deff12372391f595cc9df82e7e266b77cb9964390208aba8c46947da17552b"
+  },
+  {
+    "title": "Send an Instagram message",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/messages/send-instagram-message",
+    "path": "/saas-mode/api/messages/send-instagram-message",
+    "category": "saas-mode",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1465,
+    "sha256": "180e3f5dbe73119a0557b58edeb0c6c61b0bdf68489780b48ac45f12770bc97f"
+  },
+  {
+    "title": "Send a message",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/messages/send-message",
+    "path": "/saas-mode/api/messages/send-message",
+    "category": "saas-mode",
+    "headings": [
+      "Authentication",
+      "Provider endpoints",
+      "WhatsApp example",
+      "Instagram example",
+      "Next steps"
+    ],
+    "chars": 3142,
+    "sha256": "7ccaebd67faf6cbc3f638ebb395dd0d1b3c564b7e09357c80f1ea7c91ee4f217"
+  },
+  {
+    "title": "Send a message (API key)",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/messages/send-message-api-key",
+    "path": "/saas-mode/api/messages/send-message-api-key",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 939,
+    "sha256": "625b10a2502f19d8012e60ce05aefede284eb9eee899b9a2dc758ea9e130e3f5"
+  },
+  {
+    "title": "Send a WhatsApp message",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/messages/send-whatsapp-message",
+    "path": "/saas-mode/api/messages/send-whatsapp-message",
+    "category": "saas-mode",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response"
+    ],
+    "chars": 1707,
+    "sha256": "0638a9ab7b3fe5a815a9e8cc0cb3cd5ea7eb42e2affe2ccedc0a91d8e879be3a"
+  },
+  {
+    "title": "Create onboarding link",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/onboarding-links/create-onboarding-link",
+    "path": "/saas-mode/api/onboarding-links/create-onboarding-link",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 196,
+    "sha256": "d364a2a469bb068dc5ddb10e486a9a8ac6a2e9721394affd909556fa22a89a11"
+  },
+  {
+    "title": "Deactivate onboarding link",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/onboarding-links/deactivate-onboarding-link",
+    "path": "/saas-mode/api/onboarding-links/deactivate-onboarding-link",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 71,
+    "sha256": "14b2cbf5dd4686b648adb337a3b946f085862789abad20355a7f09dfb14fc54b"
+  },
+  {
+    "title": "List onboarding links",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/onboarding-links/list-onboarding-links",
+    "path": "/saas-mode/api/onboarding-links/list-onboarding-links",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 57,
+    "sha256": "7ee48f650c10996adbad2c4c50ea99ac01d87de74f1917b2a4ec9fbb84fb0405"
+  },
+  {
+    "title": "Regenerate onboarding link URL",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/onboarding-links/regenerate-onboarding-link-url",
+    "path": "/saas-mode/api/onboarding-links/regenerate-onboarding-link-url",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 260,
+    "sha256": "e4ac7130d6963b6c6f6545c71c0a52907c461e1c8b46e19204d227cec7fd6eba"
+  },
+  {
+    "title": "Update onboarding link",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/onboarding-links/update-onboarding-link",
+    "path": "/saas-mode/api/onboarding-links/update-onboarding-link",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 70,
+    "sha256": "da14d4a261ec0937b53e6e462ffa9b16147ffd7d2e40ae18abacc35d5745b4d2"
+  },
+  {
+    "title": "API overview",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/overview",
+    "path": "/saas-mode/api/overview",
+    "category": "saas-mode",
+    "headings": [
+      "Authentication",
+      "List customers",
+      "Next steps"
+    ],
+    "chars": 3010,
+    "sha256": "1e8431f80ebbccc5b1e85cbdf3a879169d295b821ded7fdb929d56cf6f511f09"
+  },
+  {
+    "title": "Read a support ticket",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/support/get-support-ticket",
+    "path": "/saas-mode/api/support/get-support-ticket",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 289,
+    "sha256": "8d8539d6352c2ef7865a1da178693984a6af8e35fdb3ef047873bfb3d9f1baa9"
+  },
+  {
+    "title": "List support tickets",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/support/list-support-tickets",
+    "path": "/saas-mode/api/support/list-support-tickets",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 171,
+    "sha256": "489c8de4c17c87eb454a027d1b697381710979e6cba6d9d04666f1d5e59dfd10"
+  },
+  {
+    "title": "Open a support ticket",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/support/open-support-ticket",
+    "path": "/saas-mode/api/support/open-support-ticket",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 305,
+    "sha256": "47cdd04edef17d1c3d27e8cb1a46603ad5840162eb89641e5f165d67d9bde3bc"
+  },
+  {
+    "title": "Reply on a support ticket",
+    "url": "https://docs.hookmyapp.com/saas-mode/api/support/reply-support-ticket",
+    "path": "/saas-mode/api/support/reply-support-ticket",
+    "category": "saas-mode",
+    "headings": [],
+    "chars": 193,
+    "sha256": "0b57591f760a2b1882d64b5404eb7e90aebef4cef89d587db554dcd55aef35d6"
+  },
+  {
+    "title": "CLI",
+    "url": "https://docs.hookmyapp.com/saas-mode/cli",
+    "path": "/saas-mode/cli",
+    "category": "saas-mode",
+    "headings": [
+      "Customers",
+      "Onboarding links",
+      "Customer channels",
+      "Send messages",
+      "Alerts",
+      "Notifications",
+      "Related"
+    ],
+    "chars": 3646,
+    "sha256": "5a02cf658154411dddf6846bb89371f9d4662e8870eb2ddc7f40960335fe1803"
+  },
+  {
+    "title": "Connection events",
+    "url": "https://docs.hookmyapp.com/saas-mode/connection-events",
+    "path": "/saas-mode/connection-events",
+    "category": "saas-mode",
+    "headings": [
+      "Redirects",
+      "Success",
+      "Failure",
+      "Reason codes",
+      "Webhook events",
+      "channel.connected",
+      "channel.connect\\_failed",
+      "Headers",
+      "Signature verification",
+      "Retries"
+    ],
+    "chars": 5989,
+    "sha256": "51ecc77ee7bed3d018b15ee385ba67adb4341c27a503cb92af8d70e7214fb4ac"
+  },
+  {
+    "title": "Customers",
+    "url": "https://docs.hookmyapp.com/saas-mode/customers",
+    "path": "/saas-mode/customers",
+    "category": "saas-mode",
+    "headings": [
+      "Create customer",
+      "Work with customers",
+      "Move channel"
+    ],
+    "chars": 1285,
+    "sha256": "de0e7563df4def7d41af8e7da576f2c467c34cf706b2da479ecc423063386b0f"
+  },
+  {
+    "title": "Event subscriptions",
+    "url": "https://docs.hookmyapp.com/saas-mode/event-subscriptions",
+    "path": "/saas-mode/event-subscriptions",
+    "category": "saas-mode",
+    "headings": [
+      "Event types",
+      "Create a subscription",
+      "List and delete",
+      "Verify the signature",
+      "Delivery and retries",
+      "Sample events",
+      "For automation platform builders",
+      "Errors"
+    ],
+    "chars": 5156,
+    "sha256": "8aee4f56cb1c5eb2eda73d817d1b3e9c7ea0aa16ad8712ae471487b67b36e6fc"
+  },
+  {
+    "title": "MCP",
+    "url": "https://docs.hookmyapp.com/saas-mode/mcp-server",
+    "path": "/saas-mode/mcp-server",
+    "category": "saas-mode",
+    "headings": [
+      "Connect",
+      "SaaS Mode flow",
+      "Tools",
+      "Examples",
+      "Customer channels",
+      "Related"
+    ],
+    "chars": 12886,
+    "sha256": "acf2c6c4cf50d76b4b2d98ef9f7f5aeeb36126cf0d8f31ab6fbd82690c7866ae"
+  },
+  {
+    "title": "Onboarding links",
+    "url": "https://docs.hookmyapp.com/saas-mode/onboarding-links",
+    "path": "/saas-mode/onboarding-links",
+    "category": "saas-mode",
+    "headings": [
+      "Create link",
+      "Links stay available",
+      "Message destination"
+    ],
+    "chars": 1935,
+    "sha256": "793a695efa7fa11b3a3b08d2c832b09d7901a5076d62aadff24d13e80b3ef338"
+  },
+  {
+    "title": "SaaS Mode",
+    "url": "https://docs.hookmyapp.com/saas-mode/overview",
+    "path": "/saas-mode/overview",
+    "category": "saas-mode",
+    "headings": [
+      "Set up with your AI agent",
+      "How it works",
+      "Where to start"
+    ],
+    "chars": 1567,
+    "sha256": "41183e986a2d58fe03fff8fee5a5285c4a5ba43ba0765ce9b4238dd8e9d5ad19"
+  },
+  {
+    "title": "Agent setup",
+    "url": "https://docs.hookmyapp.com/setup",
+    "path": "/setup",
+    "category": "setup",
+    "headings": [],
+    "chars": 6930,
+    "sha256": "13fcd73b751ed15fa16833771b66d2f67e113d296985ddb6ada44e9f39c03dac"
+  },
+  {
+    "title": "Support from your agent",
+    "url": "https://docs.hookmyapp.com/support-from-your-agent",
+    "path": "/support-from-your-agent",
+    "category": "support-from-your-agent",
+    "headings": [
+      "From MCP (Claude Code, Codex, any MCP client)",
+      "From the CLI",
+      "From your backend",
+      "What makes a great ticket",
+      "Replies"
+    ],
+    "chars": 2652,
+    "sha256": "9e4ca46ec801055609a4d23861f521c08edba3248b1a355a4894af9e6d19c937"
+  },
+  {
+    "title": "Agent skills",
+    "url": "https://docs.hookmyapp.com/whatsapp/agent-skills",
+    "path": "/whatsapp/agent-skills",
+    "category": "whatsapp",
+    "headings": [
+      "Install skill",
+      "Skill capabilities",
+      "Skill safety rules",
+      "Next steps"
+    ],
+    "chars": 1624,
+    "sha256": "ea7afa28b2f4490f2e5dc471bc67c409291f5babee83b961a8bd63d6ee92f901"
+  },
+  {
+    "title": "Get channel",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/channels/get-channel",
+    "path": "/whatsapp/api/channels/get-channel",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 55,
+    "sha256": "78e53a02f728e6898b821f08062c3e1b9509ac6dae01f6db633da81dfbe699f7"
+  },
+  {
+    "title": "Get channel environment variables",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/channels/get-channel-environment-variables",
+    "path": "/whatsapp/api/channels/get-channel-environment-variables",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 106,
+    "sha256": "73d32b60adafaf4e83b268a818ead0a587b590da254c82bb0a99091f627294bf"
+  },
+  {
+    "title": "Get channel token",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/channels/get-channel-token",
+    "path": "/whatsapp/api/channels/get-channel-token",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 161,
+    "sha256": "40f4cfe62fa99895f296f765c1e661fe0ee6c29e1118905f296d3b021ef42c17"
+  },
+  {
+    "title": "List channels in a workspace",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/channels/list-channels-in-a-workspace",
+    "path": "/whatsapp/api/channels/list-channels-in-a-workspace",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 536,
+    "sha256": "05d1630fafbf6c0de8d14c229101a0eb08b7848aeec3c56fb0712a2bd32fd3db"
+  },
+  {
+    "title": "Rotate channel token",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/channels/rotate-channel-token",
+    "path": "/whatsapp/api/channels/rotate-channel-token",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 129,
+    "sha256": "295368fb02926af50c72e2dd575a4af4ac2e9249e9b6060009e62c721b45943c"
+  },
+  {
+    "title": "Get a delivery log",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/deliveries/get-a-delivery-log",
+    "path": "/whatsapp/api/deliveries/get-a-delivery-log",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 133,
+    "sha256": "c3e581ad5f1d4ef123f4e82fd02af7a24d96404b10262ac887a20d4a2893ee9e"
+  },
+  {
+    "title": "List delivery logs",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/deliveries/list-delivery-logs",
+    "path": "/whatsapp/api/deliveries/list-delivery-logs",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 231,
+    "sha256": "fbc1a45efab01c36de49f99291dfaec99a2903e804f0fa5f093e05a9a27a6e23"
+  },
+  {
+    "title": "Create an event subscription",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/create-event-subscription",
+    "path": "/whatsapp/api/event-subscriptions/create-event-subscription",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 831,
+    "sha256": "6429f0f1649c3a826881e4e6ffa2bfc2f44e7b2a94e5283587792ef1e48e61b5"
+  },
+  {
+    "title": "Delete an event subscription",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/delete-event-subscription",
+    "path": "/whatsapp/api/event-subscriptions/delete-event-subscription",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 194,
+    "sha256": "f540f3db9964ebbb951f0c577c41cfde5c783b77b053553c6ed8f18c593a07bd"
+  },
+  {
+    "title": "Get an event subscription",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/get-event-subscription",
+    "path": "/whatsapp/api/event-subscriptions/get-event-subscription",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 175,
+    "sha256": "66af3e694f149e3968bd3c82ae0f136a93eaf5f7cee94804358a53fd6d25f933"
+  },
+  {
+    "title": "List event subscriptions",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/list-event-subscriptions",
+    "path": "/whatsapp/api/event-subscriptions/list-event-subscriptions",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 125,
+    "sha256": "ee1c7fecdb85db8081380f3978e1d16141e448f33d8d38be2a617cb1270ed61e"
+  },
+  {
+    "title": "List recent channel events",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/list-recent-channel-events",
+    "path": "/whatsapp/api/event-subscriptions/list-recent-channel-events",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 567,
+    "sha256": "2abb3cdd5504e6f7bd9715b6c708e15c76926928d411740bc01383fa1bbb328c"
+  },
+  {
+    "title": "Send a message",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/messages/send-message",
+    "path": "/whatsapp/api/messages/send-message",
+    "category": "whatsapp",
+    "headings": [
+      "Authentication",
+      "Path parameters",
+      "Request body",
+      "Example",
+      "Successful response",
+      "Supported message types"
+    ],
+    "chars": 2808,
+    "sha256": "70968f776f1382fc0ae1253a9ee5099a3e12989a75d10c0a767ce60e482eafd5"
+  },
+  {
+    "title": "Send a message (API key)",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/messages/send-message-api-key",
+    "path": "/whatsapp/api/messages/send-message-api-key",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 938,
+    "sha256": "d3616600e1e8541cb46b59bd7289fc0d999827118ba2f0a46716831d8b03b44a"
+  },
+  {
+    "title": "API overview",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/overview",
+    "path": "/whatsapp/api/overview",
+    "category": "whatsapp",
+    "headings": [
+      "What you can do",
+      "Authentication",
+      "Next steps"
+    ],
+    "chars": 2131,
+    "sha256": "9e411bb1c67704912d5ce14766bf327d0ebb7ab7856085ad09579e5fb0a70809"
+  },
+  {
+    "title": "Clear webhook destination",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/webhooks/clear-webhook-destination",
+    "path": "/whatsapp/api/webhooks/clear-webhook-destination",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 112,
+    "sha256": "1b99d36d278aca2dae4b530437c6e57d026138bafcddc50e67ffdfa0fead524a"
+  },
+  {
+    "title": "Create webhook destination",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/webhooks/create-webhook-destination",
+    "path": "/whatsapp/api/webhooks/create-webhook-destination",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 74,
+    "sha256": "4c52f19ff60753bbdf5e45ea2b0abf262794f0ed4a8c242eaf2fa959657f9a99"
+  },
+  {
+    "title": "Get webhook destination",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/webhooks/get-webhook-destination",
+    "path": "/whatsapp/api/webhooks/get-webhook-destination",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 218,
+    "sha256": "43f758b0f843260dd47f5186d991226df4ae3d634ef8916ea554fa335c05295a"
+  },
+  {
+    "title": "Get webhook signing secret",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/webhooks/get-webhook-signing-secret",
+    "path": "/whatsapp/api/webhooks/get-webhook-signing-secret",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 473,
+    "sha256": "43cd254f9f9743665fd42118e599eccd694e8e5fb896983a819b83c7e391d08c"
+  },
+  {
+    "title": "Rotate webhook signing secret",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/webhooks/rotate-webhook-signing-secret",
+    "path": "/whatsapp/api/webhooks/rotate-webhook-signing-secret",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 219,
+    "sha256": "101d9311cf8aa80c9311e7c375677c82c5cb893825271f2b90444cc6f31b3fcc"
+  },
+  {
+    "title": "Update webhook destination",
+    "url": "https://docs.hookmyapp.com/whatsapp/api/webhooks/update-webhook-destination",
+    "path": "/whatsapp/api/webhooks/update-webhook-destination",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 447,
+    "sha256": "b8dca613d403c90475d392c9f2ceba779c6f5b9e00d58a0dbb891f53d6037c00"
+  },
+  {
+    "title": "Build with AI",
+    "url": "https://docs.hookmyapp.com/whatsapp/build-with-ai",
+    "path": "/whatsapp/build-with-ai",
+    "category": "whatsapp",
+    "headings": [
+      "One-prompt setup",
+      "1. CLI",
+      "2. Agent skills",
+      "3. Project MCP",
+      "4. Docs MCP",
+      "5. llms.txt",
+      "Which to use",
+      "Next steps"
+    ],
+    "chars": 3973,
+    "sha256": "fc4d64aded07c8c66be1afe27bbf0daf60a5cced2285d9eac746912f4c65c1a4"
+  },
+  {
+    "title": "CLI",
+    "url": "https://docs.hookmyapp.com/whatsapp/cli",
+    "path": "/whatsapp/cli",
+    "category": "whatsapp",
+    "headings": [
+      "Install",
+      "Authenticate",
+      "Workspaces",
+      "Channels",
+      "WhatsApp commands",
+      "Messages",
+      "Templates",
+      "Media",
+      "Business profile",
+      "Receive webhooks",
+      "Sandbox",
+      "Alerts",
+      "Notifications",
+      "Billing",
+      "Config",
+      "Output formats",
+      "Help",
+      "Next steps"
+    ],
+    "chars": 10109,
+    "sha256": "84e1bd5310d83bf6514b196345b696f0f41fa7d2bdcbd1d01c1ec5fd7b55dc76"
+  },
+  {
+    "title": "Connect WhatsApp",
+    "url": "https://docs.hookmyapp.com/whatsapp/connect-waba",
+    "path": "/whatsapp/connect-waba",
+    "category": "whatsapp",
+    "headings": [
+      "Prerequisites",
+      "Run connect command",
+      "Connection options",
+      "New WhatsApp number",
+      "WhatsApp Business app number",
+      "What you get back",
+      "Token lifetimes and rotation",
+      "Next steps"
+    ],
+    "chars": 4349,
+    "sha256": "cc02e42b99063b8285efd761009b79aac4de7485db620e78de7ac03e2f56cb6f"
+  },
+  {
+    "title": "Development advice",
+    "url": "https://docs.hookmyapp.com/whatsapp/development-advice",
+    "path": "/whatsapp/development-advice",
+    "category": "whatsapp",
+    "headings": [
+      "1. Log every failed call to a file",
+      "2. Set your alert phone",
+      "3. Handle limits by code",
+      "4. Keep the webhook route out of your auth middleware",
+      "5. Use the CLI tunnel, not a hand-rolled one",
+      "Health check when something breaks"
+    ],
+    "chars": 7930,
+    "sha256": "10eaa25179c87958b4f9dd3490af6cbabfb92abc32909cb4b593b8b6b6a6b2fb"
+  },
+  {
+    "title": "Manual Meta setup",
+    "url": "https://docs.hookmyapp.com/whatsapp/diy",
+    "path": "/whatsapp/diy",
+    "category": "whatsapp",
+    "headings": [
+      "1. Open Meta Business Account",
+      "2. Create Meta app",
+      "3. Prepare 3 public pages",
+      "4. Create WhatsApp Business Account",
+      "5. Get real phone number not connected to WhatsApp",
+      "6. Create system user and permanent token",
+      "7. Set up HTTPS endpoint for webhooks",
+      "8. Listen for local messages",
+      "9. Submit App Review for each permission",
+      "10. Complete data handling",
+      "11. Switch app to live",
+      "Why HookMyApp",
+      "Next steps"
+    ],
+    "chars": 4641,
+    "sha256": "2817860d202a38338328faab59a4ec41278776a4849a6d7f1ade9cc38593bd13"
+  },
+  {
+    "title": "Event subscriptions",
+    "url": "https://docs.hookmyapp.com/whatsapp/event-subscriptions",
+    "path": "/whatsapp/event-subscriptions",
+    "category": "whatsapp",
+    "headings": [
+      "Event types",
+      "Events",
+      "Create a subscription",
+      "List and delete",
+      "Verify the signature",
+      "Delivery and retries",
+      "Sample events",
+      "For automation platform builders",
+      "Errors"
+    ],
+    "chars": 6264,
+    "sha256": "b2427cb6b5ee21c9c29d6e3815a999b475b2827fba6cef8a4d70674104f8f99a"
+  },
+  {
+    "title": "Display names",
+    "url": "https://docs.hookmyapp.com/whatsapp/faq/display-names",
+    "path": "/whatsapp/faq/display-names",
+    "category": "whatsapp",
+    "headings": [
+      "Change display name",
+      "Review statuses",
+      "What does \"deferred\" mean?",
+      "Rejection reasons",
+      "Guidelines"
+    ],
+    "chars": 2551,
+    "sha256": "381b8a21a0d4430b664579fbb30d1ae713591a1ed23db1149ba2dfdc8b0f0649"
+  },
+  {
+    "title": "Payment issues",
+    "url": "https://docs.hookmyapp.com/whatsapp/faq/payment-issues",
+    "path": "/whatsapp/faq/payment-issues",
+    "category": "whatsapp",
+    "headings": [
+      "Why this happens",
+      "How to fix",
+      "Still stuck?"
+    ],
+    "chars": 1564,
+    "sha256": "51779fdcc5fb10eaf5fbb176f1775e55a58bf5855d371f98ca17356bd9e3af87"
+  },
+  {
+    "title": "Pricing",
+    "url": "https://docs.hookmyapp.com/whatsapp/faq/pricing",
+    "path": "/whatsapp/faq/pricing",
+    "category": "whatsapp",
+    "headings": [
+      "What counts as an action?",
+      "Free trial",
+      "Plans",
+      "What happens at your limit?",
+      "What does a paused channel look like?",
+      "What if I'm already on a paid plan?",
+      "What does Meta charge for?",
+      "Who bills Meta fees?",
+      "Is sandbox free?"
+    ],
+    "chars": 3866,
+    "sha256": "5174644faa07ea436966aaea1df1769cc1b041cf1662e3b8f4a6c0e9e276df01"
+  },
+  {
+    "title": "Hermes Agent",
+    "url": "https://docs.hookmyapp.com/whatsapp/hermes-agent",
+    "path": "/whatsapp/hermes-agent",
+    "category": "whatsapp",
+    "headings": [
+      "What you need",
+      "Install",
+      "Set up",
+      "Receive messages",
+      "Env values",
+      "Send and receive",
+      "Security",
+      "Reliability",
+      "Diagnostics",
+      "Media limits",
+      "Troubleshooting",
+      "Source"
+    ],
+    "chars": 5679,
+    "sha256": "c2913e0f2e673923912878f3a0c3fc4bd93a52404acfad6caa16dc26431b6d5b"
+  },
+  {
+    "title": "MCP",
+    "url": "https://docs.hookmyapp.com/whatsapp/mcp-server",
+    "path": "/whatsapp/mcp-server",
+    "category": "whatsapp",
+    "headings": [
+      "Authentication",
+      "Connect",
+      "HookMyApp CLI",
+      "Sign in from your client",
+      "API key",
+      "Use X-API-Key instead",
+      "Tools",
+      "Examples",
+      "Project MCP vs docs MCP"
+    ],
+    "chars": 15717,
+    "sha256": "062ecdf4b0e36e69c5fc7ff2a7311574611b79f1a66200c420d1b65e11da861a"
+  },
+  {
+    "title": "OpenClaw",
+    "url": "https://docs.hookmyapp.com/whatsapp/openclaw",
+    "path": "/whatsapp/openclaw",
+    "category": "whatsapp",
+    "headings": [
+      "What you need",
+      "Install",
+      "Set up",
+      "Receive messages",
+      "Env values",
+      "Send and receive",
+      "Security",
+      "Diagnostics",
+      "Media limits",
+      "Troubleshooting",
+      "Source"
+    ],
+    "chars": 4651,
+    "sha256": "2b86c4f0764ca820548bf446ac427fef9b3b3fe75653dced74b1125d595be931"
+  },
+  {
+    "title": "Personal AI agent",
+    "url": "https://docs.hookmyapp.com/whatsapp/personal-agent",
+    "path": "/whatsapp/personal-agent",
+    "category": "whatsapp",
+    "headings": [
+      "What you need",
+      "Connect number",
+      "Configure agent",
+      "Agent capabilities",
+      "Send messages",
+      "Listen to conversations",
+      "Use with agent framework",
+      "Next steps"
+    ],
+    "chars": 4577,
+    "sha256": "14524dd507a2ea3e345caea04caf3e261d880a22c562f0cced3b2260d710d0be"
+  },
+  {
+    "title": "Quickstart",
+    "url": "https://docs.hookmyapp.com/whatsapp/quickstart",
+    "path": "/whatsapp/quickstart",
+    "category": "whatsapp",
+    "headings": [
+      "What you will have",
+      "Install and authenticate",
+      "Start sandbox session",
+      "Clone and run starter kit",
+      "Listen for messages",
+      "Send test message",
+      "Connect WhatsApp number",
+      "List channels",
+      "Pull number env values",
+      "Listen locally to number",
+      "Set deployed webhook URL",
+      "Next steps"
+    ],
+    "chars": 3890,
+    "sha256": "b97e14aac56721b34464c43000ba117431f2f7b75bafabf841a859cdd8eb26f3"
+  },
+  {
+    "title": "Receive webhooks",
+    "url": "https://docs.hookmyapp.com/whatsapp/receive-webhooks",
+    "path": "/whatsapp/receive-webhooks",
+    "category": "whatsapp",
+    "headings": [
+      "Message body",
+      "Messages sent from the WhatsApp Business app",
+      "Verification GET",
+      "Signature verification",
+      "Acknowledge fast",
+      "Three ways to receive messages",
+      "Next steps"
+    ],
+    "chars": 7105,
+    "sha256": "5563fcf8123f0d889bfbbc50c9058d6ea20485010cba8c39b3f00952ab06d58c"
+  },
+  {
+    "title": "Sandbox",
+    "url": "https://docs.hookmyapp.com/whatsapp/sandbox",
+    "path": "/whatsapp/sandbox",
+    "category": "whatsapp",
+    "headings": [
+      "Start session",
+      "Listen for messages locally",
+      "Send test message",
+      "Env values",
+      "Manage session",
+      "Inspect messages",
+      "Without a terminal (MCP)",
+      "Limitations"
+    ],
+    "chars": 3579,
+    "sha256": "fc2fdfde386a146a1c18319417b1abd0da8ba4dfa81b3a11f7e3fa69c9ca7649"
+  },
+  {
+    "title": "Send audio",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/audio",
+    "path": "/whatsapp/send-messages/audio",
+    "category": "whatsapp",
+    "headings": [
+      "Voice message",
+      "Basic audio"
+    ],
+    "chars": 881,
+    "sha256": "9fe3a571db21ba4b07da9aa020af1f4e53133068590c1cb2dc423473d7cf58d4"
+  },
+  {
+    "title": "Send buttons",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/buttons",
+    "path": "/whatsapp/send-messages/buttons",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 770,
+    "sha256": "d994503e689a7aa65ec8a5c50ac85445b92875c1e0c6037dac7cdd6d4409aaa2"
+  },
+  {
+    "title": "Send contact",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/contact",
+    "path": "/whatsapp/send-messages/contact",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 643,
+    "sha256": "b9d0d6eaec7cd6b5c4cab2c62048d817d4d14cff32c1590adb188b4af6abeed0"
+  },
+  {
+    "title": "Send document",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/document",
+    "path": "/whatsapp/send-messages/document",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 470,
+    "sha256": "e74ce62b0b62e2e49448b24654955cc2ae136e9d9af7dfdb60428ae7525c584a"
+  },
+  {
+    "title": "Send image",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/image",
+    "path": "/whatsapp/send-messages/image",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 450,
+    "sha256": "9627b31a107b517f530240f1e22bba612f56d9c2f583de856d955207c5937e15"
+  },
+  {
+    "title": "Send lists",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/lists",
+    "path": "/whatsapp/send-messages/lists",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 1086,
+    "sha256": "5501d72c992fd6e95484018a1bd74e406c6b101978ebc9acc443aea2a660a2d5"
+  },
+  {
+    "title": "Send location",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/location",
+    "path": "/whatsapp/send-messages/location",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 483,
+    "sha256": "9afa7a25fd45b80fa14deec329471dccc41973146ec2175ecda1944c492a980c"
+  },
+  {
+    "title": "Request user location",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/location-request",
+    "path": "/whatsapp/send-messages/location-request",
+    "category": "whatsapp",
+    "headings": [
+      "Response handling",
+      "Use cases"
+    ],
+    "chars": 997,
+    "sha256": "29d02862c2d242a104f2c970bd47dd3aa30334e050de3a72b96d22fdf416ec29"
+  },
+  {
+    "title": "Mark messages as read",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/mark-read",
+    "path": "/whatsapp/send-messages/mark-read",
+    "category": "whatsapp",
+    "headings": [
+      "Mark as read",
+      "Mark as read with typing indicator"
+    ],
+    "chars": 781,
+    "sha256": "03ed936a1cca57343edb62847be74455e52fd0923500d5914fb83cbef3b24947"
+  },
+  {
+    "title": "Send reaction",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/reaction",
+    "path": "/whatsapp/send-messages/reaction",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 418,
+    "sha256": "6ee53f73706ed45a37759ed2eddfb68ea49de26da2b2cd19c5ae16c7f61d1c8c"
+  },
+  {
+    "title": "Send sticker",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/sticker",
+    "path": "/whatsapp/send-messages/sticker",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 397,
+    "sha256": "9765e7327dd563f428b5570c7046d05657a92da01f002cacd765fa54142cfc8a"
+  },
+  {
+    "title": "Send text",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/text",
+    "path": "/whatsapp/send-messages/text",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 391,
+    "sha256": "341a2a3b4e357aaa6b59acf2cb349732baa708be9e60dab9f4a00fc4ef964875"
+  },
+  {
+    "title": "Send video",
+    "url": "https://docs.hookmyapp.com/whatsapp/send-messages/video",
+    "path": "/whatsapp/send-messages/video",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 439,
+    "sha256": "2f66b2469718f60cb28fb88eb06c136163ec8abca5d22e37e49cf804b39705f4"
+  },
+  {
+    "title": "Advanced",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/advanced",
+    "path": "/whatsapp/templates/advanced",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 1271,
+    "sha256": "96ae06a00f5b849aef9705114a0d50dddc29a65935b0f3e7928fbae4f3325518"
+  },
+  {
+    "title": "Authentication",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/authentication",
+    "path": "/whatsapp/templates/authentication",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 825,
+    "sha256": "156df8c43de542deccfe89399bbaf0af5aec93fc31cd38beb965653f9ec8185d"
+  },
+  {
+    "title": "Buttons",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/buttons",
+    "path": "/whatsapp/templates/buttons",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 1075,
+    "sha256": "cb0f802244b4ce843cf829bb0d7c5e0144a03332ff37ab6a97eebd23811dd9fe"
+  },
+  {
+    "title": "Carousel",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/carousel",
+    "path": "/whatsapp/templates/carousel",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 1643,
+    "sha256": "e63060ccf8cb576005a30845c422271161f90c2c1f5e7c6ffc71aec51d965d12"
+  },
+  {
+    "title": "Template lifecycle",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/lifecycle",
+    "path": "/whatsapp/templates/lifecycle",
+    "category": "whatsapp",
+    "headings": [
+      "Categories",
+      "Statuses",
+      "Quality rating",
+      "When Meta blocks template changes"
+    ],
+    "chars": 2786,
+    "sha256": "2f074fe037bbcdd672878d1ffc351e84aa1ef2036b11a6e73af932e59e73333d"
+  },
+  {
+    "title": "Location header",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/location-header",
+    "path": "/whatsapp/templates/location-header",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 947,
+    "sha256": "0dd1f69261a5aab0e8130cffd9a830617ac4578b37f5bb351fb4129c37e94093"
+  },
+  {
+    "title": "Media header",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/media-header",
+    "path": "/whatsapp/templates/media-header",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 848,
+    "sha256": "9fecb26e3eb5896cbef34f80301476b1f6f58609b290ac76aefa9676beade024"
+  },
+  {
+    "title": "Simple text",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/simple-text",
+    "path": "/whatsapp/templates/simple-text",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 843,
+    "sha256": "1b750995db0a9ae043c597489659b9bdd99b7cf18dbcae202612f33e9f1309dc"
+  },
+  {
+    "title": "Text header",
+    "url": "https://docs.hookmyapp.com/whatsapp/templates/text-header",
+    "path": "/whatsapp/templates/text-header",
+    "category": "whatsapp",
+    "headings": [],
+    "chars": 874,
+    "sha256": "a05b6a29bc38f068228068a6945b74d2bded68b2bde8d2987529e469a82efeb5"
+  },
+  {
+    "title": "Webhook routing",
+    "url": "https://docs.hookmyapp.com/whatsapp/webhook-routing",
+    "path": "/whatsapp/webhook-routing",
+    "category": "whatsapp",
+    "headings": [
+      "Listen in sandbox",
+      "Listen to number locally",
+      "Deployed webhook URL",
+      "Verify delivery end-to-end",
+      "When things break",
+      "Next steps"
+    ],
+    "chars": 3393,
+    "sha256": "50e37ee4305c349f1ebd50f873f6a972f6740d6d3e0e685bdff6336a784e9413"
+  }
+]

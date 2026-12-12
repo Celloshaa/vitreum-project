@@ -1,0 +1,560 @@
+name: Verify Vitreum
+
+on:
+  push:
+    branches:
+      - dev
+      - main
+    paths-ignore:
+      - "**/*.md"
+      - ".developer/**"
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "**/*.md"
+      - ".developer/**"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Verification scope
+        required: true
+        default: full
+        type: choice
+        options:
+          - full
+          - backend
+          - frontend
+          - product
+          - zernio
+          - community
+      build_artifacts:
+        description: Build canonical production artifacts after a successful full verification
+        required: true
+        default: false
+        type: boolean
+      refresh_dependencies:
+        description: Regenerate dependency lock files on GitHub-hosted runners for an explicit manifest change
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  # Never cancel a packaging run; replace obsolete verification in its own scope.
+  group: verify-${{ github.ref }}-${{ inputs.scope || 'full' }}-${{ inputs.build_artifacts || github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name != 'push' && !inputs.build_artifacts }}
+
+jobs:
+  backend-verify:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'backend' || inputs.scope == 'zernio' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: vitreum_ci
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d vitreum_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ConnectionStrings__Default: Host=127.0.0.1;Port=5432;Database=vitreum_ci;Username=postgres;Password=postgres
+      VITREUM_ENVIRONMENT: development
+      ZERNIO_PUBLIC_BASE: https://vitreum-dev.7x0.ir
+
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: backend/**/packages.lock.json
+
+      - name: Restore backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.refresh_dependencies }}" == "true" ]]; then
+            dotnet restore backend/Vitreum.slnx --force-evaluate
+          else
+            dotnet restore backend/Vitreum.slnx --locked-mode
+          fi
+
+      - name: Upload refreshed NuGet locks
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_dependencies }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: refreshed-backend-lockfiles-${{ github.sha }}
+          path: backend/**/packages.lock.json
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Build backend
+        run: dotnet build backend/Vitreum.slnx -c Release --no-restore
+
+      - name: Test backend
+        run: dotnet test backend/Vitreum.slnx -c Release --no-build --no-restore
+
+      - name: Generate and verify OpenAPI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci
+          ASPNETCORE_ENVIRONMENT=Development           ASPNETCORE_URLS=http://127.0.0.1:5055             dotnet run               --project backend/src/Vitreum.Host/Vitreum.Host.csproj               -c Release               --no-build               --no-restore               > .ci/backend.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+
+          ready=0
+          for _ in {1..40}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5055/health/ready > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [[ "$ready" -ne 1 ]]; then
+            cat .ci/backend.log
+            exit 1
+          fi
+
+          curl --fail --silent --show-error             http://127.0.0.1:5055/swagger/v1/swagger.json             --output .ci/openapi.json
+
+          test -f contracts/openapi.json
+          diff -u contracts/openapi.json .ci/openapi.json
+
+      - name: Upload generated OpenAPI
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-openapi-${{ github.sha }}
+          path: .ci/openapi.json
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Verify NuGet locks are committed
+        run: |
+          test -f backend/src/Vitreum.Host/packages.lock.json
+          test -f backend/src/Vitreum.Identity/packages.lock.json
+          test -f backend/tests/Vitreum.Identity.Tests/packages.lock.json
+          test -f backend/src/Vitreum.Social/packages.lock.json
+          test -f backend/tests/Vitreum.Social.Tests/packages.lock.json
+
+      - name: Set up Python 3.11 for Zernio contract verification
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio' }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Verify live Zernio v2 contract drift
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio' }}
+        run: |
+          python3 ops/verification/zernio_v2_contract_drift.py \
+            --report .ci/zernio-v2-contract-drift.json
+
+      - name: Verify Zernio Instagram typed projection completeness
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio' }}
+        run: |
+          python3 ops/verification/zernio_v2_projection.py
+
+      - name: Upload Zernio v2 contract drift report
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: zernio-v2-contract-drift-${{ github.sha }}
+          path: .ci/zernio-v2-contract-drift.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  frontend-verify:
+    needs: backend-verify
+    if: >-
+      ${{
+        always() &&
+        (
+          github.event_name != 'workflow_dispatch' ||
+          inputs.scope == 'full' ||
+          inputs.scope == 'frontend'
+        ) &&
+        (
+          (github.event_name == 'workflow_dispatch' && inputs.scope == 'frontend') ||
+          needs.backend-verify.result == 'success'
+        )
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v7
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Download exact backend contract
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-openapi-${{ github.sha }}
+          path: .ci
+
+      - name: Select API contract
+        shell: bash
+        env:
+          USE_GENERATED_CONTRACT: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' }}
+        run: |
+          set -euo pipefail
+          if [[ "$USE_GENERATED_CONTRACT" == "true" ]]; then
+            cp .ci/openapi.json frontend/openapi.json
+          else
+            test -f contracts/openapi.json
+            cp contracts/openapi.json frontend/openapi.json
+          fi
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.refresh_dependencies }}" == "true" ]]; then
+            npm install
+          else
+            npm ci
+          fi
+
+      - name: Upload refreshed npm lock
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh_dependencies }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: refreshed-frontend-lockfile-${{ github.sha }}
+          path: frontend/package-lock.json
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Generate API types
+        working-directory: frontend
+        run: npm run generate:api
+
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Lint frontend architecture
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Test frontend
+        working-directory: frontend
+        run: npm test
+
+      - name: Reject duplicated frontend implementations
+        working-directory: frontend
+        run: npm run duplicates
+
+      - name: Verify npm lock is committed
+        run: test -f frontend/package-lock.json
+
+  product-verify:
+    if: >-
+      ${{
+        github.event_name != 'workflow_dispatch' ||
+        inputs.scope == 'full' ||
+        inputs.scope == 'product' ||
+        inputs.scope == 'zernio' ||
+        inputs.scope == 'community'
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+
+      - name: Sync root environment
+        run: uv sync --frozen
+
+      - name: Install Vitreum PoC dependencies
+        run: |
+          uv pip install --python .venv/bin/python \
+            -r poc/instagram_connection/requirements.txt \
+            -r poc/zernio_connection/requirements.txt
+
+      - name: Product verification
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
+        env:
+          PYTHONPATH: poc/zernio_connection:poc/instagram_connection
+        run: |
+          uv run pytest -q \
+            tests/unit/test_advanced_browser_bridge.py \
+            tests/unit/test_vitreum_*.py \
+            tests/unit/test_zernio_connection_hardening.py \
+            tests/unit/test_community_browser.py
+
+      - name: Zernio verification
+        if: ${{ inputs.scope == 'zernio' }}
+        env:
+          PYTHONPATH: poc/zernio_connection:poc/instagram_connection
+        run: |
+          uv run pytest -q \
+            tests/unit/test_zernio_connection_hardening.py \
+            tests/unit/test_vitreum_admin_zernio.py \
+            tests/unit/test_community_browser.py
+
+      - name: Community browser verification
+        if: ${{ inputs.scope == 'community' }}
+        env:
+          PYTHONPATH: poc/zernio_connection:poc/instagram_connection
+        run: |
+          uv run pytest -q \
+            tests/unit/test_community_browser.py \
+            tests/unit/test_vitreum_browser_control.py \
+            tests/unit/test_vitreum_proxy_adapter.py \
+            tests/unit/test_vitreum_community.py
+  build:
+    permissions:
+      contents: read
+      actions: write
+    needs:
+      - backend-verify
+      - frontend-verify
+      - product-verify
+    if: >-
+      ${{
+        always() &&
+        needs.backend-verify.result == 'success' &&
+        needs.frontend-verify.result == 'success' &&
+        needs.product-verify.result == 'success' &&
+        (
+          (
+            github.event_name == 'pull_request' &&
+            github.base_ref == 'main'
+          ) ||
+          (
+            github.event_name == 'push' &&
+            github.ref == 'refs/heads/main'
+          ) ||
+          (
+            github.event_name == 'workflow_dispatch' &&
+            inputs.scope == 'full' &&
+            inputs.build_artifacts
+          )
+        )
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout exact verified ref
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: backend/**/packages.lock.json
+
+      - name: Set up Node 26 for canonical artifact
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Download exact backend contract
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-openapi-${{ github.sha }}
+          path: .ci
+
+      - name: Restore self-contained backend runtime
+        run: dotnet restore backend/src/Vitreum.Host/Vitreum.Host.csproj --locked-mode -r linux-x64
+
+      - name: Publish self-contained backend once
+        run: |
+          dotnet publish backend/src/Vitreum.Host/Vitreum.Host.csproj \
+            -c Release \
+            -r linux-x64 \
+            --self-contained true \
+            --no-restore \
+            -o artifacts/backend
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Generate exact frontend API types
+        shell: bash
+        run: |
+          cp .ci/openapi.json frontend/openapi.json
+          cd frontend
+          npm run generate:api
+
+      - name: Build frontend once
+        working-directory: frontend
+        run: npm run build
+
+      - name: Stage frontend artifact
+        run: |
+          mkdir -p artifacts/frontend
+          cp -R frontend/dist/. artifacts/frontend/
+
+
+      - name: Stage Advanced browser runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/runtime/poc artifacts/runtime/src/goose_video_studio
+          cp -R poc/instagram_connection artifacts/runtime/poc/
+          cp -R poc/zernio_connection artifacts/runtime/poc/
+          rm -rf artifacts/runtime/poc/instagram_connection/.venv artifacts/runtime/poc/**/__pycache__
+          cp src/goose_video_studio/__init__.py artifacts/runtime/src/goose_video_studio/
+          cp -R src/goose_video_studio/vitreum_browser artifacts/runtime/src/goose_video_studio/
+
+      - name: Build and stage Advanced projection runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf .ci/projection-runtime
+          mkdir -p .ci/projection-runtime
+          cp poc/instagram_connection/projection/package.json .ci/projection-runtime/package.json
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install             --prefix .ci/projection-runtime             --no-audit             --no-fund
+          cp poc/instagram_connection/projection/patch_floebrowser.mjs .ci/projection-runtime/patch_floebrowser.mjs
+          node .ci/projection-runtime/patch_floebrowser.mjs
+          cp poc/instagram_connection/advanced_projection_viewer.ts .ci/projection-runtime/viewer.ts
+          cp poc/instagram_connection/advanced_projection_viewer.css .ci/projection-runtime/advanced_projection_viewer.css
+          .ci/projection-runtime/node_modules/.bin/esbuild             .ci/projection-runtime/viewer.ts             --bundle             --format=esm             --minify             --outfile=.ci/projection-runtime/assets/viewer.js
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm prune             --prefix .ci/projection-runtime             --omit=dev             --no-audit             --no-fund
+          mkdir -p artifacts/runtime/projection/assets artifacts/runtime/node/bin artifacts/runtime/node/lib
+          cp poc/instagram_connection/advanced_projection_server.mjs artifacts/runtime/projection/server.mjs
+          cp .ci/projection-runtime/assets/viewer.js artifacts/runtime/projection/assets/viewer.js
+          cp .ci/projection-runtime/assets/viewer.css artifacts/runtime/projection/assets/viewer.css
+          cp .ci/projection-runtime/package.json artifacts/runtime/projection/package.json
+          cp .ci/projection-runtime/package-lock.json artifacts/runtime/projection/package-lock.json
+          cp -R .ci/projection-runtime/node_modules artifacts/runtime/projection/node_modules
+          cp "$(command -v node)" artifacts/runtime/node/bin/node
+          chmod +x artifacts/runtime/node/bin/node
+          docker run --rm \
+            -v "$PWD/artifacts/runtime/node/lib:/out" \
+            debian:12-slim \
+            bash -lc '
+              set -euo pipefail
+              apt-get update >/dev/null
+              apt-get install -y --no-install-recommends libatomic1 >/dev/null
+              cp -L /usr/lib/x86_64-linux-gnu/libatomic.so.1 /out/libatomic.so.1
+              chmod 644 /out/libatomic.so.1
+            '
+          LD_LIBRARY_PATH="$PWD/artifacts/runtime/node/lib" artifacts/runtime/node/bin/node --version
+
+      - name: Stage Development runtime configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/deployment
+          cp -R ops/development/. artifacts/deployment/
+          chmod +x artifacts/deployment/run-stack.sh artifacts/deployment/activate-release.sh
+
+      - name: Package portable PostgreSQL 15 runtime for Debian 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/postgres
+          docker run --rm \
+            -v "$PWD/artifacts/postgres:/out" \
+            debian:12-slim \
+            bash -lc '
+              set -euo pipefail
+              apt-get update
+              apt-get install -y --download-only postgresql-15 postgresql-client-15
+              mkdir -p /out/root
+              for deb in /var/cache/apt/archives/*.deb; do
+                dpkg-deb -x "$deb" /out/root
+              done
+              chmod -R a+rX /out/root
+              export LD_LIBRARY_PATH="/out/root/usr/lib/x86_64-linux-gnu:/out/root/lib/x86_64-linux-gnu"
+              /out/root/usr/lib/postgresql/15/bin/postgres --version
+              /out/root/usr/lib/postgresql/15/bin/initdb --version
+            '
+
+      - name: Write deployment manifest
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          manifest = {
+              "git_sha": os.environ["GITHUB_SHA"],
+              "environment_target": "development",
+              "runtime_contract": 1,
+              "backend": "self-contained-linux-x64",
+              "frontend": "static-spa",
+              "postgresql": "15-portable-debian12",
+              "advanced_browser_bridge": "packaged-source-preprovisioned-python-runtime",
+              "advanced_browser_projection": "floebrowser-0.1.27-node26-semantic-dom",
+          }
+          pathlib.Path("artifacts/manifest.json").write_text(
+              json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n",
+              encoding="utf-8",
+          )
+          PY
+          test -x artifacts/backend/Vitreum.Host
+          test -f artifacts/frontend/index.html
+          test -f artifacts/runtime/poc/instagram_connection/advanced_browser_bridge.py
+          test -x artifacts/runtime/node/bin/node
+          test -f artifacts/runtime/node/lib/libatomic.so.1
+          test -f artifacts/runtime/projection/server.mjs
+          test -f artifacts/runtime/projection/assets/viewer.js
+          test -f artifacts/runtime/projection/assets/viewer.css
+          test -f artifacts/runtime/projection/package-lock.json
+          test -x artifacts/deployment/run-stack.sh
+          test -x artifacts/deployment/activate-release.sh
+          test -f artifacts/deployment/prune-builds.py
+          test -f artifacts/postgres/root/usr/lib/postgresql/15/bin/postgres
+      - name: Pack canonical application archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="vitreum-${GITHUB_SHA}.tar.gz"
+          tar -C artifacts -czf "$archive" .
+          test -s "$archive"
+          sha256sum "$archive" > "$archive.sha256"
+
+      - name: Upload canonical application artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitreum-${{ github.sha }}
+          path: |
+            vitreum-${{ github.sha }}.tar.gz
+            vitreum-${{ github.sha }}.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove superseded application artifacts
+        if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ops/development/prune-ci-artifacts.py

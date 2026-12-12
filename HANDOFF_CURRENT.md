@@ -1,0 +1,369 @@
+# HANDOFF_CURRENT — Vitreum
+
+Date: 2026-12-09
+Branch: `dev`
+Status: **P1-02.12 ACCEPTED — P1-02.11 DEPLOYED / CURRENT / MOBILE TOUCH FIXED; TEMP PSIPHON US ACTIVE**
+
+## Latest live override — 2026-12-05
+
+This section supersedes older contradictory operational lines later in this Handoff; retain those only as historical evidence.
+
+- P1-02.12 is formally **ACCEPTED/completed** in Shrimp. The current Development executable is exact SHA `947364a8dcde7ca020be52b57d0004a0b899301a`; targeted frontend run `47565605294` and full Verify/build run `47565691495` succeeded. Canonical artifact `15951617891` (`sha256:8c64624b4b2438969d9cfbe039b921fb630c417d194bab90d3c45cf122b17d3d`) was exact-verified/activated. Local/public health is Healthy and public frontend bytes match the activated artifact (`sha256:679e25c6bb345e497dc2642dcf8b2ca619c2cf394615a57f3fe2b418e1b18063`).
+- The user-reported mobile viewer interaction defect is confirmed and fixed. Pre-fix `AdvancedPage.tsx` used only `onMouseDown/onMouseUp`; mobile taps could refresh the screenshot without reaching the real browser. 947364a uses `onPointerDown/onPointerUp` plus `touch-none` while preserving natural-frame coordinate scaling and the existing backend CDP mouse contract. Hosted regression coverage proves touch-coordinate relay.
+- Public owner-surface acceptance is explicit on `https://vitreum-dev.7x0.ir/advanced`: a fresh 390x844 DPR3/touch Dev tab started the viewer through the normal `Open real Instagram page` CTA; baseline XHR/fetch contained no viewer-input POSTs; one harmless touch pointerdown/up on the empty Instagram username field produced exactly two HTTP 200 POSTs to `/api/social/advanced/viewer/input` (request IDs `113` and `114`). No credential, OTP, resend, Continue or login submit was involved. Developer Preview URLs under `p-*.developer.7x0.ir` are static render/preview surfaces only and are not interactive Vitreum acceptance surfaces.
+- Required mobile UX review remains complete. The bound product session is official `Connected` as `@vitreum_1`; Development remains isolated on PostgreSQL `55432`, bridge `1811`, backend `5055`, Caddy `8790`, with Production/legacy separate and untouched. Existing P1-02.12 official-binding and signed-event evidence remains valid.
+- Flame trial remains unusable: fresh `time-30`/`time-600` sessions fail and direct upstream CONNECT returns `403`. The owner explicitly authorized **Psiphon headless US only as a temporary fallback**. The temporary sidecar is currently loopback-only on HTTP `18080` / SOCKS `18081`. After controlled ownership-transfer restart it neutrally qualified on current US exit `206.189.189.32`, distinct from host egress, and remains compatible with the existing Vitreum route adapter. Psiphon exit IP is not assumed sticky across sidecar restarts; country must remain US and neutral qualification is required before resumed account steps.
+- The encrypted runtime route bundle is **temporarily** substituted so the existing route id points to local Psiphon. The recoverable Flame source-of-record is untouched. A byte-for-byte encrypted Flame backup is preserved at `/var/lib/developer/runtime/vitreum-development/qa/psiphon-temp/flame-canonical-backup.enc`; do not commit the temporary bundle and restore the Flame bundle when this temporary acceptance session ends.
+- `vitreum_1` credential storage remains verified complete/exact. The pre-fix Psiphon login reached Instagram WhatsApp verification. The owner-supplied OTP was entered once and was not accepted; one `Get a new code` resend was attempted and no new code arrived. Do **not** reuse the prior OTP or spam resend.
+- The 947364a deployment restart reset the interactive browser to a normal empty Instagram login form. A fresh viewer is currently active over the temporary Psiphon route for direct owner interaction. Owner testing must use `https://vitreum-dev.7x0.ir/advanced`, not any `p-*.developer.7x0.ir` preview URL. Public Dev has no service worker and loads a hashed frontend asset; an already-open stale tab can keep old JavaScript until it is reloaded or closed/reopened. Close old preview/Dev tabs if needed, then open/reload the public Dev URL; taps on the viewer now relay through Pointer events. Any further login/WhatsApp flow must restart from the current login page and retain the existing challenge/restriction/wrong-account hard-stop rules.
+- Live Shrimp P1-02.11 is the current task authority. Older pre-947364a, pre-Psiphon, mouse-only, or pre-restart WhatsApp-page instructions below are historical unless explicitly reasserted.
+
+## 0. Mandatory onboarding for the next chat
+
+Developer already injects the current `.developer/PROJECT_POLICY.md` and effective GitRules when this repository is opened. Before changing source or delegating work, read/use the remaining authorities by scope:
+
+1. `VITREUM_PROJECT_REFERENCE.md` for product meaning;
+2. live Shrimp task graph for scope, dependencies, status and acceptance;
+3. the latest current section of this Handoff for implementation continuity;
+4. relevant ADRs/architecture locks;
+5. current Git status/source, hosted CI/artifact evidence and live runtime evidence.
+
+Do not continue from memory alone. If this Handoff conflicts with live Shrimp/Git/CI/runtime evidence, follow the live evidence and update the Handoff rather than preserving stale instructions. Repository branching/integration rules live in `PROJECT_POLICY.md` plus injected GitRules and are not redefined here.
+
+## 1. Product anchor
+
+Vitreum's current foundation objective is still capability proof, not final intelligence definition.
+
+Current kernel:
+
+```text
+Vitreum Identity / Tenant
+        +
+Official Social Plane (Zernio/API)
+        +
+Advanced Plane (authorized customer browser session)
+        =
+Account Operating Plane
+```
+
+Final definitions of Admin / Coach / Content remain **OPEN**. Do not freeze them while completing the browser/account-control foundation.
+
+**Phase-1 UX decision:** customer-facing Vitreum is **mobile-view only**. Desktop-view is not a Phase-1 product/UX acceptance target. After Development is live, the current second-login UX is a working baseline to be reviewed openly against all Vitreum/Zernio/browser capabilities before real Instagram acceptance.
+
+## 2. Accepted executable baseline
+
+Latest full-green executable checkpoint:
+
+- executable code SHA: `60f7e77c81b55ab20e175ddbc591ed48e4b3783c`;
+- targeted frontend GitHub-hosted `Verify Vitreum` run `47507955653` — **success** on the exact same SHA;
+- final full GitHub-hosted `Verify Vitreum` run `47508023955` — **success** across legacy, backend and frontend on the exact same SHA;
+- earlier browser/network hardening runs `47504391766`, `47505046909`, `47505870382` remain historical supporting evidence.
+
+This is the final executable checkpoint for the new-chat handoff. **Do not rerun CI unless executable source changes.**
+
+Accepted P1-02 work through:
+
+- P1-02.05 — foundation/locks/contracts;
+- P1-02.06 — Customer/Identity/session/tenant/PostgreSQL;
+- P1-02.07 — official Zernio account lifecycle;
+- P1-02.08 — trusted signed Social event ingress/dedupe/replay;
+- P1-02.09 — real React identity/official-connect/Advanced-entry shell;
+- P1-02.10 — dedicated Vitreum Browser runtime, durable profiles and session-scoped route.
+
+`P1-02.12` is the **current active gate**. The canonical Development deployment artifact is already hosted-built and target-consumption was attempted, but the modern stack is **not online yet**: first real target startup stopped at PostgreSQL Unix-socket creation before backend/bridge/Caddy. Cloudflare still routes `vitreum-dev.7x0.ir` to the legacy 8787 origin. `P1-02.11` implementation remains hosted-green, but final real Instagram acceptance still waits on completed online Development acceptance.
+
+## 3. Accepted P1-02.10 evidence
+
+The accepted implementation at `e3b4b00...` builds on the earlier hosted-green lifecycle evidence and adds/proves:
+
+- `VitreumBrowserRuntime` composes exactly one `NativeChromeBackend`, one `ChromeController` and one `AdvancedBrowserSession`;
+- the Chromium-compatible executable remains replaceable and can be explicitly selected with `VITREUM_CHROME_EXECUTABLE`;
+- normal Chrome/Chromium executable names are the fallback runtime target;
+- generic `ChromeController` profile/runtime policy remains runtime-independent;
+- one logical active browser runtime slot is reused while per-customer profile directories remain durable on disk;
+- `AdvancedBrowserSession` owns the Advanced route lifecycle outside the controller;
+- only loopback local route endpoints are accepted by that composition;
+- required-route startup/liveness failure stops the browser slot fail-closed;
+- separate/unrelated browser control remains native/direct in the composition evidence;
+- `AuthenticatedHttpProxyAdapter` has explicit liveness and safe dead-thread shutdown behavior;
+- `FlameRouteAdapter` remains the reusable qualified-route lifecycle;
+- ordinary Chromium launch defaults contain no anti-detect/fingerprint-spoofing/stealth/evasion/headless behavior added by Vitreum;
+- no Instagram contact occurred during P1-02.10;
+- targeted run `47461308302` and final full run `47461406880` both succeeded on code SHA `e3b4b0001b4c3a25edba41a6cf44f4015e6f5d82`.
+
+## 4. Superseded path: Developer Browser
+
+A real read-only Developer Browser probe succeeded and the Developer source was inspected read-only.
+
+The finding was:
+
+- model-facing Browser tools intentionally hide raw profile/user-data/CDP/proxy-server/lifecycle controls;
+- Linux persistent/default mode is the owner's existing signed-in browser profile;
+- isolated mode uses ephemeral CDP browser contexts;
+- neither gives Vitreum the required isolated, named, durable per-customer browser profile plus Vitreum-controlled session route.
+
+This was previously recorded as an upstream blocker.
+
+**Owner decision now supersedes that path:** Vitreum will not spend more project time adapting/fixing Developer Browser for this product need.
+
+Developer Browser is no longer the target runtime for Vitreum Advanced sessions.
+
+**Scope clarification — important:** this decision applies **only** to the product-owned browser runtime used for Vitreum customer Advanced sessions. It does **not** retire or prohibit Developer Browser as a general tool for the model/Developer. Developer Browser remains available and appropriate for ordinary operator/web workflows such as navigating websites, using authorized logged-in admin/provider sessions, obtaining API keys when authorized, inspecting dashboards, testing web flows, and other browser-assisted project work. The dedicated Vitreum Browser exists specifically for isolated, durable customer runtime/profile requirements inside the product.
+
+## 5. Current owner decision — dedicated Vitreum Browser
+
+P1-02.10 has now delivered the accepted **dedicated Vitreum Browser runtime**.
+
+Canonical intent:
+
+- normal Chromium-compatible browser under Vitreum control;
+- exact binary/distribution remains replaceable behind `RuntimeBackend`;
+- one logical active managed browser runtime slot in Phase 1;
+- one durable browser profile per customer;
+- customer profiles are safely switched into the active slot;
+- inactive customers do not require running browsers;
+- normal browser-owned cookies/localStorage/IndexedDB/session state are preserved;
+- Flame/local route binds only to the active Advanced runtime;
+- host traffic remains native;
+- no host-global proxy;
+- no browser pool or always-on browser per customer in Phase 1.
+
+Architecture authority: `docs/architecture/ADR-0001-DEDICATED-VITREUM-BROWSER.md`.
+
+## 6. Account-safety / normal-browser policy
+
+The browser should behave like a normal stable browser because account continuity and user safety matter. This is **not** an anti-detection/evasion project.
+
+Required direction:
+
+- standard stable Chromium-compatible behavior;
+- minimal necessary control flags/modifications;
+- stable customer profile identity rather than fingerprint randomization;
+- real website UI for customer authentication;
+- credentials/OTP/challenges entered directly into the real site by the customer;
+- no Vitreum Instagram password/OTP form;
+- no credential/challenge logging;
+- exact account/profile/network verification before later writes;
+- stop on challenge/restriction/identity ambiguity;
+- conservative rate/cooldown/eligibility policies for later automation;
+- empirical calibration before scaling;
+- no zero-ban guarantee.
+
+Do not add by default:
+
+- anti-detect browser stacks;
+- fingerprint spoofing/randomization;
+- stealth patches intended to hide automation;
+- CAPTCHA/challenge bypass;
+- platform-detection evasion.
+
+## 7. Resource policy
+
+Resource efficiency is explicit:
+
+- Phase 1 = one active logical Vitreum Browser runtime slot;
+- normal Chromium may create normal renderer/helper child processes; that is not a browser pool;
+- each customer gets durable stored profile state, not a permanently running browser;
+- switch = gracefully stop/detach current profile, preserve it, then activate next profile;
+- no per-customer always-on process;
+- no concurrency/pool complexity until real measured demand requires it;
+- no second product browser runtime merely for isolation.
+
+## 8. Network policy
+
+Current Advanced network shape is provider-independent:
+
+```text
+Vitreum Browser active customer profile
+        -> localhost route endpoint
+        -> credential-aware route adapter
+        -> approved upstream route
+```
+
+Rules:
+
+- credentials never go in browser command-line proxy arguments;
+- route applies only to the active Advanced runtime;
+- host and unrelated traffic remain native;
+- route failure is fail-closed;
+- per-customer dedicated IP/proxy remains evidence-driven, not a Phase-1 default;
+- the owner has explicitly authorized **FlameProxies Premium Residential / United States / Sticky / Standard** for the current short-term P1-02.11 test; use a **30-minute sticky session**, not the previously generated `time-500` configuration;
+- live provider evidence showed `time-500` later produced repeated upstream HTTP 502 even with fresh session IDs, while a fresh `time-30` session recovered immediately and passed full neutral qualification; Flame's current public/support material is internally inconsistent on maximum sticky duration, so **30 minutes is the verified operating setting for this test**;
+- the currently qualified short-term session exited at `104.138.225.199` (US / Charter Communications AS11426); host egress remained separately at `13.140.199.254`; do not silently switch the account to a different exit during an account step;
+- dedicated Static ISP remains the preferred **long-term stable-account route class**, but it is not the immediate blocker for this owner-authorized short test;
+- credentials never enter Git/docs/logs, and route/session failure remains fail-closed with no direct fallback.
+
+## 8.1 Credential and QA identity authority
+
+Exactly three current Instagram QA accounts exist:
+
+- `vitreum_1`
+- `vitreum_2`
+- `vitreum_customer`
+
+Recoverable repository credential sources:
+
+- `private/credentials/instagram.vitreum_1`
+- `private/credentials/instagram.vitreum_2`
+- `private/credentials/instagram.vitreum_customer`
+
+Developer runtime mirrors:
+
+- `instagram.vitreum_1` -> `/var/lib/developer/instance/credentials/instagram.vitreum_1`
+- `instagram.vitreum_2` -> `/var/lib/developer/instance/credentials/instagram.vitreum_2`
+- `instagram.vitreum_customer` -> `/var/lib/developer/instance/credentials/instagram.vitreum_customer`
+
+All three are owner-authorized QA accounts with the same synchronized test password. **Do not ask the owner for them again** while these sources are available, and never print their values.
+
+Current proxy-route authority:
+
+- recoverable source: `private/credentials/flame_trial_premium.json`;
+- encrypted runtime bundle: `poc/instagram_connection/test_credentials/instagram_test_accounts.enc`;
+- route id: `flame_trial_premium`;
+- registered bundle key: `instagram.test_bundle_key` -> `/var/lib/developer/instance/credentials/instagram.test_bundle.key`;
+- source JSON and encrypted bundle are synchronized to the same owner-authorized **Premium Residential / US / Sticky / 30-minute** route; do not reconstruct the proxy username/password from chat text.
+
+Last fully qualified exit: `104.138.225.199`; host direct egress during that qualification: `13.140.199.254`. Because the route is only 30-minute Sticky, treat `104.138.225.199` as the **last fully qualified exit**, not as a permanent IP guarantee. Re-check immediately before Instagram.
+
+## 8.2 Second-login implementation and session persistence
+
+Owner-facing routes in the current frontend:
+
+- `/dashboard` — official Instagram connection status plus the **Advanced Interaction** entry;
+- `/advanced` — **Second Instagram login** and the interactive real-page viewer.
+
+Current flow:
+
+1. the Vitreum session is authenticated;
+2. the official Zernio Instagram binding must be `connected`; its username becomes the expected Instagram identity;
+3. `AdvancedBrowserService` derives the product browser profile from the Vitreum tenant (`tenant-{TenantId}`), not from proxy IP or Instagram password;
+4. the one active Dedicated Vitreum Browser slot opens real `https://www.instagram.com/` with that durable profile and the session-scoped route;
+5. screenshots are shown in the viewer and mouse/keyboard events are relayed to the real page; Vitreum has no username/password/OTP/challenge form and does not persist those values as product state;
+6. the bridge reports only high-level states such as `reauth_required`, `viewer_active`, `challenge_required`, `authenticated`, `wrong_account`, `closed`;
+7. when an Instagram session cookie exists, the bridge reads the visible profile identity and compares it with the official expected username;
+8. wrong account -> Instagram auth/storage is cleared and the runtime closes fail-closed;
+9. correct account -> state becomes `authenticated`, the interactive runtime closes, and the same durable profile remains stored.
+
+Persistence truth:
+
+- **implemented/proven now:** each customer profile is a persistent Chrome `user-data-dir`; Chrome-owned cookies/localStorage/IndexedDB/session data survive ordinary viewer/runtime stop/start because `ChromeController.stop()` stops only the process and does not delete the profile directory;
+- **not yet proven:** machine/server-independent restore. `P1-02.13` is the explicit pending cross-host acceptance gate and must prove the same logical profile can restore on a clean compatible target without machine-specific path dependence. Do not claim server independence before that gate passes.
+
+## 8.3 First owner-facing action in the next chat
+
+After Development deployment completes and **before any Instagram contact**, the next chat must open the real online `https://vitreum-dev.7x0.ir` product in mobile view, show `/dashboard` -> `/advanced`, and critically evaluate whether the implemented second-login interaction is the best mobile UX available given Vitreum, Zernio, dedicated browser/live-view and account-safety capabilities. The current implementation is a working baseline, not automatically final UX.
+
+Only after that mobile UX review should the next chat perform the final neutral pre-account route check and then the P1-02.11 real online `vitreum_1` login acceptance through the deployed product.
+
+## 9. Exact stop point / active task
+
+Live Shrimp authority:
+
+`P1-02.12 — Deploy the operational foundation candidate to isolated Development`
+
+ID: `ffb2802e-90ea-4307-a391-db59a96c7128`
+
+Status: **IN_PROGRESS — canonical artifact is built/published and was target-verified/activated, but first real startup failed at PostgreSQL socket creation; no Development cutover occurred**
+
+Current deployment evidence — verified from live Git/runtime/GitHub/Cloudflare on 2026-12-05:
+
+- `dev` / `origin/dev` HEAD is `a6bef2f58776835ac609c9adbb65087413490359`; working tree clean;
+- GitHub-hosted `Verify Vitreum` run `47511372466` completed **success** on that exact SHA;
+- canonical artifact `15929347392` (`vitreum-a6bef2f58776835ac609c9adbb65087413490359`) exists, size `174656445` bytes, GitHub digest `sha256:4a5ef69c01b611dd47822983db7ab1e02b52c5afaf9c244952c38bbbb74cf43d`;
+- the artifact was pulled to the target; its inner archive SHA sidecar, manifest SHA/target/runtime contract and required components were verified; release `/var/lib/developer/runtime/vitreum-development/releases/a6bef2f58776835ac609c9adbb65087413490359` was activated;
+- `initdb` completed successfully, proving the portable PostgreSQL runtime and writable Development PGDATA are valid;
+- first real stack startup then failed at PostgreSQL with `FATAL: could not create lock file "/var/run/postgresql/.s.PGSQL.55432.lock": No such file or directory`;
+- exact cause: Debian PostgreSQL defaults its Unix socket to `/var/run/postgresql`; this rootless target must instead use a writable socket directory under Development state;
+- current target state: `ready.json` absent; ports `8790`, `5055`, `1811`, `55432` are down; backend/local-origin health fails;
+- Cloudflare Development origin rule for `vitreum-dev.7x0.ir` still points to **8787**; no 8790 cutover occurred;
+- legacy `vitreum-zernio.service` is still **active/running** on 8787 and continues to serve the old origin;
+- public `/` currently responds through that legacy origin, while `/dashboard` and `/advanced` are not the modern deployed product.
+Implemented/verified behavior:
+
+- one product-owned dedicated Vitreum Browser active slot and durable per-customer profile;
+- short-lived viewer lifecycle over the same active runtime/profile;
+- typed backend/frontend viewer API with no Vitreum username/password/OTP/challenge form;
+- low-level viewer input path is non-audited and credentials/challenge values are not product state;
+- exact expected-identity mismatch fails closed in hosted tests;
+- viewer stop releases interactive/browser/route resources while preserving the profile.
+
+Live/neutral acceptance evidence:
+
+- earlier P1-02.11 viewer acceptance used owner-authorized `vitreum_1`, one stock `google-chrome-stable` runtime under Xvfb, reached `viewer_active` with `profileStored=true`, and then stopped cleanly without credential entry;
+- current route-safety qualification made **no Instagram request** and entered no Instagram username/password/OTP/challenge value;
+- `time-500` was rejected as an operating setting after direct-upstream neutral tests reproduced repeated HTTP 502 independently of Vitreum; `time-30` recovered immediately;
+- two dedicated-runtime cycles on the qualified `time-30` session held the same browser exit `104.138.225.199`, while host direct IPv4 remained `13.140.199.254`;
+- final geo evidence: United States / Midway, North Carolina / Charter Communications AS11426; provider-reported route timezone `America/New_York`;
+- durable profile marker persisted; `webdriver=false`; geometry/fingerprint were stable; WebGL and WebGL2 were available;
+- DNS probe reported `DNS is not leaking.` with Charter resolvers; browser IPv6 did not expose host; external-origin WebRTC exposed **no public host candidate** after the official Chromium `disable_non_proxied_udp` profile policy was applied;
+- stopping the route never produced direct host fallback and session state stopped the browser fail-closed;
+- browser JavaScript timezone remained `UTC`; this is **not auto-spoofed to the proxy geo**. If product timezone becomes required, it must come from explicit real customer/account context rather than IP-driven fingerprint manipulation;
+- safe qualification receipt: `/var/lib/developer/runtime/vitreum/premium-route-qa/receipt.json`.
+
+Exact continuation — do not redo earlier work:
+
+1. patch **only** `ops/development/run-stack.sh` so it creates `PGSOCKET="$STATE_ROOT/postgres-socket"`, applies `chmod 700 "$PGSOCKET"`, and starts PostgreSQL with `-k "$PGSOCKET"` in the existing server options;
+2. run only `bash -n ops/development/run-stack.sh` and `git diff --check`; do **not** add a targeted CI gate for this tiny demonstrated runtime fix;
+3. commit/push the one-file fix on `dev`;
+4. run **exactly one** final GitHub-hosted full `Verify Vitreum` with `build_artifacts=true` for the new frozen SHA;
+5. target-side pull only that exact successful artifact with `manage_execution`/`gh`, verify its generated SHA sidecar + manifest SHA/Development target/runtime contract, and activate it; do not restore/build/test/package/install source on target;
+6. start the Development stack and require listeners/readiness on PostgreSQL `55432`, bridge `1811`, backend `5055`, origin `8790`;
+7. only after local readiness is green, change **only** the Cloudflare Development origin from `8787` to `8790`; Production and Developer ingress stay untouched;
+8. run public **mobile-only** P1-02.12 acceptance on `https://vitreum-dev.7x0.ir`: modern shell/API/product login/official Zernio connect/signed event ingress/browser-profile-route smoke, with **no Instagram contact**;
+9. when P1-02.12 is actually accepted, sync Shrimp/Handoff/docs and return to P1-02.11;
+10. first P1-02.11 action is an open mobile UX review of real deployed `/dashboard` -> `/advanced`; only after choosing the best second-login UX should the real online `vitreum_1` acceptance contact Instagram;
+11. hard-stop on challenge/restriction/identity ambiguity, route failure or unexpected exit change; P1-02.13 remains the later cross-host profile-continuity gate. Production remains untouched until Development acceptance and promotion to `main`.
+
+**P1-02.12 is CURRENT / IN PROGRESS. P1-02.11 final online acceptance is waiting on it.**
+
+## 10. P1-02 sequence after this point
+
+```text
+P1-02.10 dedicated Vitreum Browser runtime      <- ACCEPTED
+        ↓
+P1-02.12 isolated Development deployment        <- IN PROGRESS / CURRENT
+        ↓
+P1-02.11 mobile UX review + real online login   <- IMPLEMENTED / HOSTED-GREEN / ACCEPTANCE PENDING
+        ↓
+P1-02.13 restart + cross-host profile continuity
+        ↓
+P1-02.14 owner-authorized read-only qualification
+        ↓
+P1-02.15 one explicitly authorized controlled write
+        ↓
+P1-02.16 five-customer calibration
+        ↓
+P1-02.17 accept/promote foundation baseline
+```
+
+Do not redo already-accepted P1-02.11 implementation/route work while P1-02.12 can be satisfied by the canonical hosted build + Development activation path.
+
+## 11. Important product boundaries still OPEN
+
+Do not use browser implementation work to define these prematurely:
+
+- final Admin product/job/UX/autonomy;
+- final Coach product/job/output contract/model;
+- final Content product breadth/workflow/stack;
+- Business Knowledge/RAG implementation;
+- Conversation Engine state machine;
+- final AI model/provider allocation;
+- final booking source of truth;
+- final measurement/attribution model;
+- final commercial packaging/SLO/cost model.
+
+## 12. Repository workflow authority
+
+Repository workflow is defined only by `.developer/PROJECT_POLICY.md` plus the effective Developer GitRules injected on open. Shrimp is the shared task/dependency/status authority. This Handoff records continuity and evidence only; historical branching statements elsewhere in this file are not workflow authority.
+
+For current work, use the policy's `dev` coordinator/integration model, task/hotfix worker branches, explicit review/integration/promotion flow, hosted verification discipline and preservation rules. Do not revive the historical direct-to-dev/no-worktree model.
+
+## 13. New-chat success condition
+
+A new chat is correctly onboarded when it can state the current product goal from the Project Reference, identify the live Shrimp task/dependencies and current Git branch/state, distinguish worker-branch work from `dev` integration and `main` promotion, and identify the exact hosted/live evidence required for the next action.
+
+Do not require memorizing historical receipts in this file before useful work. Read the detailed historical sections only when they are relevant to the active Shrimp task or needed to verify a claim.
+
+## 14. Resume rule
+
+There is intentionally no static ready-to-paste continuation prompt in this Handoff. Resume from the Developer-injected repository policy/GitRules, live Shrimp state, latest Handoff continuity, current Git state and current hosted/live evidence. This prevents an old prompt from becoming a second workflow authority.

@@ -1,0 +1,238 @@
+{
+  "name": "Vitreum Community Real Public Evidence V1",
+  "version": "2026-11-30.1",
+  "observed_at": "2026-11-30T18:45:00Z",
+  "customers": [
+    {
+      "customer_id": "sim_kc_salon",
+      "version": "v1",
+      "business_type": "local beauty salon",
+      "geographies": ["Kansas City"],
+      "languages": ["en"],
+      "target_audiences": ["local adults", "bridal clients"],
+      "relevant_topics": ["beauty", "bridal", "wedding", "hair", "photography"],
+      "business_goals": ["qualified consultation", "booking", "local referral relationships"],
+      "capacity": {"like": 10, "follow": 10, "comment": 10}
+    },
+    {
+      "customer_id": "sim_skincare_brand",
+      "version": "v1",
+      "business_type": "DTC skincare and beauty brand",
+      "geographies": ["United States", "Los Angeles"],
+      "languages": ["en", "fa"],
+      "target_audiences": ["skincare buyers", "makeup and beauty audiences"],
+      "relevant_topics": ["skincare", "makeup", "beauty", "lip", "mascara", "eyeliner"],
+      "business_goals": ["qualified site visit", "creator relationship", "purchase"],
+      "capacity": {"like": 10, "follow": 10, "comment": 10}
+    },
+    {
+      "customer_id": "sim_persian_wedding_photo",
+      "version": "v1",
+      "business_type": "Persian wedding photographer",
+      "geographies": ["Los Angeles", "Orange County", "Southern California"],
+      "languages": ["fa", "en"],
+      "target_audiences": ["engaged couples", "Persian wedding community", "event professionals"],
+      "relevant_topics": ["Persian wedding", "wedding", "bridal", "makeup", "beauty", "photography"],
+      "business_goals": ["qualified inquiry", "booking", "vendor referral"],
+      "capacity": {"like": 10, "follow": 10, "comment": 10}
+    }
+  ],
+  "customer_states": [
+    {
+      "customer_id": "sim_kc_salon",
+      "relationship_state_by_target": {},
+      "prior_action_count_by_target": {},
+      "cooldown_actions": [],
+      "account_health": "healthy"
+    },
+    {
+      "customer_id": "sim_skincare_brand",
+      "relationship_state_by_target": {},
+      "prior_action_count_by_target": {},
+      "cooldown_actions": [],
+      "account_health": "healthy"
+    },
+    {
+      "customer_id": "sim_persian_wedding_photo",
+      "relationship_state_by_target": {},
+      "prior_action_count_by_target": {},
+      "cooldown_actions": [],
+      "account_health": "healthy"
+    }
+  ],
+  "bindings": [
+    {
+      "customer_id": "sim_kc_salon",
+      "profile_id": "community-profile-kc-salon",
+      "route_id": "route-pending-kc-salon"
+    },
+    {
+      "customer_id": "sim_skincare_brand",
+      "profile_id": "community-profile-skincare",
+      "route_id": "route-pending-skincare"
+    },
+    {
+      "customer_id": "sim_persian_wedding_photo",
+      "profile_id": "community-profile-persian-wedding",
+      "route_id": "route-pending-persian-wedding"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "swbb_kc_profile",
+      "profile_username": "somethingwhitebridalboutique",
+      "profile_url": "https://www.instagram.com/somethingwhitebridalboutique/",
+      "candidate_class": "COMPLEMENTARY_BUSINESS",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.somethingwhitebridalboutique.com/",
+      "summary": "Kansas City bridal boutique with a public Instagram presence and local bridal audience.",
+      "geographies": ["Kansas City"],
+      "topics": ["bridal", "wedding", "fashion"],
+      "evidence_confidence": 0.98
+    },
+    {
+      "evidence_id": "monphotography_kc_profile",
+      "profile_username": "monphotographykc",
+      "profile_url": "https://www.instagram.com/monphotographykc/",
+      "candidate_class": "COMPLEMENTARY_BUSINESS",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://linktr.ee/monphotographykc",
+      "summary": "Kansas City and travel wedding photographer with a public Instagram account.",
+      "geographies": ["Kansas City"],
+      "topics": ["wedding", "photography", "bridal"],
+      "evidence_confidence": 0.95
+    },
+    {
+      "evidence_id": "glow_kc_profile",
+      "profile_username": "glowkansascity",
+      "profile_url": "https://www.instagram.com/glowkansascity/",
+      "candidate_class": "COMPLEMENTARY_BUSINESS",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.stylesbyalisha.com/about-2",
+      "summary": "Kansas City beauty and tanning vendor listed in a local wedding vendor network.",
+      "geographies": ["Kansas City"],
+      "topics": ["beauty", "bridal"],
+      "evidence_confidence": 0.85
+    },
+    {
+      "evidence_id": "rgkcfilms_profile",
+      "profile_username": "rgkcfilms",
+      "profile_url": "https://www.instagram.com/rgkcfilms/",
+      "candidate_class": "PARTNER_SUPPLIER",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.stylesbyalisha.com/about-2",
+      "summary": "Kansas City wedding videography account listed in a local vendor network.",
+      "geographies": ["Kansas City"],
+      "topics": ["wedding", "video", "bridal"],
+      "evidence_confidence": 0.85
+    },
+    {
+      "evidence_id": "bridalextraordinaire_profile",
+      "profile_username": "bridalextraordinaire",
+      "profile_url": "https://www.instagram.com/bridalextraordinaire/",
+      "candidate_class": "COMPLEMENTARY_BUSINESS",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.stylesbyalisha.com/about-2",
+      "summary": "Bridal vendor account referenced in a Kansas City wedding vendor list.",
+      "geographies": ["Kansas City"],
+      "topics": ["bridal", "wedding"],
+      "evidence_confidence": 0.82
+    },
+    {
+      "evidence_id": "stephsbridalkc_profile",
+      "profile_username": "stephsbridalkc",
+      "profile_url": "https://www.instagram.com/stephsbridalkc/",
+      "candidate_class": "COMPLEMENTARY_BUSINESS",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.stylesbyalisha.com/about-2",
+      "summary": "Kansas City bridal vendor account referenced in a local wedding vendor list.",
+      "geographies": ["Kansas City"],
+      "topics": ["bridal", "wedding"],
+      "evidence_confidence": 0.82
+    },
+    {
+      "evidence_id": "nazland_events_profile",
+      "profile_username": "nazland_events",
+      "profile_url": "https://www.instagram.com/nazland_events/",
+      "candidate_class": "COMPLEMENTARY_BUSINESS",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://nazland-events.com/contact/",
+      "summary": "Orange County and Southern California planner specializing in Persian and multicultural weddings.",
+      "geographies": ["Orange County", "Southern California"],
+      "topics": ["Persian wedding", "wedding", "bridal", "event planning"],
+      "evidence_confidence": 0.99
+    },
+    {
+      "evidence_id": "summer_makeup_profile",
+      "profile_username": "summer.makeup.artist",
+      "profile_url": "https://www.instagram.com/summer.makeup.artist/",
+      "candidate_class": "CREATOR",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://pikory.com/u/summer.makeup.artist/5425453526",
+      "summary": "Los Angeles public beauty creator focused on makeup, beauty tips and product reviews.",
+      "geographies": ["Los Angeles", "Southern California", "United States"],
+      "topics": ["makeup", "beauty", "skincare"],
+      "evidence_confidence": 0.93
+    },
+    {
+      "evidence_id": "summer_makeup_pores_2026_11_10",
+      "profile_username": "summer.makeup.artist",
+      "profile_url": "https://www.instagram.com/summer.makeup.artist/",
+      "candidate_class": "CREATOR",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.instagram.com/p/Dfkjz4SPUeW/",
+      "summary": "Public makeup technique content about reducing the visible appearance of pores.",
+      "geographies": ["Los Angeles", "Southern California", "United States"],
+      "topics": ["makeup", "beauty", "pores"],
+      "content_url": "https://www.instagram.com/p/Dfkjz4SPUeW/",
+      "content_kind": "post_or_reel",
+      "published_at": "2026-11-10T12:00:00Z",
+      "evidence_confidence": 0.9
+    },
+    {
+      "evidence_id": "summer_makeup_lip_blur_2026_11_09",
+      "profile_username": "summer.makeup.artist",
+      "profile_url": "https://www.instagram.com/summer.makeup.artist/",
+      "candidate_class": "CREATOR",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.instagram.com/p/DfhyGLMTwsb/",
+      "summary": "Public beauty content reviewing and demonstrating a lip-blur product.",
+      "geographies": ["Los Angeles", "Southern California", "United States"],
+      "topics": ["makeup", "beauty", "lip", "skincare"],
+      "content_url": "https://www.instagram.com/p/DfhyGLMTwsb/",
+      "content_kind": "post_or_reel",
+      "published_at": "2026-11-09T12:00:00Z",
+      "evidence_confidence": 0.9
+    },
+    {
+      "evidence_id": "summer_makeup_eyeliner_2026_10_16",
+      "profile_username": "summer.makeup.artist",
+      "profile_url": "https://www.instagram.com/summer.makeup.artist/",
+      "candidate_class": "CREATOR",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.instagram.com/p/Dejz1eVzdfY/",
+      "summary": "Public beauty content demonstrating an eyeliner product and technique.",
+      "geographies": ["Los Angeles", "Southern California", "United States"],
+      "topics": ["makeup", "beauty", "eyeliner"],
+      "content_url": "https://www.instagram.com/p/Dejz1eVzdfY/",
+      "content_kind": "post_or_reel",
+      "published_at": "2026-10-16T12:00:00Z",
+      "evidence_confidence": 0.9
+    },
+    {
+      "evidence_id": "summer_makeup_mascara_2026_10_06",
+      "profile_username": "summer.makeup.artist",
+      "profile_url": "https://www.instagram.com/summer.makeup.artist/",
+      "candidate_class": "CREATOR",
+      "observed_at": "2026-11-30T18:45:00Z",
+      "provenance_uri": "https://www.instagram.com/p/DeKN10zT63S/",
+      "summary": "Public beauty content trying and reviewing a popular mascara product.",
+      "geographies": ["Los Angeles", "Southern California", "United States"],
+      "topics": ["makeup", "beauty", "mascara"],
+      "content_url": "https://www.instagram.com/p/DeKN10zT63S/",
+      "content_kind": "post_or_reel",
+      "published_at": "2026-10-06T12:00:00Z",
+      "evidence_confidence": 0.9
+    }
+  ]
+}

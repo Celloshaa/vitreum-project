@@ -1,0 +1,2168 @@
+{
+  "schemaVersion": 1,
+  "openapi": {
+    "url": "https://zernio.com/openapi-v2.json",
+    "apiVersion": "2.20261212.171027",
+    "server": "https://api.zernio.com/v2",
+    "sha256": "c9b96ade33cbe288dcb49810ccf218468a407a3315add3a19b5ad7394019bea0",
+    "retrievedAtUtc": "2026-12-12T17:51:51Z",
+    "operationCount": 1262,
+    "pathCount": 897
+  },
+  "scope": "Instagram Social operating plane only. Paid Ads, Commerce, Tracking and other provider domains are explicitly classified/excluded rather than silently treated as Instagram Social capabilities.",
+  "classificationPolicy": {
+    "included": "Reviewed Instagram Social connection/account/media/post/publishing/inbox/comment/mention/analytics/discovery/webhook primitives plus narrow provider-operator support.",
+    "candidateRule": "All Comments/Mentions/External posts/Media/Posts/Conversations/Webhooks operations, every operation whose live path/summary/description explicitly mentions Instagram, and comment/conversation/message/Instagram provider automations must be included or explicitly excluded.",
+    "unsupportedRule": "A provider operation that is documented but not eligible under current instagram_login remains provider-known but product-ineligible; it is never rerouted by this manifest."
+  },
+  "operations": [
+    {
+      "area": "account",
+      "operationId": "listAccountHealth",
+      "method": "GET",
+      "path": "/account-health",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the stored health of the connected accounts"
+    },
+    {
+      "area": "account",
+      "operationId": "listAccounts",
+      "method": "GET",
+      "path": "/accounts",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List accounts"
+    },
+    {
+      "area": "account",
+      "operationId": "deleteAccount",
+      "method": "DELETE",
+      "path": "/accounts/{accountId}",
+      "costClass": "job",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Disconnect an account"
+    },
+    {
+      "area": "account",
+      "operationId": "getAccount",
+      "method": "GET",
+      "path": "/accounts/{accountId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get an account"
+    },
+    {
+      "area": "account",
+      "operationId": "updateAccount",
+      "method": "PATCH",
+      "path": "/accounts/{accountId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Update an account"
+    },
+    {
+      "area": "account",
+      "operationId": "getAccountCapabilities",
+      "method": "GET",
+      "path": "/accounts/{accountId}/capabilities",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "What a connected account can do: post types and limits, inbox features, messaging profile, analytics and ads, from its stored state with no platform call"
+    },
+    {
+      "area": "account",
+      "operationId": "listCollaborationInvites",
+      "method": "GET",
+      "path": "/accounts/{accountId}/collaboration-invites",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "optional",
+      "summary": "The pending invites to collaborate on other Instagram accounts' posts, read live from Meta"
+    },
+    {
+      "area": "account",
+      "operationId": "createCollaborationInviteResponse",
+      "method": "POST",
+      "path": "/accounts/{accountId}/collaboration-invites/{mediaId}/responses",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "Accept or decline an invite to collaborate on another Instagram account's post"
+    },
+    {
+      "area": "account",
+      "operationId": "getAccountDailyPostUsage",
+      "method": "GET",
+      "path": "/accounts/{accountId}/daily-post-usage",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "How many more posts an account can take on a day under its daily cap"
+    },
+    {
+      "area": "account",
+      "operationId": "getHashtag",
+      "method": "GET",
+      "path": "/accounts/{accountId}/hashtags/{hashtag}",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "An Instagram hashtag's top and recent posts, read live from Meta. Each new hashtag counts toward Meta's 30 per account per 7 days"
+    },
+    {
+      "area": "account",
+      "operationId": "getAccountHealth",
+      "method": "GET",
+      "path": "/accounts/{accountId}/health",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get the stored health of a connected account"
+    },
+    {
+      "area": "account",
+      "operationId": "createAccountHealthCheck",
+      "method": "POST",
+      "path": "/accounts/{accountId}/health-checks",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Check the health of a connected account live at its platform"
+    },
+    {
+      "area": "account",
+      "operationId": "listAccountMentions",
+      "method": "GET",
+      "path": "/accounts/{accountId}/mentions",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "The posts others made about an account (tagged in, or posted on the Page), read live from the platform"
+    },
+    {
+      "area": "account",
+      "operationId": "getAccountMention",
+      "method": "GET",
+      "path": "/accounts/{accountId}/mentions/{mentionId}",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "One Instagram media or comment that mentions the account, by the id a mention webhook carries, read live"
+    },
+    {
+      "area": "account",
+      "operationId": "getMessagingProfile",
+      "method": "GET",
+      "path": "/accounts/{accountId}/messaging-profile",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get the menu, Get Started button, greeting, ice breakers or bot commands of a Facebook, Instagram or Telegram account"
+    },
+    {
+      "area": "account",
+      "operationId": "updateMessagingProfile",
+      "method": "PATCH",
+      "path": "/accounts/{accountId}/messaging-profile",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Set or delete parts of the messaging profile of a Facebook, Instagram or Telegram account"
+    },
+    {
+      "area": "account",
+      "operationId": "listAccountPosts",
+      "method": "GET",
+      "path": "/accounts/{accountId}/posts",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the newest posts of an account, read live from the platform"
+    },
+    {
+      "area": "account",
+      "operationId": "listPostCollaborators",
+      "method": "GET",
+      "path": "/accounts/{accountId}/posts/{postId}/collaborators",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "The collaborators invited to an Instagram post and whether each accepted, read live from Meta"
+    },
+    {
+      "area": "account",
+      "operationId": "getProfileLookup",
+      "method": "GET",
+      "path": "/accounts/{accountId}/profile-lookups",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Look up a profile through a connected account, read live: an Instagram Business or Creator account by username, or a LinkedIn person or company by URL to mention it"
+    },
+    {
+      "area": "account",
+      "operationId": "getPublishingLimits",
+      "method": "GET",
+      "path": "/accounts/{accountId}/publishing-limits",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "What an Instagram or TikTok account can publish right now, read live from the platform"
+    },
+    {
+      "area": "account",
+      "operationId": "getAccountRelationship",
+      "method": "GET",
+      "path": "/accounts/{accountId}/relationships/{userId}",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Whether an Instagram user follows the account, read from Meta (only for people who have messaged it)"
+    },
+    {
+      "area": "account",
+      "operationId": "listSounds",
+      "method": "GET",
+      "path": "/accounts/{accountId}/sounds",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "Search the Instagram audio catalog, or list what is trending on Instagram or TikTok, read live"
+    },
+    {
+      "area": "account",
+      "operationId": "getSound",
+      "method": "GET",
+      "path": "/accounts/{accountId}/sounds/{soundId}",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "One Instagram audio asset, read live, to check a stored audio id before a Reel publishes or refresh its preview link"
+    },
+    {
+      "area": "account",
+      "operationId": "listAccountStories",
+      "method": "GET",
+      "path": "/accounts/{accountId}/stories",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "List the current Instagram stories or live broadcasts of an account, read live from Instagram"
+    },
+    {
+      "area": "account",
+      "operationId": "getWebhookSubscription",
+      "method": "GET",
+      "path": "/accounts/{accountId}/webhook-subscription",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Check that Meta sends the events of a Facebook Page or an Instagram account to Zernio"
+    },
+    {
+      "area": "account",
+      "operationId": "createWebhookSubscriptionRepair",
+      "method": "POST",
+      "path": "/accounts/{accountId}/webhook-subscription/repairs",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Subscribe a Facebook Page or an Instagram account to Meta events again, with every field Zernio needs"
+    },
+    {
+      "area": "analytics",
+      "operationId": "getAccountMetrics",
+      "method": "GET",
+      "path": "/metrics/accounts",
+      "costClass": "search",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "Read followers, account counters and post totals per account, platform or scope, by day, week, month or for the whole range"
+    },
+    {
+      "area": "analytics",
+      "operationId": "getMetricsCatalog",
+      "method": "GET",
+      "path": "/metrics/catalog",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "List the metrics, groupings and limits of each /v2/metrics/{entity} operation"
+    },
+    {
+      "area": "analytics",
+      "operationId": "getInboxMetrics",
+      "method": "GET",
+      "path": "/metrics/inbox",
+      "costClass": "search",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "Count messages, conversations and response times per period, account, platform, source, hour of the week or conversation"
+    },
+    {
+      "area": "analytics",
+      "operationId": "getInsightsMetrics",
+      "method": "GET",
+      "path": "/metrics/insights",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "Read one account's live platform insights, or one post's, for the whole range or day by day, with demographic, hour, keyword, retention and Search Console groupings"
+    },
+    {
+      "area": "analytics",
+      "operationId": "createMetricReport",
+      "method": "POST",
+      "path": "/metrics/jobs",
+      "costClass": "job",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Run a Meta async insights report as a job and read its rows from /jobs/{jobId}/result when it succeeds"
+    },
+    {
+      "area": "analytics",
+      "operationId": "listPostWindows",
+      "method": "GET",
+      "path": "/metrics/post-windows",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the tracking windows of the posts, newest first"
+    },
+    {
+      "area": "analytics",
+      "operationId": "createPostWindow",
+      "method": "POST",
+      "path": "/metrics/post-windows",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Open a tracking window on a post, or get the one already open"
+    },
+    {
+      "area": "analytics",
+      "operationId": "deletePostWindow",
+      "method": "DELETE",
+      "path": "/metrics/post-windows/{windowId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Cancel an open tracking window, and get the window as it stands"
+    },
+    {
+      "area": "analytics",
+      "operationId": "getPostWindow",
+      "method": "GET",
+      "path": "/metrics/post-windows/{windowId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get a tracking window with the latest stored metrics of its post"
+    },
+    {
+      "area": "analytics",
+      "operationId": "getPostMetrics",
+      "method": "GET",
+      "path": "/metrics/posts",
+      "costClass": "search",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "Read the stored metrics of posts by id, one post day by day, or a list of posts by account or profile"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "listAutomations",
+      "method": "GET",
+      "path": "/automations",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "provider_operator",
+      "summary": "List automations of one kind"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "createAutomation",
+      "method": "POST",
+      "path": "/automations",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Create an automation of any kind"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "getAutomationCatalog",
+      "method": "GET",
+      "path": "/automations/catalog",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "The JSON schema of an automation's definition, the triggers of each kind and the ad rule sections: changes only with a Zernio release"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "getAutomationSettings",
+      "method": "GET",
+      "path": "/automations/settings",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Get the automation settings of the account or the workspace"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "updateAutomationSettings",
+      "method": "PATCH",
+      "path": "/automations/settings",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Turn click tracking of links sent by comment automations on or off"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "deleteAutomation",
+      "method": "DELETE",
+      "path": "/automations/{automationId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Delete an automation"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "getAutomation",
+      "method": "GET",
+      "path": "/automations/{automationId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Get an automation"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "updateAutomation",
+      "method": "PATCH",
+      "path": "/automations/{automationId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Change an automation"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "activateAutomation",
+      "method": "POST",
+      "path": "/automations/{automationId}/activate",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Activate an automation; a comment automation can also answer the comments left in the last hours"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "createAutomationDryRun",
+      "method": "POST",
+      "path": "/automations/{automationId}/dry-runs",
+      "costClass": "search",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Run one sample through a saved automation without acting: what it would match and the steps it would take"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "pauseAutomation",
+      "method": "POST",
+      "path": "/automations/{automationId}/pause",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Pause an automation"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "startAutomationRun",
+      "method": "POST",
+      "path": "/automations/{automationId}/run",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Start a workflow run for one conversation, contact or phone number"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "listAutomationRuns",
+      "method": "GET",
+      "path": "/automations/{automationId}/runs",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "provider_operator",
+      "summary": "List the runs of an automation"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "getAutomationRun",
+      "method": "GET",
+      "path": "/automations/{automationId}/runs/{runId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Get one run of an automation, with its steps"
+    },
+    {
+      "area": "automation_primitives",
+      "operationId": "listAutomationRunEvents",
+      "method": "GET",
+      "path": "/automations/{automationId}/runs/{runId}/events",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "List the step events of a workflow run"
+    },
+    {
+      "area": "comments",
+      "operationId": "unlikePost",
+      "method": "DELETE",
+      "path": "/accounts/{accountId}/posts/{postId}/like",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "Remove the account's like from a post"
+    },
+    {
+      "area": "comments",
+      "operationId": "likePost",
+      "method": "POST",
+      "path": "/accounts/{accountId}/posts/{postId}/like",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "Like a post as the account"
+    },
+    {
+      "area": "comments",
+      "operationId": "listPostComments",
+      "method": "GET",
+      "path": "/comments",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the comments of a post or of an ad, read live from the platform"
+    },
+    {
+      "area": "comments",
+      "operationId": "createComment",
+      "method": "POST",
+      "path": "/comments",
+      "costClass": "send",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Comment on a post, as the account"
+    },
+    {
+      "area": "comments",
+      "operationId": "listCommentedPosts",
+      "method": "GET",
+      "path": "/comments/posts",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List posts with comments across accounts, read live from the platforms"
+    },
+    {
+      "area": "comments",
+      "operationId": "deleteComment",
+      "method": "DELETE",
+      "path": "/comments/{commentId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Delete a comment"
+    },
+    {
+      "area": "comments",
+      "operationId": "updateComment",
+      "method": "PATCH",
+      "path": "/comments/{commentId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Hide, like, pin or moderate a comment, one change per call"
+    },
+    {
+      "area": "comments",
+      "operationId": "createCommentPrivateReply",
+      "method": "POST",
+      "path": "/comments/{commentId}/private-replies",
+      "costClass": "send",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Answer the author of a Facebook or Instagram comment in a direct message, once per comment within 7 days"
+    },
+    {
+      "area": "comments",
+      "operationId": "createCommentReply",
+      "method": "POST",
+      "path": "/comments/{commentId}/replies",
+      "costClass": "send",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Reply to a comment in its thread"
+    },
+    {
+      "area": "connection",
+      "operationId": "createConnection",
+      "method": "POST",
+      "path": "/connections",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Connect an account"
+    },
+    {
+      "area": "connection",
+      "operationId": "listConnectionDomains",
+      "method": "GET",
+      "path": "/connections/domains",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the domains your connect links open on, under your brand"
+    },
+    {
+      "area": "connection",
+      "operationId": "createConnectionDomain",
+      "method": "POST",
+      "path": "/connections/domains",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Add the domain your connect links open on; it answers the DNS records to add, then POST /connections/domains/{domainId}/checks verifies them"
+    },
+    {
+      "area": "connection",
+      "operationId": "deleteConnectionDomain",
+      "method": "DELETE",
+      "path": "/connections/domains/{domainId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Remove a connect domain; new connect links open on Zernio again"
+    },
+    {
+      "area": "connection",
+      "operationId": "getConnectionDomain",
+      "method": "GET",
+      "path": "/connections/domains/{domainId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get a connect domain with its status and DNS records"
+    },
+    {
+      "area": "connection",
+      "operationId": "updateConnectionDomain",
+      "method": "PATCH",
+      "path": "/connections/domains/{domainId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Turn connect links on a domain on or off"
+    },
+    {
+      "area": "connection",
+      "operationId": "createConnectionDomainCheck",
+      "method": "POST",
+      "path": "/connections/domains/{domainId}/checks",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Check the DNS records of a connect domain now and answer its new status"
+    },
+    {
+      "area": "connection",
+      "operationId": "listConnectionInvites",
+      "method": "GET",
+      "path": "/connections/invites",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the links you sent for someone else to connect their account"
+    },
+    {
+      "area": "connection",
+      "operationId": "createConnectionInvite",
+      "method": "POST",
+      "path": "/connections/invites",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Create a link for someone else to connect their account to a profile"
+    },
+    {
+      "area": "connection",
+      "operationId": "deleteConnectionInvite",
+      "method": "DELETE",
+      "path": "/connections/invites/{inviteId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Revoke an invite link nobody has used yet"
+    },
+    {
+      "area": "connection",
+      "operationId": "getConnectionInvite",
+      "method": "GET",
+      "path": "/connections/invites/{inviteId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get an invite link and whether it was used"
+    },
+    {
+      "area": "connection",
+      "operationId": "listOAuthApps",
+      "method": "GET",
+      "path": "/connections/oauth-apps",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List your own apps used to connect accounts under your brand"
+    },
+    {
+      "area": "connection",
+      "operationId": "createOAuthApp",
+      "method": "POST",
+      "path": "/connections/oauth-apps",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Add your own app on a platform"
+    },
+    {
+      "area": "connection",
+      "operationId": "deleteOAuthApp",
+      "method": "DELETE",
+      "path": "/connections/oauth-apps/{appId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Remove one of your own apps, disconnecting the accounts connected through it"
+    },
+    {
+      "area": "connection",
+      "operationId": "getOAuthApp",
+      "method": "GET",
+      "path": "/connections/oauth-apps/{appId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get one of your own apps"
+    },
+    {
+      "area": "connection",
+      "operationId": "updateOAuthApp",
+      "method": "PATCH",
+      "path": "/connections/oauth-apps/{appId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Change the label, secret, Meta app keys or scope areas of one of your own apps"
+    },
+    {
+      "area": "connection",
+      "operationId": "createOAuthAppCheck",
+      "method": "POST",
+      "path": "/connections/oauth-apps/{appId}/checks",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Check the keys of one of your own apps live at its platform"
+    },
+    {
+      "area": "connection",
+      "operationId": "getConnectionSettings",
+      "method": "GET",
+      "path": "/connections/settings",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get the settings of the hosted connect flow"
+    },
+    {
+      "area": "connection",
+      "operationId": "updateConnectionSettings",
+      "method": "PATCH",
+      "path": "/connections/settings",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Change the settings of the hosted connect flow"
+    },
+    {
+      "area": "connection",
+      "operationId": "getConnection",
+      "method": "GET",
+      "path": "/connections/{connectionId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get the state of a connection"
+    },
+    {
+      "area": "connection",
+      "operationId": "createConnectionCode",
+      "method": "POST",
+      "path": "/connections/{connectionId}/code",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Connect the account of a login you intercepted yourself, from the authorization code and state its redirect carried"
+    },
+    {
+      "area": "connection",
+      "operationId": "completeConnection",
+      "method": "POST",
+      "path": "/connections/{connectionId}/complete",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Connect the options picked on a connection awaiting selection"
+    },
+    {
+      "area": "external_posts",
+      "operationId": "listExternalPosts",
+      "method": "GET",
+      "path": "/accounts/{accountId}/external-posts",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the posts an account published outside Zernio"
+    },
+    {
+      "area": "external_posts",
+      "operationId": "createExternalPostsSync",
+      "method": "POST",
+      "path": "/accounts/{accountId}/external-posts/syncs",
+      "costClass": "job",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Sync the posts an account published outside Zernio"
+    },
+    {
+      "area": "inbox",
+      "operationId": "listConversations",
+      "method": "GET",
+      "path": "/conversations",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List conversations, newest message first"
+    },
+    {
+      "area": "inbox",
+      "operationId": "searchConversations",
+      "method": "GET",
+      "path": "/conversations/search",
+      "costClass": "search",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "Find conversations of one account by the contact"
+    },
+    {
+      "area": "inbox",
+      "operationId": "purgeConversations",
+      "method": "POST",
+      "path": "/conversations/purge",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Permanently purge stored conversation data for an account or profile"
+    },
+    {
+      "area": "inbox",
+      "operationId": "updateWorkspaceInboxSync",
+      "method": "PATCH",
+      "path": "/workspaces/{workspaceId}/inbox-sync",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Enable or disable shared inbox synchronization for a workspace"
+    },
+    {
+      "area": "inbox",
+      "operationId": "deleteConversation",
+      "method": "DELETE",
+      "path": "/conversations/{conversationId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "Delete a conversation and its stored messages"
+    },
+    {
+      "area": "inbox",
+      "operationId": "getConversation",
+      "method": "GET",
+      "path": "/conversations/{conversationId}",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get a conversation"
+    },
+    {
+      "area": "inbox",
+      "operationId": "updateConversation",
+      "method": "PATCH",
+      "path": "/conversations/{conversationId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Archive or reopen a conversation"
+    },
+    {
+      "area": "inbox",
+      "operationId": "listConversationMessages",
+      "method": "GET",
+      "path": "/conversations/{conversationId}/messages",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the messages of a conversation"
+    },
+    {
+      "area": "inbox",
+      "operationId": "deleteMessage",
+      "method": "DELETE",
+      "path": "/conversations/{conversationId}/messages/{messageId}",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Delete a message you sent"
+    },
+    {
+      "area": "inbox",
+      "operationId": "updateMessage",
+      "method": "PATCH",
+      "path": "/conversations/{conversationId}/messages/{messageId}",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Edit a message you sent"
+    },
+    {
+      "area": "inbox",
+      "operationId": "getMessageAttachment",
+      "method": "GET",
+      "path": "/conversations/{conversationId}/messages/{messageId}/attachments/{index}",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get a working URL for an attachment of a message"
+    },
+    {
+      "area": "inbox",
+      "operationId": "deleteMessageReaction",
+      "method": "DELETE",
+      "path": "/conversations/{conversationId}/messages/{messageId}/reactions",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Remove your reaction from a message"
+    },
+    {
+      "area": "inbox",
+      "operationId": "createMessageReaction",
+      "method": "POST",
+      "path": "/conversations/{conversationId}/messages/{messageId}/reactions",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "React to a message"
+    },
+    {
+      "area": "inbox",
+      "operationId": "createConversationRead",
+      "method": "POST",
+      "path": "/conversations/{conversationId}/reads",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Mark a conversation as read"
+    },
+    {
+      "area": "inbox",
+      "operationId": "createThreadControlChange",
+      "method": "POST",
+      "path": "/conversations/{conversationId}/thread-control",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Take, pass, release or request control of a thread"
+    },
+    {
+      "area": "inbox",
+      "operationId": "createTypingIndicator",
+      "method": "POST",
+      "path": "/conversations/{conversationId}/typing-indicators",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Show a typing indicator to the contact"
+    },
+    {
+      "area": "inbox",
+      "operationId": "sendMessage",
+      "method": "POST",
+      "path": "/messages",
+      "costClass": "send",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Send a message in a conversation, or start a conversation with a recipient"
+    },
+    {
+      "area": "inbox",
+      "operationId": "searchMessages",
+      "method": "GET",
+      "path": "/messages/search",
+      "costClass": "search",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "Search message text in a time window, newest first"
+    },
+    {
+      "area": "jobs",
+      "operationId": "getJob",
+      "method": "GET",
+      "path": "/jobs/{jobId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get a job"
+    },
+    {
+      "area": "media",
+      "operationId": "createMediaPreparation",
+      "method": "POST",
+      "path": "/media/preparations",
+      "costClass": "job",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Prepare media for a platform"
+    },
+    {
+      "area": "media",
+      "operationId": "createMediaUploadLink",
+      "method": "POST",
+      "path": "/media/upload-links",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Create a link where a person uploads media"
+    },
+    {
+      "area": "media",
+      "operationId": "getMediaUploadLink",
+      "method": "GET",
+      "path": "/media/upload-links/{uploadLinkId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get an upload link and its uploaded files"
+    },
+    {
+      "area": "media",
+      "operationId": "createMediaUpload",
+      "method": "POST",
+      "path": "/media/uploads",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Start a media upload"
+    },
+    {
+      "area": "media",
+      "operationId": "completeMediaUpload",
+      "method": "POST",
+      "path": "/media/uploads/{uploadId}/complete",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Confirm a media upload"
+    },
+    {
+      "area": "media",
+      "operationId": "validateMedia",
+      "method": "POST",
+      "path": "/media/validations",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Fetch a media URL and check it against each platform size limit"
+    },
+    {
+      "area": "mentions",
+      "operationId": "listMentions",
+      "method": "GET",
+      "path": "/mentions",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "The mentions of the team's LinkedIn, Instagram and Facebook accounts the platforms sent in the last 7 days, newest first. A first page also starts the LinkedIn pull and the Instagram text fill, of accountId when sent, otherwise of every account the key can read, as v1 does, without waiting for them"
+    },
+    {
+      "area": "mentions",
+      "operationId": "syncMentions",
+      "method": "POST",
+      "path": "/mentions/syncs",
+      "costClass": "job",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Pull the LinkedIn mentions webhooks missed and fill the text of Instagram mentions, answered by a job"
+    },
+    {
+      "area": "mentions",
+      "operationId": "createMentionReply",
+      "method": "POST",
+      "path": "/mentions/{mentionId}/replies",
+      "costClass": "send",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Reply to an Instagram mention, on the media or the comment that mentions the account"
+    },
+    {
+      "area": "profile",
+      "operationId": "listProfiles",
+      "method": "GET",
+      "path": "/profiles",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List profiles"
+    },
+    {
+      "area": "profile",
+      "operationId": "createProfile",
+      "method": "POST",
+      "path": "/profiles",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Create a profile"
+    },
+    {
+      "area": "profile",
+      "operationId": "getProfile",
+      "method": "GET",
+      "path": "/profiles/{profileId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get a profile"
+    },
+    {
+      "area": "profile",
+      "operationId": "updateProfile",
+      "method": "PATCH",
+      "path": "/profiles/{profileId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Update a profile"
+    },
+    {
+      "area": "publishing",
+      "operationId": "listPosts",
+      "method": "GET",
+      "path": "/posts",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List posts"
+    },
+    {
+      "area": "publishing",
+      "operationId": "createPost",
+      "method": "POST",
+      "path": "/posts",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Create a post"
+    },
+    {
+      "area": "publishing",
+      "operationId": "validatePost",
+      "method": "POST",
+      "path": "/posts/validations",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Check a post for each of its destinations without creating it"
+    },
+    {
+      "area": "publishing",
+      "operationId": "deletePost",
+      "method": "DELETE",
+      "path": "/posts/{postId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Delete a post that is not published"
+    },
+    {
+      "area": "publishing",
+      "operationId": "getPost",
+      "method": "GET",
+      "path": "/posts/{postId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get a post"
+    },
+    {
+      "area": "publishing",
+      "operationId": "updatePost",
+      "method": "PATCH",
+      "path": "/posts/{postId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Update a post"
+    },
+    {
+      "area": "publishing",
+      "operationId": "updatePostCommentSettings",
+      "method": "PATCH",
+      "path": "/posts/{postId}/comment-settings",
+      "costClass": "live",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Turn comments on or off on a published Instagram post"
+    },
+    {
+      "area": "publishing",
+      "operationId": "createPostPlatformDeletion",
+      "method": "POST",
+      "path": "/posts/{postId}/platform-deletions",
+      "costClass": "job",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Delete a published post from one platform"
+    },
+    {
+      "area": "publishing",
+      "operationId": "createPostRetry",
+      "method": "POST",
+      "path": "/posts/{postId}/retries",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Retry the failed platforms of a post"
+    },
+    {
+      "area": "publishing",
+      "operationId": "createPostReview",
+      "method": "POST",
+      "path": "/posts/{postId}/reviews",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "optional",
+      "summary": "Approve or reject a post waiting for approval"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "listTeamWebhookDeliveries",
+      "method": "GET",
+      "path": "/webhook-deliveries",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "provider_operator",
+      "summary": "List the deliveries of every webhook of the team"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "listWebhooks",
+      "method": "GET",
+      "path": "/webhooks",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "provider_operator",
+      "summary": "List webhooks"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "createWebhook",
+      "method": "POST",
+      "path": "/webhooks",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Create a webhook"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "deleteWebhook",
+      "method": "DELETE",
+      "path": "/webhooks/{webhookId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Delete a webhook"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "getWebhook",
+      "method": "GET",
+      "path": "/webhooks/{webhookId}",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Get a webhook"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "updateWebhook",
+      "method": "PATCH",
+      "path": "/webhooks/{webhookId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Update a webhook"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "getWebhookCredentials",
+      "method": "GET",
+      "path": "/webhooks/{webhookId}/credentials",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Get the signing secret and custom header values of a webhook. The secret is null unless the caller is the owner or an admin"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "listWebhookDeliveries",
+      "method": "GET",
+      "path": "/webhooks/{webhookId}/deliveries",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "provider_operator",
+      "summary": "List a webhook's deliveries"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "createWebhookRedelivery",
+      "method": "POST",
+      "path": "/webhooks/{webhookId}/deliveries/{deliveryId}/redeliveries",
+      "costClass": "send",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Send a delivery again"
+    },
+    {
+      "area": "webhooks",
+      "operationId": "createWebhookTest",
+      "method": "POST",
+      "path": "/webhooks/{webhookId}/tests",
+      "costClass": "send",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Send a test event to a webhook"
+    }
+  ],
+  "excludedOperations": [
+    {
+      "operationId": "allowPostBoost",
+      "method": "PATCH",
+      "path": "/accounts/{accountId}/instagram-posts/{mediaId}/boost-access/{brandUsername}",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Allow a brand to boost a post of the Instagram account",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "approveCreator",
+      "method": "PATCH",
+      "path": "/accounts/{accountId}/approved-creators/{username}",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Let a creator tag the Instagram account in branded content without asking each time",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "checkApprovedCreators",
+      "method": "GET",
+      "path": "/accounts/{accountId}/approved-creators",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Check which of these creators may tag the Instagram account in branded content, live from Instagram",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createAccountConversationLabel",
+      "method": "POST",
+      "path": "/accounts/{accountId}/conversation-labels",
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "Create a label on a Facebook Page, to put on its Messenger conversations",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "createAccountLeadForm",
+      "method": "POST",
+      "path": "/accounts/{accountId}/lead-forms",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Create a lead form on the Page of a Meta connection or on a LinkedIn ad account",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createAdAccountBoost",
+      "method": "POST",
+      "path": "/ad-accounts/{adAccountId}/boosts",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Boost an existing post as an ad in an ad account",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createAdAccountCreative",
+      "method": "POST",
+      "path": "/ad-accounts/{adAccountId}/creatives",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createAdAccountMessagingAd",
+      "method": "POST",
+      "path": "/ad-accounts/{adAccountId}/messaging-ads",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Create a click-to-message or click-to-call ad in a Meta ad account",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createAdAccountPreview",
+      "method": "POST",
+      "path": "/ad-accounts/{adAccountId}/previews",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createBusinessPartner",
+      "method": "POST",
+      "path": "/accounts/{accountId}/business-partners",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Share the Facebook Page of an account with a partner business. A Page already shared with it keeps its tasks: to change them, delete the partner and share again",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "createConversationLabel",
+      "method": "POST",
+      "path": "/conversations/{conversationId}/labels",
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "Put one of the Page's labels on a Facebook Messenger conversation",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "createLeadFormTestLead",
+      "method": "POST",
+      "path": "/lead-forms/{formId}/test-leads",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Submit a test lead to a Meta lead form. Meta keeps one test lead per form: delete it before submitting another",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createPartnershipAdCode",
+      "method": "POST",
+      "path": "/accounts/{accountId}/instagram-posts/{mediaId}/partnership-ad-code",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Create the code a creator hands to a brand so it can run this post as a Partnership Ad",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createPartnershipPermission",
+      "method": "POST",
+      "path": "/accounts/{accountId}/partnership-permissions",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Ask a creator for permission to run their posts as Partnership Ads, or revoke the permission with revoke: true",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "createPostEdit",
+      "method": "POST",
+      "path": "/posts/{postId}/edits",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Edit a published post on its platform",
+      "exclusionReason": "Current live request discriminator has no instagram mapping and current documentation lists supported edit platforms without Instagram; therefore this is not an Instagram capability."
+    },
+    {
+      "operationId": "createPostJob",
+      "method": "POST",
+      "path": "/post-jobs",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Import posts from a CSV, delete posts, or reshuffle a queue",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "createPostPin",
+      "method": "POST",
+      "path": "/posts/{postId}/pin",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Pin a published post to the top of its Facebook Page",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "createStoreCatalogSync",
+      "method": "POST",
+      "path": "/stores/{accountId}/catalog-syncs",
+      "tags": [
+        "Commerce"
+      ],
+      "summary": "Keep a Meta catalog in sync with the store; answers the job of the first run",
+      "exclusionReason": "Commerce/catalog domain is outside the P1-04.5 Social Instagram operating-plane scope."
+    },
+    {
+      "operationId": "createTrackingDestination",
+      "method": "POST",
+      "path": "/tracking/destinations",
+      "tags": [
+        "Tracking"
+      ],
+      "summary": "Create a conversion destination on a Google Ads or LinkedIn ad account, or get or create the Meta dataset of a WhatsApp account, Facebook Page or Instagram account (200 with created false when it already had one, and always for a Page or Instagram account)",
+      "exclusionReason": "Conversion-tracking domain is outside the P1-04.5 Social Instagram operating-plane scope."
+    },
+    {
+      "operationId": "createYouTubeVideoEdit",
+      "method": "POST",
+      "path": "/accounts/{accountId}/youtube-videos/{videoId}/edits",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Edit a YouTube video of the account, including one not published with Zernio",
+      "exclusionReason": "Operation is platform-specific to YouTube rather than Instagram."
+    },
+    {
+      "operationId": "deleteAccountConversationLabel",
+      "method": "DELETE",
+      "path": "/accounts/{accountId}/conversation-labels/{labelId}",
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "Delete a label from a Facebook Page",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "deleteAutomationEnrollment",
+      "method": "DELETE",
+      "path": "/automations/{automationId}/enrollments/{contactId}",
+      "tags": [
+        "Automations"
+      ],
+      "summary": "Take a contact out of a sequence",
+      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
+    },
+    {
+      "operationId": "deleteConversationLabel",
+      "method": "DELETE",
+      "path": "/conversations/{conversationId}/labels/{labelId}",
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "Take a label off a Facebook Messenger conversation",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "deletePartnershipAdCode",
+      "method": "DELETE",
+      "path": "/accounts/{accountId}/instagram-posts/{mediaId}/partnership-ad-code",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Delete the Partnership Ad code of a post",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "deletePostPin",
+      "method": "DELETE",
+      "path": "/posts/{postId}/pin",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Unpin a published post from its Facebook Page",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "deletePostRecycling",
+      "method": "DELETE",
+      "path": "/posts/{postId}/recycling",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Stop recycling a post",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "duplicateAutomation",
+      "method": "POST",
+      "path": "/automations/{automationId}/duplicate",
+      "tags": [
+        "Automations"
+      ],
+      "summary": "Copy an automation, paused (a workflow or a sequence as a draft)",
+      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
+    },
+    {
+      "operationId": "exportCollectedContacts",
+      "method": "GET",
+      "path": "/automations/collected-contacts/export",
+      "tags": [
+        "Automations"
+      ],
+      "summary": "Download, as CSV, the people your comment automations sent a DM to (at most 10,000 rows)",
+      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
+    },
+    {
+      "operationId": "getAdAccountHealth",
+      "method": "GET",
+      "path": "/ad-accounts/{adAccountId}/health",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "getAd",
+      "method": "GET",
+      "path": "/ads/{adId}",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Get one ad with the fields needed to manage it",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "getAdMedia",
+      "method": "GET",
+      "path": "/ads/{adId}/media",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Read the images and videos a Meta ad shows, live from its creative",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "getAdMetrics",
+      "method": "GET",
+      "path": "/metrics/ads",
+      "tags": [
+        "Metrics"
+      ],
+      "summary": "Read the metrics of ads by id, or one ad day by day with its breakdowns",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "getAdSetMetrics",
+      "method": "GET",
+      "path": "/metrics/ad-sets",
+      "tags": [
+        "Metrics"
+      ],
+      "summary": "Read the delivery metrics of ad sets by id, or of the ad sets of one campaign",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "getAdUrlTags",
+      "method": "GET",
+      "path": "/ads/{adId}/url-tags",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Read the URL parameters an ad adds to its landing page, live: Meta url_tags, the Google Ads tracking template, LinkedIn's value parameters",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "getAutomationDryRunSample",
+      "method": "GET",
+      "path": "/automations/{automationId}/dry-runs/sample",
+      "tags": [
+        "Automations"
+      ],
+      "summary": "A sample body to dry-run this automation with",
+      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
+    },
+    {
+      "operationId": "getAutomationTemplate",
+      "method": "GET",
+      "path": "/automations/templates/{templateId}",
+      "tags": [
+        "Automations"
+      ],
+      "summary": "Get an automation template",
+      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
+    },
+    {
+      "operationId": "getCampaignMetrics",
+      "method": "GET",
+      "path": "/metrics/campaigns",
+      "tags": [
+        "Metrics"
+      ],
+      "summary": "Read the delivery metrics or the uploaded results of each campaign over a range",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "getCreatorCampaignMetrics",
+      "method": "GET",
+      "path": "/metrics/creator-campaigns",
+      "tags": [
+        "Metrics"
+      ],
+      "summary": "Read a creator campaign's spend, views, earnings and, on request, its ad results and store orders, in total, per participant or per post",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "getMessengerContact",
+      "method": "GET",
+      "path": "/conversations/{conversationId}/messenger-contact",
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "Get a Messenger contact's locale, time zone and gender",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "getWhatsAppCommerceSettings",
+      "method": "GET",
+      "path": "/channels/whatsapp/{accountId}/commerce-settings",
+      "tags": [
+        "WhatsApp"
+      ],
+      "summary": "The number's cart and catalog visibility switches, read live from Meta",
+      "exclusionReason": "WhatsApp provider domain is not an Instagram Social operation."
+    },
+    {
+      "operationId": "hidePost",
+      "method": "POST",
+      "path": "/posts/{postId}/hide",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Hide a post from Zernio without deleting it from any platform",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "launchCreatorCampaignAds",
+      "method": "POST",
+      "path": "/creator-campaigns/{campaignId}/ad-launches",
+      "tags": [
+        "Creators"
+      ],
+      "summary": "Run approved campaign posts as ads, each on its own, as a job",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "linkWhatsAppCatalog",
+      "method": "POST",
+      "path": "/channels/whatsapp/{accountId}/catalogs",
+      "tags": [
+        "WhatsApp"
+      ],
+      "summary": "Link a product catalog to the WhatsApp Business Account",
+      "exclusionReason": "WhatsApp provider domain is not an Instagram Social operation."
+    },
+    {
+      "operationId": "listAccountConversationLabels",
+      "method": "GET",
+      "path": "/accounts/{accountId}/conversation-labels",
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "The labels a Facebook Page can put on its Messenger conversations, read live from Meta",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "listAccountDestinations",
+      "method": "GET",
+      "path": "/accounts/{accountId}/destinations",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "List where a connected account can publish: Facebook Pages, Google Business locations, Pinterest boards, LinkedIn organizations, YouTube playlists or Discord channels, one platform page per call",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "listAccountInstagramPosts",
+      "method": "GET",
+      "path": "/accounts/{accountId}/instagram-posts",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the Instagram posts a Meta ads connection can promote, live from Meta",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listAdAccountAds",
+      "method": "GET",
+      "path": "/ad-accounts/{adAccountId}/ads",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the ads of an ad account, newest created first",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listAdAccountCampaigns",
+      "method": "GET",
+      "path": "/ad-accounts/{adAccountId}/campaigns",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the campaigns of an ad account with their metrics, ad sets and ads",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listAdAccountInstagramIdentities",
+      "method": "GET",
+      "path": "/ad-accounts/{adAccountId}/instagram-identities",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listAdAccounts",
+      "method": "GET",
+      "path": "/ad-accounts",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the ad accounts the team uses, with their Zernio ids",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listAutomationTemplates",
+      "method": "GET",
+      "path": "/automations/templates",
+      "tags": [
+        "Automations"
+      ],
+      "summary": "List the team's automation templates, newest first, or Zernio's",
+      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
+    },
+    {
+      "operationId": "listBusinessPartners",
+      "method": "GET",
+      "path": "/accounts/{accountId}/business-partners",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "List the partner businesses the Facebook Page of an account is shared with, and the business that owns it, live",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "listBusinesses",
+      "method": "GET",
+      "path": "/accounts/{accountId}/businesses",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the Meta business portfolios the user of an ads connection belongs to, or the TikTok Business Centers a TikTok Ads connection reaches",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listConnectionAdAccounts",
+      "method": "GET",
+      "path": "/accounts/{accountId}/ad-accounts",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Read live the ad accounts a connection reaches, to choose which ones to use",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listConversationLabels",
+      "method": "GET",
+      "path": "/conversations/{conversationId}/labels",
+      "tags": [
+        "Conversations"
+      ],
+      "summary": "The labels on a Facebook Messenger conversation, read live from Meta",
+      "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
+    },
+    {
+      "operationId": "listPageUsers",
+      "method": "GET",
+      "path": "/accounts/{accountId}/pages/{pageId}/users",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the users of a business portfolio assigned to a Facebook Page it owns or has as a partner, live",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listPartnershipPermissions",
+      "method": "GET",
+      "path": "/accounts/{accountId}/partnership-permissions",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the Partnership Ads permissions the Instagram account asked creators for, live from Meta",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listPostBoostAccess",
+      "method": "GET",
+      "path": "/accounts/{accountId}/instagram-posts/{mediaId}/boost-access",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "List the brands allowed to boost a post of the Instagram account, live from Instagram",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "removeApprovedCreator",
+      "method": "DELETE",
+      "path": "/accounts/{accountId}/approved-creators/{username}",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Remove a creator from the approved creators of the Instagram account",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "removePostBoostAccess",
+      "method": "DELETE",
+      "path": "/accounts/{accountId}/instagram-posts/{mediaId}/boost-access/{brandUsername}",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Stop a brand from boosting a post of the Instagram account",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "startAutomationManualRun",
+      "method": "POST",
+      "path": "/automations/{automationId}/manual-runs",
+      "tags": [
+        "Automations"
+      ],
+      "summary": "Start a real run of a workflow in any status and with any trigger, to try it on one conversation: it sends its messages and counts as a run",
+      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
+    },
+    {
+      "operationId": "takeOverAutomation",
+      "method": "POST",
+      "path": "/automations/{automationId}/take-over",
+      "tags": [
+        "Automations"
+      ],
+      "summary": "Become the owner of a workspace automation whose owner left the workspace, so its AI steps spend your own AI key",
+      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
+    },
+    {
+      "operationId": "updatePostRecycling",
+      "method": "PATCH",
+      "path": "/posts/{postId}/recycling",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Change how a post recycles, in any status",
+      "exclusionReason": "Operation is platform-specific to YouTube rather than Instagram."
+    },
+    {
+      "operationId": "validateAdAccountCampaign",
+      "method": "POST",
+      "path": "/ad-accounts/{adAccountId}/campaigns/validations",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "validatePostJob",
+      "method": "POST",
+      "path": "/post-jobs/validations",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row",
+      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    }
+  ]
+}

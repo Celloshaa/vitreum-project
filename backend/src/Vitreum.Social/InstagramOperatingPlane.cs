@@ -1,0 +1,46 @@
+using Microsoft.EntityFrameworkCore;
+using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.MultiTenancy;
+namespace Vitreum.Social;
+internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDbContext> contexts, ICurrentTenant tenant,
+    IInstagramProviderOperatingPort provider, SocialCommandExecutor commands) : IInstagramOperatingPlane
+{
+    private Guid TenantId => tenant.Id ?? throw new InvalidOperationException("Tenant required.");
+    private async Task<InstagramAccountBinding> AccountAsync(CancellationToken ct)
+    {
+        var db = await contexts.GetDbContextAsync(); var tenantId = TenantId;
+        return await db.InstagramAccounts.SingleAsync(x => x.TenantId == tenantId && x.Connected, ct);
+    }
+    public async Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default)
+    {
+        page ??= new(); page.Validate(); var account = await AccountAsync(cancellationToken);
+        using var scope = SocialProviderCallContext.Enter(TenantId);
+        return provider.Read(account.ProviderAccountId, account.ProviderProfileId, request, page);
+    }
+    public async Task<InstagramWriteResult> ExecuteAsync(string commandIdentity, InstagramCommand command, CancellationToken cancellationToken = default)
+    {
+        var account = await AccountAsync(cancellationToken);
+        using var scope = SocialProviderCallContext.Enter(TenantId);
+        return await commands.ExecuteAsync(TenantId, commandIdentity, account.ProviderAccountId, command,
+            key => provider.Execute(account.ProviderAccountId, account.ProviderProfileId, command, key), cancellationToken);
+    }
+    public Task<InstagramWriteResult> PublishAsync(string commandIdentity, InstagramPost post, CancellationToken cancellationToken = default) =>
+        ExecuteAsync(commandIdentity, new CreatePost(post), cancellationToken);
+    public async Task<SocialPage<InstagramResource>> ListPostsAsync(SocialPageRequest page, CancellationToken cancellationToken = default)
+    {
+        var result = await ReadAsync(new Posts(), page, cancellationToken);
+        var response = result.RequirePayload<InstagramProviderListPostsResponse>();
+        return new(
+            response.Data
+                .Select(post => new InstagramResource(post.Id, post.Status, post.Content, null))
+                .ToArray(),
+            response.Pagination.NextCursor);
+    }
+    public async Task<InstagramWriteResult> ResolveCommandAsync(string commandIdentity, string resourceId, CancellationToken cancellationToken = default)
+    {
+        var account = await AccountAsync(cancellationToken);
+        using var scope = SocialProviderCallContext.Enter(TenantId);
+        return await commands.ResolveAsync(TenantId, commandIdentity, resourceId,
+            () => provider.Read(account.ProviderAccountId, account.ProviderProfileId, new Post(resourceId), new()), cancellationToken);
+    }
+}

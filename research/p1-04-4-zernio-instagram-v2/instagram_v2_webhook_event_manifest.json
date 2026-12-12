@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "events": [
+    {
+      "event": "account.connected",
+      "area": "account",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "account.disconnected",
+      "area": "account",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "account.reconnected",
+      "area": "account",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "account.restricted",
+      "area": "account",
+      "kind": "health"
+    },
+    {
+      "event": "account.recovered",
+      "area": "account",
+      "kind": "health"
+    },
+    {
+      "event": "message.received",
+      "area": "inbox",
+      "kind": "customer_inbound"
+    },
+    {
+      "event": "message.sent",
+      "area": "inbox",
+      "kind": "outbound_result"
+    },
+    {
+      "event": "message.edited",
+      "area": "inbox",
+      "kind": "mutation"
+    },
+    {
+      "event": "message.deleted",
+      "area": "inbox",
+      "kind": "mutation"
+    },
+    {
+      "event": "message.read",
+      "area": "inbox",
+      "kind": "receipt"
+    },
+    {
+      "event": "reaction.received",
+      "area": "inbox",
+      "kind": "engagement"
+    },
+    {
+      "event": "referral.received",
+      "area": "inbox",
+      "kind": "engagement"
+    },
+    {
+      "event": "comment.received",
+      "area": "comments",
+      "kind": "customer_inbound"
+    },
+    {
+      "event": "mention.received",
+      "area": "mentions",
+      "kind": "engagement"
+    },
+    {
+      "event": "conversation.started",
+      "area": "inbox",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "conversation.control_changed",
+      "area": "inbox",
+      "kind": "handoff"
+    },
+    {
+      "event": "post.scheduled",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.pending_approval",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.published",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.partial",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.failed",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.cancelled",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.platform.published",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.platform.failed",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.platform.deleted",
+      "area": "publishing",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.external.created",
+      "area": "external_posts",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.external.updated",
+      "area": "external_posts",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.external.deleted",
+      "area": "external_posts",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "post.tracking_completed",
+      "area": "analytics",
+      "kind": "lifecycle"
+    },
+    {
+      "event": "analytics.synced",
+      "area": "analytics",
+      "kind": "lifecycle"
+    }
+  ]
+}

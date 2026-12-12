@@ -1,0 +1,199 @@
+{
+  "schema_version": "1.1",
+  "benchmark_id": "vitreum-content-golden-v1",
+  "created_at": "2026-12-09",
+  "authority": "Gate-A benchmark fixture only; not a final cross-domain contract",
+  "paid_provider_runs_authorized": false,
+  "rules": {
+    "same_inputs_for_all_routes": true,
+    "canonical_source_timing": "PTS/timebase",
+    "record_provider_tool_model_revision": true,
+    "record_output_hash": true,
+    "record_wall_time_ms": true,
+    "record_provider_cost_usd": true,
+    "record_storage_and_egress_usd": true,
+    "record_retry_count": true,
+    "record_qc_failures": true,
+    "record_human_scores": true,
+    "record_rights_and_provenance": true,
+    "managed_provider_visual_quality_is_unmeasured_until_run": true
+  },
+  "owner_priority_profile": {
+    "ordered_priorities": ["low_operational_burden", "low_infrastructure_footprint", "low_cost", "acceptable_social_output_quality", "editability_and_provenance", "provider_exit_path"],
+    "default_rule": "Do not add a Content-specific service, GPU path, or self-managed media stack when the smaller baseline passes the same Golden acceptance bar.",
+    "baseline_media_services": ["Cloudflare R2", "Shotstack"],
+    "conditional_services": ["Deepgram Nova-3 only when pre-render transcript or Persian Golden failures require it"],
+    "off_by_default": ["Klap/OpusClip", "Modal", "Runpod", "SynthCut", "Remotion", "Mux", "Bunny Stream", "Cloudflare Stream", "Cloudinary", "Premiere", "Resolve", "CapCut"]
+  },
+  "score_dimensions": [
+    {"id": "editorial_quality", "weight": 14, "scale": "1-5"},
+    {"id": "editability", "weight": 8, "scale": "1-5"},
+    {"id": "determinism", "weight": 7, "scale": "1-5"},
+    {"id": "ingest_storage_fit", "weight": 7, "scale": "1-5"},
+    {"id": "persian_caption_fit", "weight": 8, "scale": "1-5"},
+    {"id": "privacy_rights_provenance", "weight": 10, "scale": "1-5"},
+    {"id": "operational_burden", "weight": 15, "scale": "1-5", "higher_is_better": true},
+    {"id": "cost_predictability", "weight": 12, "scale": "1-5"},
+    {"id": "infrastructure_footprint", "weight": 12, "scale": "1-5", "higher_is_better": true},
+    {"id": "failure_recovery", "weight": 4, "scale": "1-5"},
+    {"id": "portability_vendor_lock", "weight": 3, "scale": "1-5"}
+  ],
+  "jobs": [
+    {
+      "id": "GC01",
+      "name": "single_clip_basic_finish",
+      "input": {"video_count": 1, "target_duration_s": 12, "speech": "optional"},
+      "required_output": ["9:16 editable project", "precise trim", "safe-zone-aware framing", "audio normalization", "deterministic rerender"],
+      "acceptance": ["source range remains reconstructable", "no black/frozen frames", "output hash changes only when project revision changes", "QC result stored"]
+    },
+    {
+      "id": "GC02",
+      "name": "multi_source_reel",
+      "input": {"video_count": "5-10", "source_size": "large raw clips", "target": "coherent Reel"},
+      "required_output": ["source selection evidence", "cross-source timeline", "editable alternatives or rejection reasons"],
+      "acceptance": ["every selected clip maps to original asset and PTS", "no forced top-N truncation rule", "one canonical project state"]
+    },
+    {
+      "id": "GC03",
+      "name": "long_form_to_short_candidates",
+      "input": {"duration_min": "45-60", "content": "talking head or podcast"},
+      "required_output": ["candidate shorts", "candidate rationale", "transcript/source ranges", "accept-modify-reject workflow"],
+      "acceptance": ["candidate provider is not canonical authority", "candidate edits remain reproducible after acceptance", "cost per proposed and exported candidate recorded"]
+    },
+    {
+      "id": "GC04",
+      "name": "multi_gb_ingest",
+      "input": {"object_size_gb": 10, "network_faults": ["disconnect", "retry", "refresh"]},
+      "required_output": ["direct multipart/resumable upload", "progress", "resume", "final identity/checksum"],
+      "acceptance": ["application API does not proxy body", "tenant-scoped upload authorization", "restart does not require full reupload", "original becomes immutable after acceptance"]
+    },
+    {
+      "id": "GC05",
+      "name": "before_process_reveal_after",
+      "input": {"media_pattern": ["before", "process", "reveal", "after"]},
+      "required_output": ["story-aware sequence", "intentional hook/reveal pacing", "editable source choices"],
+      "acceptance": ["chronology may be changed only with explicit editorial rationale", "source lineage preserved"]
+    },
+    {
+      "id": "GC06",
+      "name": "mixed_photo_video_story",
+      "input": {"media_types": ["photo", "video", "audio optional"]},
+      "required_output": ["mixed-media editable sequence", "motion treatment only when justified"],
+      "acceptance": ["no second timeline authority", "still duration and transforms are explicit project state"]
+    },
+    {
+      "id": "GC07",
+      "name": "noisy_colloquial_persian",
+      "input": {"language": "fa", "conditions": ["mobile mic", "noise or music", "domain vocabulary"]},
+      "required_output": ["verbatim transcript", "punctuation", "word timing", "readable caption segmentation"],
+      "metrics": ["normalized WER/CER", "domain-term accuracy", "timing error", "caption line readability", "human correction time"],
+      "acceptance": ["caption words map to audio timing", "critical business terms are reviewable", "provider/model revision recorded"]
+    },
+    {
+      "id": "GC08",
+      "name": "persian_english_code_switch",
+      "input": {"languages": ["fa", "en"], "pattern": "within utterance and sentence"},
+      "required_output": ["code-switched transcript", "word timing", "language-aware text without destructive translation"],
+      "metrics": ["mixed-language WER/CER", "language switch errors", "word timing error", "human correction time"]
+    },
+    {
+      "id": "GC09",
+      "name": "music_aware_pacing",
+      "input": {"music": true, "speech": "optional"},
+      "required_output": ["music structure evidence only if useful", "editorial pacing decisions"],
+      "acceptance": ["no mandatory beat cut cadence", "music evidence has a downstream consumer"]
+    },
+    {
+      "id": "GC10",
+      "name": "tracked_vertical_reframe",
+      "input": {"moving_subject": true, "target_aspect": "9:16"},
+      "required_output": ["tracked crop/reframe", "editable keyframes or transform state"],
+      "metrics": ["subject loss frames", "face/subject clipping frames", "manual correction time"]
+    },
+    {
+      "id": "GC11",
+      "name": "basic_correction",
+      "input": {"defects": ["white balance", "exposure", "speech noise"]},
+      "required_output": ["measured correction only when defect exists", "before/after evidence"],
+      "acceptance": ["no aesthetic effect applied only because a tool exists", "correction remains editable or reproducible"]
+    },
+    {
+      "id": "GC12",
+      "name": "advanced_correction_or_generation",
+      "input": {"request": "restoration, interpolation, tracked mask, or generative pixel edit"},
+      "required_output": ["explicit specialist route or explicit unsupported result"],
+      "acceptance": ["no silent lower-quality fallback", "specialist cost/time/provenance recorded", "generated pixels marked as derived"]
+    }
+  ],
+  "architecture_fit_priors": {
+    "warning": "Structural priors only. Do not interpret as measured visual output quality.",
+    "self_managed": {
+      "editorial_quality": 4,
+      "editability": 5,
+      "determinism": 5,
+      "ingest_storage_fit": 4,
+      "persian_caption_fit": 4,
+      "privacy_rights_provenance": 5,
+      "operational_burden": 2,
+      "cost_predictability": 3,
+      "infrastructure_footprint": 1,
+      "failure_recovery": 4,
+      "portability_vendor_lock": 5
+    },
+    "managed_renderer": {
+      "editorial_quality": null,
+      "editability": 3,
+      "determinism": 4,
+      "ingest_storage_fit": 3,
+      "persian_caption_fit": 3,
+      "privacy_rights_provenance": 3,
+      "operational_burden": 5,
+      "cost_predictability": 4,
+      "infrastructure_footprint": 5,
+      "failure_recovery": 4,
+      "portability_vendor_lock": 3
+    },
+    "managed_candidate_generation": {
+      "editorial_quality": null,
+      "editability": 2,
+      "determinism": 2,
+      "ingest_storage_fit": 2,
+      "persian_caption_fit": 3,
+      "privacy_rights_provenance": 2,
+      "operational_burden": 5,
+      "cost_predictability": 3,
+      "infrastructure_footprint": 5,
+      "failure_recovery": 3,
+      "portability_vendor_lock": 2
+    },
+    "hybrid": {
+      "editorial_quality": null,
+      "editability": 5,
+      "determinism": 5,
+      "ingest_storage_fit": 5,
+      "persian_caption_fit": 5,
+      "privacy_rights_provenance": 4,
+      "operational_burden": 4,
+      "cost_predictability": 4,
+      "infrastructure_footprint": 4,
+      "failure_recovery": 4,
+      "portability_vendor_lock": 4
+    }
+  },
+  "first_benchmark_candidates": {
+    "object_storage": ["Cloudflare R2", "Amazon S3 challenger only when AWS-locality removes another dependency"],
+    "persian_caption_ladder": ["Shotstack auto-caption one-provider test on GC07/GC08", "Deepgram Nova-3 fallback/challenger", "faster-whisper + accepted alignment privacy/offline challenger"],
+    "managed_edit_render": ["Shotstack simplicity baseline", "Creatomate challenger for template-heavy workflows"],
+    "self_managed_editor": ["off by default", "SynthCut/FFmpeg reference only if managed path fails cost/privacy/quality acceptance"],
+    "candidate_generation": ["shared AI Runtime over transcript + compact frame/shot evidence", "Klap only if GC03 proves material advantage"],
+    "serverless_gpu": ["off by default", "Modal or Runpod only if GC10/GC12 proves a specialist transform is required"],
+    "interchange": ["OpenTimelineIO only where interchange has a downstream consumer"]
+  },
+  "stop_conditions": [
+    "Do not freeze ContentBrief, PublishPackage, shared asset contracts or AI Runtime wiring before P1-03.2.",
+    "Do not create permanent GPU/render infrastructure in Gate A.",
+    "Do not spend on paid provider runs without an explicit owner-approved cap.",
+    "Do not accept a provider because of feature count; run the same Golden jobs.",
+    "Do not add a new Content-specific provider when R2 + Shotstack + shared AI Runtime passes the same Golden acceptance bar."
+  ]
+}

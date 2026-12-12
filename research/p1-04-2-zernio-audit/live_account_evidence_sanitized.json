@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-12-09",
+  "source": "Authenticated Zernio Developer Browser session; sanitized read-only observation",
+  "privacy": {
+    "contains_user_email": false,
+    "contains_user_id": false,
+    "contains_session_id": false,
+    "contains_provider_account_id": false,
+    "contains_api_key": false,
+    "contains_payment_identifier": false,
+    "note": "Private identifiers surfaced in the live UI were deliberately omitted."
+  },
+  "session": {
+    "authenticated": true,
+    "workspace_type_observed": "Personal",
+    "plan_label_observed": "Free",
+    "billing_model_observed": "Usage-Based",
+    "billing_period_observed": "monthly",
+    "has_paid_plan_observed": false,
+    "has_access_observed": true
+  },
+  "usage": {
+    "connected_accounts": 2,
+    "platform_counts": {
+      "instagram": 2
+    },
+    "connection_health_counts": {
+      "connected": 2
+    },
+    "current_period_spend_usd": 0.0,
+    "last_30_days_api_usage_text": "No charges in this period",
+    "x_api_calls_observed": 0
+  },
+  "billing_pricing_observed": {
+    "accounts_1_to_2": "Covered by the $12 monthly credit",
+    "accounts_3_to_10_usd_per_account_month": 6,
+    "accounts_11_to_100_usd_per_account_month": 3,
+    "accounts_101_plus_usd_per_account_month": 1,
+    "subscription_note": "There is no subscription: disconnect accounts and you stop paying for them.",
+    "balance_billed_categories_observed": [
+      "phone numbers",
+      "SMS",
+      "calls",
+      "X",
+      "iMessage",
+      "RCS",
+      "Verify"
+    ],
+    "social_account_billing_note": "Funds added to prepaid balance do not pay for social accounts."
+  },
+  "dashboard_surfaces_observed": [
+    "Home",
+    "Connections",
+    "Hashtag research",
+    "Posts",
+    "Analytics",
+    "Inbox",
+    "Ads",
+    "Conversions",
+    "Automations",
+    "Commerce",
+    "Creators",
+    "WhatsApp",
+    "iMessage",
+    "Phone",
+    "API Keys",
+    "Webhooks",
+    "Logs",
+    "Members",
+    "Settings",
+    "Usage",
+    "Billing"
+  ],
+  "legacy_state_caveats": [
+    "Embedded account state still exposed historical analytics/inbox/ads addon booleans as disabled.",
+    "Current public pricing says every feature is included and no add-ons or feature tiers gate social-account features; therefore the historical addon booleans are not treated as current product entitlement authority.",
+    "An embedded postsPerDayPerAccount value was observed but is not treated as a universal product limit because current public documentation advertises unlimited scheduled posts while Instagram itself exposes a platform publishing quota."
+  ],
+  "mutations_performed": []
+}
