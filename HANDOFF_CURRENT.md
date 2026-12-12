@@ -1,3 +1,94 @@
+# CURRENT R9B CONTINUATION CHECKPOINT — 2026-12-12
+
+> This is the current continuation authority for Growth Coach. Older checkpoints/historical handoff below are preserved for provenance. If they conflict, use this section plus live Shrimp/Git/source evidence.
+
+**Branch:** `task/p1-07-1-growth-coach`
+**Current workflow:** `P1-07.1-R9B` E2E requirements/proof planning
+**R10:** do not start yet.
+
+## Read first
+
+1. `VITREUM_GROWTH_COACH_R9B_TEST_BED_PLAN_2026-12-12.md`
+2. `VITREUM_GROWTH_COACH_ACTION_INVENTORY_2026-12-11.md`
+3. `VITREUM_GROWTH_COACH_ACTION_COMPLETENESS_AUDIT_2026-12-11.md`
+4. `VITREUM_GROWTH_COACH_ADVANCED_INTERACTION_EXECUTION_PLAN_2026-12-12.md`
+5. `VITREUM_BROWSER_CONTROL_ARCHITECTURE_2026-12-01.md`
+6. `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md`
+7. live Shrimp state for R9B, P1-04.6, P1-02.14 and P1-02.14A.
+
+## Frozen contract
+
+- 65 positive actions: A01–A20, B01–B19, C01–C14, D01–D12.
+- 15 rejected/default-negative patterns: R01–R15.
+- Do not alter semantics during R9B.
+
+## Current dependency truth
+
+- P1-04.5 Zernio completeness: **COMPLETED**; accepted provider artifacts are under `research/p1-04-5-zernio-completeness/`.
+- P1-04.6 Zernio runtime/live acceptance: **IN_PROGRESS**. Integration/deployment is healthy, but broader live/runtime handoff is incomplete; do not upgrade provider component proof to live proof without evidence.
+- P1-02.14 Advanced read-only qualification: **PENDING**.
+- P1-02.14A deterministic Advanced actuator: **PENDING / PLANNED**.
+- First controlled real Advanced write: P1-02.15 + fresh owner authorization.
+
+## Shared QA topology
+
+- `vitreum_1`: primary customer/actor.
+- `vitreum_2`: controlled external target/peer.
+- `vitreum_customer`: isolation/control identity.
+
+Do not create new QA identities or re-request available credentials.
+
+## R9B execution program
+
+- Pass 0: Capability Reality Ledger + fixtures/test bed.
+- Pass 1: A01–A20.
+- Pass 2: B01–B19.
+- Pass 3: C01–C14.
+- Pass 4: D01–D12 + R01–R15.
+- Pass 5: completeness/reconciliation/dependency/backlog audit.
+
+All passes update one canonical E2E requirements artifact. Shared capabilities are investigated once in the Reality Ledger and referenced by action records.
+
+## Proof vocabulary
+
+`SOURCE_CONTRACT` -> `UNIT_COMPONENT` -> `HOSTED_INTEGRATION` -> `LIVE_READ_ONLY` -> `LIVE_CONTROLLED_WRITE` -> `TRUE_VITREUM_E2E`
+
+Statuses:
+
+`IMPLEMENTED_AND_LIVE_PROVEN`
+`IMPLEMENTED_COMPONENT_PROVEN_ONLY`
+`EXISTS_BUT_UNPROVEN`
+`NEEDS_BOUNDED_IMPLEMENTATION`
+`BLOCKED_BY_CONNECTION_METHOD`
+`BLOCKED_BY_ACCOUNT_STATE`
+`DEPENDS_ON_OTHER_TASK`
+`PROVIDER_UNAVAILABLE_BY_PRODUCT_POLICY`
+`PROVIDER_UNAVAILABLE`
+`NOT_CURRENTLY_PRACTICAL`
+`NOT_TESTED`
+
+Never overstate proof.
+
+## Static routing
+
+Every side-effect subtype gets exactly one execution plane and `noFallback=true`.
+
+No official-provider/browser runtime fallback. Preserve owned-media vs external-target comment distinction.
+
+## Immediate next action
+
+Start Pass 0:
+
+1. verify live branch/Shrimp state;
+2. inspect current source/proof for Business Truth, Social/Zernio, Browser/Advanced, Content Studio, Admin/CRM/Conversation, Measurement/Attribution and AI/Knowledge;
+3. build Capability Reality Ledger;
+4. lock shared fixtures/account roles from the plan;
+5. create `VITREUM_GROWTH_COACH_E2E_REQUIREMENTS_2026-12-11.md` with global sections + 65-action index;
+6. then execute A01–A20 if Pass 0 is complete and context remains manageable;
+7. do not implement missing capabilities and do not start R10.
+
+---
+
 # CURRENT CHECKPOINT OVERRIDE — 2026-12-12
 
 > This section is the current continuation authority for this branch. The historical handoff below is intentionally preserved verbatim for provenance and may describe earlier task states (for example, R9A as pending). Where it conflicts with this checkpoint, use this checkpoint plus live Shrimp/Git evidence.
