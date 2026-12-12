@@ -1,0 +1,627 @@
+{
+  "tasks": [
+    {
+      "id": "405f4890-98f7-4364-9865-da127730690e",
+      "name": "T1 Freeze package contracts and execution profile",
+      "description": "Create the greenfield Python package skeleton and freeze cross-module contracts before implementation. Python 3.11, uv, official MCP Python SDK, Pydantic v2, sqlite3/FTS5, NumPy, PyTorch. Define SourceAsset, TimeMap, Shot, TemporalSample, TranscriptSegment, TranscriptWord, MusicMap, MomentQuery, MomentHit, CandidateWindow, CandidateBundle, SemanticJudgment, TemporalInterval, RefinedRange, EditRequirements, ToolPlan, ReelPlan and QCReport plus typed boundary errors. CandidateBundle carries candidates and exact PTS/provenance but has no product-level hard cap on candidate count, clip seconds, total seconds or bundle MB. Runtime batching/clip sampling is determined by the validated model/runtime profile and actual story requirements, not arbitrary constants. Expose MCP signatures: index_sources, search_moments, analyze_music, build_candidate_bundle, judge_candidates, refine_ranges.",
+      "status": "completed",
+      "dependencies": [],
+      "createdAt": "2026-09-19T07:24:59.077Z",
+      "updatedAt": "2026-09-19T19:02:52.658Z",
+      "relatedFiles": [
+        {
+          "path": "pyproject.toml",
+          "type": "CREATE",
+          "description": "Python 3.11 package/dependency definition"
+        },
+        {
+          "path": "uv.lock",
+          "type": "CREATE",
+          "description": "Pinned dependency lock"
+        },
+        {
+          "path": "src/goose_video_studio/contracts.py",
+          "type": "CREATE",
+          "description": "Pydantic domain contracts"
+        },
+        {
+          "path": "src/goose_video_studio/config.py",
+          "type": "CREATE",
+          "description": "Frozen execution constants"
+        },
+        {
+          "path": "src/goose_video_studio/errors.py",
+          "type": "CREATE",
+          "description": "Typed boundary errors"
+        },
+        {
+          "path": "src/goose_video_studio/mcp/server.py",
+          "type": "CREATE",
+          "description": "Small MCP surface"
+        }
+      ],
+      "implementationGuide": "Use one src-layout package. snake_case functions/files, PascalCase Pydantic models. config.py stores provider/model/session constants and measured runtime capabilities only; do not hardcode arbitrary candidate-count/duration/MB limits. MCP server validates and delegates. Do not add HTTP APIs, Docker, queues, plugin abstractions, Rust/Node services, provider routers or benchmark matrices.",
+      "verificationCriteria": "Contract-focused tests only: package import, JSON round-trips, PTS/timebase validation, provider=colab, session=video-studio-gpu, semantic_model=Qwen/Qwen3.5-9B, semantic_precision=8bit, temporal_model=TimeLens2-4B, six MCP names. Assert no fixed product constants for 32 clips/5 seconds/160 seconds/150MB exist.",
+      "analysisResult": "Shrimp is the sole execution-plan authority. Greenfield implementation from GitHub main 34f01a9, which contains docs only. One Python 3.11 uv package; no planning Markdown changes; no microservices/HTTP/broker/Docker/custom Rust/Node; no Kaggle or paid fallback. Local WSL performs all indexing and specialist evidence. One persistent Colab Free T4 session video-studio-gpu performs Qwen3.5-9B 8-bit semantic inference and TimeLens2-4B temporal grounding. SynthCut is canonical editor; CapCut is deterministic finishing only. Tests are impacted-component focused plus one final E2E.",
+      "notes": "Authoritative DAG: T1 -> {T2,T3,T4}; {T2,T3} -> T5; {T4,T5} -> T6; T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12 -> T13. T2/T3/T4 are the only intended early parallel branch. Development uses impacted tests only plus one final Video Studio E2E at T8 and one Trend Coach E2E at T13. Remove arbitrary numeric limits unless they come from an upstream method, actual runtime capability, user requirement or source-media fact. Shrimp is execution authority.",
+      "summary": "T1 completed and durably persisted. Ruff 0.16.8 reports clean; all 30 contract-focused tests pass on uv-managed CPython 3.11.16; uv lock --check resolves 67 packages successfully. Frozen profile and six MCP names match requirements, public Pydantic contracts and typed errors are implemented, and no arbitrary candidate/duration/bundle caps are present. GitHub main preserves prior architecture history and now contains pyproject.toml, exact 99,476-byte uv.lock, src/goose_video_studio package, MCPServer-based server, and tests/unit/test_contracts.py. Final GitHub HEAD is 1c79b14ea7c6c353e80cf557cef8c19ad7a40165; exact uv.lock blob SHA matches local d1e3144ea89d5de208e9d4c693c496eb5faa56dc.",
+      "completedAt": "2026-09-19T19:02:52.656Z"
+    },
+    {
+      "id": "e26ee748-53f2-482d-8bf3-fd5eeedf5172",
+      "name": "T2 Build local visual index",
+      "description": "Build the visual index with deterministic local authority and remote model inference. ffprobe/hash/PTS bookkeeping, SQLite+NumPy metadata, coverage target calculation and lightweight orchestration stay local. TransNetV2 shot inference, YuNet face inference and SigLIP2 ViT-B/16 256 embedding inference MUST execute through the T4 video-studio-gpu runtime, never on the host. FFmpeg proxy/frame extraction runs locally when host capability is sufficient and may be offloaded to the same product session only when required. Preserve exact original PTS for every sample; no global 2fps ceiling or arbitrary candidate cap. Keep originals local when local deterministic preprocessing is possible; transfer only the derived evidence required by remote stages.",
+      "status": "completed",
+      "dependencies": [
+        {
+          "taskId": "ec522f1d-9110-4428-a5fd-0e535d6eb965"
+        }
+      ],
+      "createdAt": "2026-09-19T07:24:59.077Z",
+      "updatedAt": "2026-09-21T11:37:46.358Z",
+      "relatedFiles": [
+        {
+          "path": "src/goose_video_studio/media",
+          "type": "CREATE",
+          "description": "Probe/timing/proxy/shot/sample/face modules"
+        },
+        {
+          "path": "src/goose_video_studio/retrieval/embed.py",
+          "type": "CREATE",
+          "description": "SigLIP2 batching"
+        },
+        {
+          "path": "src/goose_video_studio/retrieval/index.py",
+          "type": "CREATE",
+          "description": "SQLite + NumPy index"
+        }
+      ],
+      "implementationGuide": "index_sources hashes/probes sources, reuses cache, creates analysis proxy, runs TransNetV2 and samples within every shot. Use regular baseline sampling plus shot-aware coverage; allow denser local resampling when a span needs more recall. Do not impose a global 2fps ceiling. Do not enumerate every original frame. Batch SigLIP2 inference. Never modify source files. SQLite schema remains minimal: sources, shots, samples, faces; NumPy matrices hold embeddings. No FAISS/LanceDB unless measured index size later proves NumPy inadequate.",
+      "verificationCriteria": "Level A: focused VFR/index test proves immutable source, exact original PTS/timebase, idempotent local SQLite+NumPy state, incremental dense resampling, local deterministic crop/provenance and no local model execution; generated remote TransNetV2/YuNet/SigLIP2 scripts compile and preserve pinned specialist identities. Level B: after T4 real runtime is available, run one focused remote visual-specialist integration proving the adapters execute on video-studio-gpu and return usable scene/face/embedding evidence. Do not rerun full T1/T3 suites or production E2E for T2.",
+      "analysisResult": "Shrimp is the sole execution-plan authority. Greenfield implementation from GitHub main 34f01a9, which contains docs only. One Python 3.11 uv package; no planning Markdown changes; no microservices/HTTP/broker/Docker/custom Rust/Node; no Kaggle or paid fallback. Local WSL performs all indexing and specialist evidence. One persistent Colab Free T4 session video-studio-gpu performs Qwen3.5-9B 8-bit semantic inference and TimeLens2-4B temporal grounding. SynthCut is canonical editor; CapCut is deterministic finishing only. Tests are impacted-component focused plus one final E2E.",
+      "notes": "T2 acceptance is complete. Level A focused tests remain green. Real Level B integration on video-studio-gpu produced 3 TransNetV2 shots, 5 exact-PTS samples, 4 YuNet faces, finite SigLIP2 frame embeddings [5,768] and face embeddings [4,768]. A post-runtime-profile validation also produced a normalized SigLIP2 embedding [1,768] on the unified Colab HF runtime. All neural model execution stayed remote; deterministic probe/proxy/PTS/SQLite+NumPy work stayed local. Remote model states were cleaned afterward.",
+      "summary": "T2 is acceptance-complete: deterministic local probe/proxy/hash/PTS authority and SQLite+NumPy persistence are implemented and tested; real TransNetV2 scene inference, YuNet face detection and SigLIP2 embeddings ran on video-studio-gpu and returned usable evidence (3 shots, 5 exact-PTS samples, 4 faces, 768-dimensional embeddings) with no local neural execution.",
+      "completedAt": "2026-09-21T11:37:46.356Z"
+    },
+    {
+      "id": "fa7b2f74-d3c6-49c7-a00d-ad5e715b8d15",
+      "name": "T3 Build speech and music evidence pipeline",
+      "description": "Build speech and music evidence with local deterministic routing and all neural inference on video-studio-gpu. Local code decides whether audio/speech evidence is needed and preserves source timing/provenance. Silero/faster-whisper language/speech inference, BuzzASR Persian transcription, WhisperX alignment and all-in-one-infer music structure MUST run through the T4 product runtime. Routing remains: no speech -> no ASR; fa -> BuzzASR; non-fa/mixed -> faster-whisper large-v3-turbo; selected Persian caption ranges -> WhisperX fa; music_present -> all-in-one-infer. Do not install or execute these models on the host.",
+      "status": "completed",
+      "dependencies": [
+        {
+          "taskId": "ec522f1d-9110-4428-a5fd-0e535d6eb965"
+        }
+      ],
+      "createdAt": "2026-09-19T07:24:59.077Z",
+      "updatedAt": "2026-09-21T11:37:57.962Z",
+      "relatedFiles": [
+        {
+          "path": "src/goose_video_studio/speech",
+          "type": "CREATE",
+          "description": "VAD/language/ASR/alignment modules"
+        },
+        {
+          "path": "src/goose_video_studio/music/analyze.py",
+          "type": "CREATE",
+          "description": "all-in-one-infer adapter"
+        }
+      ],
+      "implementationGuide": "Audio route is fixed: no audio => empty evidence; audio with no VAD speech => no ASR; speech => detect language from VAD-selected audio; fa => BuzzASR text; non-fa/mixed => faster-whisper. Store transcript segments/words in SQLite/FTS5 using PTS-relative timestamps. align_selected_range() runs only after a range is marked caption_required. analyze_music(path) converts to the input format required by all-in-one-infer and normalizes output to MusicMap. Do not add alternate ASR/music models.",
+      "verificationCriteria": "Level A: focused tests prove no-speech routing, Persian-only vs mixed/non-fa routing, authoritative seconds-to-original-PTS mapping, generated remote scripts compile, and selected BuzzASR/faster-whisper/WhisperX/all-in-one model paths exist only in remote code. Level B: after T4 real runtime is available, run one focused speech/music integration covering one required path for each specialist family without a repeated matrix. Do not run full regression or E2E here.",
+      "analysisResult": "Shrimp is the sole execution-plan authority. Greenfield implementation from GitHub main 34f01a9, which contains docs only. One Python 3.11 uv package; no planning Markdown changes; no microservices/HTTP/broker/Docker/custom Rust/Node; no Kaggle or paid fallback. Local WSL performs all indexing and specialist evidence. One persistent Colab Free T4 session video-studio-gpu performs Qwen3.5-9B 8-bit semantic inference and TimeLens2-4B temporal grounding. SynthCut is canonical editor; CapCut is deterministic finishing only. Tests are impacted-component focused plus one final E2E.",
+      "notes": "T3 acceptance is complete. Level A routing/persistence tests pass. Real Level B on video-studio-gpu covered every required specialist family: faster-whisper detected English speech and transcribed the expected sentence; BuzzASR produced Persian transcript 'سلام دنیا این یک نمونه کوتاه برای آزمایش تحلیل ویدیو است'; WhisperX aligned 1 Persian segment into 11 words; all-in-one-infer 3.1.0 using its official analyze(...) API returned BPM 120.0, 49 beats, 13 downbeats and valid sections. The final music-only retry followed a transient Colab provider SSL failure and ended with a successful clean session stop. All model packages/weights were installed/downloaded on Colab; host remained orchestration/deterministic processing only.",
+      "summary": "T3 is acceptance-complete: local deterministic routing/persistence is implemented; real faster-whisper, BuzzASR, WhisperX and all-in-one-infer runs executed on video-studio-gpu and returned valid English/Persian speech, 11-word Persian alignment, and music structure with BPM 120, 49 beats and 13 downbeats. The final all-in-one stage used the official 3.1 analyze(...) API and the Colab session stopped cleanly.",
+      "completedAt": "2026-09-21T11:37:57.960Z"
+    },
+    {
+      "id": "ec522f1d-9110-4428-a5fd-0e535d6eb965",
+      "name": "T4 Build persistent Colab GPU runtime",
+      "description": "Implement the single Video Studio product compute/runtime control plane in remote/colab.py and model adapters. Provider is Google Colab Free only via official colab-cli; session name exactly video-studio-gpu and fully independent from Developer heavy-compute Colab. ALL pretrained/neural Video Studio inference runs here, including TransNetV2, YuNet, SigLIP2, DOVER, Silero/faster-whisper/BuzzASR/WhisperX/all-in-one-infer, Qwen/Qwen3.5-9B 8-bit, and TimeLens2-4B. Keep deterministic control/data local. Deterministic heavy media work may use the same product session only when recorded host capability says local execution is insufficient; do not add another provider/session/router. Keep one live kernel across stages and load/unload model weights as needed rather than keeping all models resident. One focused real Colab smoke proves the frozen runtime/control path; do not create a model bake-off or repeated full smoke matrix.",
+      "status": "completed",
+      "dependencies": [
+        {
+          "taskId": "405f4890-98f7-4364-9865-da127730690e"
+        }
+      ],
+      "createdAt": "2026-09-19T07:24:59.077Z",
+      "updatedAt": "2026-09-21T11:37:30.266Z",
+      "relatedFiles": [
+        {
+          "path": "src/goose_video_studio/remote/colab.py",
+          "type": "CREATE",
+          "description": "Official CLI persistent-session controller"
+        },
+        {
+          "path": "src/goose_video_studio/remote/qwen.py",
+          "type": "CREATE",
+          "description": "Frozen Qwen3.5-9B 8-bit runner"
+        },
+        {
+          "path": "src/goose_video_studio/remote/timelens.py",
+          "type": "CREATE",
+          "description": "TimeLens2-4B runner"
+        }
+      ],
+      "implementationGuide": "ColabController exposes ensure_session(), exec(), upload(), download(), stop(). Use documented colab-cli only. ensure_session reuses the named live session or allocates one T4. QwenRunner performs bounded video inference and emits strict JSON. swap_to_timelens unloads Qwen, runs gc.collect and torch.cuda.empty_cache, then loads TimeLens2-4B without stopping the VM. Provider allocation loss raises ProviderUnavailable. Qwen OOM/incompatibility raises FrozenModelIncompatible and halts; never silently downgrade precision/model.",
+      "verificationCriteria": "Exactly one real smoke: allocate/reuse one T4 session; run one tiny bounded-video Qwen inference; unload Qwen without stopping the kernel; run one TimeLens2 inference; run one trivial state check proving the same kernel survived; stop cleanly. Record peak VRAM and exact model revisions. No comparative benchmark.",
+      "analysisResult": "Shrimp is the sole execution-plan authority. Greenfield implementation from GitHub main 34f01a9, which contains docs only. One Python 3.11 uv package; no planning Markdown changes; no microservices/HTTP/broker/Docker/custom Rust/Node; no Kaggle or paid fallback. Local WSL performs all indexing and specialist evidence. One persistent Colab Free T4 session video-studio-gpu performs Qwen3.5-9B 8-bit semantic inference and TimeLens2-4B temporal grounding. SynthCut is canonical editor; CapCut is deterministic finishing only. Tests are impacted-component focused plus one final E2E.",
+      "notes": "T4 acceptance is complete. Official colab-cli OAuth/runtime path is operational. Real Qwen3.5-9B 8-bit inference returned strict JSON at revision c202236235762e1c871ad0ccb60c8ee5ba337b9a with peak VRAM 11682928640 bytes; Qwen state was unloaded without stopping the kernel. TimeLens2-4B then grounded the red scene to [[0.0,1.0]] at revision ddbb6cb944f13ce21e59e85da23c5f356107260e with peak VRAM about 9.0GB on the same kernel PID. Shared Colab HF runtime was unified to transformers 5.16.1 / huggingface-hub 1.x with WhisperX 3.8.7rc1 to avoid persistent-kernel module/disk skew. Adjacent T2/T3 Level B work reused the product session without lifecycle churn. Final dedicated music-only retry after a provider transport failure completed and colab stop returned exit 0 with '[colab] Session terminated.', satisfying the clean-stop criterion.",
+      "summary": "T4 is acceptance-complete: official colab-cli session control works, Qwen3.5-9B and TimeLens2-4B both ran successfully on the same persistent T4 kernel with exact revisions and peak VRAM recorded, Qwen unload preserved the kernel, provider-loss handling was exercised, adjacent model stages reused the runtime, and the final session terminated cleanly with colab stop.",
+      "completedAt": "2026-09-21T11:37:30.265Z"
+    },
+    {
+      "id": "8d56a4b2-a369-4b07-80b0-78353c7c3008",
+      "name": "T5 Build retrieval, DOVER ranking and adaptive candidate bundles",
+      "description": "Implement retrieval/search.py, retrieval/quality.py and retrieval/bundle.py. Search locally stored SigLIP2/face embedding matrices plus FTS5 transcript evidence; preserve narrative-slot/source coverage. DOVER full inference MUST execute through video-studio-gpu and only rank technically/aesthetically similar semantically valid candidates. Merge duplicate hits by actual temporal overlap/same-shot redundancy, not a fixed time radius. Candidate windows follow the natural shot/event context. No fixed window/count/duration/MB ceiling. Only candidate media/evidence, never full originals, may be sent remotely; remote processing is streamed/batched to measured runtime capacity.",
+      "status": "completed",
+      "dependencies": [
+        {
+          "taskId": "e26ee748-53f2-482d-8bf3-fd5eeedf5172"
+        },
+        {
+          "taskId": "fa7b2f74-d3c6-49c7-a00d-ad5e715b8d15"
+        }
+      ],
+      "createdAt": "2026-09-19T07:25:26.815Z",
+      "updatedAt": "2026-09-23T02:18:33.639Z",
+      "relatedFiles": [
+        {
+          "path": "src/goose_video_studio/retrieval/search.py",
+          "type": "CREATE",
+          "description": "Semantic/transcript retrieval"
+        },
+        {
+          "path": "src/goose_video_studio/retrieval/quality.py",
+          "type": "CREATE",
+          "description": "DOVER adapter"
+        },
+        {
+          "path": "src/goose_video_studio/retrieval/bundle.py",
+          "type": "CREATE",
+          "description": "Bounded candidate packaging"
+        }
+      ],
+      "implementationGuide": "MomentQuery carries slot/query/face/transcript intent; max_hits is an optional caller preference, not a product hard cap. Face-centric retrieval combines full-frame and face-crop evidence; otherwise use full-frame. Merge overlapping duplicate evidence, keep distinct nearby events distinct. Preserve at least one semantically valid candidate per required slot before alternatives. Bundle manifest contains exact original PTS/timebase and proxy mapping. Build candidate clips lazily from natural shot/event spans; long spans may be temporally sampled for model input while keeping the full PTS interval. Do not create/upload whole-source proxies.",
+      "verificationCriteria": "Planted-event fixture: event retrieved; DOVER only reorders near-equivalent valid takes; all required slots retain coverage; overlapping duplicates merge while distinct close events survive; no fixed candidate/window/duration/MB ceiling is enforced; every remote clip maps exactly to original PTS; no whole-source media included.",
+      "analysisResult": "Continuation of the same authoritative Shrimp DAG. Preserve T1-T4 exactly. Merge local evidence into bounded candidate retrieval, then merge with the single Colab runtime, then edit, then one E2E/release gate. No extra provider/model branch and no repeated full-system testing.",
+      "notes": "T4 is inherited through T2/T3; do not add a second DOVER runtime or local DOVER fallback.",
+      "summary": "T5 is complete. Local retrieval, DOVER ranking, and natural candidate bundling are wired through the stable MCP tools. Focused retrieval/quality/bundle/visual-index tests all pass and Ruff is clean. A real candidate-only DOVER smoke on video-studio-gpu completed successfully, returned technical/aesthetic/fused scores, unloaded the model, and stopped the session. Retrieval preserves source/slot coverage, merges actual overlap, retains distinct nearby events, maps every candidate to authoritative source PTS/timebase, and introduces no fixed candidate/window/duration/MB ceiling or whole-source remote upload.",
+      "completedAt": "2026-09-23T02:18:33.636Z"
+    },
+    {
+      "id": "f5fd5e4d-56ab-4185-8b4f-f5a7628bf548",
+      "name": "T6 Orchestrate semantic judging and exact temporal mapping",
+      "description": "Implement remote/orchestrator.py connecting CandidateBundle to the persistent video-studio-gpu runtime. Process candidates slot-by-slot with Qwen3.5-9B 8-bit and strict structured output. Qwen returns semantic fit, subject consistency evidence, expression/action, composition, transition suitability, story value and recommended hold duration. Do not enforce a fixed strongest-3-to-8 shortlist. Keep as many finalists as the required narrative slots and useful alternatives actually need; discard only candidates that are semantically invalid/redundant. Run TimeLens2-4B on every finalist whose exact interval is needed for the ReelPlan. Map all proxy intervals back to authoritative original PTS/timebase.",
+      "status": "completed",
+      "dependencies": [
+        {
+          "taskId": "ec522f1d-9110-4428-a5fd-0e535d6eb965"
+        },
+        {
+          "taskId": "8d56a4b2-a369-4b07-80b0-78353c7c3008"
+        }
+      ],
+      "createdAt": "2026-09-19T07:25:26.815Z",
+      "updatedAt": "2026-09-23T02:20:34.564Z",
+      "relatedFiles": [
+        {
+          "path": "src/goose_video_studio/contracts.py",
+          "type": "TO_MODIFY",
+          "description": "TemporalQuery request and judgment/refinement contracts"
+        },
+        {
+          "path": "src/goose_video_studio/remote/orchestrator.py",
+          "type": "CREATE",
+          "description": "Qwen judgment, progress-aware repair, TimeLens grounding, exact PTS mapping"
+        },
+        {
+          "path": "src/goose_video_studio/remote/qwen.py",
+          "type": "TO_MODIFY",
+          "description": "Expose raw model text so invalid structured output can be repaired by the orchestrator"
+        },
+        {
+          "path": "src/goose_video_studio/mcp/server.py",
+          "type": "TO_MODIFY",
+          "description": "Wire judge_candidates and refine_ranges to the T6 orchestrator"
+        },
+        {
+          "path": "tests/unit/test_orchestrator.py",
+          "type": "CREATE",
+          "description": "Focused T6 integration fixtures"
+        },
+        {
+          "path": "tests/unit/test_contracts.py",
+          "type": "TO_MODIFY",
+          "description": "TemporalQuery round-trip and public MCP schema verification"
+        },
+        {
+          "path": "tests/unit/test_remote_models.py",
+          "type": "TO_MODIFY",
+          "description": "Qwen raw-text adapter verification"
+        }
+      ],
+      "implementationGuide": "judge_candidates starts/reuses video-studio-gpu and streams/uploads candidate media in runtime-sized batches; no product-level candidate-count or total-seconds ceiling. Validate Qwen output with Pydantic. On invalid structured output, return the concrete validation errors to Qwen and retry while the response is making progress; if the same invalid structure repeats or no progress is made, raise ModelOutputInvalid instead of looping or guessing. refine_ranges swaps models inside the same VM, runs TimeLens2 only where exact temporal boundaries are needed, and maps results through the manifest. Provider loss raises ProviderUnavailable; no alternative provider/model.",
+      "verificationCriteria": "Bounded integration fixture proves candidate streaming, structured Qwen validation, progress-based repair termination on repeated invalid output, TimeLens mapping within one source timebase unit, and session persistence. Assert no fixed 3-8 shortlist, repair-count constant, or fixed bundle-size ceiling exists.",
+      "analysisResult": "Continuation of the same authoritative Shrimp DAG. Preserve T1-T4 exactly. Merge local evidence into bounded candidate retrieval, then merge with the single Colab runtime, then edit, then one E2E/release gate. No extra provider/model branch and no repeated full-system testing.",
+      "notes": "`refine_ranges` now takes `TemporalQuery(candidate_id, query)` requests. TimeLens produces measured `TemporalInterval` evidence internally, which is mapped through the candidate TimeMap to authoritative source PTS/timebase. This avoids unused/pre-specified offsets and matches the task's requirement that refine_ranges performs temporal grounding.",
+      "summary": "T6 is complete. RemoteOrchestrator now processes every candidate slot-by-slot through Qwen without a fixed shortlist, validates SemanticJudgment with Pydantic, returns concrete validation errors for repair only while the error set makes strict progress, and fails explicitly on repeated/no-progress invalid structure. refine_ranges accepts explicit TemporalQuery requests, runs TimeLens only for requested candidates, and maps measured offsets through exact TimeMap PTS/timebase. Focused orchestration, remote-model, contract and MCP-schema tests pass; affected Ruff checks are clean. The orchestrator preserves the shared Colab controller and unloads model state between stages without stopping the session. Existing T4 real Qwen/TimeLens same-kernel acceptance evidence remains valid because the remote model protocol/profile was not changed.",
+      "completedAt": "2026-09-23T02:20:34.562Z"
+    },
+    {
+      "id": "f7e12669-9083-41d1-8044-2842488de56e",
+      "name": "T7 Implement final unified adaptive Reel Studio, remote source gateway, semantic DAG and Colab editor runtime",
+      "description": "Implement the final qualified operational architecture in PLAN.md without reopening T1-T6 acceptance. Final product exposes exactly one goose-video-studio MCP and one instagram-reel-producer Skill. Local host is storage/control only: folder enumeration, immutable-for-job source manifest, read-only loopback HTTP Range Source Gateway, one official Colab SSH-over-WebSocket/OpenSSH reverse-loopback forwarding process, compact DAG/evidence persistence and UI/artifact receipt. Local host MUST NOT run ffprobe, FFmpeg decode/transcode/proxy/frame extraction, SynthCut rendering, neural models, restoration/separation/generative processing or final render. Allocate exactly one persistent Google Colab Free session video-studio-gpu before source media inspection; after allocation establish a loopback-only OpenSSH -R using ProxyCommand=colab ssh --proxy-mode so Colab sees the host Source Gateway only as runtime 127.0.0.1. Prove authenticated HEAD + HTTP 206 Range through that forward before ffprobe and keep the same Colab + forward alive through inspection, model stages, canonical SynthCut editing, rough-cut review, targeted correction, final render and QC. Full large source files are not pre-uploaded; Colab ffprobe/FFmpeg seek originals through the forwarded loopback Range URL. Implement one typed evolving semantic DAG driven by the Reel brief and observed evidence. The Director requests capabilities, never low-level models. Preserve alternatives without fixed top-N. Keep SynthCut headless core as sole writable timeline/render authority in the same Colab session. No public tunnel, VPN/WARP, paid transport, local-compute fallback or self-imposed fps/candidate/token/correction/effect limits.",
+      "status": "in_progress",
+      "dependencies": [
+        {
+          "taskId": "f5fd5e4d-56ab-4185-8b4f-f5a7628bf548"
+        }
+      ],
+      "createdAt": "2026-09-19T07:25:26.815Z",
+      "updatedAt": "2026-09-25T12:29:05.769Z",
+      "relatedFiles": [
+        {
+          "path": "ARCHITECTURE_QUALIFICATION.md",
+          "type": "CREATE",
+          "description": "Canonical falsifiable qualification ledger, Colab client continuity gate and architecture verdict; must become QUALIFIED"
+        },
+        {
+          "path": "artifacts/qualification/BENCHMARK_SPEC.md",
+          "type": "CREATE",
+          "description": "Exact standard+Reel consumer benchmark protocol and source-transport gate"
+        },
+        {
+          "path": "artifacts/qualification",
+          "type": "CREATE",
+          "description": "Real runtime benchmark logs/artifacts and golden-corpus evidence"
+        },
+        {
+          "path": "PLAN.md",
+          "type": "TO_MODIFY",
+          "description": "Candidate architecture updated only from qualification evidence"
+        },
+        {
+          "path": "task_plan.md",
+          "type": "TO_MODIFY",
+          "description": "Execution map synchronized to qualified decisions"
+        },
+        {
+          "path": "shrimp-rules.md",
+          "type": "TO_MODIFY",
+          "description": "Exact runtime/development rules"
+        },
+        {
+          "path": ".goose/skills/instagram-reel-producer/SKILL.md",
+          "type": "TO_MODIFY",
+          "description": "Single Director-facing professional Reel Skill"
+        },
+        {
+          "path": "src/goose_video_studio/contracts.py",
+          "type": "TO_MODIFY",
+          "description": "EditorialIntent, typed DAG and capability request contracts; no stale ToolPlan/CapCut production routing"
+        },
+        {
+          "path": "src/goose_video_studio/planning/dag.py",
+          "type": "CREATE",
+          "description": "Single evolving semantic DAG planner/executor state logic"
+        },
+        {
+          "path": "src/goose_video_studio/source_gateway.py",
+          "type": "CREATE",
+          "description": "Loopback-only authenticated HEAD/Range GET source service"
+        },
+        {
+          "path": "src/goose_video_studio/remote/source_transport.py",
+          "type": "CREATE",
+          "description": "Official Colab SSH-over-WebSocket/OpenSSH reverse-loopback source transport"
+        },
+        {
+          "path": "src/goose_video_studio/remote/colab.py",
+          "type": "TO_MODIFY",
+          "description": "Persistent one-session controller, unbounded client execution wait semantics and qualified long-session CLI behavior"
+        },
+        {
+          "path": "src/goose_video_studio/remote/orchestrator.py",
+          "type": "TO_MODIFY",
+          "description": "Capability routing and evidence/cache reuse"
+        },
+        {
+          "path": "src/goose_video_studio/mcp/server.py",
+          "type": "TO_MODIFY",
+          "description": "Single high-level public MCP surface"
+        },
+        {
+          "path": "tests/unit/test_planning_dag.py",
+          "type": "CREATE",
+          "description": "DAG insertion/omission/reuse/correction oracles"
+        },
+        {
+          "path": "tests/unit/test_source_gateway.py",
+          "type": "CREATE",
+          "description": "Gateway auth/range/mutation unit evidence"
+        },
+        {
+          "path": "tests/unit/test_source_transport.py",
+          "type": "CREATE",
+          "description": "SSH reverse-forward command/ownership/recovery unit evidence"
+        },
+        {
+          "path": "tests/integration/test_source_gateway_colab.py",
+          "type": "CREATE",
+          "description": "Real Colab SSH reverse-forward range-seek/no-full-upload integration evidence"
+        }
+      ],
+      "implementationGuide": "Governing references remain ISO/IEC/IEEE 42010:2022; BPMN 2.0.2/ISO 19510 semantics only; OpenTimelineIO; Lotus IUI 2025; EditDuet SIGGRAPH 2025; VideoDiff CHI 2025. Transport is now exact: (1) SourceManifest {source_id, absolute_path, byte_size, mtime_ns}; changed size/mtime => source_changed. (2) Read-only Source Gateway binds host 127.0.0.1 only, serves HEAD + authenticated Range GET only, job allowlist, no transforms. (3) Allocate video-studio-gpu using official Colab CLI. (4) Host OpenSSH connects through the official `colab ssh --proxy-mode -s video-studio-gpu` ProxyCommand and establishes `-R 127.0.0.1:<remote_source_port>:127.0.0.1:<gateway_port>` with ExitOnForwardFailure=yes; remote listener MUST remain loopback-only. No Cloudflare/WARP/Tailscale/ngrok/public ingress. Managed Colab policy explicitly prohibits remote proxies, so WARP is rejected. (5) Before ffprobe, Colab performs authenticated HEAD and explicit Range GET against runtime loopback; require correct 206 Content-Range. (6) Colab owns all media/model compute. (7) DAG node fields exactly node_id, capability, depends_on, typed request, rationale; no generic metadata/dormant branches. (8) baseline source_inspection -> shot_structure -> semantic_index. (9) add conditional speech/music/take-compare/editorial-judge/temporal/tracking/restoration/retime/audio/voice/generative nodes only by PLAN.md evidence predicates. (10) backend winners remain unfrozen until ARCHITECTURE_QUALIFICATION.md closes every challenger. (11) one persistent Colab VM is mandatory; prefer one shared Python core env frozen before first model import. A stage-specific venv/process is allowed only for a benchmark-winning backend with a proven dependency conflict; current WhisperX numpy>=2.1 vs SAM3.1 numpy<2 is such a conflict candidate, so do not add isolation unless SAM3.1 materially beats SAM2. (12) SynthCut headless core in same Colab; OTIO interchange only. (13) low-res rough cut -> same Director Critic -> targeted correction DAG only. (14) final render/QC on Colab from original reverse-forwarded range reads, then artifacts download, close SSH forward/gateway, single Colab shutdown.",
+      "verificationCriteria": "T7 verification has two gates. GATE A — ARCHITECTURE QUALIFICATION: dossier status QUALIFIED; all challenger rows terminal; second independent search pass closed; real-T4 benchmarks completed for every admissible BENCHMARK_REQUIRED row; Q0 persistent-runtime composition passes; ATAM scenarios resolved; golden corpus complete. Source transport must qualify the official Colab SSH reverse-loopback path on a real hosted runtime. COLAB_CLIENT_CONTINUITY is mandatory: use one exact Colab CLI revision and prove the same server-side endpoint/kernel survives at least one runtime-proxy credential refresh/expiry across exec, file operations and ssh --proxy-mode/reverse-forward reconnect; no token refresh may prune a still-listed assignment or create a replacement VM. Client execution wait must not impose a fake provider lifetime. GATE B — IMPLEMENTATION: Source Gateway authenticates Range GET, binds host loopback only and detects source mutation; official Colab CLI creates the runtime; OpenSSH via colab ssh --proxy-mode establishes loopback-only remote -R; authenticated HEAD + 206 Range succeed; ffprobe/FFmpeg seek a real large source without full pre-upload; final render reads selected original ranges over the same forward; no local ffprobe/FFmpeg/model/SynthCut render; one live video-studio-gpu kernel survives media probe, sequential model loads/unloads and SynthCut preview/final rendering; planner inserts/skips exact capabilities; Director never selects low-level models; no fixed top-N; targeted correction reuses unrelated evidence; one MCP/one Skill expose the product. Both gates required.",
+      "analysisResult": "Continuation of the same authoritative Shrimp DAG. Preserve T1-T4 exactly. Merge local evidence into bounded candidate retrieval, then merge with the single Colab runtime, then edit, then one E2E/release gate. No extra provider/model branch and no repeated full-system testing.",
+      "notes": "Minimal-effort Colab recovery plan after re-reading current official google-colab-cli docs and local evidence. Do not patch hosts, install gcloud/ADC, enable Public API, or introduce Aether/proxy first. Evidence: this same WSL state created real T4 sessions repeatedly on Sep 20/21/23 and again 2026-09-25T00:19Z; current release 0.7.2 and main 6235a672 were already installed before that successful 00:19Z session, so a post-success CLI upgrade is not the cause. 404 keep-alive errors began around 00:51Z and later all /tun/m endpoints returned generic Google 404. Official docs prefer ADC for headless agents, but current HEAD code still defaults to OAuth2, so docs are internally inconsistent and auth migration must not be assumed. Plan, in order: (1) one direct read-only /tun/m probe from the Windows host/network stack using the same account/official client semantics, to distinguish WSL/network-path from backend behavior; no code changes. (2) If Windows succeeds while WSL 404s, treat as network-path issue and use the simplest working proxy/route; do not change Colab client architecture. (3) If Windows also 404s, do one explicit ADC official-path test only if existing/cheap to set up; OAuth had worked previously, so do not install large tooling unless this discriminator is needed. (4) Only if both network path and auth mode are ruled out, inspect/track official upstream regression or documented migration; no project-local fork unless a concrete official incompatibility is proven. Stop after the first discriminator that explains the failure."
+    },
+    {
+      "id": "c39fd5af-5878-4638-9630-c7cf12b03a5a",
+      "name": "T8 Validate the complete 5-10 source Reel journey and freeze the unified release",
+      "description": "Run exactly one realistic production E2E after T7 is complete. Input is one local folder containing 5-10 large raw videos plus a natural-language Reel brief. Validate the full user journey through the single goose-video-studio MCP and single instagram-reel-producer Skill: local source manifest -> loopback authenticated HTTP Range Source Gateway -> one persistent video-studio-gpu T4 allocation -> official Colab SSH-over-WebSocket/OpenSSH reverse-loopback source forward -> remote ffprobe/FFmpeg inspection -> TransNetV2 shot structure -> qualified semantic index -> Director evidence-driven DAG refinement -> qualified conditional specialist capabilities only when justified -> canonical SynthCut headless rough cut -> remote low-res render -> Director Critic review -> targeted correction DAG -> final original-range render/QC -> artifact download -> close SSH forward/gateway -> single Colab shutdown. T8 acceptance proves weak local hardware is irrelevant and full source libraries are not blindly uploaded.",
+      "status": "pending",
+      "dependencies": [
+        {
+          "taskId": "f7e12669-9083-41d1-8044-2842488de56e"
+        }
+      ],
+      "createdAt": "2026-09-19T07:25:26.815Z",
+      "updatedAt": "2026-09-24T21:51:17.491Z",
+      "relatedFiles": [
+        {
+          "path": "tests/e2e/test_production_reel.py",
+          "type": "CREATE",
+          "description": "Single production acceptance harness"
+        },
+        {
+          "path": "uv.lock",
+          "type": "TO_MODIFY",
+          "description": "Final accepted dependency lock"
+        },
+        {
+          "path": "artifacts/acceptance",
+          "type": "CREATE",
+          "description": "Machine-readable acceptance evidence only, not planning docs"
+        }
+      ],
+      "implementationGuide": "Use one real folder and do not manufacture an easy single-clip path. Verify in order: host records source_id/path/size/mtime and starts loopback-only Range Gateway; one video-studio-gpu is allocated before any source probe; host establishes one long-lived `ssh -R` via official `colab ssh --proxy-mode`; Colab sees source gateway only on runtime loopback; HEAD and explicit Range return correct values; remote ffprobe/FFmpeg seeks originals without full pre-upload; baseline source_inspection->shot_structure->semantic_index completes; Director compiles EditorialIntent and typed DAG; evidence inserts at least one conditional capability while at least one irrelevant capability remains absent; alternatives remain until evidence selects; exact original PTS enters SynthCut; low-res render and Critic review run in the same Colab; one planted blocker produces only owning correction branch and unaffected evidence is reused; final output is rendered from original range reads; QC passes; artifacts download; only then SSH forward, gateway and Colab stop.",
+      "verificationCriteria": "PASS only if one public MCP/one Skill suffice end-to-end; same video-studio-gpu session survives from before inspection through final QC; local machine performs no media decode/transcode/model/render compute; no public tunnel/VPN/WARP is used; full source files are not pre-uploaded; reverse SSH listener is loopback-only; Range traffic demonstrates demand-driven remote random access; all sources receive baseline timing/shot/semantic coverage; DAG nodes use approved typed fields and every node has a consumer/rationale; irrelevant capabilities are absent; no fixed source/candidate/shortlist/MB/fps/token/correction/effect cap exists; no CapCut/Blender dependency is required; final SynthCut timeline/provenance maps to original PTS; targeted correction does not restart unrelated successful stages; final Reel passes technical/editorial QC; transport and Colab shut down only after accepted artifacts exist.",
+      "analysisResult": "Continuation of the same authoritative Shrimp DAG. Preserve T1-T4 exactly. Merge local evidence into bounded candidate retrieval, then merge with the single Colab runtime, then edit, then one E2E/release gate. No extra provider/model branch and no repeated full-system testing."
+    },
+    {
+      "id": "6cb9f0cf-4c32-4efb-9dfd-62f3962db71d",
+      "name": "T9 Integrate Trend Coach as an internal subsystem behind the same final MCP and Skill",
+      "description": "Implement Trend Coach after T8 without creating a second public product surface. Trend Coach may retain its own internal Python namespace, state store, scheduler and lifecycle because scheduled monitoring differs from an active Reel job, but all user-facing Trend Coach operations MUST register on the existing goose-video-studio MCP and be governed by the same instagram-reel-producer Skill. Preserve the pinned discovery/outlier/TrendRadar/MABWiser methodology and language-only V1 scope. No always-on model process. Any Trend Coach neural inference runs remotely on free Colab and never on the host.",
+      "status": "pending",
+      "dependencies": [
+        {
+          "taskId": "c39fd5af-5878-4638-9630-c7cf12b03a5a"
+        }
+      ],
+      "createdAt": "2026-09-19T12:09:35.735Z",
+      "updatedAt": "2026-09-24T20:34:10.013Z",
+      "relatedFiles": [
+        {
+          "path": "UPSTREAM_SOURCE_LOCK.md",
+          "type": "REFERENCE",
+          "description": "Pinned Trend Coach dependencies and source methods"
+        },
+        {
+          "path": "src/goose_video_studio/mcp/server.py",
+          "type": "TO_MODIFY",
+          "description": "Register Trend Coach semantic operations on the existing final MCP"
+        },
+        {
+          "path": ".goose/skills/instagram-reel-producer/SKILL.md",
+          "type": "TO_MODIFY",
+          "description": "Add minimal Trend Coach usage/handoff guidance to the same Skill"
+        },
+        {
+          "path": "src/goose_trend_coach/contracts.py",
+          "type": "CREATE",
+          "description": "Internal Trend Coach contracts"
+        },
+        {
+          "path": "src/goose_trend_coach/store.py",
+          "type": "CREATE",
+          "description": "Internal Trend Coach state/history"
+        },
+        {
+          "path": "src/goose_trend_coach/config.py",
+          "type": "CREATE",
+          "description": "Internal Trend Coach configuration"
+        },
+        {
+          "path": "src/goose_trend_coach/service.py",
+          "type": "CREATE",
+          "description": "Internal Trend Coach service called by the unified MCP"
+        },
+        {
+          "path": "deploy/goose-trend-monitor.service",
+          "type": "CREATE",
+          "description": "Internal scheduled monitor lifecycle"
+        },
+        {
+          "path": "deploy/goose-trend-monitor.timer",
+          "type": "CREATE",
+          "description": "Internal scheduled monitor cadence"
+        }
+      ],
+      "implementationGuide": "Keep internal separation only where lifecycle/state genuinely differs: scheduler/service, Scout credentials/session, TrendRadar history and Trend Coach SQLite may remain separate modules. Do not create another MCP server, another Goose Skill, another public tool catalog or a parallel Director. Add semantic Trend Coach operations to goose-video-studio, and add only the minimal Skill guidance needed for when the Director should request trend discovery, lifecycle evidence, own-account timing and handoff into Reel planning. Host scheduler/network retrieval remains deterministic I/O/state; Qwen survivor analysis stays in its remote Colab batch runtime. Preserve the 60-minute value as configurable scheduling default only, not freshness/evidence rule.",
+      "verificationCriteria": "One goose-video-studio MCP process/tool catalog exposes both Reel Studio and Trend Coach semantic operations; only one project Skill is required; no second MCP/Skill is needed for the T13 handoff; scheduled Trend Coach lifecycle/state remains independently manageable internally; no local neural inference is introduced; existing pinned source-conformance tests remain authoritative.",
+      "analysisResult": "Append Instagram Trend Coach strictly after T8. Reuse TrendRadar, official own-account Instagram MCP, Google Trends MCP and MABWiser; custom code is acquisition/normalization/contracts only. Explore is a personalized sensor, not market truth. Trend confirmation uses repeated independent evidence; TrendRadar owns ranking/lifecycle.",
+      "notes": "Supersedes the prior 'separate MCP product boundary' wording. Internal lifecycle separation remains justified, but the user-facing contract is one final goose-video-studio MCP and one instagram-reel-producer Skill. Do not create src/goose_trend_coach/mcp/server.py as a second public server."
+    },
+    {
+      "id": "dacfd71d-8362-499c-a2fd-f6c005b9bc72",
+      "name": "T10 Build language-wide streaming instagrapi discovery",
+      "description": "Use a dedicated secondary Scout account and pinned instagrapi as the primary read-only crawler. Normal language-wide discovery follows the exact pinned ReelsMixin explore endpoint/pagination semantics: clips/discover/, paging_info.more_available and paging_info.max_id. Expose that existing pagination as a local iterator so candidates can be filtered page-by-page without an arbitrary total-Reel cap. Deduplicate by media PK, keep Reel/clip media, detect requested language from caption first, apply the upstream absolute-view gate before follower lookup, and stop discovery when the upstream research target of at least 100 high-view candidates has been gathered or Instagram reports no more pages/repeats the cursor/ends the request. fbsearch_reels_v2(query) is used only for an explicit user topic/domain query. No curated top-page or keyword list.",
+      "status": "pending",
+      "dependencies": [
+        {
+          "taskId": "6cb9f0cf-4c32-4efb-9dfd-62f3962db71d"
+        }
+      ],
+      "createdAt": "2026-09-19T12:09:35.735Z",
+      "updatedAt": "2026-09-20T13:55:50.715Z",
+      "relatedFiles": [
+        {
+          "path": "src/goose_trend_coach/instagram_scout.py",
+          "type": "CREATE",
+          "description": "Pinned instagrapi language-wide crawler"
+        },
+        {
+          "path": "src/goose_trend_coach/language.py",
+          "type": "CREATE",
+          "description": "Language classification for Reel candidates"
+        },
+        {
+          "path": "src/goose_trend_coach/store.py",
+          "type": "TO_MODIFY",
+          "description": "Persist raw candidate metrics/provenance"
+        },
+        {
+          "path": "UPSTREAM_SOURCE_LOCK.md",
+          "type": "REFERENCE",
+          "description": "Exact instagrapi revision and required source semantics"
+        }
+      ],
+      "implementationGuide": "Create `src/goose_trend_coach/instagram_scout.py` and `language.py`. The iterator must preserve pinned instagrapi ReelsMixin request/pagination behavior rather than inventing another crawler algorithm. Cheap order: metadata -> caption language -> >=700K views -> follower count -> upstream ratio gate -> download survivor. Ambiguous caption language is resolved only for a candidate still capable of qualifying; do not transcribe the full discovery feed. Persist id/url/creator/views/followers/audio/publish time/language/provenance. Read-only discovery/search/metadata/download only.",
+      "verificationCriteria": "Live fa scan demonstrates page-by-page clips/discover pagination, cursor termination behavior, upstream 100+ high-view research target when source supply permits, no fixed 500-Reel ceiling, follower fetch only after absolute-view gate, survivor-only deep download, explicit-query-only fbsearch path, no curated creator list and no write action.",
+      "analysisResult": "Append Instagram Trend Coach strictly after T8. Reuse TrendRadar, official own-account Instagram MCP, Google Trends MCP and MABWiser; custom code is acquisition/normalization/contracts only. Explore is a personalized sensor, not market truth. Trend confirmation uses repeated independent evidence; TrendRadar owns ranking/lifecycle.",
+      "notes": "This task replaces the older bounded browser-Scout design. Primary acquisition is direct pinned instagrapi on a dedicated secondary Scout account. V1 is language-only; country/geo refinement is excluded. Discovery follows upstream pagination to the upstream 100+ high-view research target when source supply permits; there is no 40- or 500-observation product cap."
+    },
+    {
+      "id": "d2977bdc-6e64-4059-b94b-07f4b6b6a1b5",
+      "name": "T11 Apply exact viral-outlier method and TrendRadar lifecycle",
+      "description": "Apply the pinned upstream viral-outlier method exactly. VIRAL_OUTLIER is the canonical upstream class: views >=700,000 AND views >=5x creator followers; for creators >500K use the upstream 5x-own-median rule. Treat this as the adopted operational outlier heuristic, not a scientific guarantee. Every survivor uses the actual MP4, upstream-required frame coverage and real audio transcript with caption/on-screen/spoken evidence separated. Scenario classification reuses the upstream named structure/template taxonomy where it fits, including the upstream rule that 'none' is valid; Qwen also emits fixed categorical structural tokens (hook mechanic, ordered beat roles, transition mechanic, reveal mechanic, CTA presence, pacing class, framing grammar). The canonical ScenarioFingerprint is the normalized structured tuple, not an embedding similarity score. Repetition requires the same canonical audio id or the same canonical ScenarioFingerprint across at least two independent viral creators; more occurrences strengthen evidence without another eligibility threshold. Current pattern observations are exposed to the pinned TrendRadar instance through a thin localhost NewsNow-compatible ranked adapter; TrendRadar alone owns history/frequency/hotness and RISING/SUSTAINED/DECLINING lifecycle.",
+      "status": "pending",
+      "dependencies": [
+        {
+          "taskId": "dacfd71d-8362-499c-a2fd-f6c005b9bc72"
+        }
+      ],
+      "createdAt": "2026-09-19T12:09:35.735Z",
+      "updatedAt": "2026-09-20T13:55:51.438Z",
+      "relatedFiles": [
+        {
+          "path": "src/goose_trend_coach/outliers.py",
+          "type": "CREATE",
+          "description": "Exact pinned upstream outlier gate"
+        },
+        {
+          "path": "src/goose_trend_coach/reel_evidence.py",
+          "type": "CREATE",
+          "description": "MP4/frame/audio/caption evidence collection"
+        },
+        {
+          "path": "src/goose_trend_coach/patterns.py",
+          "type": "CREATE",
+          "description": "Canonical audio and categorical scenario fingerprint grouping"
+        },
+        {
+          "path": "src/goose_trend_coach/newsnow_adapter.py",
+          "type": "CREATE",
+          "description": "Thin localhost TrendRadar-compatible ranked observation feed"
+        },
+        {
+          "path": "src/goose_trend_coach/trendradar.py",
+          "type": "CREATE",
+          "description": "Pinned TrendRadar MCP/service integration"
+        },
+        {
+          "path": "UPSTREAM_SOURCE_LOCK.md",
+          "type": "REFERENCE",
+          "description": "Canonical upstream method and TrendRadar source behavior"
+        }
+      ],
+      "implementationGuide": "Create `src/goose_trend_coach/outliers.py`, `reel_evidence.py`, `patterns.py`, `newsnow_adapter.py` and `trendradar.py`. Reuse upstream structure/template labels and evidence rules. Define categorical fingerprint fields in Trend Coach contracts/config; normalize spelling/case/enums only, with no cosine threshold, clustering model or numeric scenario-similarity cutoff. The localhost adapter exposes ranked current pattern observations in TrendRadar's supported NewsNow-compatible item shape and preserves source order/evidence links; it performs no scoring. Configure TrendRadar custom source(s) to that adapter and query its MCP for lifecycle/history. trendspyg runs only for TOPIC/search-demand requests.",
+      "verificationCriteria": "Fixtures prove exact upstream outlier gate/evidence method; upstream 'none' structure remains valid; equal categorical fingerprints group and unequal fingerprints do not without similarity thresholds; one outlier is not a repeated pattern; two independent matching outliers create a pattern; adapter preserves ranked items/provenance and TrendRadar ingests them; TrendRadar alone supplies lifecycle; no custom scenario similarity score, TrendScore or normal audio/scenario Google call exists.",
+      "analysisResult": "Append Instagram Trend Coach strictly after T8. Reuse TrendRadar, official own-account Instagram MCP, Google Trends MCP and MABWiser; custom code is acquisition/normalization/contracts only. Explore is a personalized sensor, not market truth. Trend confirmation uses repeated independent evidence; TrendRadar owns ranking/lifecycle.",
+      "notes": "This task supersedes the previous native-surface evidence-gate design. VIRAL_OUTLIER now has one authoritative meaning: the pinned upstream 700K+5x method. CURRENT_VIRAL_PATTERN requires repeated structure/audio among independent upstream-qualified survivors. TrendRadar is downstream history/lifecycle authority only. Do not call weaker language-relative results VIRAL_OUTLIER."
+    },
+    {
+      "id": "1608157c-4dc2-46c8-9bc7-85f3e28189b2",
+      "name": "T12 Analyze new viral evidence once per analysis revision and personalize timing",
+      "description": "Use Qwen/Qwen3.5-9B on dedicated trend-coach-gpu only for VIRAL_OUTLIERS lacking a valid stored fingerprint for the current analysis revision. Target 8-bit bitsandbytes on T4 and freeze the exact model revision after one real smoke. Persist hook, ordered beats, transition, reveal, CTA, pacing, framing/camera grammar and structural formula. Reuse the fingerprint until the model revision, analysis prompt/fingerprint schema changes, or stored evidence is incomplete; then reanalyze that Reel. Batch all required new/revision-invalid survivors into one Colab session, then stop after the batch. No permanent AI/Colab. Use pinned own-account Instagram MCP + MABWiser LinUCB for publish timing without an arbitrary fixed two-hour window size.",
+      "status": "pending",
+      "dependencies": [
+        {
+          "taskId": "d2977bdc-6e64-4059-b94b-07f4b6b6a1b5"
+        }
+      ],
+      "createdAt": "2026-09-19T12:10:16.332Z",
+      "updatedAt": "2026-09-20T13:55:52.021Z",
+      "relatedFiles": [
+        {
+          "path": "src/goose_trend_coach/remote/colab.py",
+          "type": "CREATE",
+          "description": "Dedicated trend-coach-gpu lifecycle through official Colab CLI"
+        },
+        {
+          "path": "src/goose_trend_coach/remote/qwen.py",
+          "type": "CREATE",
+          "description": "Qwen3.5-9B 8-bit survivor analysis with revision-aware cache"
+        },
+        {
+          "path": "src/goose_trend_coach/creative.py",
+          "type": "CREATE",
+          "description": "Evidence-grounded scenario/audio/visual recipe assembly"
+        },
+        {
+          "path": "src/goose_trend_coach/timing.py",
+          "type": "CREATE",
+          "description": "Own-account native-resolution MABWiser timing optimizer"
+        },
+        {
+          "path": "src/goose_trend_coach/contracts.py",
+          "type": "TO_MODIFY",
+          "description": "Finalize TrendPackage, fingerprint revision and PublishWindow contracts"
+        },
+        {
+          "path": "UPSTREAM_SOURCE_LOCK.md",
+          "type": "REFERENCE",
+          "description": "Pinned Qwen/Instagram/MABWiser source authority"
+        }
+      ],
+      "implementationGuide": "Create `src/goose_trend_coach/remote/colab.py`, `remote/qwen.py`, `creative.py` and `timing.py`. Local crawl/filtering precedes GPU. Upload only survivors requiring analysis under the current model/prompt/schema revision. Colab unavailable => keep deterministic viral/audio evidence and scenario_analysis_unavailable; no provider/model switch. MABWiser LinUCB remains local lightweight statistical CPU work: derive candidate arms directly from the temporal resolution in own historical outcomes/online-follower data, use LinUCB when at least two evidence-bearing arms exist, otherwise use online-follower peaks, else insufficient_account_data.",
+      "verificationCriteria": "Real T4 smoke proves separate trend-coach-gpu and frozen Qwen3.5-9B 8-bit revision. Cached fingerprint is reused under same analysis revision and invalidated when model/prompt/schema revision changes or evidence is incomplete. Batch uses one Colab session then stops. Timing has no hard 2-hour bucket or minimum-post count; it uses native data resolution, LinUCB only with >=2 evidence-bearing arms, then online-followers, then insufficient_account_data.",
+      "analysisResult": "Complete post-T8 Trend Coach phase: confirmed trends are creatively abstracted with existing Video Studio intelligence; publish time is personalized from own account using MABWiser; one E2E verifies regional/global evidence labels and Video Studio handoff."
+    },
+    {
+      "id": "b5d1ce4e-c584-4009-9e37-dbf913671f72",
+      "name": "T13 Run one live fa Trend Coach E2E through the unified Video Studio MCP",
+      "description": "Run exactly one live Trend Coach production acceptance after T9-T12. Use fa, one dedicated Scout account and one scheduled-equivalent scan. All user-facing Trend Coach operations MUST be invoked through the same goose-video-studio MCP and same instagram-reel-producer Skill used by Reel production. Execute streaming instagrapi discovery, exact pinned VIRAL_OUTLIER method, real MP4/frame/transcript evidence, Qwen only for revision-invalid survivors on remote Colab, repeated audio/scenario grouping, TrendRadar lifecycle, own-account timing and dry-run handoff into Reel planning. No second public MCP/Skill may be required.",
+      "status": "pending",
+      "dependencies": [
+        {
+          "taskId": "1608157c-4dc2-46c8-9bc7-85f3e28189b2"
+        }
+      ],
+      "createdAt": "2026-09-19T12:10:16.332Z",
+      "updatedAt": "2026-09-24T20:34:18.325Z",
+      "relatedFiles": [
+        {
+          "path": "tests/e2e/test_trend_coach.py",
+          "type": "CREATE",
+          "description": "Single operational Trend Coach acceptance"
+        },
+        {
+          "path": "src/goose_trend_coach/package.py",
+          "type": "CREATE",
+          "description": "Final package assembly and explicit Video Studio handoff"
+        },
+        {
+          "path": ".goose/skills/instagram-reel-producer",
+          "type": "TO_MODIFY",
+          "description": "Consume TrendPackage as upstream creative guidance"
+        }
+      ],
+      "implementationGuide": "First run focused source-conformance checks for every pinned dependency. Execute the scheduled-equivalent scan and persist internal Trend Coach state. Invoke/query results only through goose-video-studio MCP tools. For the handoff, request a current pattern through the unified MCP, then create a Reel planning request in the same Director/Skill context using the returned structured trend evidence; do not marshal between independent MCP products. Keep lifecycle verification deterministic using controlled history plus real accumulated history; do not wait hours merely to manufacture state.",
+      "verificationCriteria": "PASS only if the live fa scan completes, pinned discovery/outlier/evidence/lifecycle/timing rules are respected, Qwen survivor analysis runs remotely, no local neural model executes, and the final Trend Coach result plus dry-run Video Studio handoff are performed through one public MCP and one project Skill. No second Trend Coach MCP server is running or required.",
+      "analysisResult": "Complete post-T8 Trend Coach phase: confirmed trends are creatively abstracted with existing Video Studio intelligence; publish time is personalized from own account using MABWiser; one E2E verifies regional/global evidence labels and Video Studio handoff."
+    }
+  ]
+}

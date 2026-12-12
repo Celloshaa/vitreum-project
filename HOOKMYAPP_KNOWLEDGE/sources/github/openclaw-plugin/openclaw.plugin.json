@@ -1,0 +1,41 @@
+{
+  "id": "hookmyapp-whatsapp",
+  "name": "HookMyApp WhatsApp",
+  "description": "Connect a HookMyApp WhatsApp channel to OpenClaw: inbound webhooks with HMAC verification, outbound replies through the HookMyApp Meta Gateway.",
+  "channels": ["hookmyapp-whatsapp"],
+  "configSchema": {},
+  "channelConfigs": {
+    "hookmyapp-whatsapp": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "metaGraphApiUrl": { "type": "string" },
+          "accessToken": { "type": "string" },
+          "phoneNumberId": { "type": "string" },
+          "webhookHmacSecret": { "type": "string" },
+          "verifyToken": { "type": "string" },
+          "channelId": { "type": "string" },
+          "allowFrom": { "type": "array", "items": { "type": "string" } },
+          "dmSecurity": { "type": "string", "enum": ["allowlist", "open"] },
+          "defaultTo": { "type": "string" },
+          "accounts": { "type": "object", "additionalProperties": true }
+        }
+      },
+      "uiHints": {
+        "accessToken": { "sensitive": true, "label": "Channel access token (hmat_)" },
+        "webhookHmacSecret": { "sensitive": true, "label": "Webhook HMAC signing secret" },
+        "verifyToken": { "sensitive": true, "label": "Verify Token (probe echo — not the HMAC secret)" }
+      }
+    }
+  },
+  "channelEnvVars": [
+    "META_GRAPH_API_URL",
+    "WHATSAPP_ACCESS_TOKEN",
+    "WHATSAPP_PHONE_NUMBER_ID",
+    "WEBHOOK_HMAC_SECRET",
+    "VERIFY_TOKEN",
+    "HOOKMYAPP_CHANNEL_ID"
+  ],
+  "skills": ["./skills"]
+}

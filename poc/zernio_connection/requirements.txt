@@ -1,0 +1,8 @@
+zernio-sdk==1.4.1066
+fastapi==0.141.1
+uvicorn==0.54.0
+cryptography==50.0.1
+# Required by EmailStr models imported by zernio-sdk 1.4.1066, but missing from its declared dependencies.
+email-validator==2.3.0
+argon2-cffi==25.1.0
+websocket-client==1.8.0

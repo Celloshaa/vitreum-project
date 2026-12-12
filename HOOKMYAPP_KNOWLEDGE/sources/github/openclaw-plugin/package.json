@@ -1,0 +1,32 @@
+{
+  "name": "@gethookmyapp/openclaw",
+  "version": "0.1.0",
+  "description": "HookMyApp WhatsApp channel plugin for OpenClaw",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./setup": "./dist/setup-entry.js"
+  },
+  "files": ["dist", "openclaw.plugin.json", "skills", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.contract.json",
+    "test": "vitest run --passWithNoTests",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": { "openclaw": ">=2026.7.1-2" },
+  "dependencies": { "@gethookmyapp/cli": "0.14.1" },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "openclaw": "2026.7.1-2",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  },
+  "openclaw": {
+    "extensions": ["./src/index.ts"],
+    "runtimeExtensions": ["./dist/index.js"],
+    "compat": { "pluginApi": ">=2026.7.1-2" },
+    "build": { "openclawVersion": "2026.7.1-2" }
+  }
+}

@@ -1,0 +1,367 @@
+name: Verify Vitreum
+
+on:
+  push:
+    branches:
+      - dev
+      - main
+    paths-ignore:
+      - "**/*.md"
+      - ".developer/**"
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - "**/*.md"
+      - ".developer/**"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Verification scope
+        required: true
+        default: full
+        type: choice
+        options:
+          - full
+          - backend
+          - frontend
+          - legacy
+          - zernio
+          - community
+      build_artifacts:
+        description: Build canonical production artifacts after a successful full verification
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}-${{ inputs.scope || 'full' }}-${{ inputs.build_artifacts || github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name != 'push' && !inputs.build_artifacts }}
+
+jobs:
+  backend-verify:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'backend' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v7
+
+      - name: Cache downloaded dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.nuget/packages
+            ~/.npm
+          key: vitreum-dependencies-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/**/Directory.*', 'frontend/package*.json') }}
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore backend
+        run: dotnet restore backend/Vitreum.slnx
+
+      - name: Build backend
+        run: dotnet build backend/Vitreum.slnx -c Release --no-restore
+
+      - name: Generate and verify OpenAPI
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci
+          ASPNETCORE_ENVIRONMENT=Development           ASPNETCORE_URLS=http://127.0.0.1:5055             dotnet run               --project backend/src/Vitreum.Host/Vitreum.Host.csproj               -c Release               --no-build               --no-restore               > .ci/backend.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+
+          ready=0
+          for _ in {1..40}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5055/health/ready > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [[ "$ready" -ne 1 ]]; then
+            cat .ci/backend.log
+            exit 1
+          fi
+
+          curl --fail --silent --show-error             http://127.0.0.1:5055/swagger/v1/swagger.json             --output .ci/openapi.json
+
+          if [[ -f contracts/openapi.json ]]; then
+            diff -u contracts/openapi.json .ci/openapi.json
+          fi
+
+      - name: Upload generated OpenAPI
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-openapi-${{ github.sha }}
+          path: .ci/openapi.json
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Upload initial NuGet lock files
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-lockfiles-${{ github.sha }}
+          path: backend/**/packages.lock.json
+          if-no-files-found: warn
+          retention-days: 3
+
+  frontend-verify:
+    needs: backend-verify
+    if: >-
+      ${{
+        always() &&
+        (
+          github.event_name != 'workflow_dispatch' ||
+          inputs.scope == 'full' ||
+          inputs.scope == 'frontend'
+        ) &&
+        (
+          (github.event_name == 'workflow_dispatch' && inputs.scope == 'frontend') ||
+          needs.backend-verify.result == 'success'
+        )
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v7
+
+      - name: Cache downloaded dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.nuget/packages
+            ~/.npm
+          key: vitreum-dependencies-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/**/Directory.*', 'frontend/package*.json') }}
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Download exact backend contract
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-openapi-${{ github.sha }}
+          path: .ci
+
+      - name: Select API contract
+        shell: bash
+        env:
+          USE_GENERATED_CONTRACT: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' }}
+        run: |
+          set -euo pipefail
+          if [[ "$USE_GENERATED_CONTRACT" == "true" ]]; then
+            cp .ci/openapi.json frontend/openapi.json
+          else
+            test -f contracts/openapi.json
+            cp contracts/openapi.json frontend/openapi.json
+          fi
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f package-lock.json ]]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Generate API types
+        working-directory: frontend
+        run: npm run generate:api
+
+      - name: Typecheck frontend
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Lint frontend architecture
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Test frontend
+        working-directory: frontend
+        run: npm test
+
+      - name: Reject duplicated frontend implementations
+        working-directory: frontend
+        run: npm run duplicates
+
+      - name: Upload initial npm lock file
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-lockfile-${{ github.sha }}
+          path: frontend/package-lock.json
+          if-no-files-found: warn
+          retention-days: 3
+
+  legacy-verify:
+    if: >-
+      ${{
+        github.event_name != 'workflow_dispatch' ||
+        inputs.scope == 'full' ||
+        inputs.scope == 'legacy' ||
+        inputs.scope == 'zernio' ||
+        inputs.scope == 'community'
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v7
+
+      - name: Cache downloaded dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.nuget/packages
+            ~/.npm
+          key: vitreum-dependencies-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/**/Directory.*', 'frontend/package*.json') }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+
+      - name: Sync root environment
+        run: uv sync --frozen
+
+      - name: Install Vitreum PoC dependencies
+        run: |
+          uv pip install --python .venv/bin/python             -r poc/instagram_connection/requirements.txt             -r poc/zernio_connection/requirements.txt
+
+      - name: Install FFmpeg for full verification
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'legacy' }}
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Full legacy verification
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'legacy' }}
+        env:
+          PYTHONPATH: poc/zernio_connection:poc/instagram_connection
+        run: uv run pytest -q
+
+      - name: Zernio verification
+        if: ${{ inputs.scope == 'zernio' }}
+        env:
+          PYTHONPATH: poc/zernio_connection:poc/instagram_connection
+        run: |
+          uv run pytest -q             tests/unit/test_zernio_connection_hardening.py             tests/unit/test_vitreum_admin_zernio.py             tests/unit/test_community_browser.py
+
+      - name: Community browser verification
+        if: ${{ inputs.scope == 'community' }}
+        env:
+          PYTHONPATH: poc/zernio_connection:poc/instagram_connection
+        run: |
+          uv run pytest -q             tests/unit/test_community_browser.py             tests/unit/test_vitreum_browser_control.py             tests/unit/test_vitreum_proxy_adapter.py             tests/unit/test_vitreum_community.py
+
+  build:
+    needs:
+      - backend-verify
+      - frontend-verify
+      - legacy-verify
+    if: >-
+      ${{
+        always() &&
+        needs.backend-verify.result == 'success' &&
+        needs.frontend-verify.result == 'success' &&
+        needs.legacy-verify.result == 'success' &&
+        (
+          (
+            github.event_name == 'pull_request' &&
+            github.base_ref == 'main'
+          ) ||
+          (
+            github.event_name == 'push' &&
+            github.ref == 'refs/heads/main'
+          ) ||
+          (
+            github.event_name == 'workflow_dispatch' &&
+            inputs.scope == 'full' &&
+            inputs.build_artifacts
+          )
+        )
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout exact verified ref
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Download exact backend contract
+        uses: actions/download-artifact@v8
+        with:
+          name: backend-openapi-${{ github.sha }}
+          path: .ci
+
+      - name: Restore backend
+        run: dotnet restore backend/Vitreum.slnx
+
+      - name: Publish backend once
+        run: |
+          dotnet publish backend/src/Vitreum.Host/Vitreum.Host.csproj             -c Release             --no-restore             -o artifacts/backend
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f package-lock.json ]]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Generate exact frontend API types
+        shell: bash
+        run: |
+          cp .ci/openapi.json frontend/openapi.json
+          cd frontend
+          npm run generate:api
+
+      - name: Build frontend once
+        working-directory: frontend
+        run: npm run build
+
+      - name: Stage frontend artifact
+        run: |
+          mkdir -p artifacts/frontend
+          cp -R frontend/dist/. artifacts/frontend/
+
+      - name: Upload canonical application artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: vitreum-${{ github.sha }}
+          path: artifacts
+          if-no-files-found: error
+          retention-days: 14

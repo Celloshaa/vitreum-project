@@ -1,0 +1,2280 @@
+{
+  "operation_count": 939,
+  "tag_count": 76,
+  "operations_by_tag": {
+    "Commerce": 74,
+    "Ad Accounts": 62,
+    "Ad Campaigns": 61,
+    "Connect": 57,
+    "Business Agent": 55,
+    "WhatsApp": 46,
+    "Phone Numbers": 30,
+    "Analytics": 27,
+    "Discord": 24,
+    "SMS": 22,
+    "Tracking Tags": 22,
+    "Conversions": 21,
+    "iMessage": 20,
+    "Accounts": 19,
+    "Product Catalogs": 19,
+    "Voice": 18,
+    "Branded Calling": 17,
+    "WhatsApp Phone Numbers": 17,
+    "Ad Creatives": 17,
+    "Messages": 16,
+    "WhatsApp Calling": 16,
+    "Comments": 15,
+    "WhatsApp Flows": 15,
+    "Workflows": 14,
+    "RCS": 13,
+    "Account Settings": 12,
+    "Ad Insights": 11,
+    "Posts": 10,
+    "Broadcasts": 10,
+    "Sequences": 10,
+    "Blogs": 10,
+    "Twitter Engagement": 8,
+    "Lead Gen": 8,
+    "Inbox Analytics": 7,
+    "Webhooks": 7,
+    "Contacts": 7,
+    "Ad Audiences": 7,
+    "Usage": 6,
+    "Queue": 6,
+    "Custom Fields": 6,
+    "Comment Automations": 6,
+    "Profiles": 5,
+    "GMB Reviews": 5,
+    "Instagram": 5,
+    "Ad Targeting": 5,
+    "Validate": 4,
+    "Account Groups": 4,
+    "API Keys": 4,
+    "GMB Verifications": 4,
+    "GMB Place Actions": 4,
+    "Reach and Frequency": 4,
+    "GMB Media": 3,
+    "GMB Attributes": 3,
+    "Reviews": 3,
+    "Calls": 3,
+    "WhatsApp Sandbox": 3,
+    "Messaging Ads": 3,
+    "Products": 3,
+    "Verify": 3,
+    "Reddit Search": 2,
+    "Users": 2,
+    "Connected Apps": 2,
+    "GMB Food Menus": 2,
+    "GMB Location Details": 2,
+    "GMB Services": 2,
+    "Mentions": 2,
+    "Media": 1,
+    "Feedback": 1,
+    "Invites": 1,
+    "LinkedIn Mentions": 1,
+    "Slack": 1,
+    "Logs": 1,
+    "WhatsApp Templates": 1,
+    "Ad Library": 1,
+    "Tools": 1,
+    "Changelog": 1
+  },
+  "operations_by_root": {
+    "v1/ads": 210,
+    "v1/accounts": 194,
+    "v1/whatsapp": 89,
+    "v1/commerce": 74,
+    "v1/phone-numbers": 48,
+    "v1/connect": 35,
+    "v1/inbox": 35,
+    "v1/analytics": 28,
+    "v1/discord": 21,
+    "v1/imessage": 20,
+    "v1/sms": 19,
+    "v1/branded-calling": 17,
+    "v1/workflows": 14,
+    "v1/rcs": 13,
+    "v1/posts": 11,
+    "v1/broadcasts": 10,
+    "v1/sequences": 10,
+    "v1/voice": 9,
+    "v1/contacts": 9,
+    "v1/twitter": 8,
+    "v1/webhooks": 7,
+    "v1/queue": 6,
+    "v1/comment-automations": 6,
+    "v1/tools": 5,
+    "v1/profiles": 5,
+    "v1/account-groups": 4,
+    "v1/custom-fields": 4,
+    "v1/usage": 3,
+    "v1/api-keys": 3,
+    "v1/calls": 3,
+    "v1/verify": 3,
+    "v1/media": 2,
+    "v1/reddit": 2,
+    "v1/billing": 2,
+    "v1/users": 2,
+    "v1/me": 2,
+    "v1/usage-stats": 1,
+    "v1/auth": 1,
+    "v1/feedback": 1,
+    "v1/invite": 1,
+    "v1/logs": 1,
+    "v1/changelog": 1
+  },
+  "vitreum_relevant_operations": [
+    {
+      "method": "GET",
+      "path": "/v1/analytics",
+      "operationId": "getAnalytics",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get post analytics",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/delta",
+      "operationId": "getAnalyticsDelta",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Analytics changed since a cursor",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/youtube/channel-insights",
+      "operationId": "getYouTubeChannelInsights",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get YouTube channel insights",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/linkedin/org-aggregate-analytics",
+      "operationId": "getLinkedInOrgAggregateAnalytics",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get LinkedIn org analytics",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/tiktok/account-insights",
+      "operationId": "getTikTokAccountInsights",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get TikTok account-level insights",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/youtube/daily-views",
+      "operationId": "getYouTubeDailyViews",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get YouTube daily views",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/youtube/video-retention",
+      "operationId": "getYouTubeVideoRetention",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get YouTube video retention curve",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/facebook/page-insights",
+      "operationId": "getFacebookPageInsights",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get Facebook Page insights",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/facebook/post-earnings",
+      "operationId": "getFacebookPostEarnings",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get Facebook post monetization earnings",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/instagram/account-insights",
+      "operationId": "getInstagramAccountInsights",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get Instagram insights",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/instagram/follower-history",
+      "operationId": "getInstagramFollowerHistory",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get Instagram follower history",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/instagram/demographics",
+      "operationId": "getInstagramDemographics",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get Instagram demographics",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/youtube/demographics",
+      "operationId": "getYouTubeDemographics",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get YouTube demographics",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/daily-metrics",
+      "operationId": "getDailyMetrics",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get daily aggregated metrics",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/dashboard",
+      "operationId": "getAnalyticsDashboard",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get an analytics dashboard",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/best-time",
+      "operationId": "getBestTimeToPost",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get best times to post",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/content-decay",
+      "operationId": "getContentDecay",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get content performance decay",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/posting-frequency",
+      "operationId": "getPostingFrequency",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get frequency vs engagement",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/post-timeline",
+      "operationId": "getPostTimeline",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get post analytics timeline",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/googlebusiness/performance",
+      "operationId": "getGoogleBusinessPerformance",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get Google Business Profile performance metrics",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/analytics/googlebusiness/search-keywords",
+      "operationId": "getGoogleBusinessSearchKeywords",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get Google Business Profile search keywords",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/media/presign",
+      "operationId": "getMediaPresignedUrl",
+      "tags": [
+        "Media"
+      ],
+      "summary": "Get upload URL",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/billing",
+      "operationId": "getBilling",
+      "tags": [
+        "Usage"
+      ],
+      "summary": "Account billing snapshot (plan, cycle, balance, caps, status)",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/billing/x-pricing",
+      "operationId": "getXApiPricing",
+      "tags": [
+        "Usage"
+      ],
+      "summary": "Get X API pricing table",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage",
+      "operationId": "getUsage",
+      "tags": [
+        "Usage"
+      ],
+      "summary": "Usage snapshot (default) or billed-spend metering (with params)",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage-stats",
+      "operationId": "getUsageStats",
+      "tags": [
+        "Usage"
+      ],
+      "summary": "Get plan and usage snapshot (plan, limits, payment status)",
+      "deprecated": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage/calls",
+      "operationId": "getCallsUsage",
+      "tags": [
+        "Usage"
+      ],
+      "summary": "Calling usage and cost",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage/sms",
+      "operationId": "getSmsUsage",
+      "tags": [
+        "Usage"
+      ],
+      "summary": "SMS usage (volumes)",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts",
+      "operationId": "listPosts",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "List posts",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts",
+      "operationId": "createPost",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Create post",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/sync-external",
+      "operationId": "syncExternalPosts",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Sync an external post",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}",
+      "operationId": "getPost",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Get post",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/posts/{postId}",
+      "operationId": "updatePost",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Update post",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/posts/{postId}",
+      "operationId": "deletePost",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Delete post",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/bulk-upload",
+      "operationId": "bulkUploadPosts",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Bulk upload from CSV",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/retry",
+      "operationId": "retryPost",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Retry failed post",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/unpublish",
+      "operationId": "unpublishPost",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Unpublish post",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/edit",
+      "operationId": "editPost",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Edit published post",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/update-metadata",
+      "operationId": "updatePostMetadata",
+      "tags": [
+        "Posts"
+      ],
+      "summary": "Update post metadata",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/profiles",
+      "operationId": "listProfiles",
+      "tags": [
+        "Profiles"
+      ],
+      "summary": "List profiles",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/profiles",
+      "operationId": "createProfile",
+      "tags": [
+        "Profiles"
+      ],
+      "summary": "Create profile",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/profiles/{profileId}",
+      "operationId": "getProfile",
+      "tags": [
+        "Profiles"
+      ],
+      "summary": "Get profile",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/profiles/{profileId}",
+      "operationId": "updateProfile",
+      "tags": [
+        "Profiles"
+      ],
+      "summary": "Update profile",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/profiles/{profileId}",
+      "operationId": "deleteProfile",
+      "tags": [
+        "Profiles"
+      ],
+      "summary": "Delete profile",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts",
+      "operationId": "listAccounts",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "List accounts",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/follower-stats",
+      "operationId": "getFollowerStats",
+      "tags": [
+        "Accounts",
+        "Analytics"
+      ],
+      "summary": "Get follower stats",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}",
+      "operationId": "updateAccount",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Update account",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/accounts/{accountId}",
+      "operationId": "moveAccountToProfile",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Move account to another profile",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/accounts/{accountId}",
+      "operationId": "deleteAccount",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Disconnect account",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/health",
+      "operationId": "getAllAccountsHealth",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Check accounts health",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/health",
+      "operationId": "getAccountHealth",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Check account health",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/posts",
+      "operationId": "getAccountPosts",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "List posts published on the platform",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/follow-status/{userId}",
+      "operationId": "getInstagramFollowStatus",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Check whether an Instagram user follows the account",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/tiktok/commercial-music",
+      "operationId": "listTikTokCommercialMusic",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "List trending commercial music",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/tiktok/locations",
+      "operationId": "searchTikTokLocations",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Search TikTok location tags",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/tiktok/creator-info",
+      "operationId": "getTikTokCreatorInfo",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Get TikTok creator info",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/auth/verify",
+      "operationId": "verifyCredential",
+      "tags": [
+        "API Keys"
+      ],
+      "summary": "Verify credential",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/api-keys",
+      "operationId": "listApiKeys",
+      "tags": [
+        "API Keys"
+      ],
+      "summary": "List keys",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/api-keys",
+      "operationId": "createApiKey",
+      "tags": [
+        "API Keys"
+      ],
+      "summary": "Create key",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/api-keys/{keyId}",
+      "operationId": "deleteApiKey",
+      "tags": [
+        "API Keys"
+      ],
+      "summary": "Delete key",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/{platform}",
+      "operationId": "getConnectUrl",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Get OAuth connect URL",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/{platform}",
+      "operationId": "handleOAuthCallback",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Complete OAuth callback",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/{platform}/ads",
+      "operationId": "connectAds",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect ads for a platform",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/meta-ads/callback",
+      "operationId": "completeMetaAdsBusinessLogin",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Complete Meta business login",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/shopify",
+      "operationId": "getShopifyConnectUrl",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Get Shopify OAuth connect URL",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/shopify/token",
+      "operationId": "connectShopifyWithToken",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect a Shopify store with a custom-app Admin token",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/wordpress",
+      "operationId": "getWordPressAuthUrl",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Get WordPress.com OAuth connect URL",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/wordpress/token",
+      "operationId": "connectWordPressWithApplicationPassword",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect self-hosted WordPress with an application password",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/connect/tiktok-ads",
+      "operationId": "configureTikTokAdsBrandIdentity",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Set TikTok brand identity",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/facebook/select-page",
+      "operationId": "listFacebookPages",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Facebook pages",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/facebook/select-page",
+      "operationId": "selectFacebookPage",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Select Facebook page",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/instagram/select-account",
+      "operationId": "listInstagramPages",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Pages with a linked Instagram account",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/instagram/select-account",
+      "operationId": "selectInstagramAccount",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Select the Page whose Instagram account to connect",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/googlebusiness/locations",
+      "operationId": "listGoogleBusinessLocations",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Google Business Profile locations",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/googlebusiness/select-location",
+      "operationId": "selectGoogleBusinessLocation",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Select Google Business Profile location",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/pending-data",
+      "operationId": "getPendingOAuthData",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Get pending OAuth data",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/linkedin/organizations",
+      "operationId": "listLinkedInOrganizations",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List LinkedIn orgs",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/linkedin/select-organization",
+      "operationId": "selectLinkedInOrganization",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Select LinkedIn org",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/pinterest/select-board",
+      "operationId": "listPinterestBoardsForSelection",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Pinterest boards",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/pinterest/select-board",
+      "operationId": "selectPinterestBoard",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Select Pinterest board",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/snapchat/select-profile",
+      "operationId": "listSnapchatProfiles",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Snapchat profiles",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/snapchat/select-profile",
+      "operationId": "selectSnapchatProfile",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Select Snapchat profile",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/bluesky/credentials",
+      "operationId": "connectBlueskyCredentials",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect Bluesky account",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/openai-ads/credentials",
+      "operationId": "connectOpenAIAdsCredentials",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect an OpenAI Ads account",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/whatsapp/credentials",
+      "operationId": "connectWhatsAppCredentials",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect WhatsApp via credentials",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/whatsapp/select-phone-number",
+      "operationId": "listWhatsAppPhoneNumbers",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List numbers for selection",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/whatsapp/select-phone-number",
+      "operationId": "completeWhatsAppPhoneSelection",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Complete number selection",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/whatsapp/embedded-signup",
+      "operationId": "connectWhatsAppEmbeddedSignup",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect WhatsApp from Embedded Signup",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/whatsapp/sdk-config",
+      "operationId": "getWhatsAppSdkConfig",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Get Embedded Signup SDK config",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/discord",
+      "operationId": "connectDiscordChannel",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect a Discord channel",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/slack",
+      "operationId": "listSlackChannels",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Slack channels for the channel picker",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/slack",
+      "operationId": "connectSlackChannel",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect a Slack channel",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/connect/telegram",
+      "operationId": "getTelegramConnectStatus",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Generate Telegram code",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/connect/telegram",
+      "operationId": "initiateTelegramConnect",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Connect Telegram directly",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/connect/telegram",
+      "operationId": "completeTelegramConnect",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Check Telegram status",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/webhook-subscription",
+      "operationId": "getPageWebhookSubscription",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Read a Facebook Page's webhook subscription",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/webhook-subscription",
+      "operationId": "resyncPageWebhookSubscription",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Re-subscribe a Facebook Page to Zernio's webhooks",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/business-partners",
+      "operationId": "listBusinessPartners",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "List partner businesses of the Page",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/business-partners",
+      "operationId": "grantBusinessPartner",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Share the Page with a partner business",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/accounts/{accountId}/business-partners",
+      "operationId": "revokeBusinessPartner",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Revoke a partner business from the Page",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/facebook-page",
+      "operationId": "getFacebookPages",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Facebook pages",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/facebook-page",
+      "operationId": "updateFacebookPage",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Update Facebook page",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/linkedin-organizations",
+      "operationId": "getLinkedInOrganizations",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List LinkedIn orgs",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/linkedin-aggregate-analytics",
+      "operationId": "getLinkedInAggregateAnalytics",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get LinkedIn aggregate stats",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/linkedin-post-analytics",
+      "operationId": "getLinkedInPostAnalytics",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get LinkedIn post stats",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/linkedin-post-reactions",
+      "operationId": "getLinkedInPostReactions",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get LinkedIn post reactions",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/linkedin-organization",
+      "operationId": "updateLinkedInOrganization",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Switch LinkedIn account type",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/instagram/stories",
+      "operationId": "listInstagramStories",
+      "tags": [
+        "Instagram"
+      ],
+      "summary": "List active Instagram stories",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/instagram/publishing-limit",
+      "operationId": "getInstagramPublishingLimit",
+      "tags": [
+        "Instagram"
+      ],
+      "summary": "Get Instagram publishing limit",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/instagram/audio",
+      "operationId": "searchInstagramAudio",
+      "tags": [
+        "Instagram"
+      ],
+      "summary": "Search Instagram audio",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/instagram/audio/{audioId}",
+      "operationId": "getInstagramAudio",
+      "tags": [
+        "Instagram"
+      ],
+      "summary": "Get Instagram audio metadata",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/instagram/stories/{storyId}/insights",
+      "operationId": "getInstagramStoryInsights",
+      "tags": [
+        "Instagram"
+      ],
+      "summary": "Get Instagram story insights",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/pinterest-boards",
+      "operationId": "getPinterestBoards",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Pinterest boards",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/pinterest-boards",
+      "operationId": "updatePinterestBoards",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Set default Pinterest board",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/pinterest-boards",
+      "operationId": "createPinterestBoard",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Create Pinterest board",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/youtube-captions",
+      "operationId": "getYoutubeCaptions",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Get a YouTube video transcript",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/youtube-playlists",
+      "operationId": "getYoutubePlaylists",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List YouTube playlists",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/youtube-playlists",
+      "operationId": "createYoutubePlaylist",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Create YouTube playlist",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/youtube-playlists",
+      "operationId": "updateYoutubeDefaultPlaylist",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Set default YouTube playlist",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/gmb-locations",
+      "operationId": "getGmbLocations",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Google Business Profile locations",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/gmb-locations",
+      "operationId": "updateGmbLocation",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Update Google Business Profile location",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/gmb-locations/assign",
+      "operationId": "assignGoogleBusinessLocation",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Assign Google Business Profile location to another profile",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/facebook-post-reactions",
+      "operationId": "getFacebookPostReactions",
+      "tags": [
+        "Analytics"
+      ],
+      "summary": "Get Facebook post reactions",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/reddit-subreddits",
+      "operationId": "getRedditSubreddits",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List Reddit subreddits",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/reddit-subreddits",
+      "operationId": "updateRedditSubreddits",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Set default subreddit",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/reddit-subreddits/{subreddit}/rules",
+      "operationId": "getSubredditRules",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Get subreddit rules",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/reddit-vote",
+      "operationId": "voteRedditThing",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Vote on a Reddit post or comment",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/reddit-flairs",
+      "operationId": "getRedditFlairs",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "List subreddit flairs",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/accounts/{accountId}/reddit-flairs",
+      "operationId": "setRedditPostFlair",
+      "tags": [
+        "Connect"
+      ],
+      "summary": "Set Reddit post flair",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/slack-settings",
+      "operationId": "getSlackSettings",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Get Slack account settings",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/accounts/{accountId}/slack-settings",
+      "operationId": "updateSlackSettings",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Update Slack account settings",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/bluesky-settings",
+      "operationId": "getBlueskySettings",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Get Bluesky account settings",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/accounts/{accountId}/bluesky-settings",
+      "operationId": "updateBlueskySettings",
+      "tags": [
+        "Accounts"
+      ],
+      "summary": "Update Bluesky account settings",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webhooks/settings",
+      "operationId": "getWebhookSettings",
+      "tags": [
+        "Webhooks"
+      ],
+      "summary": "List webhooks",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks/settings",
+      "operationId": "createWebhookSettings",
+      "tags": [
+        "Webhooks"
+      ],
+      "summary": "Create webhook",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/webhooks/settings",
+      "operationId": "updateWebhookSettings",
+      "tags": [
+        "Webhooks"
+      ],
+      "summary": "Update webhook",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/webhooks/settings",
+      "operationId": "deleteWebhookSettings",
+      "tags": [
+        "Webhooks"
+      ],
+      "summary": "Delete webhook",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webhooks/logs",
+      "operationId": "getWebhookLogs",
+      "tags": [
+        "Webhooks"
+      ],
+      "summary": "List webhook delivery logs",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks/logs/redeliver",
+      "operationId": "redeliverWebhookEvent",
+      "tags": [
+        "Webhooks"
+      ],
+      "summary": "Redeliver a webhook event",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks/test",
+      "operationId": "testWebhook",
+      "tags": [
+        "Webhooks"
+      ],
+      "summary": "Send test webhook",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/inbox/conversations",
+      "operationId": "listInboxConversations",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "List conversations",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/conversations",
+      "operationId": "createInboxConversation",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Create conversation",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/inbox/conversations/search",
+      "operationId": "searchInboxConversations",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Search conversations",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/inbox/conversations/{conversationId}",
+      "operationId": "getInboxConversation",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Get conversation",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/inbox/conversations/{conversationId}",
+      "operationId": "updateInboxConversation",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Update conversation status",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/inbox/conversations/{conversationId}/messages",
+      "operationId": "getInboxConversationMessages",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "List messages",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/conversations/{conversationId}/messages",
+      "operationId": "sendInboxMessage",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Send message",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/inbox/conversations/{conversationId}/messages/{messageId}",
+      "operationId": "editInboxMessage",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Edit message",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/inbox/conversations/{conversationId}/messages/{messageId}",
+      "operationId": "deleteInboxMessage",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Delete message",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/conversations/{conversationId}/typing",
+      "operationId": "sendTypingIndicator",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Send typing indicator",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/conversations/{conversationId}/thread-control",
+      "operationId": "setConversationThreadControl",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Hand a conversation to or from Meta Business Agent",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/conversations/{conversationId}/read",
+      "operationId": "markConversationRead",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Mark a conversation as read",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/conversations/{conversationId}/messages/{messageId}/reactions",
+      "operationId": "addMessageReaction",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Add reaction",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/inbox/conversations/{conversationId}/messages/{messageId}/reactions",
+      "operationId": "removeMessageReaction",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Remove reaction",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/media/upload-direct",
+      "operationId": "uploadMediaDirect",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Upload media file",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/accounts/{accountId}/instagram-ice-breakers",
+      "operationId": "getInstagramIceBreakers",
+      "tags": [
+        "Account Settings"
+      ],
+      "summary": "Get IG ice breakers",
+      "deprecated": false
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/accounts/{accountId}/instagram-ice-breakers",
+      "operationId": "setInstagramIceBreakers",
+      "tags": [
+        "Account Settings"
+      ],
+      "summary": "Set IG ice breakers",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/accounts/{accountId}/instagram-ice-breakers",
+      "operationId": "deleteInstagramIceBreakers",
+      "tags": [
+        "Account Settings"
+      ],
+      "summary": "Delete IG ice breakers",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/inbox/conversations/{conversationId}/messages/{messageId}/attachments/{index}",
+      "operationId": "getMessageAttachment",
+      "tags": [
+        "Messages"
+      ],
+      "summary": "Resolve message attachment",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/inbox/comments",
+      "operationId": "listInboxComments",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "List commented posts",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/inbox/comments/{postId}",
+      "operationId": "getInboxPostComments",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Get post comments",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/comments/{postId}",
+      "operationId": "replyToInboxPost",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Reply to comment",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/inbox/comments/{postId}",
+      "operationId": "deleteInboxComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Delete comment",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/inbox/comments/{postId}/{commentId}",
+      "operationId": "editInboxComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Edit comment",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/comments/{postId}/{commentId}/moderation",
+      "operationId": "setCommentModeration",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Set comment moderation status",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/comments/{postId}/{commentId}/hide",
+      "operationId": "hideInboxComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Hide comment",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/inbox/comments/{postId}/{commentId}/hide",
+      "operationId": "unhideInboxComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Unhide comment",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/comments/{postId}/{commentId}/pin",
+      "operationId": "pinInboxComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Pin comment",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/inbox/comments/{postId}/{commentId}/pin",
+      "operationId": "unpinInboxComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Unpin comment",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/comments/{postId}/{commentId}/like",
+      "operationId": "likeInboxComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Like comment",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/inbox/comments/{postId}/{commentId}/like",
+      "operationId": "unlikeInboxComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Unlike comment",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/posts/{postId}/like",
+      "operationId": "likePost",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Like post",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/inbox/posts/{postId}/like",
+      "operationId": "unlikePost",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Unlike post",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/comments/{postId}/{commentId}/private-reply",
+      "operationId": "sendPrivateReplyToComment",
+      "tags": [
+        "Comments"
+      ],
+      "summary": "Send private reply",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/inbox/mentions",
+      "operationId": "listInboxMentions",
+      "tags": [
+        "Mentions"
+      ],
+      "summary": "List mentions",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/inbox/mentions/reply",
+      "operationId": "replyToMention",
+      "tags": [
+        "Mentions"
+      ],
+      "summary": "Reply to a mention",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contacts",
+      "operationId": "listContacts",
+      "tags": [
+        "Contacts"
+      ],
+      "summary": "List contacts",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contacts",
+      "operationId": "createContact",
+      "tags": [
+        "Contacts"
+      ],
+      "summary": "Create contact",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contacts/{contactId}",
+      "operationId": "getContact",
+      "tags": [
+        "Contacts"
+      ],
+      "summary": "Get contact",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contacts/{contactId}",
+      "operationId": "updateContact",
+      "tags": [
+        "Contacts"
+      ],
+      "summary": "Update contact",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/contacts/{contactId}",
+      "operationId": "deleteContact",
+      "tags": [
+        "Contacts"
+      ],
+      "summary": "Delete contact",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contacts/{contactId}/channels",
+      "operationId": "getContactChannels",
+      "tags": [
+        "Contacts"
+      ],
+      "summary": "List channels for a contact",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contacts/bulk",
+      "operationId": "bulkCreateContacts",
+      "tags": [
+        "Contacts"
+      ],
+      "summary": "Bulk create contacts",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/workflows",
+      "operationId": "listWorkflows",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "List workflows",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/workflows",
+      "operationId": "createWorkflow",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Create workflow",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/workflows/{workflowId}",
+      "operationId": "getWorkflow",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Get workflow with graph",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/workflows/{workflowId}",
+      "operationId": "updateWorkflow",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Update workflow",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/workflows/{workflowId}",
+      "operationId": "deleteWorkflow",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Delete workflow",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/workflows/{workflowId}/activate",
+      "operationId": "activateWorkflow",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Activate workflow",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/workflows/{workflowId}/pause",
+      "operationId": "pauseWorkflow",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Pause workflow",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/workflows/{workflowId}/executions",
+      "operationId": "listWorkflowExecutions",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "List workflow runs",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/workflows/{workflowId}/executions",
+      "operationId": "triggerWorkflow",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Manually start a workflow run",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/workflows/{workflowId}/executions/{executionId}/events",
+      "operationId": "listWorkflowExecutionEvents",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Get an execution's timeline",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/workflows/{workflowId}/duplicate",
+      "operationId": "duplicateWorkflow",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Duplicate a workflow",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/workflows/{workflowId}/versions",
+      "operationId": "listWorkflowVersions",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "List a workflow's version history",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/workflows/{workflowId}/versions/{version}",
+      "operationId": "getWorkflowVersion",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Get a specific workflow version",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/workflows/{workflowId}/versions/{version}/restore",
+      "operationId": "restoreWorkflowVersion",
+      "tags": [
+        "Workflows"
+      ],
+      "summary": "Restore a workflow version",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sequences",
+      "operationId": "listSequences",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "List sequences",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sequences",
+      "operationId": "createSequence",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "Create sequence",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sequences/{sequenceId}",
+      "operationId": "getSequence",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "Get sequence with steps",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/sequences/{sequenceId}",
+      "operationId": "updateSequence",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "Update sequence",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/sequences/{sequenceId}",
+      "operationId": "deleteSequence",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "Delete sequence",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sequences/{sequenceId}/activate",
+      "operationId": "activateSequence",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "Activate sequence",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sequences/{sequenceId}/pause",
+      "operationId": "pauseSequence",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "Pause sequence",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/sequences/{sequenceId}/enroll",
+      "operationId": "enrollContacts",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "Enroll contacts in a sequence",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/sequences/{sequenceId}/enroll/{contactId}",
+      "operationId": "unenrollContact",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "Unenroll contact",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sequences/{sequenceId}/enrollments",
+      "operationId": "listSequenceEnrollments",
+      "tags": [
+        "Sequences"
+      ],
+      "summary": "List enrollments for a sequence",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/comment-automations",
+      "operationId": "listCommentAutomations",
+      "tags": [
+        "Comment Automations"
+      ],
+      "summary": "List comment-to-DM automations",
+      "deprecated": false
+    },
+    {
+      "method": "POST",
+      "path": "/v1/comment-automations",
+      "operationId": "createCommentAutomation",
+      "tags": [
+        "Comment Automations"
+      ],
+      "summary": "Create comment-to-DM automation",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/comment-automations/{automationId}",
+      "operationId": "getCommentAutomation",
+      "tags": [
+        "Comment Automations"
+      ],
+      "summary": "Get automation details",
+      "deprecated": false
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/comment-automations/{automationId}",
+      "operationId": "updateCommentAutomation",
+      "tags": [
+        "Comment Automations"
+      ],
+      "summary": "Update automation settings",
+      "deprecated": false
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/comment-automations/{automationId}",
+      "operationId": "deleteCommentAutomation",
+      "tags": [
+        "Comment Automations"
+      ],
+      "summary": "Delete automation",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/comment-automations/{automationId}/logs",
+      "operationId": "listCommentAutomationLogs",
+      "tags": [
+        "Comment Automations"
+      ],
+      "summary": "List automation logs",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/ads/instagram-accounts",
+      "operationId": "listAdsInstagramAccounts",
+      "tags": [
+        "Ad Accounts"
+      ],
+      "summary": "List Instagram ad identities",
+      "deprecated": false
+    },
+    {
+      "method": "GET",
+      "path": "/v1/ads/instagram-posts",
+      "operationId": "listAdsInstagramPosts",
+      "tags": [
+        "Ad Accounts"
+      ],
+      "summary": "List Instagram posts to boost",
+      "deprecated": false
+    }
+  ],
+  "vitreum_relevant_count": 215
+}

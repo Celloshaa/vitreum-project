@@ -1,0 +1,4526 @@
+[
+  {
+    "url": "https://docs.zernio.com",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/api-reference",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/changelog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/glossary",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/bluesky",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/discord",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/facebook",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/instagram",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/openai-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/pinterest-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/pinterest",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/reddit",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/shopify",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/slack",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/snapchat",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/telegram",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/threads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/tiktok-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/tiktok",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/wordpress",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/x-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/youtube",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/open-source",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-groups/create-account-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-groups/delete-account-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-groups/list-account-groups",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-groups/update-account-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/delete-instagram-ice-breakers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/delete-messenger-get-started",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/delete-messenger-menu",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/delete-telegram-commands",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/get-instagram-ice-breakers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/get-messenger-get-started",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/get-messenger-menu",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/get-telegram-commands",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/set-instagram-ice-breakers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/set-messenger-get-started",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/set-messenger-menu",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/account-settings/set-telegram-commands",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/delete-account",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/get-account-health",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/get-account-posts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/get-all-accounts-health",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/get-bluesky-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/get-follower-stats",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/get-instagram-follow-status",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/get-slack-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/get-tiktok-creator-info",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/grant-business-partner",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/list-accounts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/list-business-partners",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/list-tiktok-commercial-music",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/move-account-to-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/revoke-business-partner",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/search-tiktok-locations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/update-account",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/update-bluesky-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/accounts/update-slack-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-audiences/add-users-to-ad-audience",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-audiences/create-ad-audience",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-audiences/delete-ad-audience",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-audiences/get-ad-audience",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-audiences/list-ad-audiences",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-audiences/replace-ad-audience-companies",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-audiences/update-ad-audience",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/add-account-callouts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/add-account-sitelinks",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/add-account-structured-snippets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/assign-ad-account-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/assign-page-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/attach-ad-label",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/create-ad-account",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/create-ad-label",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/create-ad-negative-keyword-list",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/create-custom-conversion",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/create-high-demand-period",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/create-value-rule-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/delete-ad-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/delete-ad-negative-keyword-list",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/delete-value-rule-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/detach-ad-label",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-ad-account-finance",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-ad-account-hierarchy",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-ad-comments",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-ad-negative-keyword-list",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-ads-activity-log",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-dsa-defaults",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-dsa-recommendations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-ios-fourteen-campaign-limits",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/get-value-rule-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/hide-ad-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/invite-ad-account-to-manager",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-account-callouts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-account-sitelinks",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-account-structured-snippets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-ad-account-users",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-ad-accounts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-ad-labels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-ad-negative-keyword-lists",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-ad-studies",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-ads-business-centers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-ads-instagram-accounts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-ads-instagram-posts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-advertisable-applications",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-custom-conversions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-high-demand-periods",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-meta-business-users",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-meta-businesses",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-page-users",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-tiktok-ad-pixels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/list-value-rule-sets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/remove-account-callout",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/remove-account-sitelink",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/remove-account-structured-snippet",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/remove-ad-account-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/remove-ad-label",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/remove-page-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/replace-ad-negative-keyword-list-keywords",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/reply-to-ad-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/update-account-callouts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/update-account-sitelinks",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/update-account-structured-snippets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/update-ad-account-manager-link",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/update-ad-account",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/update-ad-label",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/update-ad-negative-keyword-list",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-accounts/update-value-rule-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/create-ad-creative",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/delete-ad-creative",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/delete-ad-video",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/generate-ad-previews",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/get-ad-creative",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/get-ad-media",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/get-ad-previews",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/list-ad-creatives",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/list-ad-images",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/list-ad-videos",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/list-ads-tiktok-identities",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/list-partnership-ad-content",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/list-partnership-ad-permissions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/set-partnership-ad-permission",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/update-ad-creative",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/upload-ad-image",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-creatives/upload-ad-video",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/create-ad-insights-report",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/generate-keyword-historical-metrics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/generate-keyword-ideas",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/get-ad-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/get-ad-insights-report",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/get-ads-search-terms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/get-campaign-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/get-tiktok-smart-plus-material-report",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/list-local-services-lead-conversations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/list-local-services-leads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-insights/query-ad-insights",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-library/search-ad-library",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/add-ad-keywords",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/apply-google-recommendations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/attach-ad-group-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/attach-campaign-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/boost-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/bulk-update-ad-campaign-status",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/create-ad-campaign",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/create-ad-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/create-bid-strategy",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/create-google-asset-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/create-standalone-ad",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/delete-ad-campaign",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/delete-ad-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/delete-ad",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/dismiss-google-recommendations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/duplicate-ad-campaign",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/duplicate-ad-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/duplicate-ad",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/edit-google-asset-group-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-ad-campaign-details",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-ad-set-details",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-ad-tree",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-ad",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-ads-timeline",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-campaign-ad-schedule",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-campaign-bidding",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-campaign-conversion-goals",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-campaign-targeting",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/get-google-asset-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-ad-campaigns",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-ad-group-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-ad-keywords",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-ad-sets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-bid-strategies",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-campaign-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-campaign-negative-keyword-lists",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-campaign-negative-keywords",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-google-asset-groups",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/list-google-recommendations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/remove-ad-group-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/remove-ad-keyword",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/remove-campaign-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/remove-google-asset-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/replace-campaign-negative-keyword-lists",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/replace-campaign-negative-keywords",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/replace-google-listing-group-filters",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-ad-campaign-status",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-ad-campaign",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-ad-group-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-ad-keyword",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-ad-set-status",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-ad-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-ad-status",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-ad",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-bid-strategy",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-campaign-ad-schedule",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-campaign-assets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-campaign-conversion-goals",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-campaign-targeting",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-campaigns/update-google-asset-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-targeting/estimate-ad-reach",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-targeting/get-linkedin-bid-pricing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-targeting/get-linkedin-supply-forecast",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/ad-targeting/search-ad-targeting",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/api-keys/create-api-key",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/api-keys/delete-api-key",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/api-keys/list-api-keys",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/api-keys/verify-credential",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-analytics-dashboard",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-analytics-delta",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-best-time-to-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-content-decay",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-daily-metrics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-facebook-page-insights",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-facebook-post-earnings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-facebook-post-reactions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-follower-stats",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-google-business-performance",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-google-business-search-keywords",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-instagram-account-insights",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-instagram-demographics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-instagram-follower-history",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-linkedin-aggregate-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-linkedin-org-aggregate-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-linkedin-post-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-linkedin-post-reactions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-post-timeline",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-posting-frequency",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-tiktok-account-insights",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-youtube-channel-insights",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-youtube-daily-views",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-youtube-demographics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/get-youtube-video-retention",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/analytics/sync-external-posts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/create-blog-article",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/create-blog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/delete-blog-article",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/delete-blog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/get-blog-article",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/get-blog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/list-blog-articles",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/list-blogs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/update-blog-article",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/blogs/update-blog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/attach-branded-calling-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/confirm-branded-calling-authorizer-email",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/create-branded-calling-enterprise",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/create-branded-calling-identity",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/delete-branded-calling-enterprise",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/delete-branded-calling-identity",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/detach-branded-calling-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/get-branded-calling-enterprise",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/get-branded-calling-identity",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/list-branded-calling-call-reasons",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/list-branded-calling-enterprises",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/list-branded-calling-identities",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/list-branded-calling-identity-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/preflight-branded-calling-identity",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/resend-branded-calling-authorizer-code",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/share-branded-calling-identity-form",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/branded-calling/update-branded-calling-identity",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/add-broadcast-recipients",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/cancel-broadcast",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/create-broadcast",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/delete-broadcast",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/get-broadcast",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/list-broadcast-recipients",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/list-broadcasts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/schedule-broadcast",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/send-broadcast",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/broadcasts/update-broadcast",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/calls/get-call-recording",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/calls/get-call",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/calls/list-calls",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/changelog/list-changelog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comment-automations/create-comment-automation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comment-automations/delete-comment-automation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comment-automations/get-comment-automation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comment-automations/list-comment-automation-logs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comment-automations/list-comment-automations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comment-automations/update-comment-automation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/delete-inbox-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/edit-inbox-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/get-inbox-post-comments",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/hide-inbox-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/like-inbox-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/like-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/list-inbox-comments",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/pin-inbox-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/reply-to-inbox-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/send-private-reply-to-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/set-comment-moderation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/unhide-inbox-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/unlike-inbox-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/unlike-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/comments/unpin-inbox-comment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/add-business-agent-allowlist-entry",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/add-business-agent-website",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/create-business-agent-connector-tool",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/create-business-agent-connector",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/create-business-agent-faq",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/create-business-agent-skill",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/create-business-agent-ui-skill",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/delete-business-agent-connector-tool",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/delete-business-agent-connector",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/delete-business-agent-faq",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/delete-business-agent-file",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/delete-business-agent-skill",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/delete-business-agent-ui-skill",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/delete-business-agent-website",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-budget",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-business-information",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-connector-logs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-connector-tool",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-connector",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-faq",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-file",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-skill",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-status",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-ui-skill",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/get-business-agent-website",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-allowlist",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-connector-tools",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-connectors",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-faqs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-files",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-skills",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-ui-skills",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/list-business-agent-websites",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/onboard-business-agent",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/read-business-agent-evals",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/refresh-business-agent-connector-tools",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/remove-business-agent-allowlist-entry",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/replace-business-agent-budget",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/replace-business-agent-business-information",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/reset-business-agent-business-information",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/run-business-agent-connector-tool",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/send-business-agent-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/send-business-agent-test-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/set-business-agent-connector-credentials",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/start-business-agent-eval-run",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/update-business-agent-connector-tool",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/update-business-agent-connector",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/update-business-agent-faq",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/update-business-agent-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/update-business-agent-skill",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/update-business-agent-ui-skill",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/update-business-agent-website",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/business-agent/upload-business-agent-file",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connected-apps/list-connected-apps",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connected-apps/revoke-connected-app",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/add-commerce-discount-codes",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/add-commerce-marketing-engagement",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/add-commerce-product-images",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/change-commerce-collection-channels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/change-commerce-collection-products",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/change-commerce-inventory",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/change-commerce-product-channels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/change-commerce-product-state",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/change-commerce-product-tags",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-catalog-sync",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-collection",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-discount",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-menu",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-metaobject",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-page",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-product-options",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-product-variants",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-product",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/create-commerce-redirect",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-catalog-sync",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-collection-metafields",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-collection",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-discount",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-marketing-activity",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-menu",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-metaobject",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-page",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-price-list-prices",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-product-metafields",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-product-options",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-product-variants",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/delete-commerce-redirect",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/duplicate-commerce-product",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/get-commerce-catalog-sync",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/get-commerce-collection",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/get-commerce-discount",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/get-commerce-menu",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/get-commerce-metaobject",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/get-commerce-page",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/get-commerce-product",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/get-commerce-store",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-catalog-syncs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-channels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-collection-metafields",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-collections",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-discounts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-inventory",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-locations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-markets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-menus",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-metaobject-definitions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-metaobjects",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-pages",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-price-lists",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-product-metafields",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-products",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/list-commerce-redirects",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/remove-commerce-product-images",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/reorder-commerce-collection-products",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/reorder-commerce-product-images",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/run-commerce-catalog-sync",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/set-commerce-collection-metafields",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/set-commerce-discount-active",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/set-commerce-price-list-prices",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/set-commerce-product-metafields",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/update-commerce-collection",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/update-commerce-discount",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/update-commerce-menu",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/update-commerce-metaobject",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/update-commerce-page",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/update-commerce-product-prices",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/update-commerce-product",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/update-commerce-redirect",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/commerce/upsert-commerce-marketing-activity",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/contacts/bulk-create-contacts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/contacts/create-contact",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/contacts/delete-contact",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/contacts/get-contact-channels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/contacts/get-contact",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/contacts/list-contacts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/contacts/update-contact",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/add-conversion-associations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/adjust-conversions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/create-conversion-action",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/create-conversion-destination",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/create-custom-conversion-goal",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/delete-conversion-destination",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/get-conversion-destination",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/get-conversion-metrics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/get-conversions-quality",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/list-ad-conversion-goals",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/list-conversion-actions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/list-conversion-associations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/list-conversion-destinations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/list-custom-conversion-goals",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/remove-conversion-associations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/remove-custom-conversion-goal",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/send-conversions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/update-ad-conversion-goals",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/update-conversion-action",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/update-conversion-destination",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/conversions/update-custom-conversion-goal",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/custom-fields/clear-contact-field-value",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/custom-fields/create-custom-field",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/custom-fields/delete-custom-field",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/custom-fields/list-custom-fields",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/custom-fields/set-contact-field-value",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/custom-fields/update-custom-field",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/feedback/submit-feedback",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/assign-google-business-location",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/complete-meta-ads-business-login",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/complete-telegram-connect",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/complete-whatsapp-phone-selection",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/configure-tiktok-ads-brand-identity",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-bluesky-credentials",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-discord-channel",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-open-aiads-credentials",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-shopify-with-token",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-slack-channel",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-whatsapp-credentials",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-whatsapp-embedded-signup",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/connect-wordpress-with-application-password",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/create-pinterest-board",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/create-youtube-playlist",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-connect-url",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-facebook-pages",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-gmb-locations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-linkedin-organizations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-page-webhook-subscription",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-pending-oauth-data",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-pinterest-boards",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-reddit-flairs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-reddit-subreddits",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-shopify-connect-url",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-subreddit-rules",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-telegram-connect-status",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-whatsapp-sdk-config",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-wordpress-auth-url",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-youtube-captions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/get-youtube-playlists",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/handle-oauth-callback",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/initiate-telegram-connect",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/list-facebook-pages",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/list-google-business-locations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/list-instagram-pages",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/list-linkedin-organizations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/list-pinterest-boards-for-selection",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/list-slack-channels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/list-snapchat-profiles",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/list-whatsapp-phone-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/resync-page-webhook-subscription",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/select-facebook-page",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/select-google-business-location",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/select-instagram-account",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/select-linkedin-organization",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/select-pinterest-board",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/select-snapchat-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/set-reddit-post-flair",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/update-facebook-page",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/update-gmb-location",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/update-linkedin-organization",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/update-pinterest-boards",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/update-reddit-subreddits",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/update-youtube-default-playlist",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/connect/vote-reddit-thing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/add-discord-member-role",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/create-discord-guild-role",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/create-discord-scheduled-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/create-discord-thread",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/crosspost-discord-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/delete-discord-guild-role",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/delete-discord-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/delete-discord-scheduled-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/edit-discord-guild-role",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/get-discord-channels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/get-discord-guild-member",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/get-discord-scheduled-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/get-discord-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/list-discord-guild-members",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/list-discord-guild-roles",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/list-discord-pinned-messages",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/list-discord-scheduled-events",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/pin-discord-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/remove-discord-member-role",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/search-discord-guild-members",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/send-discord-direct-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/unpin-discord-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/update-discord-scheduled-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/discord/update-discord-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/batch-get-google-business-reviews",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/complete-google-business-verification",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/create-google-business-media",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/create-google-business-place-action",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/delete-google-business-media",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/delete-google-business-place-action",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/delete-google-business-review-reply",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/fetch-google-business-verification-options",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/get-gmb-attribute-metadata",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/get-google-business-attributes",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/get-google-business-food-menus",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/get-google-business-location-details",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/get-google-business-review",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/get-google-business-reviews",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/get-google-business-services",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/get-google-business-verifications",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/list-google-business-media",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/list-google-business-place-actions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/reply-to-google-business-review",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/start-google-business-verification",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/update-google-business-attributes",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/update-google-business-food-menus",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/update-google-business-location-details",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/update-google-business-place-action",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/google-business/update-google-business-services",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/add-imessage-group-participant",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/add-imessage-sandbox-contact",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/cancel-imessage-sender",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/create-imessage-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/create-imessage-opt-in-link",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/get-imessage-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/get-imessage-sender",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/list-imessage-audience",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/list-imessage-available-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/list-imessage-sandbox-contacts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/list-imessage-sender-orders",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/list-imessage-senders",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/order-imessage-sender",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/register-imessage-sender",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/remove-imessage-group-participant",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/remove-imessage-sandbox-contact",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/reserve-imessage-available-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/set-imessage-subscription",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/update-imessage-group",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/imessage/update-imessage-sender",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/inbox-analytics/get-inbox-conversation-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/inbox-analytics/get-inbox-heatmap",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/inbox-analytics/get-inbox-response-time",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/inbox-analytics/get-inbox-source-breakdown",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/inbox-analytics/get-inbox-top-accounts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/inbox-analytics/get-inbox-volume",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/inbox-analytics/list-inbox-conversation-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/instagram/get-instagram-audio",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/instagram/get-instagram-publishing-limit",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/instagram/get-instagram-story-insights",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/instagram/list-instagram-stories",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/instagram/search-instagram-audio",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/invites/create-invite-token",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/lead-gen/archive-lead-form",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/lead-gen/create-lead-form",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/lead-gen/create-test-lead",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/lead-gen/delete-test-lead",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/lead-gen/get-lead-form",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/lead-gen/list-form-leads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/lead-gen/list-lead-forms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/lead-gen/list-leads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/linkedin-mentions/get-linkedin-mentions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/logs/list-logs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/mentions/list-inbox-mentions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/mentions/reply-to-mention",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/media/get-media-presigned-url",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messaging-ads/create-call-ad",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messaging-ads/create-messaging-ad",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/add-message-reaction",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/create-inbox-conversation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/delete-inbox-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/edit-inbox-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/get-inbox-conversation-messages",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/get-inbox-conversation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/get-message-attachment",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/list-inbox-conversations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/mark-conversation-read",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/remove-message-reaction",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/search-inbox-conversations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/send-inbox-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/send-typing-indicator",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/set-conversation-thread-control",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/update-inbox-conversation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/messages/upload-media-direct",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/cancel-phone-number-port-in",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/check-phone-number-availability",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/check-phone-number-portability",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/create-phone-number-kyc-link",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/create-phone-number-port-in",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/create-phone-number-stock-watch",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/delete-phone-number-stock-watch",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/get-phone-number-claim",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/get-phone-number-kyc-form",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/get-phone-number-port-claim",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/get-phone-number-port-in-order-requirements",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/get-phone-number-port-in-requirements",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/get-phone-number-remediation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/get-phone-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/list-phone-number-countries",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/list-phone-number-port-ins",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/list-phone-number-stock-watches",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/list-phone-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/purchase-phone-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/release-phone-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/remediate-phone-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/reply-to-phone-number-reviewer",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/respond-to-phone-number-reviewer",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/review-phone-number-kyc-packet",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/search-available-phone-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/submit-phone-number-kyc",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/upload-phone-number-kyc-document",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/upload-phone-number-port-in-document",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/validate-phone-number-kyc-address",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/phone-numbers/view-phone-number-kyc-document",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/bulk-upload-posts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/create-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/delete-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/edit-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/get-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/list-posts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/retry-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/unpublish-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/update-post-metadata",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/posts/update-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/batch-ad-catalog-products",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/create-ad-catalog-feed-upload",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/create-ad-catalog-feed",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/create-ad-catalog-product-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/create-ad-catalog-product",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/create-ad-catalog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/delete-ad-catalog-product-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/delete-ad-catalog-product",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/delete-ad-catalog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/get-ad-catalog-batch",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/get-ad-catalog-product",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/get-ad-catalog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/list-ad-catalog-feed-uploads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/list-ad-catalog-feeds",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/list-ad-catalog-product-sets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/list-ad-catalog-products",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/list-ad-catalogs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/update-ad-catalog-product-set",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/product-catalogs/update-ad-catalog-product",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/profiles/create-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/profiles/delete-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/profiles/get-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/profiles/list-profiles",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/profiles/update-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/queue/create-queue-slot",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/queue/delete-queue-slot",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/queue/get-next-queue-slot",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/queue/list-queue-slots",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/queue/preview-queue",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/queue/update-queue-slot",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/add-rcs-test-device",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/create-rcs-agent",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/deactivate-rcs-agent",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/get-rcs-agent",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/get-rcs-capabilities",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/list-rcs-agents",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/list-rcs-brands",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/list-rcs-test-devices",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/remove-rcs-test-device",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/request-rcs-agent-launch",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/send-rcs-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/update-rcs-agent",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/rcs/upload-rcs-asset",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reddit-search/get-reddit-feed",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reddit-search/search-reddit",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reach-and-frequency/cancel-rf-reservation",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reach-and-frequency/create-rf-prediction",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reach-and-frequency/get-rf-prediction",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reach-and-frequency/reserve-rf-prediction",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reviews/delete-inbox-review-reply",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reviews/list-inbox-reviews",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/reviews/reply-to-inbox-review",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/activate-sequence",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/create-sequence",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/delete-sequence",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/enroll-contacts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/get-sequence",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/list-sequence-enrollments",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/list-sequences",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/pause-sequence",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/unenroll-contact",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sequences/update-sequence",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/slack/list-slack-members",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/appeal-sms-registration",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/create-sms-sender-id",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/deactivate-sms-registration",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/delete-sms-sender-id",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/disable-sms-on-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/enable-sms-on-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/get-sms-registration",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/list-sms-opt-outs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/list-sms-registrations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/list-sms-sender-ids",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/lookup-sms-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/preflight-sms-registration",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/request-sms-sender-id-limit-increase",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/resend-sms-registration-otp",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/respond-to-sms-registration-review",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/reuse-sms-registration-for-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/send-sms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/share-sms-registration",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/start-sms-registration",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/upload-sms-opt-in-proof-file",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/upload-sms-opt-in-proof",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sms/verify-sms-registration-otp",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tools/download-tiktok-video",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/twitter-engagement/bookmark-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/twitter-engagement/follow-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/twitter-engagement/get-tweet",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/twitter-engagement/remove-bookmark",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/twitter-engagement/retweet-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/twitter-engagement/search-tweets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/twitter-engagement/undo-retweet",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/twitter-engagement/unfollow-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/add-tracking-tag-shared-account",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/assign-tracking-tag-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/create-tracking-tag-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/create-tracking-tag",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/delete-tracking-tag-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/get-ad-tracking-tags",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/get-tracking-tag-diagnostics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/get-tracking-tag-stats",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/get-tracking-tag-store-install",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/get-tracking-tag",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/install-tracking-tag-on-store",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/list-tracking-tag-events",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/list-tracking-tag-partners",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/list-tracking-tag-shared-accounts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/list-tracking-tag-users",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/list-tracking-tags",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/remove-tracking-tag-from-store",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/remove-tracking-tag-shared-account",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/remove-tracking-tag-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/update-ad-tracking-tags",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/update-tracking-tag-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/tracking-tags/update-tracking-tag",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/usage/get-billing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/usage/get-calls-usage",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/usage/get-sms-usage",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/usage/get-usage",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/usage/get-xapi-pricing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/users/get-user",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/users/list-users",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/validate/validate-media",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/validate/validate-post-length",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/validate/validate-post",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/validate/validate-subreddit",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/verify/check-verification",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/verify/create-verification",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/verify/get-verification",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/attach-number-to-sip-trunk",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/create-sip-trunk",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/create-voice-call",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/create-voice-web-session",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/delete-sip-trunk",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/detach-number-from-sip-trunk",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/dial-voice-web-call",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/disable-voice-on-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/enable-voice-on-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/end-voice-call",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/get-sip-trunk",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/get-voice-call-estimate",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/get-voice-call-recording",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/get-voice-call",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/list-sip-trunks",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/list-voice-calls",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/rotate-sip-trunk-credentials",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/voice/transfer-voice-call",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/create-webhook-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/delete-webhook-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/get-webhook-logs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/get-webhook-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/redeliver-webhook-event",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/test-webhook",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/update-webhook-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/activate-workflow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/create-workflow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/delete-workflow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/duplicate-workflow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/get-workflow-version",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/get-workflow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/list-workflow-execution-events",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/list-workflow-executions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/list-workflow-versions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/list-workflows",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/pause-workflow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/restore-workflow-version",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/trigger-workflow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/workflows/update-workflow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/add-whatsapp-group-participants",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/approve-whatsapp-group-join-requests",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/block-whatsapp-users",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/create-whatsapp-dataset",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/create-whatsapp-flow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/create-whatsapp-group-chat",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/create-whatsapp-group-invite-link",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/create-whatsapp-sandbox-session",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/create-whatsapp-template",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/delete-whatsapp-business-username",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/delete-whatsapp-flow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/delete-whatsapp-group-chat",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/delete-whatsapp-sandbox-session",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/delete-whatsapp-template-by-id",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/delete-whatsapp-template",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/deprecate-whatsapp-flow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/disable-whatsapp-calling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/enable-whatsapp-calling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-block-status",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-blocked-users",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-business-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-business-username-suggestions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-business-username",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-call-estimate",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-call-permissions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-call-recording",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-call",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-calling-config",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-calling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-commerce-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-dataset",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-display-name",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-flow-json",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-flow-preview",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-flow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-flows-encryption-key",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-group-chat",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-library-template",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-media",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-number-info",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-pricing-analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-template-by-id",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-template",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/get-whatsapp-templates",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/initiate-whatsapp-call",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/link-whatsapp-catalog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-account-events",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-calls",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-catalogs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-conversions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-flow-responses",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-flow-versions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-flows",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-group-chats",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-group-join-requests",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/list-whatsapp-sandbox-sessions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/move-whatsapp-number-to-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/publish-whatsapp-flow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/register-whatsapp-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/reject-whatsapp-group-join-requests",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/remove-whatsapp-group-participants",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/request-whatsapp-verification-code",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/send-whatsapp-conversion",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/send-whatsapp-flow-message",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/set-whatsapp-business-username",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/set-whatsapp-flows-encryption-key",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/start-whatsapp-caller-id-verification",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/unblock-whatsapp-users",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/unlink-whatsapp-catalog",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/update-whatsapp-business-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/update-whatsapp-calling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/update-whatsapp-commerce-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/update-whatsapp-display-name",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/update-whatsapp-flow",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/update-whatsapp-group-chat",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/update-whatsapp-template-by-id",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/update-whatsapp-template",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/upload-whatsapp-flow-json",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/upload-whatsapp-profile-photo",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/verify-whatsapp-caller-id",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/whatsapp/verify-whatsapp-number",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/billing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/billing/payment-method-required",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/cli/ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/cli/analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/cli/inbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/cli",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/cli/management",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/cli/platforms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/cli/posting",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/commerce",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/connecting-accounts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/error-handling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/feedback",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/idempotency",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/media-uploads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/pixels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/platform-settings",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/post-lifecycle",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/profiles",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/queue-scheduling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/rate-limits",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/guides/timezones",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/mcp/docs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/mcp",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/mcp/setup",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/mcp/tools",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/multi-tenant/analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/multi-tenant/inbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/multi-tenant",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/multi-tenant/publishing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/pricing/ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/pricing/calls",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/pricing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/pricing/messages",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/pricing/phone-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/pricing/rcs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/pricing/sms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/pricing/whatsapp",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/refer-and-earn",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/refer-and-earn/terms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks/dotnet",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks/go",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks/java",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks/node",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks/php",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks/python",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks/ruby",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/sdks/rust",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/security",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/security/scim",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/security/sso",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/security/two-factor",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/accounts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/branded-calling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/calls",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/inbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/phone-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/posts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/sms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/webhooks/whatsapp",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/account-management",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/audiences",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/conversions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/create-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/demand-gen",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/google-tag",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/insights",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/keywords",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/performance-max",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/recommendations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/reference",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-ads/tracking-tags",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business/analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business/business-profile",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business/events-offers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business/inbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business/multi-location",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business/posts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business/reference",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/google-business/services-menus",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/imessage/inbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/imessage",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/imessage/new-contacts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/imessage/opt-in",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/imessage/pricing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/imessage/sandbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/imessage/senders",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/ad-library",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/analytics",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/audiences",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/boost",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/conversions",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/create-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/creative-formats",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/insight-tag",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/lead-forms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/planning",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/reference",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/linkedin-ads/tracking-tags",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/ad-comments",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/ad-library",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/ad-sets",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/audiences",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/boost",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/campaigns",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/capi",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/catalog-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/conversion-campaigns",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/creative-library",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/creative-testing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/creatives",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/ctwa",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/insights",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/lead-forms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/lifecycle",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/messaging-ads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/operational-reads",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/pixels",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/previews",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/reach-and-frequency",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/reference",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/targeting",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/meta-ads/tracking-tags",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/phone-numbers/availability",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/phone-numbers/branded-calling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/phone-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/phone-numbers/kyc",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/phone-numbers/porting",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/phone-numbers/provisioning",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/rcs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/rcs/receiving",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/rcs/registration",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/rcs/sending",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/sms",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/sms/registration",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/sms/sender-ids",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/sms/sending",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/twitter/analytics-engagement",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/twitter/fields-polls",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/twitter/inbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/twitter",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/twitter/media",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/twitter/posts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/twitter/reference",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/twitter/replies-quotes",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice/ai-agents",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice/browser-calling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice/history",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice/outbound",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice/setup",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/broadcasts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/business-agent",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/calling",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/connection",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/contacts",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/ctwa",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/flows",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/groups",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/inbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/phone-numbers",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/pricing",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/reference",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/sandbox",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/whatsapp/templates",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/integrations/chat-sdk",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/integrations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/integrations/make",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/integrations/n8n",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/integrations/openclaw",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/integrations/zapier",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/migrations/migrating-from-ayrshare",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/migrations/migrating-from-kapso",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/resources/migrations/migrating-from-twilio",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice/integrations/elevenlabs",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice/integrations",
+    "lastmod": ""
+  },
+  {
+    "url": "https://docs.zernio.com/platforms/voice/integrations/retell",
+    "lastmod": ""
+  }
+]

@@ -1,0 +1,68 @@
+{
+  "captured_at": "2026-10-01",
+  "vendor": "Zernio",
+  "openapi_version": "1.196.0",
+  "files": [
+    {
+      "path": "ZERNIO_KNOWLEDGE/sources/docs_mcp_tools_list.sse",
+      "source": "https://docs.zernio.com/api/mcp tools/list snapshot",
+      "bytes": 809,
+      "sha256": "631c88febf1c1485bf9db62c684697d08e2a857bb7cd07d36675ebd4fdeaed14"
+    },
+    {
+      "path": "ZERNIO_KNOWLEDGE/sources/github_org_repos.json",
+      "source": "https://api.github.com/orgs/zernio-dev/repos?per_page=100&type=public&sort=updated",
+      "bytes": 170184,
+      "sha256": "e343fa30edf68468a0fd040dc30d2dd6b19f8c9bd9dedc162ad72e522e965ee0"
+    },
+    {
+      "path": "ZERNIO_KNOWLEDGE/sources/llms-full.txt",
+      "source": "https://docs.zernio.com/llms-full.txt",
+      "bytes": 19365787,
+      "sha256": "cb7b7b85f20c33827eb5048c4490b80603046a7de1762881265ad7d87bbe7131"
+    },
+    {
+      "path": "ZERNIO_KNOWLEDGE/sources/llms.txt",
+      "source": "https://docs.zernio.com/llms.txt",
+      "bytes": 548066,
+      "sha256": "d70b1fe548c8b0028c4aeb36fc9f91881b240795f5d72626f3bc335f2a9075b2"
+    },
+    {
+      "path": "ZERNIO_KNOWLEDGE/sources/mcp_tools_list.sse",
+      "source": "https://mcp.zernio.com/mcp tools/list snapshot",
+      "bytes": 51979,
+      "sha256": "803acff74002493ca4096a232a4dd1470623cd1d85c0baeeaa5edc7fcedb2858"
+    },
+    {
+      "path": "ZERNIO_KNOWLEDGE/sources/openapi.yaml",
+      "source": "https://zernio.com/openapi.yaml",
+      "bytes": 3848613,
+      "sha256": "a1f40b4dad53f7f907d96308412cd28847be0332e8f5d1b3bdd2d6ed8e4b61b1"
+    },
+    {
+      "path": "ZERNIO_KNOWLEDGE/sources/sitemap.xml",
+      "source": "https://docs.zernio.com/sitemap.xml",
+      "bytes": 156228,
+      "sha256": "855b9022de50e2c7368757ed503e6af736b5cf525f1fc9baad772b23a4c802e8"
+    }
+  ],
+  "github_heads": {
+    "zernio-api": "6a8356f4f85f51a4145eacdffd2c23591bd4d7fc",
+    "social-media-api-best-practices": "4894065b8d00d1d0176bbed90527da8aa17dcc23",
+    "zernio-cli": "bb446cc02e4e14e4e0a2135e4ebc29180bc2e030",
+    "zernio-claude-plugin": "5dfcbb52da324281fdadbe30cb6fe64d7b22fa64",
+    "cursor-plugin": "568faceb2f1950fa2d4826ab9b0f7cfda8331ab6",
+    "unified-inbox": "3d62be18923df6fa22fa01037a2057254553206d",
+    "convex-zernio": "84e63cefba9675e71806f3c421f3948258c8b342"
+  },
+  "live_test": {
+    "signup": "PASS",
+    "instagram_connect": "PASS",
+    "health": "PASS",
+    "disconnect": "PASS",
+    "reconnect": "PASS",
+    "stable_account_id_on_reconnect": true,
+    "consent_identity": "Social Media Connector",
+    "first_hop": "direct Instagram OAuth"
+  }
+}

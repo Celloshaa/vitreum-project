@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.cache/
+test-integration/.cache/
+.env
+.env.*
+.DS_Store
+*.log
+
+# Stray persona-state dir created when tests run with HOME=cwd
+.hookmyapp/
+
+# npm pack output
+*.tgz
+
+# Stray pnpm-lock left by contributors using pnpm — repo is npm-locked
+pnpm-lock.yaml
+
+# superpowers skill worktrees
+.worktrees/
+
+# Internal planning artifacts — never publish to this public repo
+docs/superpowers/
+.superpowers/
+coverage/
