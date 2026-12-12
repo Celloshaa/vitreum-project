@@ -1,0 +1,279 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Volo.Abp;
+using Volo.Abp.Autofac;
+using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.Testing;
+using Volo.Abp.Uow;
+using Vitreum.Identity;
+using Xunit;
+
+namespace Vitreum.Social.Tests;
+
+[Collection("Social integration")]
+public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModule>
+{
+    private const string Secret = "test-webhook-secret";
+
+    protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
+    {
+        options.UseAutofac();
+    }
+
+    [Fact]
+    public async Task ValidSignedEventIsPersistedOnceAndReplayIsStable()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedAccountAsync(cancellationToken);
+        var payload = BuildMessageEvent("evt-1", principal.AccountId, "hello");
+        var signature = Sign(payload);
+
+        var firstIngress = GetRequiredService<IZernioWebhookIngress>();
+        var first = await firstIngress.AcceptAsync(payload, signature, cancellationToken);
+
+        Assert.Equal(SocialWebhookDisposition.Accepted, first.Disposition);
+        var firstEvent = Assert.IsType<SocialInboundEventReceipt>(first.Event);
+        Assert.Equal(principal.TenantId, firstEvent.TenantId);
+        Assert.Equal("evt-1", firstEvent.ProviderEventId);
+        Assert.Equal("social.message.received", firstEvent.EventType);
+        Assert.Equal(principal.AccountId, firstEvent.ProviderAccountId);
+        // Ingress receipts deliberately precede background normalization.
+        Assert.Null(firstEvent.ConversationId);
+        Assert.Equal(64, firstEvent.PayloadSha256.Length);
+
+        using var scope = ServiceProvider.CreateScope();
+        var replayIngress = scope.ServiceProvider.GetRequiredService<IZernioWebhookIngress>();
+        var replay = await replayIngress.AcceptAsync(payload, signature, cancellationToken);
+
+        Assert.Equal(SocialWebhookDisposition.Duplicate, replay.Disposition);
+        Assert.Equal(firstEvent.IngressId, Assert.IsType<SocialInboundEventReceipt>(replay.Event).IngressId);
+
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            var persisted = Assert.Single(await db.InboundEvents.AsNoTracking().ToListAsync(cancellationToken));
+            Assert.Equal(firstEvent.IngressId, persisted.Id);
+            Assert.Equal(firstEvent.PayloadSha256, persisted.PayloadSha256);
+            Assert.Contains("\"evt-1\"", persisted.PayloadJson);
+            await uow.CompleteAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task DuplicateProviderEventWithDifferentPayloadFailsClosed()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedAccountAsync(cancellationToken);
+        var original = BuildMessageEvent("evt-conflict", principal.AccountId, "first");
+        var conflicting = BuildMessageEvent("evt-conflict", principal.AccountId, "changed");
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+
+        var accepted = await ingress.AcceptAsync(original, Sign(original), cancellationToken);
+        var conflict = await ingress.AcceptAsync(conflicting, Sign(conflicting), cancellationToken);
+
+        Assert.Equal(SocialWebhookDisposition.Accepted, accepted.Disposition);
+        Assert.Equal(SocialWebhookDisposition.ConflictingDuplicate, conflict.Disposition);
+        Assert.Equal(
+            Assert.IsType<SocialInboundEventReceipt>(accepted.Event).IngressId,
+            Assert.IsType<SocialInboundEventReceipt>(conflict.Event).IngressId);
+    }
+
+    [Fact]
+    public async Task InvalidSignatureMalformedUnsupportedAndUnknownAccountCauseNoSideEffects()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedAccountAsync(cancellationToken);
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+        var valid = BuildMessageEvent("evt-valid", principal.AccountId, "hello");
+
+        var invalidSignature = await ingress.AcceptAsync(valid, "00", cancellationToken);
+        Assert.Equal(SocialWebhookDisposition.InvalidSignature, invalidSignature.Disposition);
+
+        var malformed = Encoding.UTF8.GetBytes("{not-json");
+        var malformedResult = await ingress.AcceptAsync(malformed, Sign(malformed), cancellationToken);
+        Assert.Equal(SocialWebhookDisposition.InvalidPayload, malformedResult.Disposition);
+
+        var unsupported = BuildMessageEvent("evt-unsupported", principal.AccountId, "hello", eventName: "unsupported.event");
+        var unsupportedResult = await ingress.AcceptAsync(unsupported, Sign(unsupported), cancellationToken);
+        Assert.Equal(SocialWebhookDisposition.Ignored, unsupportedResult.Disposition);
+
+        var unknown = BuildMessageEvent("evt-unknown", $"unknown-{Guid.NewGuid():N}", "hello");
+        var unknownResult = await ingress.AcceptAsync(unknown, Sign(unknown), cancellationToken);
+        Assert.Equal(SocialWebhookDisposition.Ignored, unknownResult.Disposition);
+
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            Assert.Empty(await db.InboundEvents.AsNoTracking().ToListAsync(cancellationToken));
+            await uow.CompleteAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task RoutingUsesCanonicalProviderBindingNotAmbientTenant()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var first = await CreateConnectedAccountAsync(cancellationToken);
+        var second = await CreateConnectedAccountAsync(cancellationToken);
+        var payload = BuildMessageEvent("evt-route", first.AccountId, "tenant-one");
+
+        SocialWebhookResult result;
+        using (GetRequiredService<ICurrentTenant>().Change(second.TenantId))
+        {
+            result = await GetRequiredService<IZernioWebhookIngress>()
+                .AcceptAsync(payload, Sign(payload), cancellationToken);
+        }
+
+        Assert.Equal(SocialWebhookDisposition.Accepted, result.Disposition);
+        Assert.Equal(first.TenantId, Assert.IsType<SocialInboundEventReceipt>(result.Event).TenantId);
+
+        using (GetRequiredService<ICurrentTenant>().Change(second.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            Assert.Empty(await db.InboundEvents.AsNoTracking().ToListAsync(cancellationToken));
+            await uow.CompleteAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task SocialInboundEventMigrationIsApplied()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Default");
+        Assert.False(string.IsNullOrWhiteSpace(connectionString));
+
+        await using var connection = new Npgsql.NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            """SELECT COUNT(*) FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261204210000_SocialInboundEvents'""";
+        var count = Assert.IsType<long>(await command.ExecuteScalarAsync(cancellationToken));
+        Assert.Equal(1L, count);
+    }
+
+
+    [Theory]
+    [InlineData("account.restricted", false)]
+    [InlineData("message.received", false)]
+    [InlineData("message.received", true)]
+    public async Task DurableProcessorNormalizesOnce(string eventType, bool historical)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var account = await CreateConnectedAccountAsync(ct);
+        var payload = BuildMessageEvent(Guid.NewGuid().ToString(),account.AccountId,"hello",eventType);
+        if (historical) payload = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(payload).Replace("\"event\":", "\"historical\":true,\"event\":"));
+        var accepted = await GetRequiredService<IZernioWebhookIngress>().AcceptAsync(payload,Sign(payload),ct);
+        Assert.Equal(SocialWebhookDisposition.Accepted,accepted.Disposition);
+        using var scope = ServiceProvider.CreateScope();
+        var processor = scope.ServiceProvider.GetRequiredService<SocialInboundProcessor>();
+        while (await processor.ProcessOneAsync(ct)) { }
+        using (GetRequiredService<ICurrentTenant>().Change(account.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew:true,isTransactional:false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            var item = await db.InboundEvents.AsNoTracking().SingleAsync(x => x.Id == accepted.Event!.IngressId,ct);
+            Assert.Equal("processed",item.ProcessingState); Assert.Equal(1,item.ProcessingAttempts);
+            Assert.Equal(historical,item.Historical);
+            Assert.Equal(eventType == "message.received" && !historical,item.Actionable);
+            Assert.Contains("20261210130000_SocialCommandRecovery",await db.Database.GetAppliedMigrationsAsync(ct));
+            await uow.CompleteAsync(ct);
+        }
+    }
+    [Fact]
+    public async Task LedgerSuppressesDuplicateAndAmbiguousWritesAndRejectsChangedIntent()
+    {
+        var ct = TestContext.Current.CancellationToken; var account = await CreateConnectedAccountAsync(ct);
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(account.TenantId);
+        var executor = GetRequiredService<SocialCommandExecutor>(); var identity = Guid.NewGuid().ToString(); var calls = 0;
+        var command = new SendMessage("conversation","hello");
+        InstagramWriteResult Send(string key) { calls++; return new("message","succeeded"); }
+        await executor.ExecuteAsync(account.TenantId,identity,account.AccountId,command,Send,ct);
+        await executor.ExecuteAsync(account.TenantId,identity,account.AccountId,command,Send,ct);
+        Assert.Equal(1,calls);
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(account.TenantId,identity,account.AccountId,new SendMessage("conversation","changed"),Send,ct));
+        var ambiguous = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(account.TenantId,ambiguous,account.AccountId,command,_ => { calls++; throw new SocialProviderException("provider_unavailable"); },ct));
+        var replay = await executor.ExecuteAsync(account.TenantId,ambiguous,account.AccountId,command,Send,ct);
+        Assert.Equal("ambiguous",replay.State); Assert.Equal(2,calls);
+    }
+
+    [Fact]
+    public async Task InvalidPersistedShapeBecomesFailed()
+    {
+        var ct = TestContext.Current.CancellationToken; var account = await CreateConnectedAccountAsync(ct);
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new { id = Guid.NewGuid().ToString(), @event = "message.received", accountId = account.AccountId });
+        var receipt = await GetRequiredService<IZernioWebhookIngress>().AcceptAsync(payload,Sign(payload),ct);
+        Assert.Equal(SocialWebhookDisposition.Accepted,receipt.Disposition);
+        using var scope = ServiceProvider.CreateScope();
+        while (await scope.ServiceProvider.GetRequiredService<SocialInboundProcessor>().ProcessOneAsync(ct)) { }
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(account.TenantId);
+        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew:true,isTransactional:false);
+        var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+        var item = await db.InboundEvents.AsNoTracking().SingleAsync(x => x.Id == receipt.Event!.IngressId,ct);
+        Assert.Equal("failed",item.ProcessingState); Assert.Equal("invalid_event_shape",item.ProcessingErrorCode);
+        await uow.CompleteAsync(ct);
+    }
+    private async Task<ConnectedAccount> CreateConnectedAccountAsync(CancellationToken cancellationToken)
+    {
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(GetRequiredService<IInstagramProviderConnectionPort>());
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        var profileId = $"profile-{Guid.NewGuid():N}";
+        var accountId = $"account-{Guid.NewGuid():N}";
+        var platformUserId = $"instagram-{Guid.NewGuid():N}";
+        fake.ProfileIdToCreate = profileId;
+
+        await connections.PrepareAsync(principal, cancellationToken);
+        fake.Accounts[(profileId, accountId)] =
+            new InstagramConnectedAccount(accountId, platformUserId, "connected", true);
+        await connections.CompleteAsync(principal, profileId, accountId, cancellationToken);
+
+        return new ConnectedAccount(principal.TenantId, accountId);
+    }
+
+    private static byte[] BuildMessageEvent(
+        string eventId,
+        string accountId,
+        string text,
+        string eventName = "message.received")
+    {
+        return JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            id = eventId,
+            @event = eventName,
+            account = new
+            {
+                id = accountId,
+                accountId,
+                platform = "instagram"
+            },
+            message = new
+            {
+                id = "provider-message-1",
+                conversationId = "conv-1",
+                platform = "instagram",
+                platformMessageId = "ig-message-1",
+                direction = "incoming",
+                text,
+                sender = new { id = "sender-1" },
+                sentAt = "2026-11-20T18:00:00+00:00"
+            }
+        });
+    }
+
+    private static string Sign(ReadOnlySpan<byte> payload)
+    {
+        return Convert.ToHexStringLower(
+            HMACSHA256.HashData(Encoding.UTF8.GetBytes(Secret), payload));
+    }
+
+    private sealed record ConnectedAccount(Guid TenantId, string AccountId);
+}

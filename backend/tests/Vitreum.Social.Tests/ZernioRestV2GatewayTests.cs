@@ -1,0 +1,592 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Xunit;
+
+namespace Vitreum.Social.Tests;
+
+public sealed class ZernioRestV2GatewayTests
+{
+    [Fact]
+    public void CreateProfileUsesV2BearerAuthAndStableIdempotencyHeader()
+    {
+        var fixture = CreateFixture();
+        fixture.Handler.Enqueue(HttpStatusCode.Created, """{"id":"profile-1"}""");
+
+        var profileId = fixture.Gateway.CreateProfile("Vitreum tenant", "vitreum-profile:tenant-1");
+
+        Assert.Equal("profile-1", profileId);
+        var request = Assert.Single(fixture.Handler.Requests);
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal("https://api.zernio.com/v2/profiles", request.Url);
+        Assert.Equal("Bearer test-key", request.Authorization);
+        Assert.Equal("vitreum-profile:tenant-1", request.IdempotencyKey);
+        using var body = JsonDocument.Parse(request.Body!);
+        Assert.Equal("Vitreum tenant", body.RootElement.GetProperty("name").GetString());
+    }
+
+    [Fact]
+    public void InstagramLoginAppliesVitreumBrandingBeforeCreatingConnection()
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?>
+        {
+            ["ZERNIO_CONNECT_LOGO_URL"] = "https://vitreum.7x0.ir/logo.svg",
+            ["ZERNIO_CONNECT_PAGE_COLOR"] = "#060607",
+            ["ZERNIO_CONNECT_PRIVACY_URL"] = "https://vitreum.7x0.ir/privacy",
+            ["ZERNIO_CONNECT_DOMAIN"] = "connect.vitreum.example"
+        });
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":"https://vitreum.7x0.ir/logo.svg"}}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"data":[{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":true,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
+        fixture.Handler.Enqueue(HttpStatusCode.Created,
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://connect.vitreum.example/start"}""");
+
+        var url = fixture.Gateway.GetInstagramAuthorizationUrl(
+            "profile-1",
+            "https://vitreum.7x0.ir/instagram/callback",
+            reconnectAccountId: null,
+            expectedPlatformUserId: "stable-user-id");
+
+        Assert.Equal("https://connect.vitreum.example/start", url);
+        Assert.Equal(3, fixture.Handler.Requests.Count);
+
+        var branding = fixture.Handler.Requests[0];
+        Assert.Equal(new HttpMethod("PATCH"), branding.Method);
+        Assert.Equal("https://api.zernio.com/v2/connections/settings", branding.Url);
+        using (var body = JsonDocument.Parse(branding.Body!))
+        {
+            var welcome = body.RootElement.GetProperty("welcomeScreen");
+            Assert.True(welcome.GetProperty("showByDefault").GetBoolean());
+            Assert.Equal("Vitreum", welcome.GetProperty("brandName").GetString());
+            Assert.Equal("https://vitreum.7x0.ir/logo.svg", welcome.GetProperty("logoUrl").GetString());
+            var theme = welcome.GetProperty("theme");
+            Assert.Equal("Connect Instagram to Vitreum", theme.GetProperty("heading").GetString());
+            Assert.Equal("#060607", theme.GetProperty("pageColor").GetString());
+            Assert.Equal("https://vitreum.7x0.ir/privacy", theme.GetProperty("privacyUrl").GetString());
+            Assert.False(theme.TryGetProperty("termsUrl", out _));
+        }
+
+        var connect = fixture.Handler.Requests[2];
+        Assert.Equal(HttpMethod.Post, connect.Method);
+        Assert.Equal("https://api.zernio.com/v2/connections", connect.Url);
+        using (var body = JsonDocument.Parse(connect.Body!))
+        {
+            var root = body.RootElement;
+            Assert.Equal("instagram", root.GetProperty("platform").GetString());
+            Assert.Equal("instagram_login", root.GetProperty("loginMethod").GetString());
+            Assert.False(root.TryGetProperty("oauthAppId", out _));
+            Assert.False(root.TryGetProperty("reconnectAccountId", out _));
+            Assert.False(root.TryGetProperty("expectedPlatformUserId", out _));
+            var scopes = root.GetProperty("scopes").EnumerateArray().Select(static value => value.GetString()).ToArray();
+            Assert.Contains("messaging_read", scopes);
+            Assert.Contains("comments_read", scopes);
+        }
+    }
+
+    [Fact]
+    public void ReconnectUsesCanonicalProviderAccountId()
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?>
+        {
+            ["ZERNIO_CONNECT_DOMAIN"] = "connect.vitreum.example"
+        });
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":null}}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"data":[{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":true,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
+        fixture.Handler.Enqueue(HttpStatusCode.Created,
+            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://connect.vitreum.example/reconnect"}""");
+
+        _ = fixture.Gateway.GetInstagramAuthorizationUrl(
+            "profile-1",
+            "https://future-vitreum.example/instagram/callback",
+            "account-1",
+            "platform-user-1");
+
+        using var body = JsonDocument.Parse(fixture.Handler.Requests[2].Body!);
+        Assert.Equal("account-1", body.RootElement.GetProperty("reconnectAccountId").GetString());
+    }
+
+    [Fact]
+    public void FacebookLoginIsSupportedWithoutUnsupportedCustomOAuthApp()
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?>
+        {
+            ["ZERNIO_INSTAGRAM_LOGIN_METHOD"] = "facebook_login",
+            ["ZERNIO_CONNECT_DOMAIN"] = "connect.vitreum.example"
+        });
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":null}}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"data":[{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":true,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
+        fixture.Handler.Enqueue(HttpStatusCode.Created,
+            """{"id":"conn-fb","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://connect.vitreum.example/oauth"}""");
+
+        _ = fixture.Gateway.GetInstagramAuthorizationUrl(
+            "profile-1",
+            "https://future-vitreum.example/instagram/callback",
+            null,
+            null);
+
+        using var body = JsonDocument.Parse(fixture.Handler.Requests[2].Body!);
+        Assert.Equal("facebook_login", body.RootElement.GetProperty("loginMethod").GetString());
+        Assert.False(body.RootElement.TryGetProperty("oauthAppId", out _));
+    }
+
+    [Theory]
+    [InlineData("instagram_login")]
+    [InlineData("facebook_login")]
+    public void ProductConnectionRejectsCustomOAuthAppConfiguration(string loginMethod)
+    {
+        var configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["ZERNIO_INSTAGRAM_LOGIN_METHOD"] = loginMethod,
+            ["ZERNIO_INSTAGRAM_OAUTH_APP_ID"] = "custom-app"
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            ZernioV2Contract.FromConfiguration(configuration));
+
+        Assert.Contains("not permitted by the current Vitreum product connection policy", error.Message);
+    }
+
+    [Fact]
+    public void AccountReadUsesV2HealthAndPreservesProviderErrorDetail()
+    {
+        var fixture = CreateFixture();
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"id":"account-1","platform":"instagram","profileId":"profile-1","platformUserId":"ig-1","username":"vitreum_test","displayName":null,"profilePicture":null,"profileUrl":null,"status":"connected","parkedAt":null,"platformStatus":"active","parentAccountId":null,"createdAt":"2026-12-10T00:00:00Z","updatedAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"id":"account-1","platform":"instagram","username":"vitreum_test","displayName":null,"profileId":"profile-1","ownerUserId":"owner","status":"error","needsReconnect":true,"canPost":false,"canFetchAnalytics":false,"analyticsSupported":true,"scopeAreas":null,"tokenValid":false,"tokenExpiresAt":null,"issues":["token_invalid"],"messagingRestriction":null,"publishingRestriction":null,"analyticsSync":null,"analyticsOff":null,"inboundActivity":null,"coexistenceHistorySync":null,"postingDelay":{},"disconnectReason":"provider_error","disconnectionType":"unintentional","unhealthySince":"2026-12-10T00:00:00Z","providerError":{"code":"190","subcode":"463","error":"OAuthException","message":"Session expired","errorCodes":[190,463]}}""");
+
+        var account = fixture.Gateway.GetInstagramAccount("profile-1", "account-1");
+
+        Assert.NotNull(account);
+        Assert.False(account.Healthy);
+        Assert.True(account.Health!.NeedsReconnect);
+        Assert.False(account.Health.TokenValid);
+        Assert.Equal("190", account.Health.ProviderError!.Code);
+        Assert.Equal("463", account.Health.ProviderError.Subcode);
+        Assert.Equal("OAuthException", account.Health.ProviderError.Error);
+    }
+
+    [Fact]
+    public void AccountCapabilitiesRemainProviderInternalAndTyped()
+    {
+        var fixture = CreateFixture();
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"accountId":"account-1","platform":"instagram","accountType":"page","usable":true,"unusableReason":null,"posting":{"available":true},"inbox":{"messages":{"available":true},"comments":{"available":true,"actions":["reply","hide","private_reply"]},"mentions":{"available":true}},"messagingProfile":{"available":true},"analytics":{"available":true}}""");
+
+        var capabilities = fixture.Administration.GetAccountCapabilities("account-1");
+
+        Assert.True(capabilities.Usable);
+        Assert.True(capabilities.PostingAvailable);
+        Assert.True(capabilities.MessagingAvailable);
+        Assert.True(capabilities.CommentsAvailable);
+        Assert.Contains("private_reply", capabilities.CommentActions);
+        Assert.True(capabilities.MentionsAvailable);
+        Assert.True(capabilities.AnalyticsAvailable);
+    }
+
+    [Fact]
+    public void ProviderAdministrationCoversOAuthInvitesAndBrandedDomains()
+    {
+        var fixture = CreateFixture();
+        fixture.Handler.Enqueue(HttpStatusCode.Created,
+            """{"id":"app-1","platform":"instagram","label":"Vitreum Instagram","clientId":"client-1","metaAppId":null,"hasSlackSigningSecret":false,"scopeAreas":["posting","messaging"],"status":"unchecked","lastCheckedAt":null,"lastError":null,"accountCount":0,"redirectUri":"https://connect.vitreum.example/oauth/callback","callbackOnConnectDomain":true,"webhook":null,"sharedWebhookUrl":null,"slackEvents":null,"createdAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.Created,
+            """{"id":"invite-1","platform":"instagram","profileId":"profile-1","accountId":null,"loginMethod":"instagram_login","status":"pending","inviteUrl":"https://connect.vitreum.example/invite/1","expiresAt":"2026-12-17T00:00:00Z","usedAt":null,"createdAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.Created,
+            """{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"pending","connectEnabled":false,"ownershipVerified":false,"records":[{"type":"CNAME","name":"connect.vitreum.example","host":"connect","value":"connect.zernio.com"}],"activatedAt":null,"createdAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":false,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":true,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}""");
+
+        var app = fixture.Administration.CreateOAuthApp(new ZernioOAuthAppWrite(
+            "Vitreum Instagram",
+            "instagram",
+            "client-1",
+            "secret-1",
+            ["posting", "messaging"],
+            CallbackOnConnectDomain: true));
+        var invite = fixture.Administration.CreateConnectionInvite(new ZernioConnectionInviteWrite(
+            "profile-1",
+            "instagram_login"));
+        var domain = fixture.Administration.CreateConnectionDomain("connect.vitreum.example");
+        var checkedDomain = fixture.Administration.CheckConnectionDomain(domain.Id);
+        var enabledDomain = fixture.Administration.UpdateConnectionDomain(domain.Id, connectEnabled: true);
+
+        Assert.True(app.CallbackOnConnectDomain);
+        Assert.StartsWith("https://connect.vitreum.example", app.RedirectUri);
+        Assert.StartsWith("https://connect.vitreum.example", invite.InviteUrl);
+        Assert.True(checkedDomain.OwnershipVerified);
+        Assert.True(enabledDomain.ConnectEnabled);
+
+        using var oauthBody = JsonDocument.Parse(fixture.Handler.Requests[0].Body!);
+        Assert.True(oauthBody.RootElement.GetProperty("callbackOnConnectDomain").GetBoolean());
+        Assert.Equal("secret-1", oauthBody.RootElement.GetProperty("clientSecret").GetString());
+        using var inviteBody = JsonDocument.Parse(fixture.Handler.Requests[1].Body!);
+        Assert.Equal("instagram", inviteBody.RootElement.GetProperty("platform").GetString());
+        Assert.Equal("instagram_login", inviteBody.RootElement.GetProperty("loginMethod").GetString());
+    }
+
+    [Fact]
+    public void CompleteConnectionSupportsFacebookLoginSecondarySelection()
+    {
+        var fixture = CreateFixture();
+        fixture.Handler.Enqueue(HttpStatusCode.OK,
+            """{"id":"conn-fb","platform":"instagram","profileId":"profile-1","status":"connected","accountIds":["account-1"],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":null}""");
+
+        var result = fixture.Administration.CompleteConnection("conn-fb", ["page-option-1"]);
+
+        Assert.Equal("connected", result.Status);
+        Assert.Equal("account-1", Assert.Single(result.AccountIds));
+        using var body = JsonDocument.Parse(Assert.Single(fixture.Handler.Requests).Body!);
+        var optionIds = body.RootElement.GetProperty("optionIds").EnumerateArray().ToArray();
+        Assert.Equal("page-option-1", Assert.Single(optionIds).GetString());
+    }
+
+    [Fact]
+    public void LifecycleAdministrationUsesTypedLosslessV2Contracts()
+    {
+        var fixture = CreateFixture();
+        const string profile =
+            """{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"contentRetention":"all","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureProfileField":{"retained":true}}""";
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"data":[{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"contentRetention":"all","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureListedField":"kept"}],"pagination":{"nextCursor":"cursor-2","hasMore":true}}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK, profile);
+        fixture.Handler.Enqueue(HttpStatusCode.OK, profile);
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"data":[{"id":"account-1","platform":"instagram","profileId":"profile-1","platformUserId":"ig-1","username":"vitreum","displayName":null,"profilePicture":null,"profileUrl":null,"status":"connected","parkedAt":null,"platformStatus":"active","parentAccountId":null,"isActive":true,"needsReconnection":false,"tokenExpiresAt":null,"isEnabled":true,"managedByZernio":true,"requestedScopeAreas":[],"oauthAppId":null,"rateLimitedUntil":null,"messagingRestriction":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
+        fixture.Handler.Enqueue(
+            HttpStatusCode.Created,
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-11T00:00:00Z","expiresAt":"2026-12-11T01:00:00Z","authUrl":"https://connect.example/start","futureConnectionField":42}""");
+
+        var profiles = fixture.Administration
+            .ListProfiles(new SocialPageRequest("cursor-1", 25))
+            .RequirePayload<InstagramProviderListProfilesResponse>();
+        var listed = Assert.Single(profiles.Data);
+        var fetched = fixture.Administration
+            .GetProfile("profile-1")
+            .RequirePayload<InstagramProviderProfile>();
+        var updated = fixture.Administration
+            .UpdateProfile(
+                "profile-1",
+                new InstagramProviderUpdateProfileRequest { Name = "Updated" })
+            .RequirePayload<InstagramProviderProfile>();
+        var accounts = fixture.Administration
+            .ListAccounts(
+                "profile-1",
+                new SocialPageRequest(Size: 10))
+            .RequirePayload<InstagramProviderListAccountsResponse>();
+        var account = Assert.Single(accounts.Data);
+        var connection = fixture.Administration
+            .CreateConnectionCode(
+                "conn-1",
+                new InstagramProviderCreateConnectionCodeRequest
+                {
+                    Code = "123456",
+                    State = "opaque-state"
+                })
+            .RequirePayload<InstagramProviderConnection>();
+
+        Assert.Equal("cursor-2", profiles.Pagination.NextCursor);
+        Assert.Equal("profile-1", listed.Id);
+        Assert.True(listed.ExtensionData!.ContainsKey("futureListedField"));
+        Assert.Equal("profile-1", fetched.Id);
+        Assert.True(fetched.ExtensionData!.ContainsKey("futureProfileField"));
+        Assert.Equal("profile-1", updated.Id);
+        Assert.Equal("account-1", account.Id);
+        Assert.Equal("conn-1", connection.Id);
+        Assert.True(connection.ExtensionData!.ContainsKey("futureConnectionField"));
+
+        Assert.Equal(
+            "https://api.zernio.com/v2/profiles?limit=25&cursor=cursor-1",
+            fixture.Handler.Requests[0].Url);
+        Assert.Equal(
+            "https://api.zernio.com/v2/profiles/profile-1",
+            fixture.Handler.Requests[1].Url);
+        Assert.Equal(
+            new HttpMethod("PATCH"),
+            fixture.Handler.Requests[2].Method);
+        Assert.Contains(
+            "profileId=profile-1",
+            fixture.Handler.Requests[3].Url,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "platform=instagram",
+            fixture.Handler.Requests[3].Url,
+            StringComparison.Ordinal);
+        Assert.Equal(
+            "https://api.zernio.com/v2/connections/conn-1/code",
+            fixture.Handler.Requests[4].Url);
+        using var codeBody = JsonDocument.Parse(fixture.Handler.Requests[4].Body!);
+        Assert.Equal("123456", codeBody.RootElement.GetProperty("code").GetString());
+        Assert.Equal("opaque-state", codeBody.RootElement.GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public void ConnectionFailsClosedWhenCustomConnectDomainIsNotConfigured()
+    {
+        var fixture = CreateFixture();
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":null}}""");
+
+        var error = Assert.Throws<ZernioGatewayException>(() =>
+            fixture.Gateway.GetInstagramAuthorizationUrl(
+                "profile-1",
+                "https://future-vitreum.example/instagram/callback",
+                null,
+                null));
+
+        Assert.Equal("provider_configuration", error.Code);
+        Assert.Equal("connect_domain_not_configured", error.ProviderCode);
+        Assert.DoesNotContain(
+            fixture.Handler.Requests,
+            request => request.Method == HttpMethod.Post &&
+                       request.Url == "https://api.zernio.com/v2/connections");
+    }
+
+    [Fact]
+    public void ConfiguredConnectDomainIsVerifiedOnceAndUsedForReturnedAuthUrls()
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?>
+        {
+            ["ZERNIO_CONNECT_DOMAIN"] = "Connect.Vitreum.Example."
+        });
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":null}}""");
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"data":[{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":true,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
+        fixture.Handler.Enqueue(
+            HttpStatusCode.Created,
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://connect.vitreum.example/start/1"}""");
+        fixture.Handler.Enqueue(
+            HttpStatusCode.Created,
+            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://connect.vitreum.example/start/2"}""");
+
+        var first = fixture.Gateway.GetInstagramAuthorizationUrl(
+            "profile-1",
+            "https://future-vitreum.example/instagram/callback",
+            null,
+            null);
+        var second = fixture.Gateway.GetInstagramAuthorizationUrl(
+            "profile-1",
+            "https://future-vitreum.example/instagram/callback",
+            null,
+            null);
+
+        Assert.Equal("https://connect.vitreum.example/start/1", first);
+        Assert.Equal("https://connect.vitreum.example/start/2", second);
+        Assert.Equal(
+            1,
+            fixture.Handler.Requests.Count(
+                request => request.Url.Contains(
+                    "/connections/domains",
+                    StringComparison.Ordinal)));
+        Assert.Equal(
+            2,
+            fixture.Handler.Requests.Count(
+                request => request.Method == HttpMethod.Post &&
+                           request.Url == "https://api.zernio.com/v2/connections"));
+    }
+
+    [Fact]
+    public void ConfiguredConnectDomainFailsClosedBeforeConnectionWhenNotReady()
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?>
+        {
+            ["ZERNIO_CONNECT_DOMAIN"] = "connect.vitreum.example"
+        });
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":null}}""");
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"data":[{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":false,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
+
+        var error = Assert.Throws<ZernioGatewayException>(() =>
+            fixture.Gateway.GetInstagramAuthorizationUrl(
+                "profile-1",
+                "https://future-vitreum.example/instagram/callback",
+                null,
+                null));
+
+        Assert.Equal("provider_configuration", error.Code);
+        Assert.Equal("connect_domain_not_ready", error.ProviderCode);
+        Assert.DoesNotContain(
+            fixture.Handler.Requests,
+            request => request.Method == HttpMethod.Post &&
+                       request.Url == "https://api.zernio.com/v2/connections");
+    }
+
+    [Fact]
+    public void ConfiguredConnectDomainRejectsProviderAuthUrlOnAnotherHost()
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?>
+        {
+            ["ZERNIO_CONNECT_DOMAIN"] = "connect.vitreum.example"
+        });
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":null}}""");
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            """{"data":[{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":true,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
+        fixture.Handler.Enqueue(
+            HttpStatusCode.Created,
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://zernio.com/connect/1"}""");
+
+        var error = Assert.Throws<ZernioGatewayException>(() =>
+            fixture.Gateway.GetInstagramAuthorizationUrl(
+                "profile-1",
+                "https://future-vitreum.example/instagram/callback",
+                null,
+                null));
+
+        Assert.Equal("provider_contract", error.Code);
+        Assert.Equal("connect_domain_auth_url_mismatch", error.ProviderCode);
+    }
+
+    [Fact]
+    public void ConnectDomainConfigurationAcceptsHostnameOnly()
+    {
+        var contract = ZernioV2Contract.FromConfiguration(
+            BuildConfiguration(new Dictionary<string, string?>
+            {
+                ["ZERNIO_CONNECT_DOMAIN"] = "Connect.Vitreum.Example."
+            }));
+
+        Assert.Equal("connect.vitreum.example", contract.ConnectDomainHost);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            ZernioV2Contract.FromConfiguration(
+                BuildConfiguration(new Dictionary<string, string?>
+                {
+                    ["ZERNIO_CONNECT_DOMAIN"] = "https://connect.vitreum.example"
+                })));
+    }
+
+    [Fact]
+    public void MissingApiKeyFailsBeforeNetworkCall()
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?> { ["ZERNIO_API_KEY"] = null });
+
+        var error = Assert.Throws<ZernioGatewayException>(() =>
+            fixture.Gateway.CreateProfile("Vitreum", "key"));
+
+        Assert.Equal("provider_not_configured", error.Code);
+        Assert.Empty(fixture.Handler.Requests);
+    }
+
+    private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
+    {
+        var configuration = BuildConfiguration(overrides);
+        var contract = ZernioV2Contract.FromConfiguration(configuration);
+        var handler = new RecordingHandler();
+        var factory = new StubHttpClientFactory(handler);
+        var client = new ZernioV2Client(factory, contract);
+        var gateway = new ZernioRestV2Gateway(client, contract);
+        return new GatewayFixture(gateway, gateway, handler);
+    }
+
+    private static IConfiguration BuildConfiguration(IReadOnlyDictionary<string, string?>? overrides = null)
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["ZERNIO_API_KEY"] = "test-key",
+            ["ZERNIO_API_BASE"] = "https://api.zernio.com/v2"
+        };
+
+        if (overrides is not null)
+        {
+            foreach (var (key, value) in overrides)
+            {
+                values[key] = value;
+            }
+        }
+
+        return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+    }
+
+    private sealed record GatewayFixture(
+        ZernioRestV2Gateway Gateway,
+        IZernioConnectionAdministration Administration,
+        RecordingHandler Handler);
+
+    private sealed class StubHttpClientFactory : IHttpClientFactory
+    {
+        private readonly HttpMessageHandler _handler;
+
+        internal StubHttpClientFactory(HttpMessageHandler handler)
+        {
+            _handler = handler;
+        }
+
+        public HttpClient CreateClient(string name) => new(_handler, disposeHandler: false);
+    }
+
+    private sealed class RecordingHandler : HttpMessageHandler
+    {
+        private readonly Queue<HttpResponseMessage> _responses = new();
+
+        internal List<CapturedRequest> Requests { get; } = [];
+
+        internal void Enqueue(HttpStatusCode statusCode, string json)
+        {
+            _responses.Enqueue(new HttpResponseMessage(statusCode)
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            });
+        }
+
+        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Capture(request, cancellationToken).GetAwaiter().GetResult();
+            return _responses.Count > 0
+                ? _responses.Dequeue()
+                : throw new InvalidOperationException("No fake Zernio response was queued.");
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            await Capture(request, cancellationToken);
+            return _responses.Count > 0
+                ? _responses.Dequeue()
+                : throw new InvalidOperationException("No fake Zernio response was queued.");
+        }
+
+        private async Task Capture(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var body = request.Content is null
+                ? null
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            Requests.Add(new CapturedRequest(
+                request.Method,
+                request.RequestUri!.ToString(),
+                request.Headers.Authorization?.ToString(),
+                request.Headers.TryGetValues("Idempotency-Key", out var values)
+                    ? values.Single()
+                    : null,
+                body));
+        }
+    }
+
+    private sealed record CapturedRequest(
+        HttpMethod Method,
+        string Url,
+        string? Authorization,
+        string? IdempotencyKey,
+        string? Body);
+}

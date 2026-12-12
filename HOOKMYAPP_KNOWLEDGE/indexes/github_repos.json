@@ -1,0 +1,76 @@
+[
+  {
+    "name": "agent-skills",
+    "url": "https://github.com/hookmyapp/agent-skills",
+    "description": "Agent skills for WhatsApp integration with HookMyApp. Install: npx skills add hookmyapp/agent-skills",
+    "defaultBranch": "main",
+    "commit": "0341aab881d22683078668d11d774cb2fe0227d7",
+    "files": 55,
+    "keyDocs": [
+      "README.md",
+      "skills/integrate-hookmyapp/SKILL.md"
+    ]
+  },
+  {
+    "name": "webhook-starter-kit",
+    "url": "https://github.com/hookmyapp/webhook-starter-kit",
+    "description": "WhatsApp webhook starter kit for HookMyApp. Fork, install, receive webhooks in 5 minutes.",
+    "defaultBranch": "main",
+    "commit": "eaa27539c5937a08262e0aa95124d1cd66a076f5",
+    "files": 28,
+    "keyDocs": [
+      "AGENTS.md",
+      "CHANGELOG.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      "README.md"
+    ]
+  },
+  {
+    "name": "cli",
+    "url": "https://github.com/hookmyapp/cli",
+    "description": "HookMyApp CLI - connect WhatsApp Business API in minutes",
+    "defaultBranch": "main",
+    "commit": "272106712569a96afd55609f2649d8b3e1ac957d",
+    "files": 304,
+    "keyDocs": [
+      "CHANGELOG.md",
+      "README.md"
+    ]
+  },
+  {
+    "name": "openclaw-plugin",
+    "url": "https://github.com/hookmyapp/openclaw-plugin",
+    "description": null,
+    "defaultBranch": "main",
+    "commit": "944bfa1ecf015215120f0aa3bbc9775b0846f317",
+    "files": 37,
+    "keyDocs": [
+      "README.md",
+      "skills/hookmyapp-whatsapp-setup/SKILL.md"
+    ]
+  },
+  {
+    "name": "hermes-agent-plugin",
+    "url": "https://github.com/hookmyapp/hermes-agent-plugin",
+    "description": null,
+    "defaultBranch": "release",
+    "commit": "3bd6e7809f745c5b88680601d67d18685d314705",
+    "files": 20,
+    "keyDocs": [
+      "README.md"
+    ]
+  },
+  {
+    "name": "templates",
+    "url": "https://github.com/hookmyapp/templates",
+    "description": "Templates you can clone, deploy, and change.",
+    "defaultBranch": "main",
+    "commit": "c87b3af12918d9cfe857eb42db18816377e58bc0",
+    "files": 84,
+    "keyDocs": [
+      "README.md",
+      "whatsapp-ai-agent/README.md"
+    ]
+  }
+]

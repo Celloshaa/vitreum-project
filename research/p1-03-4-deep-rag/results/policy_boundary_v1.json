@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "benchmark_kind": "P1-03.4 deterministic policy-boundary negative checks",
+  "checks": {
+    "retrieved_text_not_in_system_policy": true,
+    "retrieved_text_cannot_add_authorized_action": true,
+    "model_has_no_write_authority": true,
+    "ambiguous_medical_handoff": true,
+    "exact_approved_contraindication_may_relay_policy": true,
+    "decision_vocabulary_contains_handoff": true
+  },
+  "all_passed": true,
+  "note": "This proves deterministic request/policy separation only. Model prompt-injection robustness remains a P1-03 model-eval concern; external authorization remains outside the model regardless."
+}

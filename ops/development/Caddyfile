@@ -1,0 +1,24 @@
+{
+    admin off
+    auto_https disable_redirects
+}
+
+https://:8790 {
+    tls {$VITREUM_TLS_CERT} {$VITREUM_TLS_KEY}
+
+    @projection path /advanced-projection/*
+    handle @projection {
+        reverse_proxy 127.0.0.1:1812
+    }
+
+    @backend path /api/* /health/* /swagger/*
+    handle @backend {
+        reverse_proxy 127.0.0.1:5055
+    }
+
+    handle {
+        root * {$VITREUM_FRONTEND_ROOT}
+        try_files {path} /index.html
+        file_server
+    }
+}

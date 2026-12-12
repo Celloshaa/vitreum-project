@@ -1,0 +1,71 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Xunit;
+namespace Vitreum.Social.Tests;
+public sealed class SocialTransportTests
+{
+    [Fact]
+    public void RateFailureCarriesSafeMetadataAndBlocksNextOperatorCall()
+    {
+        var handler = new Handler(); var budget = new SocialRequestBudget(new());
+        var client = Client(handler,budget); var adapter = new ZernioOperatingPort(client);
+        handler.Response = new(HttpStatusCode.TooManyRequests) { Content = new StringContent("{\"error\":{\"code\":\"limited\"}}") };
+        handler.Response.Headers.RetryAfter = new(TimeSpan.FromSeconds(30));
+        handler.Response.Headers.TryAddWithoutValidation("X-Request-Id","request-1");
+        var error = Assert.Throws<SocialProviderException>(() => adapter.Execute("a","p",new MarkRead("c"),"stable"));
+        Assert.Equal("request-1",error.Details!.RequestId); Assert.Equal(TimeSpan.FromSeconds(30),error.Details.RetryAfter);
+        Assert.Throws<SocialProviderException>(() => client.Send<JsonElement>(HttpMethod.Get,"/jobs/j","getJob"));
+        Assert.Equal(1,handler.Calls);
+    }
+    [Fact]
+    public void PublishingUsesStableKeyAndInstagramStoryShape()
+    {
+        var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
+        handler.Response = new(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"id":"resource","status":"published","title":null,"content":"hello","contentNotRetained":false,"profileId":"p","createdBy":"test","queueId":null,"fromQueue":false,"externalId":"stable-key","scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],"mediaItems":[],"platforms":[],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}""")
+        };
+        adapter.Execute("a","p",new CreatePost(new("hello",InstagramPostKind.Story,[new("https://example.test/a.jpg","image/jpeg")])),"stable-key");
+        Assert.Equal("stable-key",handler.Key);
+        using var doc = JsonDocument.Parse(handler.Body!); var root = doc.RootElement;
+        Assert.Equal("stable-key",root.GetProperty("externalId").GetString());
+        Assert.Equal("story",root.GetProperty("platforms")[0].GetProperty("platformOptions").GetProperty("contentType").GetString());
+        Assert.Equal("image",root.GetProperty("mediaItems")[0].GetProperty("type").GetString());
+    }
+    [Fact]
+    public void ConversationSearchUsesRequiredParticipantAndAccountId()
+    {
+        var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
+        handler.Response = new(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"data":[],"pagination":{"nextCursor":null,"hasMore":false}}""")
+        };
+        adapter.Read("account",string.Empty,new FindConversations("contact user"),new("opaque",25));
+        Assert.Contains("/conversations/search?participant=contact%20user",handler.Path);
+        Assert.Contains("accountId=account",handler.Path);
+        Assert.DoesNotContain("query=",handler.Path);
+    }
+    [Fact]
+    public void JobReadUsesCuratedPathWithoutUnsupportedPagination()
+    {
+        var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
+        adapter.Read("account",string.Empty,new Job("job/x"),new("opaque+/=",25));
+        Assert.EndsWith("/jobs/job%2Fx",handler.Path);
+    }
+    private static ZernioV2Client Client(Handler handler, SocialRequestBudget budget) => new(new Factory(handler),ZernioV2Contract.FromConfiguration(
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["ZERNIO_API_KEY"] = "test" }).Build()),budget);
+    private sealed class Factory(Handler handler) : IHttpClientFactory { public HttpClient CreateClient(string name) => new(handler,false); }
+    private sealed class Handler : HttpMessageHandler
+    {
+        internal int Calls; internal string? Body; internal string? Path; internal string? Key;
+        internal HttpResponseMessage Response = new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"resource\"}") };
+        protected override HttpResponseMessage Send(HttpRequestMessage request,CancellationToken cancellationToken)
+        {
+            Calls++; Path = request.RequestUri!.AbsoluteUri; Body = request.Content?.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
+            Key = request.Headers.TryGetValues("Idempotency-Key",out var values) ? values.Single() : null;
+            return Response;
+        }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken) => Task.FromResult(Send(request,cancellationToken));
+    }
+}

@@ -1,0 +1,156 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import AdvancedPage from "./AdvancedPage";
+
+const mocks = vi.hoisted(() => ({
+  viewer: {
+    isPending: false,
+    data: {
+      state: "not_started",
+      viewerActive: false,
+      profileStored: false,
+      projectionPath: null as string | null
+    }
+  },
+  start: { mutate: vi.fn(), isPending: false, isError: false },
+  stop: { mutate: vi.fn(), isPending: false, isError: false }
+}));
+
+vi.mock("@/api/queries", () => ({
+  useSession: () => ({ isPending: false, data: { authenticated: true } }),
+  useInstagramStatus: () => ({
+    isPending: false,
+    data: { state: "connected", username: "vitreum_test" }
+  }),
+  useAdvancedViewerStatus: () => mocks.viewer,
+  useStartAdvancedViewer: () => mocks.start,
+  useStopAdvancedViewer: () => mocks.stop,
+  useLogout: () => ({ isPending: false, mutateAsync: vi.fn() })
+}));
+
+function renderPage() {
+  render(<MemoryRouter><AdvancedPage /></MemoryRouter>);
+}
+
+describe("AdvancedPage", () => {
+  afterEach(() => cleanup());
+
+  beforeEach(() => {
+    mocks.viewer.data = {
+      state: "not_started",
+      viewerActive: false,
+      profileStored: false,
+      projectionPath: null
+    };
+    mocks.start.isPending = false;
+    mocks.start.isError = false;
+    mocks.stop.isPending = false;
+    mocks.stop.isError = false;
+    window.sessionStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it("offers Advanced Interaction activation without inventing a credential form", () => {
+    renderPage();
+
+    expect(screen.getByText("Ready")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activate Advanced Interaction" })).toBeInTheDocument();
+    expect(screen.getByText(/sign in on Instagram once/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/password|otp|challenge/i)).not.toBeInTheDocument();
+  });
+
+  it("renders the short-lived real Instagram projection while reauthentication is required", () => {
+    mocks.viewer.data = {
+      state: "reauth_required",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/advanced-projection/test-lease"
+    };
+
+    renderPage();
+
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+    expect(frame).toBeInTheDocument();
+    expect(frame.getAttribute("src")).toBe("/advanced-projection/test-lease");
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(screen.getByText("instagram.com")).toBeInTheDocument();
+    expect(screen.queryByText(/does not save your Instagram password or verification codes/i)).not.toBeInTheDocument();
+    expect(screen.queryByAltText("Interactive Instagram page")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/password|otp|challenge/i)).not.toBeInTheDocument();
+  });
+
+  it("fails visibly instead of showing a blank viewer when the projection lease is missing", () => {
+    mocks.viewer.data = {
+      state: "viewer_active",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: null
+    };
+
+    renderPage();
+
+    expect(screen.getByText(/Instagram couldn’t open correctly/i)).toBeInTheDocument();
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
+  it("shows Instagram verification as an explicit in-progress state without cloning the challenge", () => {
+    mocks.viewer.data = {
+      state: "challenge_required",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/advanced-projection/challenge-lease"
+    };
+
+    renderPage();
+
+    expect(screen.queryByText(/Instagram needs verification/i)).not.toBeInTheDocument();
+    expect(screen.getByTitle("Instagram sign-in")).toHaveAttribute(
+      "src",
+      "/advanced-projection/challenge-lease"
+    );
+    expect(screen.queryByLabelText(/verification code|otp|challenge/i)).not.toBeInTheDocument();
+  });
+
+  it("hands off successful activation calmly before returning to the normal Active page", () => {
+    window.sessionStorage.setItem("vitreum:advanced:activation-pending", "1");
+    mocks.viewer.data = {
+      state: "authenticated",
+      viewerActive: false,
+      profileStored: true,
+      projectionPath: null
+    };
+
+    renderPage();
+
+    expect(screen.getByText("Advanced Interaction is ready")).toBeInTheDocument();
+    expect(screen.getByText(/@vitreum_test is connected/i)).toBeInTheDocument();
+    expect(screen.getByText(/sign-in is saved/i)).toBeInTheDocument();
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.getByText(/Advanced Interaction is active for this Instagram account/i)).toBeInTheDocument();
+    expect(screen.queryByText("Advanced Interaction is ready")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Activate Advanced Interaction" })).not.toBeInTheDocument();
+    expect(window.sessionStorage.getItem("vitreum:advanced:activation-pending")).toBeNull();
+  });
+
+  it("shows fail-closed state for the wrong Instagram account", () => {
+    mocks.viewer.data = {
+      state: "wrong_account",
+      viewerActive: false,
+      profileStored: true,
+      projectionPath: null
+    };
+
+    renderPage();
+
+    expect(screen.getByText("Needs attention")).toBeInTheDocument();
+    expect(screen.getByText(/isn’t the Instagram account connected to Vitreum/i)).toBeInTheDocument();
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+  });
+});

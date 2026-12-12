@@ -1,0 +1,40 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.env
+.tmp/
+.env.*
+cache/
+models/
+proxies/
+artifacts/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.wav
+*.mp3
+*.npy
+*.sqlite
+*.sqlite3
+
+# Local agent/browser/runtime state — never commit
+.playwright-cli/
+.playwright-mcp/
+.workspace/
+NUL
+**/.state/
+
+# Generated/build outputs for the locked rewrite
+**/bin/
+**/obj/
+frontend/dist/
+frontend/openapi.json
+frontend/src/api/generated/
+.ci/
+
+# Server-only credentials: preserve local paths; never publish values or bundles.
+/private/credentials/*
+!/private/credentials/README.md
+/poc/instagram_connection/test_credentials/*.enc

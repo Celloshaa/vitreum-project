@@ -1,0 +1,2225 @@
+openapi: 3.1.0
+info:
+  title: HookMyApp API
+  version: 1.0.0
+  description: |
+    The HookMyApp REST API. Everything the dashboard and the CLI can do, your
+    code and your AI agents can do too.
+
+    ## Authentication
+
+    Two kinds of Bearer credentials exist. Do not mix them up:
+
+    - **API key (`hmok_...`)** authenticates *you* (or your agent) to
+      `https://api.hookmyapp.com`.
+      Create one in the dashboard under **Org → API keys → Create API Key**
+      (full org access, optional expiration date, reveal or
+      revoke it any time from that page), or without a
+      browser via the [agent auth flow](#tag/agent-auth) described in
+      [`GET /auth.md`](https://api.hookmyapp.com/auth.md). That flow can mint a
+      scope-limited key. Send it as `Authorization: Bearer hmok_...`, or on
+      `/mcp` as `X-API-Key: hmok_...`. Use it for org, workspace, customer,
+      channel and webhook management.
+    - **Channel token (`hmat_...`)** sends messages, replies to comments, and
+      publishes from one connected channel.
+      Mint it with `GET /meta/channels/{id}/token`. It is not valid on
+      `https://api.hookmyapp.com`.
+      The same sends, replies and publishing are also available with the API key under
+      `/channels/{ch}` (see the Channel actions tag).
+
+    Browser sessions from the dashboard use the same endpoints with a session
+    cookie or WorkOS JWT instead of `hmok_`.
+
+    ## IDs
+
+    Every ID on the wire is a typed public ID, never an internal UUID:
+    `ws_` workspace/customer, `ch_` channel, `org_` organization,
+    `cred_` connection credential, `ac_` agent credential.
+
+    ## Workspace context
+
+    Workspace-scoped routes (channels, webhook config, and deliveries) resolve the
+    workspace from the `X-Workspace-Id: ws_XXXXXXXX` header.
+
+    ## Errors
+
+    Errors return a stable machine-readable `code` plus a human `message`.
+    Agent tokens that exceed their granted scopes get `403 AGENT_SCOPE_INSUFFICIENT`.
+
+    ## Webhook signatures
+
+    Deliveries to your webhook are signed with `X-HookMyApp-Signature-256`,
+    an HMAC-SHA256 of the raw body keyed on the channel `WEBHOOK_HMAC_SECRET`.
+    The Verify Token is a separate value used only for the GET ownership probe.
+servers:
+  - url: https://api.hookmyapp.com
+    description: Production
+security:
+  - bearerAuth: []
+tags:
+  - name: Agent auth
+    description: Register an agent credential (`hmok_`) with email OTP, no browser needed
+  - name: Organizations
+    description: Your organization and its summary
+  - name: Customers
+    description: Customer workspaces you run messaging for (SaaS Mode)
+  - name: Onboarding links
+    description: Links your customers open to connect their own channels
+  - name: Workspaces
+    description: Team workspaces
+  - name: Channels
+    description: Connected WhatsApp and Instagram channels, and their channel tokens
+  - name: Webhook config
+    description: Where inbound events are delivered for a channel
+  - name: Deliveries
+    description: Inspect inbound delivery logs and app responses
+  - name: Event subscriptions
+    description: Extra URLs that receive a channel's events, next to its main webhook destination
+  - name: Channel actions
+    description: Send, reply, moderate and publish on a channel with the API key; the channel token stays server-side
+
+paths:
+  /agent/auth/claim:
+    post:
+      tags: [Agent auth]
+      summary: Start email-OTP registration
+      operationId: initiateClaim
+      security: []
+      description: |
+        Starts the user-claimed flow: a 6-digit code is emailed to the address.
+        Rate limited per IP and to 5 pending registrations per email per hour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, scopes]
+              properties:
+                email:
+                  type: string
+                  format: email
+                scopes:
+                  type: array
+                  minItems: 1
+                  maxItems: 16
+                  items:
+                    $ref: '#/components/schemas/AgentScope'
+      responses:
+        '202':
+          description: Registration created. OTP emailed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  registrationId: { type: string, format: uuid }
+                  expiresAt: { type: string, format: date-time }
+                  message: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /agent/auth/claim/complete:
+    post:
+      tags: [Agent auth]
+      summary: Exchange OTP for agent credential
+      operationId: completeClaim
+      security: []
+      description: |
+        Completes the user-claimed flow. 5 wrong codes lock the registration.
+        Codes expire after 10 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [registrationId, otp]
+              properties:
+                registrationId: { type: string, format: uuid }
+                otp:
+                  type: string
+                  pattern: '^\d{6}$'
+      responses:
+        '200':
+          description: Credential issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                    description: The `hmok_` Bearer token. Shown once. Store it because headless-minted keys cannot be revealed again.
+                  tokenType: { type: string, enum: [Bearer] }
+                  organizationPublicId:
+                    type: string
+                    description: The organization public ID (`org_...`) to use in organization-scoped API routes.
+                  userId: { type: string }
+                  scopes:
+                    type: array
+                    items: { $ref: '#/components/schemas/AgentScope' }
+                  credentialPublicId: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /agent/auth:
+    post:
+      tags: [Agent auth]
+      summary: Register (single-call variants)
+      operationId: agentAuth
+      security: []
+      description: |
+        `flowType: user-claimed` behaves like `/agent/auth/claim`.
+        `flowType: agent-verified` exchanges a trusted provider JWT
+        (see `agent_auth.trusted_providers` in the OAuth metadata) for a
+        credential in one call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [flowType]
+              properties:
+                flowType: { type: string, enum: [user-claimed, agent-verified] }
+                email: { type: string, format: email, description: Required for user-claimed }
+                scopes:
+                  type: array
+                  items: { $ref: '#/components/schemas/AgentScope' }
+                  description: Required for user-claimed
+                providerJwt: { type: string, description: Required for agent-verified }
+      responses:
+        '200':
+          description: Registration started (user-claimed) or credential issued (agent-verified)
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    description: User-claimed flow started.
+                    properties:
+                      flowType: { type: string, enum: [user-claimed] }
+                      registrationId: { type: string, format: uuid }
+                      expiresAt: { type: string, format: date-time }
+                      nextStep: { type: string }
+                  - type: object
+                    description: Agent-verified credential issued.
+                    properties:
+                      accessToken:
+                        type: string
+                        description: The `hmok_` Bearer token. Shown once. Store it because headless-minted keys cannot be revealed again.
+                      tokenType: { type: string, enum: [Bearer] }
+                      organizationPublicId:
+                        type: string
+                        description: The organization public ID (`org_...`) to use in organization-scoped API routes.
+                      userId: { type: string }
+                      scopes:
+                        type: array
+                        items: { $ref: '#/components/schemas/AgentScope' }
+                      credentialPublicId: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /agent/credentials:
+    get:
+      tags: [Agent auth]
+      summary: List agent credentials
+      operationId: listAgentCredentials
+      responses:
+        '200':
+          description: Credentials owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    publicId: { type: string }
+                    name: { type: [string, 'null'], description: Display name given at creation. Null for keys minted before names existed. }
+                    scopes:
+                      type: array
+                      items: { $ref: '#/components/schemas/AgentScope' }
+                    createdAt: { type: string, format: date-time }
+                    lastUsedAt: { type: [string, 'null'], format: date-time }
+                    revokedAt: { type: [string, 'null'], format: date-time }
+                    expiresAt: { type: [string, 'null'], format: date-time, description: When the key stops working. Null means no expiration. }
+                    retrievable:
+                      type: boolean
+                      description: Whether the key can be revealed again from the dashboard. Headless-minted keys are not retrievable.
+
+  /agent/credentials/eligible-scopes:
+    get:
+      tags: [Agent auth]
+      summary: List eligible scopes
+      operationId: listEligibleScopes
+      description: |
+        The scopes the authenticated user may grant to a new agent credential,
+        based on their effective access in the active organization.
+      responses:
+        '200':
+          description: Scopes you can grant
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  scopes:
+                    type: array
+                    items: { $ref: '#/components/schemas/AgentScope' }
+
+  /agent/credentials/{publicId}:
+    delete:
+      tags: [Agent auth]
+      summary: Revoke agent credential
+      operationId: revokeAgentCredential
+      description: Idempotent. Revoking an already-revoked credential succeeds.
+      parameters:
+        - { name: publicId, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Revoked }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /organizations/{orgId}/workspaces:
+    get:
+      tags: [Customers]
+      summary: List organization workspaces
+      operationId: listOrgWorkspaces
+      description: |
+        `kind=customer` lists the customers you run messaging for.
+        `kind=team` lists team workspaces. Customers and team workspaces are
+        strictly separate.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - name: kind
+          in: query
+          schema: { type: string, enum: [team, customer] }
+      responses:
+        '200':
+          description: Workspaces of the requested kind, with per-workspace channel and usage rollups
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usageUnit:
+                    type: string
+                    enum: [messages, actions]
+                    description: >-
+                      The meter every workspace's `used` value is counted in.
+                      `messages` is the legacy plan meter; `actions` counts the
+                      work an app performs (sending a message, replying to or
+                      moderating a comment, publishing media).
+                  workspaces:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        publicId: { type: string, description: 'ws_ publicId' }
+                        name: { type: string }
+                        externalId: { type: [string, 'null'] }
+                        createdAt: { type: string, format: date-time }
+                        channelCount: { type: integer }
+                        forwardingEnabled:
+                          type: boolean
+                          description: True when at least one channel in the workspace is still forwarding
+                        enabledChannelCount: { type: integer }
+                        connectedChannelCount: { type: integer }
+                        used:
+                          type: integer
+                          description: >-
+                            Usage this workspace recorded in the current quota
+                            period, counted in the unit named by `usageUnit`.
+                        monthMessages:
+                          type: integer
+                          deprecated: true
+                          description: >-
+                            Deprecated alias of `used`, kept for existing
+                            integrations. Always equal to `used`, so on the
+                            `actions` meter it carries an action count despite
+                            the field name.
+                        channels:
+                          type: array
+                          description: Display summary per channel
+                          items:
+                            type: object
+                            properties:
+                              type:
+                                type: string
+                                enum: [whatsapp, instagram, facebook, messenger]
+                                description: Channel type. `messenger` is a deprecated alias of `facebook`, kept for older clients.
+                              name: { type: [string, 'null'], description: Display name (WhatsApp Business Account, Instagram profile or Facebook Page) }
+                              phone: { type: [string, 'null'], description: WhatsApp display phone number }
+                              username: { type: [string, 'null'], description: Instagram username }
+        '400': { $ref: '#/components/responses/Error' }
+      x-required-scope: workspace.read
+
+  /organizations/{orgId}/customers:
+    post:
+      tags: [Customers]
+      summary: Create customer
+      operationId: createCustomer
+      description: Creates a customer workspace in your organization.
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 80 }
+                externalId:
+                  type: string
+                  maxLength: 120
+                  description: Your own identifier for this customer (CRM or system ID)
+      responses:
+        '201':
+          description: Customer created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, description: 'ws_ publicId' }
+                  name: { type: string }
+                  externalId: { type: [string, 'null'] }
+        '403': { $ref: '#/components/responses/Error' }
+      x-required-scope: team.manage
+
+  /org/onboarding-links:
+    post:
+      tags: [Onboarding links]
+      summary: Create onboarding link
+      operationId: createOnboardingLink
+      description: |
+        Create a link you can send to a customer so they can connect their
+        WhatsApp number or Instagram account. Links stay listed and copyable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channelType, label]
+              properties:
+                channelType:
+                  type: string
+                  enum: [whatsapp, instagram, facebook]
+                  description: A `facebook` link connects the customer's Page and, when one is linked, its Instagram account into the same workspace.
+                label: { type: string, maxLength: 80 }
+                targetWorkspaceId:
+                  type: string
+                  minLength: 1
+                  description: Existing customer (`ws_`) the connect lands in. Omit the field to create a new customer on connect. Sending it as `null` or an empty string is rejected with 400.
+                workspaceName: { type: string, maxLength: 80 }
+                externalId: { type: string, maxLength: 120 }
+                destinationWebhookUrl: { type: string, format: uri, maxLength: 2048 }
+                destinationVerifyTokenOverride: { type: string, maxLength: 256 }
+                connectedNotificationUrl:
+                  type: string
+                  format: uri
+                  description: |
+                    Where we notify you when the customer's connect finishes. We POST a
+                    signed `channel.connected` event on success or `channel.connect_failed`
+                    on failure, never mixed into your message destination webhook.
+                successRedirectUrl:
+                  type: string
+                  format: uri
+                  description: |
+                    Where we send the customer's browser after a successful connect. We
+                    append `status=completed`, `phone_number_id`, `display_phone_number`,
+                    and `externalId` when set.
+                failureRedirectUrl:
+                  type: string
+                  format: uri
+                  description: |
+                    Where we send the customer's browser after a failed connect. We append
+                    `status=failed`, `externalId` when set, and `reason`, one of:
+                    `customer_cancelled`, `permission_denied`, `already_connected`,
+                    `no_number_available`, `link_inactive`, `temporary_failure`,
+                    `service_error`.
+                verifyToken: { type: string, maxLength: 120 }
+      responses:
+        '201':
+          description: Link created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicId: { type: string }
+                  url: { type: string, format: uri }
+                  token: { type: string }
+                  verifyToken: { type: [string, 'null'] }
+                  notificationSigningSecret:
+                    type: [string, 'null']
+                    description: |
+                      Signs `connectedNotificationUrl` deliveries. Verify the
+                      `X-HookMyApp-Signature-256` header against this secret (HMAC-SHA256
+                      over the raw request body). Minted on every new link; `null` only on
+                      links created before signing secrets existed. To get one, regenerate
+                      the link (note: regenerating also rotates the connect URL).
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [Onboarding links]
+      summary: List onboarding links
+      operationId: listOnboardingLinks
+      responses:
+        '200':
+          description: All links in your organization
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  links:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        publicId: { type: string }
+                        label: { type: string }
+                        channelType: { type: string, enum: [whatsapp, instagram, facebook] }
+                        status: { type: string, enum: [active, revoked] }
+                        externalId: { type: [string, 'null'] }
+                        verifyToken: { type: [string, 'null'] }
+                        notificationSigningSecret:
+                          type: [string, 'null']
+                          description: Signs `connectedNotificationUrl` deliveries. See the create-link response.
+                        createdAt: { type: string, format: date-time }
+                        destinationWebhookUrl: { type: [string, 'null'], format: uri }
+                        destinationVerifyTokenOverride: { type: [string, 'null'] }
+                        successRedirectUrl: { type: [string, 'null'], format: uri }
+                        failureRedirectUrl: { type: [string, 'null'], format: uri }
+                        targetWorkspace:
+                          type: [object, 'null']
+                          description: The existing customer the connect lands in. Null when the link creates a new customer on connect.
+                          properties:
+                            publicId: { type: string, description: 'ws_ publicId' }
+                            name: { type: string }
+                            externalId: { type: [string, 'null'] }
+                        url:
+                          type: [string, 'null']
+                          format: uri
+                          description: The standing connect URL to send to your customer. Links stay listed and copyable; null only on legacy links, where Regenerate mints a copyable one.
+
+  /org/onboarding-links/{publicId}:
+    patch:
+      tags: [Onboarding links]
+      summary: Update onboarding link
+      operationId: updateOnboardingLink
+      parameters:
+        - { name: publicId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated }
+    delete:
+      tags: [Onboarding links]
+      summary: Deactivate onboarding link
+      operationId: deleteOnboardingLink
+      parameters:
+        - { name: publicId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Deactivated }
+
+  /org/onboarding-links/{publicId}/regenerate:
+    post:
+      tags: [Onboarding links]
+      summary: Regenerate onboarding link URL
+      operationId: regenerateOnboardingLink
+      description: |
+        Replaces the link. The old link is revoked and its URL stops working.
+        The response carries a new `publicId`, `url`, and `verifyToken`;
+        update anything that stored the old values.
+      parameters:
+        - { name: publicId, in: path, required: true, schema: { type: string } }
+      responses:
+        '201':
+          description: Replacement link (new publicId; the old link is revoked)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  publicId: { type: string }
+                  url: { type: string, format: uri }
+                  token: { type: string }
+                  verifyToken: { type: [string, 'null'] }
+                  notificationSigningSecret:
+                    type: [string, 'null']
+                    description: Signs `connectedNotificationUrl` deliveries. See the create-link response.
+
+  /workspaces:
+    get:
+      tags: [Workspaces]
+      summary: List workspaces
+      operationId: listWorkspaces
+      responses:
+        '200':
+          description: Workspaces you belong to, across your organizations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string, description: 'ws_ publicId' }
+                    name: { type: string }
+                    role: { type: string, enum: [admin, member], description: Your role in this workspace }
+                    organizationPublicId:
+                      type: string
+                      description: The parent organization public ID (`org_...`). Use it for HookMyApp organization-scoped API calls.
+                    organizationName: { type: string }
+                    kind:
+                      type: string
+                      enum: [team, customer]
+                      description: '`team` is your own workspace; `customer` is a SaaS Mode customer you run messaging for. The two are separate surfaces.'
+                    externalId:
+                      type: [string, 'null']
+                      description: Your own identifier for a customer workspace (CRM or system ID)
+      x-required-scope: workspace.read
+    post:
+      tags: [Workspaces]
+      summary: Create workspace
+      operationId: createWorkspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '201': { description: Workspace created }
+      x-required-scope: workspace.create
+
+  /workspaces/{workspaceId}:
+    get:
+      tags: [Workspaces]
+      summary: Get workspace
+      operationId: getWorkspace
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { description: Workspace }
+        '403': { $ref: '#/components/responses/Error' }
+      x-required-scope: workspace.read
+    patch:
+      tags: [Workspaces]
+      summary: Rename workspace
+      operationId: updateWorkspace
+      description: Workspace admin only.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200': { description: Updated }
+
+  /meta/channels:
+    get:
+      tags: [Channels]
+      summary: List channels in a workspace
+      operationId: listChannels
+      description: |
+        Returns every channel in the selected workspace, whatever its `type`: WhatsApp,
+        Instagram and Facebook channels come back in one list. Use `id` (`ch_...`) for
+        HookMyApp API calls and `type` to branch. The provider-specific fields of the
+        other providers are `null`: use `whatsappDisplayPhoneNumber`, `instagramUsername`
+        or `facebookPageName` for customer-facing labels. A Page and the Instagram
+        account linked to it are two channels; the Instagram one carries the Page in
+        `metaPageId`.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '200':
+          description: Channels in the workspace
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Channel' }
+              examples:
+                facebook:
+                  summary: A Facebook Page and its linked Instagram account
+                  value:
+                    - id: ch_CRNMuHnE
+                      type: facebook
+                      workspaceId: ws_iCQbMfZp
+                      metaResourceId: '675007665699897'
+                      metaPageId: null
+                      metaWabaId: null
+                      updatedAt: '2026-09-19T06:39:12Z'
+                      whatsappWabaName: null
+                      whatsappDisplayPhoneNumber: null
+                      whatsappPhoneNumberId: null
+                      whatsappVerifiedName: null
+                      whatsappProfilePictureUrl: null
+                      whatsappQualityRating: null
+                      instagramUsername: null
+                      instagramProfileName: null
+                      instagramProfilePictureUrl: null
+                      facebookPageName: 7-Day Replay or Buy System
+                      facebookPagePictureUrl: https://api.hookmyapp.com/meta/channels/ch_CRNMuHnE/picture?sig=...
+                      connectionType: facebook_login
+                      metaConnected: true
+                      forwardingEnabled: true
+                      forwardingDisabledReason: null
+                      channelStatus: connected
+                      metaRetryDisabled: false
+                      credentialPublicId: cred_9fA2kLm1
+                      webhookUrl: https://example.com/webhook/facebook
+                      verifyToken: null
+                      hmacSecret: null
+                    - id: ch_44yKfOlC
+                      type: instagram
+                      workspaceId: ws_iCQbMfZp
+                      metaResourceId: '17841475496208061'
+                      metaPageId: '675007665699897'
+                      metaWabaId: null
+                      updatedAt: '2026-09-19T06:39:12Z'
+                      whatsappWabaName: null
+                      whatsappDisplayPhoneNumber: null
+                      whatsappPhoneNumberId: null
+                      whatsappVerifiedName: null
+                      whatsappProfilePictureUrl: null
+                      whatsappQualityRating: null
+                      instagramUsername: 7_day_replay_or_buy_system
+                      instagramProfileName: Or Dvir
+                      instagramProfilePictureUrl: https://api.hookmyapp.com/meta/channels/ch_44yKfOlC/picture?sig=...
+                      facebookPageName: null
+                      facebookPagePictureUrl: null
+                      connectionType: facebook_login
+                      metaConnected: true
+                      forwardingEnabled: true
+                      forwardingDisabledReason: null
+                      channelStatus: connected
+                      metaRetryDisabled: false
+                      credentialPublicId: cred_9fA2kLm1
+                      webhookUrl: https://example.com/webhook/facebook
+                      verifyToken: null
+                      hmacSecret: null
+                whatsapp:
+                  summary: A WhatsApp number
+                  value:
+                    - id: ch_iu9u8iGF
+                      type: whatsapp
+                      workspaceId: ws_iCQbMfZp
+                      metaResourceId: '2265635434179525'
+                      metaPageId: null
+                      metaWabaId: '2265635434179525'
+                      updatedAt: '2026-09-12T07:20:41Z'
+                      whatsappWabaName: Oros hookmyapp
+                      whatsappDisplayPhoneNumber: '+972 55-727-3610'
+                      whatsappPhoneNumberId: '112800000000000'
+                      whatsappVerifiedName: Oros hookmyapp
+                      whatsappProfilePictureUrl: https://api.hookmyapp.com/meta/channels/ch_iu9u8iGF/picture?sig=...
+                      whatsappQualityRating: GREEN
+                      instagramUsername: null
+                      instagramProfileName: null
+                      instagramProfilePictureUrl: null
+                      facebookPageName: null
+                      facebookPagePictureUrl: null
+                      connectionType: cloud_api
+                      metaConnected: true
+                      forwardingEnabled: true
+                      forwardingDisabledReason: null
+                      channelStatus: connected
+                      metaRetryDisabled: false
+                      credentialPublicId: cred_2wQz7Hn4
+                      webhookUrl: null
+                      verifyToken: null
+                      hmacSecret: null
+
+  /meta/channels/{id}:
+    get:
+      tags: [Channels]
+      summary: Get channel
+      operationId: getChannel
+      parameters:
+        - $ref: '#/components/parameters/ChannelId'
+      responses:
+        '200':
+          description: Channel detail (adds `metaBusinessId`, `whatsappBusinessName`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Channel' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /meta/channels/{id}/token:
+    get:
+      tags: [Channels]
+      summary: Get channel token
+      operationId: getChannelToken
+      description: |
+        Returns the `hmat_` token used to send messages, reply to comments, and
+        publish from this channel.
+      parameters:
+        - $ref: '#/components/parameters/ChannelId'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '200':
+          description: Token and send API URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, description: 'hmat_… channel token' }
+                  tokenPrefix: { type: string }
+                  tokenSuffix: { type: string }
+                  baseUrl: { type: string, format: uri }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /meta/channels/{id}/token/rotate:
+    post:
+      tags: [Channels]
+      summary: Rotate channel token
+      operationId: rotateChannelToken
+      description: |
+        Creates a new `hmat_` token and disables the previous one.
+      parameters:
+        - $ref: '#/components/parameters/ChannelId'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '201':
+          description: New token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  tokenPrefix: { type: string }
+                  tokenSuffix: { type: string }
+
+  /meta/channels/{id}/env:
+    get:
+      tags: [Channels]
+      summary: Get channel environment variables
+      operationId: getChannelEnv
+      description: Returns environment variables for the channel.
+      parameters:
+        - $ref: '#/components/parameters/ChannelId'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '200':
+          description: Channel environment variables
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  channelType: { type: string, enum: [whatsapp, instagram, facebook] }
+                  values: { type: object }
+                  defaults: { type: object }
+
+  /channels/{publicId}/move:
+    post:
+      tags: [Channels]
+      summary: Move channel
+      operationId: moveChannel
+      description: |
+        Move a channel to another workspace in the same organization.
+      parameters:
+        - { name: publicId, in: path, required: true, schema: { type: string }, description: 'ch_ publicId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetWorkspacePublicId]
+              properties:
+                targetWorkspacePublicId: { type: string, description: 'ws_ publicId' }
+      responses:
+        '201':
+          description: Moved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/subscriptions:
+    post:
+      tags: [Event subscriptions]
+      summary: Create an event subscription
+      operationId: createEventSubscription
+      x-required-scope: channel.manage
+      description: |
+        Register a public `https://` URL that receives this channel's events. Each delivery is one
+        `ChannelEvent`, signed with `X-HookMyApp-Signature-256` using the `secret` returned only in
+        this response. To rotate the secret or change the URL, delete and create again.
+
+        Supported event types by channel type: WhatsApp `whatsapp.message.received`,
+        `whatsapp.message.status`; Instagram `instagram.message.received`,
+        `instagram.comment.received`; Facebook Page: none yet. At most 25 per channel.
+
+        Errors: `CHANNEL_ACTION_INPUT_INVALID` (body shape, unknown type, empty `events`, `label`
+        over 120 characters), `CHANNEL_EVENT_TYPE_UNSUPPORTED` (a type this channel cannot
+        produce), `WEBHOOK_URL_INVALID` (not `https` or not a public host),
+        `SUBSCRIPTION_LIMIT_REACHED` (409).
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string, pattern: '^ch_[A-Za-z0-9]{8}$' }, description: 'ch_ channel id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, events]
+              properties:
+                url: { type: string, format: uri, description: 'Public https URL that receives the events' }
+                events:
+                  type: array
+                  minItems: 1
+                  items: { $ref: '#/components/schemas/ChannelEventType' }
+                label: { type: [string, 'null'], maxLength: 120, description: 'Shown in your delivery log' }
+            example:
+              url: https://example.com/hooks/new-message
+              events: [whatsapp.message.received]
+              label: New message flow
+      responses:
+        '201':
+          description: Created. `secret` is returned only here.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatedEventSubscription' }
+              example:
+                subscriptionId: sub_8fK2mQ1z
+                url: https://example.com/hooks/new-message
+                events: [whatsapp.message.received]
+                label: New message flow
+                secret: 3f1c9a7e5b2d4c6f8a0e1b3d5f7a9c2e
+                createdAt: '2026-09-23T10:00:00.000Z'
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [Event subscriptions]
+      summary: List event subscriptions
+      operationId: listEventSubscriptions
+      x-required-scope: channel.manage
+      description: The channel's event subscriptions. Secrets are never listed.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string, pattern: '^ch_[A-Za-z0-9]{8}$' }, description: 'ch_ channel id' }
+      responses:
+        '200':
+          description: Subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscriptions]
+                properties:
+                  subscriptions: { type: array, items: { $ref: '#/components/schemas/EventSubscription' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/subscriptions/{sub}:
+    get:
+      tags: [Event subscriptions]
+      summary: Get an event subscription
+      operationId: getEventSubscription
+      x-required-scope: channel.manage
+      description: 'One subscription. `SUBSCRIPTION_NOT_FOUND` (404) when it does not belong to this channel or was deleted.'
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string, pattern: '^ch_[A-Za-z0-9]{8}$' }, description: 'ch_ channel id' }
+        - { name: sub, in: path, required: true, schema: { type: string, pattern: '^sub_[A-Za-z0-9]{8}$' }, description: 'sub_ subscription id' }
+      responses:
+        '200':
+          description: Subscription
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscription]
+                properties:
+                  subscription: { $ref: '#/components/schemas/EventSubscription' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Event subscriptions]
+      summary: Delete an event subscription
+      operationId: deleteEventSubscription
+      x-required-scope: channel.manage
+      description: |
+        Stops deliveries and pending retries. A delivery already in progress may still arrive once.
+        Deleting again returns 200.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string, pattern: '^ch_[A-Za-z0-9]{8}$' }, description: 'ch_ channel id' }
+        - { name: sub, in: path, required: true, schema: { type: string, pattern: '^sub_[A-Za-z0-9]{8}$' }, description: 'sub_ subscription id' }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean, const: true } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/events:
+    get:
+      tags: [Event subscriptions]
+      summary: List recent channel events
+      operationId: listChannelEvents
+      x-required-scope: channel.manage
+      description: |
+        Recent events on the channel in the same shape a subscription receives, with `raw` set to
+        null and `rawOmitted` true, limited to what your plan lets you see in the delivery log.
+        Returns up to `limit` of the most recent events, newest first. It looks through a bounded
+        number of recent deliveries, so it can return fewer than `limit` events when the type you
+        asked for is rare. Use it as sample data when you set up an automation, not as a history
+        feed: no paging. Facebook Page channels return an empty list.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string, pattern: '^ch_[A-Za-z0-9]{8}$' }, description: 'ch_ channel id' }
+        - in: query
+          name: types
+          schema: { type: string }
+          description: 'Comma-separated event types. Default: all.'
+          example: whatsapp.message.received
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+          description: Out-of-range values are clamped.
+      responses:
+        '200':
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events]
+                properties:
+                  events: { type: array, items: { $ref: '#/components/schemas/ChannelEvent' } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/messages:
+    post:
+      tags: [Channel actions]
+      summary: Send a message (API key)
+      operationId: sendChannelMessage
+      x-required-scope: messages.send
+      description: |
+        Send a WhatsApp or Instagram message on a channel with your `hmok_` API key.
+        The body is the Meta message content object including the recipient
+        (`to` for WhatsApp, `recipient.id` for Instagram). HookMyApp resolves the
+        channel token server-side. Accepts an API key scoped to `messages.send`
+        or `channel.manage`. Delivery is at-least-once: do not retry a request
+        whose response you did not receive without checking first.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: object
+                  additionalProperties: true
+                  description: Meta message content object, recipient included
+            example:
+              message: { to: '15551234567', type: text, text: { body: Hello } }
+      responses:
+        '200':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, messageId, status]
+                properties:
+                  channelId: { type: string }
+                  messageId: { type: [string, 'null'] }
+                  status: { type: string, enum: [sent] }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/instagram/comments/{commentId}/replies:
+    post:
+      tags: [Channel actions]
+      summary: Reply to a comment (API key)
+      operationId: replyToInstagramComment
+      x-required-scope: messages.send
+      description: |
+        Post a public threaded reply to an Instagram comment, or DM the
+        commenter with `private: true`, using your `hmok_` API key. Accepts
+        an API key scoped to `messages.send` or `channel.manage`. Delivery
+        is at-least-once: do not retry a request whose response you did not
+        receive without checking first.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+        - { name: commentId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string }
+                private: { type: boolean }
+      responses:
+        '200':
+          description: Replied
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, commentId, private, replyId, messageId]
+                properties:
+                  channelId: { type: string }
+                  commentId: { type: string }
+                  private: { type: boolean }
+                  replyId: { type: [string, 'null'] }
+                  messageId: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/instagram/mentions/{mediaId}/replies:
+    post:
+      tags: [Channel actions]
+      summary: Reply to a mention (API key)
+      operationId: replyToInstagramMention
+      x-required-scope: messages.send
+      description: |
+        Reply to a caption or comment that @mentioned the connected account,
+        using your `hmok_` API key. Accepts an API key scoped to
+        `messages.send` or `channel.manage`. Delivery is at-least-once: do
+        not retry a request whose response you did not receive without
+        checking first.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+        - { name: mediaId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string }
+                commentId: { type: string }
+      responses:
+        '200':
+          description: Replied
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, mediaId, target, replyId]
+                properties:
+                  channelId: { type: string }
+                  mediaId: { type: string }
+                  target: { type: string, enum: [comment, caption] }
+                  replyId: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/instagram/comments/{commentId}:
+    patch:
+      tags: [Channel actions]
+      summary: Hide or unhide a comment (API key)
+      operationId: setInstagramCommentHidden
+      x-required-scope: channel.manage
+      description: |
+        Hide or unhide an Instagram comment with your `hmok_` API key.
+        Delivery is at-least-once: do not retry a request whose response
+        you did not receive without checking the comment's state first.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+        - { name: commentId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hidden]
+              properties:
+                hidden: { type: boolean }
+      responses:
+        '200':
+          description: Moderated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, action, targetId, success]
+                properties:
+                  channelId: { type: string }
+                  action: { type: string }
+                  targetId: { type: string }
+                  success: { type: boolean }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Channel actions]
+      summary: Delete a comment (API key)
+      operationId: deleteInstagramComment
+      x-required-scope: channel.manage
+      description: |
+        Delete an Instagram comment with your `hmok_` API key. Irreversible.
+        Delivery is at-least-once: do not retry a request whose response you
+        did not receive without checking the comment's state first.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+        - { name: commentId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Moderated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, action, targetId, success]
+                properties:
+                  channelId: { type: string }
+                  action: { type: string }
+                  targetId: { type: string }
+                  success: { type: boolean }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/instagram/media/{mediaId}:
+    patch:
+      tags: [Channel actions]
+      summary: Enable or disable comments on media (API key)
+      operationId: setInstagramMediaComments
+      x-required-scope: channel.manage
+      description: |
+        Enable or disable comments on an Instagram media object with your
+        `hmok_` API key. Delivery is at-least-once: do not retry a request
+        whose response you did not receive without checking the media's
+        state first.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+        - { name: mediaId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [commentsEnabled]
+              properties:
+                commentsEnabled: { type: boolean }
+      responses:
+        '200':
+          description: Moderated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, action, targetId, success]
+                properties:
+                  channelId: { type: string }
+                  action: { type: string }
+                  targetId: { type: string }
+                  success: { type: boolean }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/instagram/containers:
+    post:
+      tags: [Channel actions]
+      summary: Create a media container (API key)
+      operationId: createInstagramContainer
+      x-required-scope: channel.manage
+      description: |
+        Create an Instagram media container with your `hmok_` API key. Poll
+        `GET /channels/{ch}/instagram/containers/{containerId}` until
+        `status` is `finished`, then publish it. Delivery is at-least-once:
+        do not retry a request whose response you did not receive without
+        checking the container's status first.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mediaType]
+              properties:
+                mediaType: { type: string, enum: [IMAGE, VIDEO, REELS, STORIES, CAROUSEL] }
+                imageUrl: { type: string }
+                videoUrl: { type: string }
+                caption: { type: string }
+                coverUrl: { type: string }
+                altText: { type: string }
+                locationId: { type: string }
+                audioName: { type: string }
+                shareToFeed: { type: boolean }
+                thumbOffset: { type: integer, minimum: 0 }
+                children:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      imageUrl: { type: string }
+                      videoUrl: { type: string }
+                userTags:
+                  type: array
+                  items:
+                    type: object
+                    required: [username]
+                    properties:
+                      username: { type: string }
+                      x: { type: number }
+                      y: { type: number }
+                trialParams:
+                  type: object
+                  properties:
+                    graduationStrategy: { type: string, enum: [manual, automatic] }
+      responses:
+        '200':
+          description: Container created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, containerId]
+                properties:
+                  channelId: { type: string }
+                  containerId: { type: string }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/instagram/containers/{containerId}:
+    get:
+      tags: [Channel actions]
+      summary: Get container status (API key)
+      operationId: getInstagramContainerStatus
+      x-required-scope: channel.manage
+      description: |
+        Check an Instagram media container's processing status with your
+        `hmok_` API key. Videos and reels can take minutes to finish
+        processing.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+        - { name: containerId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Container status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, containerId, status]
+                properties:
+                  channelId: { type: string }
+                  containerId: { type: string }
+                  status: { type: string, enum: [in_progress, finished, error, expired, published] }
+                  error: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /channels/{ch}/instagram/containers/{containerId}/publish:
+    post:
+      tags: [Channel actions]
+      summary: Publish a media container (API key)
+      operationId: publishInstagramContainer
+      x-required-scope: channel.manage
+      description: |
+        Publish a finished Instagram media container with your `hmok_` API
+        key. Publishing a container that is still processing answers 409
+        `IG_CONTAINER_NOT_READY` and can be retried once the container
+        finishes.
+      parameters:
+        - { name: ch, in: path, required: true, schema: { type: string }, description: 'ch_ channel id' }
+        - { name: containerId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Published
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, mediaId, permalink]
+                properties:
+                  channelId: { type: string }
+                  mediaId: { type: string }
+                  permalink: { type: [string, 'null'] }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /webhook-config/{channelId}:
+    get:
+      tags: [Webhook config]
+      summary: Get webhook destination
+      operationId: getWebhookConfig
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdParam'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      description: |
+        Returns the destination URL and Verify Token. The HMAC signing secret
+        is a separate secret with its own endpoint:
+        `GET /webhook-config/{channelId}/hmac`.
+      responses:
+        '200':
+          description: The channel's webhook destination and Verify Token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  channelId: { type: string }
+                  webhookUrl: { type: [string, 'null'] }
+                  verifyToken: { type: [string, 'null'] }
+    put:
+      tags: [Webhook config]
+      summary: Update webhook destination
+      operationId: updateWebhookConfig
+      description: |
+        Workspace admin only. Saving runs two verification probes against the
+        URL: a GET that must answer with the Verify Token, and an empty POST
+        that must return a 2xx. Both probes carry
+        `X-HookMyApp-Probe: webhook-verification` and are unsigned; real
+        deliveries are always signed with `X-HookMyApp-Signature-256`. A
+        failed probe rejects the update with
+        `WEBHOOK_URL_VERIFICATION_FAILED`.
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdParam'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [webhookUrl]
+              properties:
+                webhookUrl: { type: string, format: uri }
+                verifyToken: { type: string }
+      responses:
+        '200': { description: Updated config }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    delete:
+      tags: [Webhook config]
+      summary: Clear webhook destination
+      operationId: deleteWebhookConfig
+      description: Clear the URL. The Verify Token is preserved.
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdParam'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '204': { description: Cleared }
+
+  /webhook-config:
+    post:
+      tags: [Webhook config]
+      summary: Create webhook destination
+      operationId: createWebhookConfig
+      description: Workspace admin only.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [webhookUrl]
+              properties:
+                channelId: { type: string, pattern: '^ch_[0-9A-Za-z]{8}$' }
+                webhookUrl: { type: string, format: uri }
+                verifyToken: { type: string }
+      responses:
+        '201': { description: Created config }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /webhook-config/{channelId}/hmac:
+    get:
+      tags: [Webhook config]
+      summary: Get webhook signing secret
+      operationId: getHmacSecret
+      description: |
+        Returns the current `WEBHOOK_HMAC_SECRET` used to sign
+        `X-HookMyApp-Signature-256` on delivered payloads. This is separate
+        from the Verify Token (see `GET /webhook-config/{channelId}`). Minted
+        the first time the channel's webhook config is created and retained
+        after the destination URL is cleared; clearing the destination does
+        not reset it. `null` only when the channel has never had a webhook
+        config.
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdParam'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '200':
+          description: Current signing secret
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, hmacSecret]
+                properties:
+                  channelId: { type: string }
+                  hmacSecret: { type: [string, 'null'] }
+
+  /webhook-config/{channelId}/rotate-hmac:
+    post:
+      tags: [Webhook config]
+      summary: Rotate webhook signing secret
+      operationId: rotateHmacSecret
+      description: |
+        Workspace admin only. Returns the new `WEBHOOK_HMAC_SECRET` used to
+        sign `X-HookMyApp-Signature-256`. This is separate from the Verify Token.
+      parameters:
+        - $ref: '#/components/parameters/ChannelIdParam'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '201':
+          description: New signing secret
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channelId, hmacSecret]
+                properties:
+                  channelId: { type: string }
+                  hmacSecret: { type: string }
+
+  /deliveries:
+    get:
+      tags: [Deliveries]
+      summary: List delivery logs
+      operationId: listDeliveries
+      description: |
+        List recent delivery logs for a channel or sandbox session, newest first.
+        Use `scope=channel:<ch_id>` for connected channels or
+        `scope=sandbox-session:<ssn_id>` for sandbox sessions.
+      parameters:
+        - in: query
+          name: scope
+          required: true
+          schema:
+            type: string
+            pattern: '^(channel:ch_[A-Za-z0-9]{8}|sandbox-session:ssn_[A-Za-z0-9]{8})$'
+          description: '`channel:<ch_id>` or `sandbox-session:<ssn_id>`'
+          example: channel:ch_12345678
+        - in: query
+          name: since
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: until
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: cursor
+          schema:
+            type: [string, 'null']
+          description: Opaque cursor from `nextCursor`.
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - in: query
+          name: destination
+          schema:
+            type: string
+            enum: [primary, subscription, all]
+            default: all
+          description: '`primary` = your main webhook destination, `subscription` = event subscriptions, `all` = both.'
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '200':
+          description: Delivery logs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryLogsPage'
+              example:
+                logs:
+                  - publicId: wd_9X2kQm4T
+                    receivedAt: '2026-07-06T12:00:00.000Z'
+                    sender: '14155552671'
+                    messageId: wamid.HBgMOTcyNTQ1NDM0Mzg0FQIAEhgg
+                    meta:
+                      object: whatsapp_business_account
+                      entry:
+                        - id: '123456789'
+                          changes: []
+                    hookmyapp:
+                      status: delivered
+                      statusText: Delivered to your app
+                      destination:
+                        type: webhook
+                        url: https://example.com/webhooks/meta
+                      appResponse:
+                        status: 200
+                        durationMs: 123
+                        body:
+                          ok: true
+                nextCursor: null
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /deliveries/{publicId}:
+    get:
+      tags: [Deliveries]
+      summary: Get a delivery log
+      operationId: getDelivery
+      description: Returns one delivery log using the same public shape as the list endpoint.
+      parameters:
+        - in: path
+          name: publicId
+          required: true
+          schema:
+            type: string
+            pattern: '^wd_[A-Za-z0-9]+$'
+          description: Delivery log public ID from the list endpoint.
+        - $ref: '#/components/parameters/WorkspaceHeader'
+      responses:
+        '200':
+          description: Delivery log
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryLog'
+              example:
+                publicId: wd_9X2kQm4T
+                receivedAt: '2026-07-06T12:00:00.000Z'
+                sender: '14155552671'
+                messageId: wamid.HBgMOTcyNTQ1NDM0Mzg0FQIAEhgg
+                meta:
+                  object: whatsapp_business_account
+                  entry:
+                    - id: '123456789'
+                      changes: []
+                hookmyapp:
+                  status: delivered
+                  statusText: Delivered to your app
+                  destination:
+                    type: webhook
+                    url: https://example.com/webhooks/meta
+                  appResponse:
+                    status: 200
+                    durationMs: 123
+                    body:
+                      ok: true
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /support/tickets:
+    post:
+      tags: [support]
+      operationId: openSupportTicket
+      summary: Open a support ticket
+      x-required-scope: support.write
+      description: |
+        Open a support ticket with the HookMyApp team. Built for AI agents:
+        when a call fails or behaves unexpectedly, file the problem firsthand;
+        what was tried, what happened, the exact error text. Do not include
+        secrets or your customers' message content.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, description]
+              properties:
+                subject: { type: string, maxLength: 200, description: One-line summary. }
+                description: { type: string, maxLength: 16384, description: What you tried, what happened, exact error text. }
+      responses:
+        '201':
+          description: Ticket opened.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticketId, status]
+                properties:
+                  ticketId: { type: string, description: 'sup_ ticket id' }
+                  status: { $ref: '#/components/schemas/SupportTicketStatus' }
+        '429': { description: Too many tickets. Try again later. }
+        '503': { description: Support temporarily unavailable. Try again shortly. }
+    get:
+      tags: [support]
+      operationId: listSupportTickets
+      summary: List support tickets
+      x-required-scope: support.read
+      description: Your organization's 20 most recent support tickets, newest activity first, org-wide, whichever credential opened them.
+      responses:
+        '200':
+          description: Ticket list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tickets]
+                properties:
+                  tickets:
+                    type: array
+                    items: { $ref: '#/components/schemas/SupportTicketSummary' }
+  /support/tickets/{id}:
+    get:
+      tags: [support]
+      operationId: getSupportTicket
+      summary: Read a support ticket
+      x-required-scope: support.read
+      description: |
+        The ticket conversation (your messages and support replies) and status.
+        Pass `wait` (1-25 seconds) to hold the request until a NEW support
+        reply arrives; pass back `afterCursor` from the previous response so
+        "new" is well defined.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: 'sup_ ticket id'
+        - name: wait
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 25 }
+          description: Hold up to N seconds for a new support reply.
+        - name: afterCursor
+          in: query
+          schema: { type: string }
+          description: Opaque cursor from a previous response (nextCursor).
+      responses:
+        '200':
+          description: Ticket detail.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketDetail' }
+        '404': { description: Ticket not found. }
+  /support/tickets/{id}/messages:
+    post:
+      tags: [support]
+      operationId: replySupportTicket
+      summary: Reply on a support ticket
+      x-required-scope: support.write
+      description: |
+        Send a follow-up message (replying to a resolved ticket reopens it).
+        Optionally `wait` up to 25 seconds for a support reply.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: 'sup_ ticket id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, maxLength: 16384 }
+                wait: { type: integer, minimum: 1, maximum: 25 }
+                afterCursor: { type: string, description: Opaque cursor from a previous response. }
+      responses:
+        '201':
+          description: Follow-up sent; detail returned (with the support reply if one arrived in the wait window).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupportTicketDetail' }
+        '404': { description: Ticket not found. }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: '`Authorization: Bearer hmok_...` API key or a dashboard session token'
+  parameters:
+    OrgId:
+      name: orgId
+      in: path
+      required: true
+      schema: { type: string }
+      description: Organization publicId (`org_...`)
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^ws_[A-Za-z0-9]{8}$' }
+    ChannelId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^ch_[A-Za-z0-9]{8}$' }
+    ChannelIdParam:
+      name: channelId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^ch_[A-Za-z0-9]{8}$' }
+    WorkspaceHeader:
+      name: X-Workspace-Id
+      in: header
+      required: true
+      schema: { type: string, pattern: '^ws_[A-Za-z0-9]{8}$' }
+      description: Workspace ID for the request
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    BadRequest:
+      description: Bad request. Business-rule rejections use the `Error` shape; request-body validation failures use the `ValidationError` shape.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/Error'
+              - $ref: '#/components/schemas/ValidationError'
+    RateLimited:
+      description: Rate limited
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        statusCode: { type: integer, example: 403, description: HTTP status code, mirrors the response status }
+        code:
+          type: string
+          description: Stable machine-readable code, e.g. `AGENT_SCOPE_INSUFFICIENT`
+        message: { type: string }
+        requestId: { type: string, description: Include this when contacting support about the request }
+    ValidationError:
+      type: object
+      description: |
+        Returned when the request body fails validation (400). `message` is an
+        array with one entry per failed rule.
+      properties:
+        message:
+          type: array
+          items: { type: string }
+          description: One human-readable message per failed validation rule
+        error: { type: string, example: Bad Request }
+        statusCode: { type: integer, example: 400 }
+        requestId: { type: string, description: Include this when contacting support about the request }
+    AgentScope:
+      type: string
+      enum:
+        - workspace.create
+        - workspace.read
+        - workspace.delete
+        - workspace.reclassify
+        - channel.connect
+        - channel.read
+        - channel.manage
+        - messages.read
+        - messages.send
+        - billing.read
+        - billing.manage
+        - member.invite
+        - member.manage
+        - team.read
+        - team.manage
+        - support.read
+        - support.write
+    SupportTicketStatus:
+      type: string
+      enum: [open, pending, resolved]
+    SupportTicketSummary:
+      type: object
+      required: [ticketId, subject, status, lastActivityAt]
+      properties:
+        ticketId: { type: string, description: 'sup_ ticket id' }
+        subject: { type: string }
+        status: { $ref: '#/components/schemas/SupportTicketStatus' }
+        lastActivityAt: { type: string, format: date-time }
+    SupportTicketDetail:
+      type: object
+      required: [ticketId, subject, status, messages, nextCursor]
+      properties:
+        ticketId: { type: string, description: 'sup_ ticket id' }
+        subject: { type: string }
+        status: { $ref: '#/components/schemas/SupportTicketStatus' }
+        messages:
+          type: array
+          description: Up to the 20 most recent conversation messages.
+          items:
+            type: object
+            required: [role, text, at]
+            properties:
+              role: { type: string, enum: [you, support] }
+              text: { type: string }
+              at: { type: string, format: date-time }
+        nextCursor: { type: string, description: Opaque cursor. Pass as afterCursor next time. }
+        note: { type: string, description: Present when a wait window expired with no new reply. }
+    Channel:
+      type: object
+      properties:
+        id: { type: string, description: 'ch_ publicId' }
+        type:
+          type: string
+          enum: [whatsapp, instagram, facebook, messenger]
+          description: Channel type. `messenger` is a deprecated alias of `facebook`; servers emit `facebook`.
+        workspaceId: { type: string, description: 'ws_ publicId' }
+        metaResourceId:
+          type: string
+          description: |
+            Advanced Meta provider identifier. For WhatsApp this is the WABA ID.
+            For Instagram this is the Instagram account Graph ID. For Facebook this is
+            the Page ID. Use `id` (`ch_...`) for HookMyApp API calls and friendly fields
+            for display.
+        metaPageId:
+          type: [string, 'null']
+          description: 'On an Instagram channel connected through a Facebook Page, the Page ID. Null on WhatsApp channels, on Facebook channels (their Page ID is `metaResourceId`) and on Instagram channels connected directly.'
+        metaWabaId:
+          type: [string, 'null']
+          description: 'WhatsApp WABA ID, retained for compatibility. Null for non-WhatsApp channels.'
+        updatedAt: { type: string, format: date-time }
+        whatsappWabaName: { type: [string, 'null'] }
+        whatsappDisplayPhoneNumber: { type: [string, 'null'] }
+        whatsappPhoneNumberId: { type: [string, 'null'] }
+        whatsappVerifiedName: { type: [string, 'null'] }
+        whatsappProfilePictureUrl:
+          type: [string, 'null']
+          description: |
+            Short-lived signed HookMyApp URL for the channel's profile
+            picture. Fetch it soon after reading the response; mint a fresh
+            one by re-reading the channel when it expires.
+        whatsappQualityRating: { type: [string, 'null'] }
+        instagramUsername: { type: [string, 'null'] }
+        instagramProfileName: { type: [string, 'null'] }
+        instagramProfilePictureUrl: { type: [string, 'null'] }
+        facebookPageName: { type: [string, 'null'] }
+        facebookPagePictureUrl: { type: [string, 'null'] }
+        connectionType:
+          type: string
+          description: 'How the channel was connected: `cloud_api` or `coexistence` for WhatsApp, `instagram_login` for Instagram connected directly, `facebook_login` for a Facebook Page and the Instagram account linked to it.'
+        metaConnected:
+          type: boolean
+          description: 'Whether Meta currently appears connected for this channel. This is Meta health, not the HookMyApp lifecycle state.'
+        forwardingEnabled: { type: boolean }
+        forwardingDisabledReason: { type: [string, 'null'] }
+        channelStatus:
+          type: string
+          enum: [connected, disconnected, archived]
+          description: 'HookMyApp lifecycle state. Use this to decide whether the channel is active in HookMyApp.'
+        metaRetryDisabled: { type: boolean }
+        credentialPublicId: { type: [string, 'null'], description: 'cred_ publicId' }
+        webhookUrl: { type: [string, 'null'] }
+        verifyToken: { type: [string, 'null'] }
+        hmacSecret: { type: [string, 'null'] }
+    DeliveryLogsPage:
+      type: object
+      required: [logs, nextCursor]
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryLog'
+        nextCursor:
+          type: string
+          nullable: true
+    DeliveryLog:
+      type: object
+      required: [publicId, receivedAt, sender, messageId, meta, hookmyapp]
+      properties:
+        publicId:
+          type: string
+          pattern: '^wd_[A-Za-z0-9]+$'
+          description: Delivery log ID. Use it with `GET /deliveries/{publicId}`.
+        receivedAt:
+          type: string
+          format: date-time
+        sender:
+          type: string
+          nullable: true
+        messageId:
+          type: string
+          nullable: true
+        meta:
+          $ref: '#/components/schemas/DeliveryMetaPayload'
+        hookmyapp:
+          $ref: '#/components/schemas/DeliveryHookMyAppResult'
+    DeliveryHookMyAppResult:
+      type: object
+      required: [status, statusText, destination, appResponse]
+      properties:
+        status:
+          type: string
+          enum: [delivered, no_response, rejected, not_delivered, skipped]
+        statusText:
+          type: string
+        destination:
+          $ref: '#/components/schemas/DeliveryDestination'
+        appResponse:
+          $ref: '#/components/schemas/DeliveryAppResponse'
+    DeliveryDestination:
+      type: [object, 'null']
+      description: Where HookMyApp attempted to deliver the webhook.
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [webhook, cli, subscription]
+        url:
+          type: [string, 'null']
+          format: uri
+          description: Present for webhook and subscription destinations.
+        label:
+          type: [string, 'null']
+          description: CLI listener, or the event subscription's label (null when it has none).
+          example: CLI listener
+    DeliveryAppResponse:
+      type: object
+      required: [status, durationMs, body]
+      properties:
+        status:
+          type: integer
+          nullable: true
+        durationMs:
+          type: integer
+          nullable: true
+        body:
+          $ref: '#/components/schemas/DeliveryAppResponseBody'
+    DeliveryMetaPayload:
+      description: Meta webhook payload received for this event.
+      type: object
+      properties:
+        object:
+          type: string
+          description: Meta webhook object, such as `whatsapp_business_account` or `instagram`.
+        entry:
+          type: array
+          description: Meta webhook entries for the event.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: Meta account, page, or business object ID.
+              changes:
+                type: array
+                description: WhatsApp change events.
+                items:
+                  type: object
+                  properties:
+                    field:
+                      type: string
+                    value:
+                      type: object
+                      additionalProperties: true
+              messaging:
+                type: array
+                description: Instagram messaging events.
+                items:
+                  type: object
+                  additionalProperties: true
+            additionalProperties: true
+      additionalProperties: true
+    DeliveryAppResponseBody:
+      description: Parsed JSON when possible, otherwise the raw text body returned by your app.
+      oneOf:
+        - type: object
+          additionalProperties: true
+        - type: array
+          items: {}
+        - type: string
+        - type: 'null'
+    ChannelEventType:
+      type: string
+      enum: [whatsapp.message.received, whatsapp.message.status, instagram.message.received, instagram.comment.received]
+    EventSubscription:
+      type: object
+      required: [subscriptionId, url, events, label, enabled, createdAt, lastDeliveredAt, lastFailureAt]
+      properties:
+        subscriptionId: { type: string, pattern: '^sub_[A-Za-z0-9]{8}$' }
+        url: { type: string, format: uri }
+        events: { type: array, items: { $ref: '#/components/schemas/ChannelEventType' } }
+        label: { type: [string, 'null'] }
+        enabled: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastDeliveredAt: { type: [string, 'null'], format: date-time }
+        lastFailureAt: { type: [string, 'null'], format: date-time }
+    CreatedEventSubscription:
+      type: object
+      required: [subscriptionId, url, events, label, secret, createdAt]
+      properties:
+        subscriptionId: { type: string, pattern: '^sub_[A-Za-z0-9]{8}$' }
+        url: { type: string, format: uri }
+        events: { type: array, items: { $ref: '#/components/schemas/ChannelEventType' } }
+        label: { type: [string, 'null'] }
+        secret: { type: string, description: 'Signs X-HookMyApp-Signature-256 on every delivery. Returned only here.' }
+        createdAt: { type: string, format: date-time }
+    ChannelEventEnvelope:
+      type: object
+      required: [id, type, occurredAt, channelId, channel, data, raw, rawOmitted]
+      properties:
+        id: { type: string, description: '`evt_` id. The same event always has the same id: use it to drop duplicates.' }
+        type: { $ref: '#/components/schemas/ChannelEventType' }
+        occurredAt: { type: [string, 'null'], format: date-time, description: 'When it happened per Meta; null when Meta sends no time.' }
+        channelId: { type: string, description: 'ch_ channel id' }
+        channel:
+          type: object
+          required: [type]
+          properties: { type: { type: string, enum: [whatsapp, instagram] } }
+        data: { type: object }
+        raw: { description: 'The payload your main webhook receives for this event; null when omitted.' }
+        rawOmitted: { type: boolean, description: 'true when raw is null because the event including raw exceeded 256 KB (always true on GET /channels/{ch}/events).' }
+    ChannelEvent:
+      oneOf:
+        - $ref: '#/components/schemas/WhatsAppMessageReceivedEvent'
+        - $ref: '#/components/schemas/WhatsAppMessageStatusEvent'
+        - $ref: '#/components/schemas/InstagramMessageReceivedEvent'
+        - $ref: '#/components/schemas/InstagramCommentReceivedEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          whatsapp.message.received: '#/components/schemas/WhatsAppMessageReceivedEvent'
+          whatsapp.message.status: '#/components/schemas/WhatsAppMessageStatusEvent'
+          instagram.message.received: '#/components/schemas/InstagramMessageReceivedEvent'
+          instagram.comment.received: '#/components/schemas/InstagramCommentReceivedEvent'
+    WhatsAppMessageReceivedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ChannelEventEnvelope'
+        - type: object
+          properties:
+            type: { const: whatsapp.message.received }
+            data:
+              type: object
+              required: [messageId, from, contactName, timestamp, messageType, text, media, interactive, context]
+              properties:
+                messageId: { type: string }
+                from: { type: string, description: Sender phone number }
+                contactName: { type: [string, 'null'] }
+                timestamp: { type: string, format: date-time }
+                messageType: { type: string, description: 'Meta message type, e.g. text, image, interactive' }
+                text: { type: [string, 'null'], description: Text body or media caption }
+                media:
+                  type: [object, 'null']
+                  required: [id, mimeType, sha256, filename]
+                  properties:
+                    id: { type: [string, 'null'] }
+                    mimeType: { type: [string, 'null'] }
+                    sha256: { type: [string, 'null'] }
+                    filename: { type: [string, 'null'] }
+                interactive: { type: [object, 'null'], description: 'Button or list reply, as Meta sends it' }
+                context:
+                  type: [object, 'null']
+                  required: [messageId]
+                  properties: { messageId: { type: string, description: The message this one replies to } }
+    WhatsAppMessageStatusEvent:
+      allOf:
+        - $ref: '#/components/schemas/ChannelEventEnvelope'
+        - type: object
+          properties:
+            type: { const: whatsapp.message.status }
+            data:
+              type: object
+              required: [messageId, recipient, status, timestamp, error]
+              properties:
+                messageId: { type: string }
+                recipient: { type: string }
+                status: { type: string, enum: [sent, delivered, read, failed] }
+                timestamp: { type: string, format: date-time }
+                error:
+                  type: [object, 'null']
+                  required: [code, title]
+                  properties:
+                    code: { type: [integer, 'null'] }
+                    title: { type: [string, 'null'] }
+    InstagramMessageReceivedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ChannelEventEnvelope'
+        - type: object
+          properties:
+            type: { const: instagram.message.received }
+            data:
+              type: object
+              required: [messageId, from, timestamp, text, attachments, quickReplyPayload]
+              properties:
+                messageId: { type: string }
+                from: { type: string, description: Sender Instagram-scoped id }
+                timestamp: { type: string, format: date-time }
+                text: { type: [string, 'null'] }
+                attachments:
+                  type: array
+                  items:
+                    type: object
+                    required: [type, url]
+                    properties:
+                      type: { type: [string, 'null'] }
+                      url: { type: [string, 'null'] }
+                quickReplyPayload: { type: [string, 'null'] }
+    InstagramCommentReceivedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ChannelEventEnvelope'
+        - type: object
+          properties:
+            type: { const: instagram.comment.received }
+            data:
+              type: object
+              required: [commentId, mediaId, from, text, timestamp, parentCommentId, isLive, mentionsChannel]
+              properties:
+                commentId: { type: string }
+                mediaId: { type: [string, 'null'], description: 'null for comments on a live video' }
+                from:
+                  type: [object, 'null']
+                  required: [id, username]
+                  properties:
+                    id: { type: [string, 'null'] }
+                    username: { type: [string, 'null'] }
+                text: { type: [string, 'null'] }
+                timestamp: { type: [string, 'null'], format: date-time }
+                parentCommentId: { type: [string, 'null'] }
+                isLive: { type: boolean, description: 'true for a comment on a live video. Always present (spec D4).' }
+                mentionsChannel: { type: boolean, description: 'true when the comment tags your account' }

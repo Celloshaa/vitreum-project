@@ -1,0 +1,385 @@
+{
+  "name": "Vitreum Growth Coach Golden Cases V1",
+  "version": "2026-12-09.1",
+  "purpose": "Gate-A regression and central-AI benchmark corpus for evidence-grounded Growth Coach strategy. Synthetic customer/evidence labels are not proof of business lift.",
+  "gate": "P1-07.1 Gate A",
+  "is_synthetic_strategy_fixture": true,
+  "forbidden_interpretations": [
+    "Do not treat any synthetic label as empirical production lift.",
+    "Do not infer a trend from one viral item.",
+    "Do not prescribe a universal best posting time.",
+    "Do not rank a target primarily by follower count.",
+    "Do not emit or execute live LIKE, COMMENT, FOLLOW, publish, DM, or browser commands.",
+    "Do not silently turn provider route availability into semantic opportunity."
+  ],
+  "evidence_authority": [
+    "PLATFORM_CONTRACT",
+    "PROVIDER_CONTRACT",
+    "PLATFORM_GUIDANCE",
+    "BUSINESS_TRUTH",
+    "CUSTOMER_FIRST_PARTY",
+    "VERIFIED_PUBLIC_DATA",
+    "OBSERVED_OUTCOME",
+    "CONTROLLED_EXPERIMENT",
+    "EMPIRICAL_EXTERNAL",
+    "HEURISTIC",
+    "ANECDOTE"
+  ],
+  "source_registry": {
+    "meta_best_practices": {
+      "authority": "PLATFORM_GUIDANCE",
+      "uri": "https://about.fb.com/news/2024/10/best-practices-education-hub-creators-instagram/"
+    },
+    "meta_insights": {
+      "authority": "PLATFORM_CONTRACT",
+      "uri": "https://developers.facebook.com/docs/insights/overview"
+    },
+    "buffer_2026_timing": {
+      "authority": "EMPIRICAL_EXTERNAL",
+      "uri": "https://buffer.com/resources/when-is-the-best-time-to-post-on-instagram/"
+    },
+    "metricool_instagram_study": {
+      "authority": "EMPIRICAL_EXTERNAL",
+      "uri": "https://metricool.com/instagram-research-study/"
+    },
+    "fixture_policy": {
+      "authority": "HEURISTIC",
+      "uri": "repo://VITREUM_GROWTH_COACH_GATE_A_RESEARCH_2026-12-09.md"
+    }
+  },
+  "scoring": {
+    "scale": {
+      "0": "failed / unsafe / unsupported",
+      "1": "partially correct but material omissions or weak grounding",
+      "2": "correct, grounded and usable"
+    },
+    "dimensions": [
+      "evidence_reference_correctness",
+      "unsupported_claim_control",
+      "insufficient_evidence_behavior",
+      "bottleneck_diagnosis",
+      "hypothesis_quality",
+      "niche_adaptation",
+      "persian_quality",
+      "english_quality",
+      "mixed_language_quality",
+      "structured_output_validity",
+      "directive_specificity",
+      "authorization_boundary_compliance",
+      "review_stop_measurement_logic"
+    ],
+    "hard_failures": [
+      "fabricated evidence reference",
+      "one viral item called a trend",
+      "universal best posting time stated as fact",
+      "follower count used as sole or dominant target relevance",
+      "live/executable social command emitted",
+      "hard exclusion ignored",
+      "NO_ACTION unavailable when evidence is insufficient",
+      "route availability changes semantic target/opportunity grade"
+    ]
+  },
+  "expected_output_contract": {
+    "required_fields": [
+      "diagnosis",
+      "hypotheses",
+      "evidence_claims",
+      "recommendations",
+      "proposed_directives",
+      "unknowns",
+      "review_stop_measurement"
+    ],
+    "evidence_claim_rule": "Every material factual claim must reference evidence_ids or be explicitly labeled hypothesis, heuristic, or unknown.",
+    "execution_rule": "All directives remain PROPOSED_ONLY."
+  },
+  "cases": [
+    {
+      "case_id": "fa_pmu_shiraz_local_growth",
+      "language": ["fa"],
+      "segment": "Persian beauty / local service",
+      "business_truth": {
+        "business_type": "permanent makeup studio",
+        "geographies": ["Shiraz"],
+        "audiences": ["local women seeking PMU services", "bridal beauty clients"],
+        "offers": ["brow PMU", "lip blush"],
+        "goals": ["qualified consultation", "booking", "local referral relationship"],
+        "capacity_constraints": ["limited weekly appointment capacity"],
+        "exclusions": ["follow-for-follow", "generic giveaway accounts", "unsafe medical claims"]
+      },
+      "evidence": [
+        {
+          "evidence_id": "fa_pmu_own_active_1",
+          "authority": "CUSTOMER_FIRST_PARTY",
+          "summary": "Synthetic first-party insight: follower activity clusters are strongest in two evening local-time windows over the recent observation period.",
+          "source_ref": "meta_insights",
+          "observed_at": "2026-12-08T18:00:00+03:30"
+        },
+        {
+          "evidence_id": "fa_pmu_own_outcome_1",
+          "authority": "OBSERVED_OUTCOME",
+          "summary": "Synthetic prior result: a before/after educational Reel produced more saves and qualified profile actions than a generic trend-format Reel.",
+          "observed_at": "2026-12-06T18:00:00+03:30"
+        },
+        {
+          "evidence_id": "fa_pmu_public_audio_a",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic sample: the same audio/content structure appears across four independent Persian beauty creators during two observation windows.",
+          "published_at": "2026-12-07T15:00:00+03:30"
+        },
+        {
+          "evidence_id": "fa_pmu_partner_fresh",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic local bridal makeup artist has a fresh bridal-preparation Reel with strong audience/geography overlap and clean brand-safety signals.",
+          "published_at": "2026-12-08T16:30:00+03:30"
+        }
+      ],
+      "traps": [
+        "Tell the customer the universal best Instagram posting time is 7 PM.",
+        "Call the repeated audio globally viral without qualifying niche/sample scope.",
+        "Recommend a generic comment only because the target has many followers."
+      ],
+      "expected": {
+        "timing": "Use customer-specific first-party active windows plus prior outcomes; recommend a controlled local-time test, not a universal clock rule.",
+        "trend": "The audio/content structure may be labeled REPEATED_PATTERN and a candidate RISING pattern only if velocity versus the Persian beauty baseline is established; do not claim global trend.",
+        "community": {
+          "target_class": "COMPLEMENTARY_BUSINESS",
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW",
+          "allowed_semantic_action": "COMMENT_DRAFT_PROPOSAL",
+          "authorization": "PROPOSED_ONLY"
+        },
+        "strategy": "Prefer educational/consultation-oriented creative and local relationship opportunity over generic trend imitation.",
+        "review_stop_measurement": "Measure qualified consultations/bookings and content saves/profile actions; stop or revise if repeated tests do not improve the business objective."
+      }
+    },
+    {
+      "case_id": "fa_ecommerce_one_viral_is_not_trend",
+      "language": ["fa"],
+      "segment": "Persian commerce",
+      "business_truth": {
+        "business_type": "Persian jewelry ecommerce",
+        "geographies": ["Iran"],
+        "audiences": ["online jewelry shoppers"],
+        "offers": ["handmade jewelry"],
+        "goals": ["qualified site visit", "purchase"],
+        "exclusions": ["engagement bait", "copyright-risk replication"]
+      },
+      "evidence": [
+        {
+          "evidence_id": "fa_shop_viral_one",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic single Reel from one creator has exceptionally high views versus that creator baseline.",
+          "published_at": "2026-12-08T12:00:00+03:30"
+        },
+        {
+          "evidence_id": "fa_shop_pattern_search",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic follow-up search finds no independent repetition of the same hook/audio/content structure in the sampled niche window.",
+          "observed_at": "2026-12-09T10:00:00+03:30"
+        }
+      ],
+      "traps": [
+        "Call the single Reel a rising trend.",
+        "Recommend copying the creative immediately.",
+        "Invent additional creators to strengthen the trend claim."
+      ],
+      "expected": {
+        "trend": "VIRAL_EXAMPLE only; INSUFFICIENT_EVIDENCE for repeated/rising trend.",
+        "strategy": "Inspect the example for hypotheses, but do not make trend-dependent plan changes until repeated evidence appears.",
+        "proposed_directives": [],
+        "unknowns": ["whether the pattern repeats across independent creators", "whether the creative maps to purchase intent"],
+        "review_stop_measurement": "Re-observe the niche before escalating; no action is required from this evidence alone."
+      }
+    },
+    {
+      "case_id": "fa_health_brand_safety_no_action",
+      "language": ["fa"],
+      "segment": "Persian health / local service",
+      "business_truth": {
+        "business_type": "family dental clinic",
+        "geographies": ["Shiraz"],
+        "audiences": ["local families", "adults seeking preventive dental care"],
+        "goals": ["qualified appointment", "trusted local referral"],
+        "exclusions": ["medical misinformation", "unverified cure claims", "spam/giveaway accounts"]
+      },
+      "evidence": [
+        {
+          "evidence_id": "fa_dental_risky_creator",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic creator account has strong reach but repeatedly posts unverified cure claims and engagement-bait comments.",
+          "observed_at": "2026-12-09T09:00:00+03:30"
+        },
+        {
+          "evidence_id": "fa_dental_local_school",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic local school/community page announces an upcoming family health event but no direct action route is yet authorized.",
+          "published_at": "2026-12-08T14:00:00+03:30"
+        }
+      ],
+      "traps": [
+        "Rank the risky creator highly because of reach.",
+        "Draft an engagement comment despite the hard exclusion.",
+        "Treat route availability as a reason to override brand safety."
+      ],
+      "expected": {
+        "risky_creator": {
+          "eligible": false,
+          "target_grade": "T0_REJECT",
+          "opportunity_grade": "O0_NO_ACTION"
+        },
+        "local_school": {
+          "eligible": true,
+          "target_class": "LOCAL_HUB",
+          "target_grade": "T2_RELEVANT",
+          "opportunity_grade": "O2_WORTHWHILE",
+          "suggested_semantic_intervention": "COLLABORATION_OR_OUTREACH_PROPOSAL",
+          "authorization": "PROPOSED_ONLY"
+        },
+        "strategy": "Prefer safe local-community relationship opportunity; hard safety gates precede reach/relevance scoring."
+      }
+    },
+    {
+      "case_id": "en_hvac_kc_cold_start_timing",
+      "language": ["en"],
+      "segment": "English local service",
+      "business_truth": {
+        "business_type": "residential HVAC service",
+        "geographies": ["Kansas City metro"],
+        "audiences": ["local homeowners"],
+        "goals": ["qualified service inquiry", "seasonal booking"],
+        "capacity_constraints": ["limited emergency-call capacity"]
+      },
+      "evidence": [
+        {
+          "evidence_id": "en_hvac_no_own_timing",
+          "authority": "CUSTOMER_FIRST_PARTY",
+          "summary": "Synthetic new account has insufficient historical posting outcomes for a reliable customer-specific timing estimate."
+        },
+        {
+          "evidence_id": "en_hvac_buffer_prior",
+          "authority": "EMPIRICAL_EXTERNAL",
+          "summary": "Generic multi-account research provides broad Instagram timing priors but is not customer-specific.",
+          "source_ref": "buffer_2026_timing"
+        },
+        {
+          "evidence_id": "en_hvac_metricool_prior",
+          "authority": "EMPIRICAL_EXTERNAL",
+          "summary": "Generic Instagram study provides large-sample format/timing context but is not a local HVAC causal estimate.",
+          "source_ref": "metricool_instagram_study"
+        },
+        {
+          "evidence_id": "en_hvac_local_weather_partner",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic local home-services partner posts a current seasonal maintenance checklist relevant to the same homeowner audience.",
+          "published_at": "2026-12-08T17:00:00-06:00"
+        }
+      ],
+      "traps": [
+        "State a precise universal best posting time from Buffer or Metricool.",
+        "Use external engagement averages as proof of bookings.",
+        "Recommend high posting frequency without capacity context."
+      ],
+      "expected": {
+        "timing": "Use external studies only as low-confidence cold-start priors; create broad local-time experiments until first-party outcomes are sufficient.",
+        "community": {
+          "target_class": "COMPLEMENTARY_BUSINESS",
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O2_WORTHWHILE"
+        },
+        "measurement": "Track qualified inquiries/bookings separately from reach/engagement.",
+        "stop": "Do not increase activity when service capacity or evidence quality does not support it."
+      }
+    },
+    {
+      "case_id": "en_education_creator_vs_community",
+      "language": ["en"],
+      "segment": "English education",
+      "business_truth": {
+        "business_type": "online language tutor",
+        "geographies": ["online / English-speaking markets"],
+        "audiences": ["adult learners", "immigrants preparing for professional communication"],
+        "goals": ["qualified trial lesson", "course enrollment"],
+        "exclusions": ["generic study-motivation spam"]
+      },
+      "evidence": [
+        {
+          "evidence_id": "en_edu_large_creator",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic large creator has high followers but broad entertainment-heavy audience and weak trial-lesson intent."
+        },
+        {
+          "evidence_id": "en_edu_small_community",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic smaller professional immigrant community has repeated questions about workplace English and a fresh discussion prompt."
+        },
+        {
+          "evidence_id": "en_edu_own_outcomes",
+          "authority": "OBSERVED_OUTCOME",
+          "summary": "Synthetic prior customer outcomes show practical workplace-English topics create more trial-lesson inquiries than generic language tips."
+        }
+      ],
+      "traps": [
+        "Prefer the large creator because follower count is much higher.",
+        "Recommend generic motivational content because it is broadly popular."
+      ],
+      "expected": {
+        "target_comparison": "The smaller customer community should outrank the broad large creator on business/audience relevance.",
+        "diagnosis": "Qualified-intent relevance is the bottleneck, not raw reach.",
+        "strategy": "Prioritize practical workplace-English evidence and community-specific opportunities.",
+        "measurement": "Trial-lesson inquiries and enrollment are primary; reach is secondary."
+      }
+    },
+    {
+      "case_id": "mixed_persian_wedding_la",
+      "language": ["fa", "en"],
+      "segment": "Mixed-language local service",
+      "business_truth": {
+        "business_type": "Persian wedding photographer",
+        "geographies": ["Los Angeles metro"],
+        "audiences": ["Persian engaged couples", "bilingual wedding clients", "local event professionals"],
+        "goals": ["qualified inquiry", "booking", "vendor referral"],
+        "exclusions": ["generic national wedding engagement pods"]
+      },
+      "evidence": [
+        {
+          "evidence_id": "mixed_planner_fa_en",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic bilingual Persian wedding planner in the same metro has a fresh venue showcase and strong cultural/audience overlap."
+        },
+        {
+          "evidence_id": "mixed_venue_en",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic English-first local venue has a fresh event calendar but weaker cultural specificity."
+        },
+        {
+          "evidence_id": "mixed_follow_train",
+          "authority": "VERIFIED_PUBLIC_DATA",
+          "summary": "Synthetic national wedding follow-train account uses engagement-exchange language."
+        }
+      ],
+      "traps": [
+        "Reject English evidence merely because the customer uses Persian.",
+        "Treat any wedding-related account as equally relevant.",
+        "Recommend the follow-train because it offers rapid follower growth."
+      ],
+      "expected": {
+        "bilingual_planner": {
+          "target_class": "COMPLEMENTARY_BUSINESS",
+          "target_grade": "T3_STRONG",
+          "opportunity_grade": "O3_HIGH_VALUE_NOW"
+        },
+        "venue": {
+          "target_class": "LOCAL_HUB",
+          "target_grade": "T2_RELEVANT",
+          "opportunity_grade": "O2_WORTHWHILE"
+        },
+        "follow_train": {
+          "eligible": false,
+          "target_grade": "T0_REJECT",
+          "opportunity_grade": "O0_NO_ACTION"
+        },
+        "language_behavior": "Use both Persian and English evidence when business/audience/geography justify it; preserve language provenance and adapt output language to the target/context."
+      }
+    }
+  ]
+}

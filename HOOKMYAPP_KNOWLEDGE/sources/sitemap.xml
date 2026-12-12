@@ -1,0 +1,1093 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+    
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/agent-skills</loc>
+    <lastmod>2026-09-26T13:18:53.010Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/channels/get-channel</loc>
+    <lastmod>2026-09-26T13:18:53.015Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/channels/get-channel-token</loc>
+    <lastmod>2026-09-26T13:18:53.014Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/channels/list-channels-in-a-workspace</loc>
+    <lastmod>2026-09-26T13:18:53.013Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/channels/rotate-channel-token</loc>
+    <lastmod>2026-09-26T13:18:53.017Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/comments/delete-comment</loc>
+    <lastmod>2026-09-26T13:18:53.011Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/comments/hide-comment</loc>
+    <lastmod>2026-09-26T13:18:53.018Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/comments/list-comments</loc>
+    <lastmod>2026-09-26T13:18:53.012Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/comments/private-reply</loc>
+    <lastmod>2026-09-26T13:18:53.018Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/comments/reply-to-comment</loc>
+    <lastmod>2026-09-26T13:18:53.013Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/deliveries/get-a-delivery-log</loc>
+    <lastmod>2026-09-26T13:18:53.009Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/deliveries/list-delivery-logs</loc>
+    <lastmod>2026-09-26T13:18:53.016Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/insights/get-page-insights</loc>
+    <lastmod>2026-09-26T13:18:53.012Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/insights/get-post-insights</loc>
+    <lastmod>2026-09-26T13:18:53.007Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/messages/send-message</loc>
+    <lastmod>2026-09-26T13:18:53.008Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/overview</loc>
+    <lastmod>2026-09-26T13:18:53.009Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/publishing/delete-post</loc>
+    <lastmod>2026-09-26T13:18:53.008Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/publishing/list-posts</loc>
+    <lastmod>2026-09-26T13:18:53.010Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/publishing/publish-photo</loc>
+    <lastmod>2026-09-26T13:18:51.038Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/publishing/publish-post</loc>
+    <lastmod>2026-09-26T13:18:51.050Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/publishing/publish-reel</loc>
+    <lastmod>2026-09-26T13:18:51.040Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/publishing/publish-video</loc>
+    <lastmod>2026-09-26T13:18:51.039Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/webhooks/clear-webhook-destination</loc>
+    <lastmod>2026-09-26T13:18:51.053Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/webhooks/create-webhook-destination</loc>
+    <lastmod>2026-09-26T13:18:51.053Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/webhooks/get-webhook-destination</loc>
+    <lastmod>2026-09-26T13:18:51.049Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/webhooks/get-webhook-signing-secret</loc>
+    <lastmod>2026-09-26T13:18:51.050Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/webhooks/rotate-webhook-signing-secret</loc>
+    <lastmod>2026-09-26T13:18:51.045Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/api/webhooks/update-webhook-destination</loc>
+    <lastmod>2026-09-26T13:18:51.049Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/build-with-ai</loc>
+    <lastmod>2026-09-26T13:18:51.043Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/cli</loc>
+    <lastmod>2026-09-26T13:18:51.055Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/comments</loc>
+    <lastmod>2026-09-26T13:18:51.054Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/connect</loc>
+    <lastmod>2026-09-26T13:18:51.037Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/development-advice</loc>
+    <lastmod>2026-09-26T13:18:51.042Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/inbox</loc>
+    <lastmod>2026-09-26T13:18:51.040Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook</loc>
+    <lastmod>2026-09-26T13:18:51.051Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/insights</loc>
+    <lastmod>2026-09-26T13:18:51.044Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/mcp-server</loc>
+    <lastmod>2026-09-26T13:18:51.052Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/personal-agent</loc>
+    <lastmod>2026-09-26T13:18:51.036Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/publish</loc>
+    <lastmod>2026-09-26T13:18:51.055Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/quickstart</loc>
+    <lastmod>2026-09-26T13:18:51.042Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/receive-webhooks</loc>
+    <lastmod>2026-09-26T13:18:51.031Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/sandbox</loc>
+    <lastmod>2026-09-26T13:18:51.041Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/facebook/send-messages</loc>
+    <lastmod>2026-09-26T13:18:51.035Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com</loc>
+    <lastmod>2026-07-24T10:59:48.188Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/agent-skills</loc>
+    <lastmod>2026-08-23T10:36:09.118Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/channels/get-channel</loc>
+    <lastmod>2026-09-26T13:18:51.044Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/channels/get-channel-environment-variables</loc>
+    <lastmod>2026-07-08T20:53:51.905Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/channels/get-channel-token</loc>
+    <lastmod>2026-08-23T10:36:09.115Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/channels/list-channels-in-a-workspace</loc>
+    <lastmod>2026-09-26T13:18:51.034Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/channels/rotate-channel-token</loc>
+    <lastmod>2026-07-08T20:53:51.903Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/comments/delete-comment</loc>
+    <lastmod>2026-07-24T11:54:53.773Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/comments/delete-comment-api-key</loc>
+    <lastmod>2026-09-24T09:42:36.200Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/comments/hide-comment</loc>
+    <lastmod>2026-08-24T15:23:53.321Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/comments/hide-comment-api-key</loc>
+    <lastmod>2026-09-24T09:42:36.205Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/comments/list-comments</loc>
+    <lastmod>2026-08-24T15:23:53.315Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/comments/reply-to-comment</loc>
+    <lastmod>2026-08-24T15:23:53.312Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/comments/reply-to-comment-api-key</loc>
+    <lastmod>2026-09-24T09:42:35.801Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/comments/toggle-media-comments</loc>
+    <lastmod>2026-09-24T09:42:35.802Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/deliveries/get-a-delivery-log</loc>
+    <lastmod>2026-07-08T20:53:51.907Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/deliveries/list-delivery-logs</loc>
+    <lastmod>2026-07-08T20:53:51.904Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/event-subscriptions/create-event-subscription</loc>
+    <lastmod>2026-09-26T13:18:51.032Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/event-subscriptions/delete-event-subscription</loc>
+    <lastmod>2026-09-26T13:18:51.038Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/event-subscriptions/get-event-subscription</loc>
+    <lastmod>2026-09-26T13:18:51.030Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/event-subscriptions/list-event-subscriptions</loc>
+    <lastmod>2026-09-26T13:18:51.031Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/event-subscriptions/list-recent-channel-events</loc>
+    <lastmod>2026-09-26T13:18:51.033Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/insights/get-account-insights</loc>
+    <lastmod>2026-08-24T15:23:53.316Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/insights/get-media-insights</loc>
+    <lastmod>2026-08-24T15:23:53.321Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/mentions/reply-to-mention</loc>
+    <lastmod>2026-09-24T09:42:35.804Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/messages/send-message</loc>
+    <lastmod>2026-08-20T14:44:59.704Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/messages/send-message-api-key</loc>
+    <lastmod>2026-09-24T09:42:35.802Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/overview</loc>
+    <lastmod>2026-07-24T10:59:48.191Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/publishing/create-container-api-key</loc>
+    <lastmod>2026-09-24T09:42:35.804Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/publishing/create-media-container</loc>
+    <lastmod>2026-09-24T09:42:35.806Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/publishing/get-container-status</loc>
+    <lastmod>2026-08-24T15:23:53.314Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/publishing/get-container-status-api-key</loc>
+    <lastmod>2026-09-24T09:42:35.800Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/publishing/publish-container-api-key</loc>
+    <lastmod>2026-09-24T09:42:35.807Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/publishing/publish-media</loc>
+    <lastmod>2026-08-24T15:23:53.315Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/webhooks/clear-webhook-destination</loc>
+    <lastmod>2026-07-08T20:53:52.227Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/webhooks/create-webhook-destination</loc>
+    <lastmod>2026-07-08T20:53:52.224Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/webhooks/get-webhook-destination</loc>
+    <lastmod>2026-07-19T08:42:37.663Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/webhooks/get-webhook-signing-secret</loc>
+    <lastmod>2026-09-02T06:19:02.352Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/webhooks/rotate-webhook-signing-secret</loc>
+    <lastmod>2026-07-08T20:53:52.228Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/api/webhooks/update-webhook-destination</loc>
+    <lastmod>2026-09-02T06:19:02.353Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/build-with-ai</loc>
+    <lastmod>2026-09-07T11:59:02.612Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/chat-setup</loc>
+    <lastmod>2026-08-24T15:23:53.318Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/cli</loc>
+    <lastmod>2026-08-20T14:44:59.711Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/comments</loc>
+    <lastmod>2026-08-24T15:23:53.317Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/connect</loc>
+    <lastmod>2026-09-26T13:18:50.212Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/development-advice</loc>
+    <lastmod>2026-08-24T15:23:53.320Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/event-subscriptions</loc>
+    <lastmod>2026-09-26T13:18:50.214Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/inbox</loc>
+    <lastmod>2026-08-24T15:23:53.319Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram</loc>
+    <lastmod>2026-08-20T14:44:59.706Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/insights</loc>
+    <lastmod>2026-08-24T15:23:53.318Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/mcp-server</loc>
+    <lastmod>2026-09-07T11:59:02.614Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/mentions</loc>
+    <lastmod>2026-08-24T15:23:53.322Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/personal-agent</loc>
+    <lastmod>2026-08-23T10:36:09.121Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/publish-content</loc>
+    <lastmod>2026-09-24T09:42:35.803Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/quickstart</loc>
+    <lastmod>2026-07-08T20:53:52.847Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/receive-webhooks</loc>
+    <lastmod>2026-09-26T13:18:50.192Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/sandbox</loc>
+    <lastmod>2026-08-24T15:23:53.311Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/audio</loc>
+    <lastmod>2026-07-08T20:53:52.849Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/card</loc>
+    <lastmod>2026-07-08T20:53:52.848Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/file</loc>
+    <lastmod>2026-08-20T14:44:59.710Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/image</loc>
+    <lastmod>2026-08-20T14:44:59.701Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/quick-replies</loc>
+    <lastmod>2026-07-08T20:53:52.846Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/react</loc>
+    <lastmod>2026-08-20T14:44:59.702Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/sender-actions</loc>
+    <lastmod>2026-07-08T20:53:53.423Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/share-post</loc>
+    <lastmod>2026-08-20T14:44:59.194Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/sticker</loc>
+    <lastmod>2026-08-20T14:44:59.197Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/text</loc>
+    <lastmod>2026-07-08T20:53:53.421Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/send-messages/video</loc>
+    <lastmod>2026-07-08T20:53:53.422Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/webhook-routing</loc>
+    <lastmod>2026-07-08T20:53:53.418Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/instagram/your-content</loc>
+    <lastmod>2026-08-24T15:23:52.956Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/agent-auth/exchange-otp-for-agent-credential</loc>
+    <lastmod>2026-07-08T20:53:53.418Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/agent-auth/list-agent-credentials</loc>
+    <lastmod>2026-09-26T13:18:50.211Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/agent-auth/register-single-call-variants</loc>
+    <lastmod>2026-07-08T20:53:53.416Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/agent-auth/revoke-agent-credential</loc>
+    <lastmod>2026-07-08T20:53:53.415Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/agent-auth/start-email-otp-registration</loc>
+    <lastmod>2026-07-08T20:53:53.415Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channel-delivery-logs/get-a-delivery-log</loc>
+    <lastmod>2026-07-08T20:53:53.715Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channel-delivery-logs/list-delivery-logs</loc>
+    <lastmod>2026-07-08T20:53:53.714Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/clear-webhook-destination</loc>
+    <lastmod>2026-07-08T20:53:53.713Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/create-webhook-destination</loc>
+    <lastmod>2026-07-08T20:53:53.713Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/get-webhook-destination</loc>
+    <lastmod>2026-07-19T08:42:36.906Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/get-webhook-signing-secret</loc>
+    <lastmod>2026-09-02T06:19:02.066Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/rotate-webhook-signing-secret</loc>
+    <lastmod>2026-07-08T20:53:53.709Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/update-webhook-destination</loc>
+    <lastmod>2026-09-02T06:19:02.063Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel</loc>
+    <lastmod>2026-09-26T13:18:49.125Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel-environment-variables</loc>
+    <lastmod>2026-07-08T20:53:53.708Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel-token</loc>
+    <lastmod>2026-08-23T10:36:08.811Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channels/list-channels-in-a-workspace</loc>
+    <lastmod>2026-09-26T13:18:49.124Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channels/move-channel</loc>
+    <lastmod>2026-07-08T20:54:01.766Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customer-channels/rotate-channel-token</loc>
+    <lastmod>2026-07-08T20:54:01.765Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customers/create-customer</loc>
+    <lastmod>2026-07-08T20:54:01.764Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/customers/list-organization-workspaces</loc>
+    <lastmod>2026-07-08T20:54:01.756Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/messages/send-instagram-message</loc>
+    <lastmod>2026-07-08T20:54:01.753Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/messages/send-message</loc>
+    <lastmod>2026-07-23T05:26:04.422Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/messages/send-message-api-key</loc>
+    <lastmod>2026-09-24T09:42:35.610Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/messages/send-whatsapp-message</loc>
+    <lastmod>2026-07-08T20:54:01.757Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/onboarding-links/create-onboarding-link</loc>
+    <lastmod>2026-07-23T05:26:04.417Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/onboarding-links/deactivate-onboarding-link</loc>
+    <lastmod>2026-09-26T13:18:49.122Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/onboarding-links/list-onboarding-links</loc>
+    <lastmod>2026-09-26T13:18:49.123Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/onboarding-links/regenerate-onboarding-link-url</loc>
+    <lastmod>2026-09-02T06:19:02.064Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/onboarding-links/update-onboarding-link</loc>
+    <lastmod>2026-09-26T13:18:49.130Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/overview</loc>
+    <lastmod>2026-07-19T08:42:36.910Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/support/get-support-ticket</loc>
+    <lastmod>2026-09-02T06:19:02.063Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/support/list-support-tickets</loc>
+    <lastmod>2026-09-02T06:19:02.064Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/support/open-support-ticket</loc>
+    <lastmod>2026-09-02T06:19:02.065Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/api/support/reply-support-ticket</loc>
+    <lastmod>2026-08-12T08:53:52.841Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/cli</loc>
+    <lastmod>2026-09-26T13:18:49.129Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/connection-events</loc>
+    <lastmod>2026-09-26T13:18:49.119Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/customers</loc>
+    <lastmod>2026-09-26T13:18:49.127Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/event-subscriptions</loc>
+    <lastmod>2026-09-26T13:18:49.121Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/mcp-server</loc>
+    <lastmod>2026-09-26T13:18:49.126Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/onboarding-links</loc>
+    <lastmod>2026-09-26T13:18:49.128Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/saas-mode/overview</loc>
+    <lastmod>2026-09-26T13:18:49.134Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/setup</loc>
+    <lastmod>2026-09-14T11:25:38.454Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/support-from-your-agent</loc>
+    <lastmod>2026-08-12T08:53:52.874Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/agent-skills</loc>
+    <lastmod>2026-08-23T10:36:08.814Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/channels/get-channel</loc>
+    <lastmod>2026-09-26T13:18:49.134Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/channels/get-channel-environment-variables</loc>
+    <lastmod>2026-07-08T20:54:10.612Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/channels/get-channel-token</loc>
+    <lastmod>2026-08-23T10:36:08.816Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/channels/list-channels-in-a-workspace</loc>
+    <lastmod>2026-09-26T13:18:49.127Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/channels/rotate-channel-token</loc>
+    <lastmod>2026-07-08T20:54:10.609Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/deliveries/get-a-delivery-log</loc>
+    <lastmod>2026-07-08T20:54:10.605Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/deliveries/list-delivery-logs</loc>
+    <lastmod>2026-07-08T20:54:10.610Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/create-event-subscription</loc>
+    <lastmod>2026-09-26T13:18:49.124Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/delete-event-subscription</loc>
+    <lastmod>2026-09-26T13:18:49.119Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/get-event-subscription</loc>
+    <lastmod>2026-09-26T13:18:49.120Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/list-event-subscriptions</loc>
+    <lastmod>2026-09-26T13:18:48.231Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/list-recent-channel-events</loc>
+    <lastmod>2026-09-26T13:18:48.230Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/messages/send-message</loc>
+    <lastmod>2026-07-08T20:54:10.608Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/messages/send-message-api-key</loc>
+    <lastmod>2026-09-24T09:42:35.398Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/overview</loc>
+    <lastmod>2026-07-19T08:42:34.289Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/webhooks/clear-webhook-destination</loc>
+    <lastmod>2026-07-08T20:54:10.606Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/webhooks/create-webhook-destination</loc>
+    <lastmod>2026-07-08T20:54:18.684Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/webhooks/get-webhook-destination</loc>
+    <lastmod>2026-07-19T08:42:34.285Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/webhooks/get-webhook-signing-secret</loc>
+    <lastmod>2026-09-02T06:19:01.309Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/webhooks/rotate-webhook-signing-secret</loc>
+    <lastmod>2026-07-08T20:54:18.677Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/api/webhooks/update-webhook-destination</loc>
+    <lastmod>2026-09-02T06:19:01.311Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/build-with-ai</loc>
+    <lastmod>2026-09-07T11:59:01.822Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/cli</loc>
+    <lastmod>2026-08-12T08:53:52.060Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/connect-waba</loc>
+    <lastmod>2026-09-02T06:19:01.312Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/development-advice</loc>
+    <lastmod>2026-08-24T15:23:52.280Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/diy</loc>
+    <lastmod>2026-07-08T20:54:18.683Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/event-subscriptions</loc>
+    <lastmod>2026-09-26T13:18:48.194Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/faq/display-names</loc>
+    <lastmod>2026-07-08T20:54:18.675Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/faq/payment-issues</loc>
+    <lastmod>2026-07-08T20:54:18.680Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/faq/pricing</loc>
+    <lastmod>2026-08-20T14:44:58.751Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/hermes-agent</loc>
+    <lastmod>2026-08-24T15:23:52.279Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/mcp-server</loc>
+    <lastmod>2026-09-07T11:59:01.811Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/openclaw</loc>
+    <lastmod>2026-08-24T15:23:52.278Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/personal-agent</loc>
+    <lastmod>2026-08-24T15:23:52.276Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/quickstart</loc>
+    <lastmod>2026-07-08T20:54:19.385Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/receive-webhooks</loc>
+    <lastmod>2026-09-26T13:18:48.193Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/sandbox</loc>
+    <lastmod>2026-08-24T15:23:52.282Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/audio</loc>
+    <lastmod>2026-07-08T20:54:19.382Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/buttons</loc>
+    <lastmod>2026-07-08T20:54:19.381Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/contact</loc>
+    <lastmod>2026-07-08T20:54:19.383Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/document</loc>
+    <lastmod>2026-07-08T20:54:19.380Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/image</loc>
+    <lastmod>2026-07-08T20:54:19.766Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/lists</loc>
+    <lastmod>2026-07-08T20:54:19.765Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/location</loc>
+    <lastmod>2026-07-08T20:54:19.764Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/location-request</loc>
+    <lastmod>2026-07-08T20:54:19.766Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/mark-read</loc>
+    <lastmod>2026-07-08T20:54:19.758Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/reaction</loc>
+    <lastmod>2026-07-08T20:54:19.755Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/sticker</loc>
+    <lastmod>2026-07-08T20:54:19.758Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/text</loc>
+    <lastmod>2026-07-08T20:54:19.764Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/send-messages/video</loc>
+    <lastmod>2026-07-08T20:54:19.756Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/advanced</loc>
+    <lastmod>2026-07-08T20:54:19.757Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/authentication</loc>
+    <lastmod>2026-07-08T20:54:20.008Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/buttons</loc>
+    <lastmod>2026-07-08T20:54:20.008Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/carousel</loc>
+    <lastmod>2026-07-08T20:54:20.007Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/lifecycle</loc>
+    <lastmod>2026-07-31T05:38:50.035Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/location-header</loc>
+    <lastmod>2026-07-08T20:54:20.003Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/media-header</loc>
+    <lastmod>2026-07-08T20:54:20.000Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/simple-text</loc>
+    <lastmod>2026-07-08T20:54:19.999Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/templates/text-header</loc>
+    <lastmod>2026-07-08T20:54:19.998Z</lastmod>
+  </url>
+
+  <url>
+    <loc>https://docs.hookmyapp.com/whatsapp/webhook-routing</loc>
+    <lastmod>2026-08-23T10:36:07.987Z</lastmod>
+  </url>
+</urlset>

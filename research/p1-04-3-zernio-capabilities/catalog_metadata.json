@@ -1,0 +1,50 @@
+{
+  "access_surface_coverage": {
+    "cli_1_0_0": 1001,
+    "cli_1_0_0_missing_from_live": 210,
+    "dotnet_nuget_0_0_1597": "not current-complete for API v2; cataloged globally, not per-operation",
+    "hosted_mcp_v2_dispatch": 1211,
+    "node_sdk_0_3_146": 1211,
+    "python_sdk_1_5_112": 1211,
+    "rest_live_v2": 1211
+  },
+  "audit_date": "2026-12-10",
+  "schema_version": 1,
+  "source": {
+    "api_version": "2.20261210.33541",
+    "live_openapi_url": "https://zernio.com/openapi-v2.json",
+    "openapi_version": "3.1.0",
+    "server": "https://api.zernio.com/v2",
+    "sha256": "def4cffe5229c37e5437b5843253e8e78ff88108d085537fffe01a10eb5d81a8"
+  },
+  "totals": {
+    "api_key_only_operations": 8,
+    "cost_class_counts": {
+      "job": 46,
+      "list": 105,
+      "live": 311,
+      "readById": 184,
+      "search": 15,
+      "send": 75,
+      "write": 475
+    },
+    "groups": 54,
+    "idempotency_counts": {
+      "none": 1000,
+      "required": 211
+    },
+    "method_counts": {
+      "DELETE": 149,
+      "GET": 508,
+      "PATCH": 134,
+      "POST": 420
+    },
+    "operations": 1211,
+    "operations_replacing_v1": 1124,
+    "pagination_counts": {
+      "cursor": 169,
+      "none": 1042
+    },
+    "paths": 862
+  }
+}

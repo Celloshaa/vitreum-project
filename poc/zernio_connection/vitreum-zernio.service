@@ -1,0 +1,27 @@
+[Unit]
+Description=Vitreum Zernio Linux runtime
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=developer
+Group=developer
+WorkingDirectory=/var/lib/developer/repositories/vitreum
+Environment=ZERNIO_PUBLIC_BASE=https://zernio.7x0.ir
+Environment=ZERNIO_REGISTER_WEBHOOK=1
+Environment=VITREUM_ADMIN_LIVE=0
+Environment=VITREUM_COMMUNITY_STATE_DIR=/var/lib/developer/runtime/vitreum/community-browser
+Environment=VITREUM_COMMUNITY_REQUIRE_EXTERNAL_KEY=1
+EnvironmentFile=-/var/lib/developer/runtime/vitreum/community.env
+ExecStart=/var/lib/developer/repositories/vitreum/poc/instagram_connection/.venv/bin/python -m uvicorn app:app --app-dir poc/zernio_connection --host 0.0.0.0 --port 8787 --ssl-keyfile /var/lib/developer/runtime/vitreum/tls/origin.key --ssl-certfile /var/lib/developer/runtime/vitreum/tls/origin.crt
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

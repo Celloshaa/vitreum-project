@@ -1,0 +1,3095 @@
+[
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 3,
+    "cursor_paginated_count": 1,
+    "description": "Create, list, inspect and revoke API credentials for a team/workspace.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listApiKeys",
+        "path": "/api-keys",
+        "summary": "List the API keys of the team"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createApiKey",
+        "path": "/api-keys",
+        "summary": "Create an API key"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getApiKey",
+        "path": "/api-keys/{keyId}",
+        "summary": "Get an API key"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteApiKey",
+        "path": "/api-keys/{keyId}",
+        "summary": "Delete an API key"
+      }
+    ],
+    "group": "API keys",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 2,
+      "POST": 1
+    },
+    "operation_count": 4,
+    "read_get_count": 2,
+    "write_or_action_count": 2
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 5,
+    "cursor_paginated_count": 1,
+    "description": "Organize connected accounts into reusable groups for targeting and operations.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listAccountGroups",
+        "path": "/accounts/groups",
+        "summary": "List account groups"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createAccountGroup",
+        "path": "/accounts/groups",
+        "summary": "Create an account group"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getAccountGroup",
+        "path": "/accounts/groups/{groupId}",
+        "summary": "Get an account group"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateAccountGroup",
+        "path": "/accounts/groups/{groupId}",
+        "summary": "Rename an account group or replace its accounts"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteAccountGroup",
+        "path": "/accounts/groups/{groupId}",
+        "summary": "Delete an account group"
+      }
+    ],
+    "group": "Account groups",
+    "idempotency_required_count": 1,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 2,
+      "PATCH": 1,
+      "POST": 1
+    },
+    "operation_count": 5,
+    "read_get_count": 2,
+    "write_or_action_count": 3
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 46,
+    "cursor_paginated_count": 9,
+    "description": "Manage connected channel accounts, platform settings, capabilities, limits, health and account-level resources.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listAccounts",
+        "path": "/accounts",
+        "summary": "List accounts"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listAccountHealth",
+        "path": "/account-health",
+        "summary": "List the stored health of the connected accounts"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getAccount",
+        "path": "/accounts/{accountId}",
+        "summary": "Get an account"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateAccount",
+        "path": "/accounts/{accountId}",
+        "summary": "Update an account"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteAccount",
+        "path": "/accounts/{accountId}",
+        "summary": "Disconnect an account"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getAccountHealth",
+        "path": "/accounts/{accountId}/health",
+        "summary": "Get the stored health of a connected account"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createAccountHealthCheck",
+        "path": "/accounts/{accountId}/health-checks",
+        "summary": "Check the health of a connected account live at its platform"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listAccountPosts",
+        "path": "/accounts/{accountId}/posts",
+        "summary": "List the newest posts of an account, read live from the platform"
+      }
+    ],
+    "group": "Accounts",
+    "idempotency_required_count": 5,
+    "job_count": 2,
+    "method_counts": {
+      "DELETE": 3,
+      "GET": 33,
+      "PATCH": 7,
+      "POST": 11
+    },
+    "operation_count": 54,
+    "read_get_count": 33,
+    "write_or_action_count": 21
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 2,
+    "cursor_paginated_count": 0,
+    "description": "Search people and groups live from connected Google or Microsoft address books.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "searchAddressBookPeople",
+        "path": "/address-book/people",
+        "summary": "Search people for an address autocomplete, live in a connected Google or Microsoft account"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listAddressBookGroups",
+        "path": "/address-book/groups",
+        "summary": "List up to 100 groups of a connected account's address book: Google labels, Outlook folders and categories"
+      }
+    ],
+    "group": "Address book",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 2
+    },
+    "operation_count": 2,
+    "read_get_count": 2,
+    "write_or_action_count": 0
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 123,
+    "cursor_paginated_count": 42,
+    "description": "Full ad infrastructure: managed businesses, ad accounts, campaigns, ad sets, creatives, assets, targeting, budgets, recommendations, billing setup and platform-specific controls.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listManagedBusinesses",
+        "path": "/ads/managed-businesses",
+        "summary": "List the businesses of the workspace for ad accounts by Zernio, newest first, each with its application status"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createManagedBusiness",
+        "path": "/ads/managed-businesses",
+        "summary": "Apply for ad accounts by Zernio for a business of the workspace; each business is verified on its own and then opens its own ad accounts"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getManagedBusiness",
+        "path": "/ads/managed-businesses/{enrollmentId}",
+        "summary": "Get one business of the workspace and its application status"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateManagedBusiness",
+        "path": "/ads/managed-businesses/{enrollmentId}",
+        "summary": "Link a business to a profile, or add what Google's advertiser verification asked for"
+      },
+      {
+        "method": "POST",
+        "operation_id": "confirmManagedBusinessEmail",
+        "path": "/ads/managed-businesses/{enrollmentId}/verify-email",
+        "summary": "Confirm a business's contact email with the 6-digit code emailed to it"
+      },
+      {
+        "method": "POST",
+        "operation_id": "resendManagedBusinessEmailCode",
+        "path": "/ads/managed-businesses/{enrollmentId}/resend-verification",
+        "summary": "Email a new 6-digit code to a business's contact email"
+      },
+      {
+        "method": "POST",
+        "operation_id": "changeManagedBusinessContactEmail",
+        "path": "/ads/managed-businesses/{enrollmentId}/contact-email",
+        "summary": "Change a business's contact email while it waits for its code, and email the new one a code"
+      },
+      {
+        "method": "POST",
+        "operation_id": "answerManagedBusinessInfoRequest",
+        "path": "/ads/managed-businesses/{enrollmentId}/info-answer",
+        "summary": "Answer what Zernio's review asked a business for"
+      }
+    ],
+    "group": "Ads",
+    "idempotency_required_count": 52,
+    "job_count": 15,
+    "method_counts": {
+      "DELETE": 29,
+      "GET": 104,
+      "PATCH": 35,
+      "POST": 85
+    },
+    "operation_count": 253,
+    "read_get_count": 104,
+    "write_or_action_count": 149
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 1,
+    "cursor_paginated_count": 0,
+    "description": "Inspect the current API key/OAuth token, its owner/team, access restrictions and rate-limit context.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "verifyAuth",
+        "path": "/auth/verify",
+        "summary": "Describe the API key or OAuth access token: its owner, team, scope and rate limit"
+      }
+    ],
+    "group": "Auth",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 1
+    },
+    "operation_count": 1,
+    "read_get_count": 1,
+    "write_or_action_count": 0
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 44,
+    "cursor_paginated_count": 6,
+    "description": "Create and operate automation templates and automation logic including workflow, sequence and comment/engagement automation capabilities.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listAutomationTemplates",
+        "path": "/automations/templates",
+        "summary": "List the team's automation templates, newest first, or Zernio's"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createAutomationTemplate",
+        "path": "/automations/templates",
+        "summary": "Save automations as a team template"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getAutomationTemplate",
+        "path": "/automations/templates/{templateId}",
+        "summary": "Get an automation template"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateAutomationTemplate",
+        "path": "/automations/templates/{templateId}",
+        "summary": "Rename, share or replace the content of a team template: new content is a new version"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteAutomationTemplate",
+        "path": "/automations/templates/{templateId}",
+        "summary": "Delete a team template: automations made from it stay"
+      },
+      {
+        "method": "POST",
+        "operation_id": "installAutomationTemplate",
+        "path": "/automations/templates/{templateId}/install",
+        "summary": "Create automations from a template"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getSharedAutomationTemplate",
+        "path": "/automations/shared-templates/{shareToken}",
+        "summary": "Read a template another team shared by link"
+      },
+      {
+        "method": "POST",
+        "operation_id": "installSharedAutomationTemplate",
+        "path": "/automations/shared-templates/{shareToken}/install",
+        "summary": "Create automations from a template another team shared by link"
+      }
+    ],
+    "group": "Automations",
+    "idempotency_required_count": 9,
+    "job_count": 2,
+    "method_counts": {
+      "DELETE": 3,
+      "GET": 18,
+      "PATCH": 4,
+      "POST": 20
+    },
+    "operation_count": 45,
+    "read_get_count": 18,
+    "write_or_action_count": 27
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 10,
+    "cursor_paginated_count": 1,
+    "description": "Read and fund the prepaid balance, preview charges and manage top-up lifecycle.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "getBalance",
+        "path": "/balance",
+        "summary": "Read the team's prepaid balance"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listBalanceTopUps",
+        "path": "/balance/top-ups",
+        "summary": "List the balance top-ups and payout batch charges, newest first"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBalanceTopUp",
+        "path": "/balance/top-ups",
+        "summary": "Add funds to the balance by charging the saved card"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBalanceHostedTopUp",
+        "path": "/balance/hosted-top-ups",
+        "summary": "Add funds through Stripe's hosted invoice page, paid by a person; send the same fundingKey again to read where it stands"
+      },
+      {
+        "method": "POST",
+        "operation_id": "previewBalanceTopUp",
+        "path": "/balance/top-up-previews",
+        "summary": "The tax a top-up would carry and the total the card is charged. Charges nothing"
+      },
+      {
+        "method": "POST",
+        "operation_id": "confirmBalanceTopUp",
+        "path": "/balance/top-ups/{topupId}/confirm",
+        "summary": "Credit a top-up once its charge succeeded, after 3D Secure"
+      },
+      {
+        "method": "POST",
+        "operation_id": "cancelBalanceTopUp",
+        "path": "/balance/top-ups/{topupId}/cancel",
+        "summary": "Give up on a top-up that is not paid yet"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBalanceTopUpInvoice",
+        "path": "/balance/top-ups/{topupId}/invoice",
+        "summary": "Get the invoice of a paid top-up, with the tax charged on it"
+      }
+    ],
+    "group": "Balance",
+    "idempotency_required_count": 4,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 5,
+      "PATCH": 1,
+      "POST": 5
+    },
+    "operation_count": 11,
+    "read_get_count": 5,
+    "write_or_action_count": 6
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 10,
+    "cursor_paginated_count": 3,
+    "description": "Manage blogs and articles on connected commerce/CMS platforms, including drafts, publishing and scheduling.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listBlogs",
+        "path": "/blogs",
+        "summary": "List the blogs of a connected Shopify, WordPress, Wix or Webflow account, read live from the platform"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBlog",
+        "path": "/blogs",
+        "summary": "Create a blog on a connected Shopify store"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBlog",
+        "path": "/blogs/{blogId}",
+        "summary": "Get a blog"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateBlog",
+        "path": "/blogs/{blogId}",
+        "summary": "Change the title or handle of a blog on a connected Shopify store"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteBlog",
+        "path": "/blogs/{blogId}",
+        "summary": "Delete a blog from a connected Shopify store"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listBlogArticles",
+        "path": "/blogs/{blogId}/articles",
+        "summary": "List the articles of a blog, newest first, read live from the platform"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBlogArticle",
+        "path": "/blogs/{blogId}/articles",
+        "summary": "Create an article on the platform, published, scheduled with publishDate, or as a draft"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listBlogDrafts",
+        "path": "/blogs/{blogId}/drafts",
+        "summary": "List the drafts of a blog kept only in Zernio, newest first"
+      }
+    ],
+    "group": "Blogs",
+    "idempotency_required_count": 3,
+    "job_count": 1,
+    "method_counts": {
+      "DELETE": 2,
+      "GET": 5,
+      "PATCH": 2,
+      "POST": 4
+    },
+    "operation_count": 13,
+    "read_get_count": 5,
+    "write_or_action_count": 8
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 17,
+    "cursor_paginated_count": 0,
+    "description": "Register businesses and branded caller identities so supported calls can display verified brand information.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listBrandedCallingBusinesses",
+        "path": "/branded-calling/businesses",
+        "summary": "The businesses you registered for branded calling"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBrandedCallingBusiness",
+        "path": "/branded-calling/businesses",
+        "summary": "Register a business that will show its name on calls. It reaches the carrier with its first caller identity"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBrandedCallingBusiness",
+        "path": "/branded-calling/businesses/{businessId}",
+        "summary": "A business registered for branded calling"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteBrandedCallingBusiness",
+        "path": "/branded-calling/businesses/{businessId}",
+        "summary": "Delete a business that has no caller identities left"
+      },
+      {
+        "method": "POST",
+        "operation_id": "checkBrandedCallingIdentity",
+        "path": "/branded-calling/identity-checks",
+        "summary": "Check an identity before creating it: call reasons, logo and business details the carrier would refuse"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listBrandedCallingIdentities",
+        "path": "/branded-calling/identities",
+        "summary": "Your caller identities with their review status and numbers"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBrandedCallingIdentity",
+        "path": "/branded-calling/identities",
+        "summary": "Create a caller identity: the name, logo and call reasons people see. Billed monthly once the carrier verifies it"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBrandedCallingIdentity",
+        "path": "/branded-calling/identities/{identityId}",
+        "summary": "A caller identity with its review status and numbers"
+      }
+    ],
+    "group": "Branded calling",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 3,
+      "GET": 6,
+      "PATCH": 1,
+      "POST": 7
+    },
+    "operation_count": 17,
+    "read_get_count": 6,
+    "write_or_action_count": 11
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 11,
+    "cursor_paginated_count": 2,
+    "description": "Create, schedule, send, cancel and measure bulk message broadcasts and recipient delivery.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listBroadcasts",
+        "path": "/broadcasts",
+        "summary": "List the team's broadcasts, newest first"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBroadcast",
+        "path": "/broadcasts",
+        "summary": "Create a broadcast, optionally with its recipients, and send it now or schedule it in the same call"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBroadcast",
+        "path": "/broadcasts/{broadcastId}",
+        "summary": "Get a broadcast with its delivery counters"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateBroadcast",
+        "path": "/broadcasts/{broadcastId}",
+        "summary": "Change a draft or scheduled broadcast"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteBroadcast",
+        "path": "/broadcasts/{broadcastId}",
+        "summary": "Delete a draft broadcast and its recipients"
+      },
+      {
+        "method": "POST",
+        "operation_id": "scheduleBroadcast",
+        "path": "/broadcasts/{broadcastId}/schedule",
+        "summary": "Schedule a draft broadcast, or move a scheduled one"
+      },
+      {
+        "method": "POST",
+        "operation_id": "cancelBroadcast",
+        "path": "/broadcasts/{broadcastId}/cancel",
+        "summary": "Cancel a scheduled or sending broadcast"
+      },
+      {
+        "method": "POST",
+        "operation_id": "sendBroadcast",
+        "path": "/broadcasts/{broadcastId}/send",
+        "summary": "Start sending a broadcast"
+      }
+    ],
+    "group": "Broadcasts",
+    "idempotency_required_count": 3,
+    "job_count": 2,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 3,
+      "PATCH": 1,
+      "POST": 6
+    },
+    "operation_count": 11,
+    "read_get_count": 3,
+    "write_or_action_count": 8
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 58,
+    "cursor_paginated_count": 1,
+    "description": "Configure Meta/WhatsApp Business Agent onboarding, business knowledge, settings, handoff, audiences and AI budgets.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "getBusinessAgent",
+        "path": "/accounts/{accountId}/business-agent",
+        "summary": "Where a WhatsApp number is in the Meta Business Agent setup: eligibility, terms, agent and settings"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBusinessAgentOnboarding",
+        "path": "/accounts/{accountId}/business-agent/onboarding",
+        "summary": "Create the Meta Business Agent of an eligible WhatsApp number"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBusinessAgentSettings",
+        "path": "/accounts/{accountId}/business-agent/settings",
+        "summary": "Get the rollout, handoff, follow-up and audience settings of the business agent"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateBusinessAgentSettings",
+        "path": "/accounts/{accountId}/business-agent/settings",
+        "summary": "Change settings of the business agent; fields left out keep their value"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBusinessAgentBudget",
+        "path": "/accounts/{accountId}/business-agent/budget",
+        "summary": "Get the token and AI turn budgets of the business agent"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateBusinessAgentBudget",
+        "path": "/accounts/{accountId}/business-agent/budget",
+        "summary": "Replace the budgets of the business agent: budgets left out are removed, an empty list means unlimited"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBusinessAgentBusinessInformation",
+        "path": "/accounts/{accountId}/business-agent/business-information",
+        "summary": "Get what the business agent knows about payments, returns, delivery and contact"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateBusinessAgentBusinessInformation",
+        "path": "/accounts/{accountId}/business-agent/business-information",
+        "summary": "Replace the business information of the business agent: fields left out are cleared"
+      }
+    ],
+    "group": "Business agent",
+    "idempotency_required_count": 11,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 9,
+      "GET": 25,
+      "PATCH": 9,
+      "POST": 15
+    },
+    "operation_count": 58,
+    "read_get_count": 25,
+    "write_or_action_count": 33
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 9,
+    "cursor_paginated_count": 3,
+    "description": "Read and modify contacts/leads/deals in connected CRMs and log CRM activities.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listCrmContacts",
+        "path": "/crms/{accountId}/contacts",
+        "summary": "Find the contacts and leads of a connected CRM by one of q, email or phone, read live from the CRM"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCrmContact",
+        "path": "/crms/{accountId}/contacts",
+        "summary": "Create a contact in a connected CRM (a Lead or a Contact in Salesforce)"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getCrmContact",
+        "path": "/crms/{accountId}/contacts/{contactId}",
+        "summary": "Get a contact or lead of a connected CRM, read live from the CRM"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateCrmContact",
+        "path": "/crms/{accountId}/contacts/{contactId}",
+        "summary": "Change the fields of a contact or lead in a connected CRM"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCrmActivity",
+        "path": "/crms/{accountId}/contacts/{contactId}/activities",
+        "summary": "Log a message, call or meeting on a contact of a connected CRM"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listCrmDeals",
+        "path": "/crms/{accountId}/deals",
+        "summary": "List the deals or opportunities of a connected CRM, last changed first, read live from the CRM"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getCrmDeal",
+        "path": "/crms/{accountId}/deals/{dealId}",
+        "summary": "Get a deal or opportunity of a connected CRM, read live from the CRM"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateCrmDeal",
+        "path": "/crms/{accountId}/deals/{dealId}",
+        "summary": "Change the stage, amount or fields of a deal or opportunity in a connected CRM"
+      }
+    ],
+    "group": "CRM records",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 5,
+      "PATCH": 2,
+      "POST": 2
+    },
+    "operation_count": 9,
+    "read_get_count": 5,
+    "write_or_action_count": 4
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 7,
+    "cursor_paginated_count": 2,
+    "description": "Create, read, update and delete connected-calendar events, recurring instances and RSVPs.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listCalendarEvents",
+        "path": "/calendars/events",
+        "summary": "List the events of a connected calendar"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCalendarEvent",
+        "path": "/calendars/events",
+        "summary": "Create an event on a connected calendar"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getCalendarEvent",
+        "path": "/calendars/events/{eventId}",
+        "summary": "Get an event of a connected calendar"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateCalendarEvent",
+        "path": "/calendars/events/{eventId}",
+        "summary": "Update an event of a connected calendar"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteCalendarEvent",
+        "path": "/calendars/events/{eventId}",
+        "summary": "Delete an event of a connected calendar"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listCalendarEventInstances",
+        "path": "/calendars/events/{eventId}/instances",
+        "summary": "List the occurrences of a recurring event"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCalendarEventRsvp",
+        "path": "/calendars/events/{eventId}/rsvps",
+        "summary": "Answer an event invitation as the connected mailbox"
+      }
+    ],
+    "group": "Calendar events",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 3,
+      "PATCH": 1,
+      "POST": 2
+    },
+    "operation_count": 7,
+    "read_get_count": 3,
+    "write_or_action_count": 4
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 3,
+    "cursor_paginated_count": 0,
+    "description": "List connected calendars, query free/busy time and find multi-participant availability.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listCalendars",
+        "path": "/calendars",
+        "summary": "List the calendars of a connected Google or Microsoft account"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCalendarFreeBusyQuery",
+        "path": "/calendars/free-busy-queries",
+        "summary": "Read the busy time of up to ten connected accounts"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCalendarAvailabilityQuery",
+        "path": "/calendars/availability-queries",
+        "summary": "Find meeting slots that suit every participant"
+      }
+    ],
+    "group": "Calendars",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 1,
+      "POST": 2
+    },
+    "operation_count": 3,
+    "read_get_count": 1,
+    "write_or_action_count": 2
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 15,
+    "cursor_paginated_count": 1,
+    "description": "Place and inspect phone/WhatsApp calls, estimate cost, manage WebRTC browser calling and call permissions.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listCalls",
+        "path": "/calls",
+        "summary": "Every phone and WhatsApp call of the team's numbers, newest first"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCall",
+        "path": "/calls",
+        "summary": "Dial a phone number from one of the team's voice numbers and bridge it to the forward destination"
+      },
+      {
+        "method": "GET",
+        "operation_id": "estimateCall",
+        "path": "/calls/estimate",
+        "summary": "What a phone call would cost, through the Voice API or a SIP trunk, before dialing it"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createBrowserCallSession",
+        "path": "/calls/browser-sessions",
+        "summary": "A WebRTC token for a browser softphone that places calls, valid for one hour; dial with its credentialId once the browser has registered"
+      },
+      {
+        "method": "POST",
+        "operation_id": "dialFromBrowserSession",
+        "path": "/calls/browser-sessions/{credentialId}/dials",
+        "summary": "Call a phone number from the browser softphone of a session: the browser rings first, and the number is dialed and bridged once it answers"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createInboundBrowserSession",
+        "path": "/calls/inbound-browser-sessions",
+        "summary": "A WebRTC token that rings a browser for the calls to one number, or enabled false when that number does not ring in the browser"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getCallPermissions",
+        "path": "/calls/permissions",
+        "summary": "Whether a WhatsApp number may call a user now, and whether it may ask them for permission, read live from WhatsApp"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCallPermissionRequest",
+        "path": "/calls/permission-requests",
+        "summary": "Ask a WhatsApp user for permission to call them: they get a prompt in WhatsApp to allow calls (POST /v1/whatsapp/calls with action send_call_permission_request)"
+      }
+    ],
+    "group": "Calls",
+    "idempotency_required_count": 4,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 7,
+      "POST": 8
+    },
+    "operation_count": 15,
+    "read_get_count": 7,
+    "write_or_action_count": 8
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 9,
+    "cursor_paginated_count": 2,
+    "description": "Read social comments, post/reply, send private replies and perform supported moderation actions.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listCommentedPosts",
+        "path": "/comments/posts",
+        "summary": "List posts with comments across accounts, read live from the platforms"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listPostComments",
+        "path": "/comments",
+        "summary": "List the comments of a post or of an ad, read live from the platform"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createComment",
+        "path": "/comments",
+        "summary": "Comment on a post, as the account"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCommentReply",
+        "path": "/comments/{commentId}/replies",
+        "summary": "Reply to a comment in its thread"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCommentPrivateReply",
+        "path": "/comments/{commentId}/private-replies",
+        "summary": "Answer the author of a Facebook or Instagram comment in a direct message, once per comment within 7 days"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateComment",
+        "path": "/comments/{commentId}",
+        "summary": "Hide, like, pin or moderate a comment, one change per call"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteComment",
+        "path": "/comments/{commentId}",
+        "summary": "Delete a comment"
+      },
+      {
+        "method": "POST",
+        "operation_id": "likePost",
+        "path": "/accounts/{accountId}/posts/{postId}/like",
+        "summary": "Like a post as the account"
+      }
+    ],
+    "group": "Comments",
+    "idempotency_required_count": 3,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 2,
+      "GET": 2,
+      "PATCH": 1,
+      "POST": 4
+    },
+    "operation_count": 9,
+    "read_get_count": 2,
+    "write_or_action_count": 7
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 86,
+    "cursor_paginated_count": 8,
+    "description": "Operate connected stores: products, variants, inventory, collections, orders, fulfillment, returns, locations and sales channels.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "getStore",
+        "path": "/stores/{accountId}",
+        "summary": "A connected store, with what it lets us do and where its owner grants the rest"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listStoreLocations",
+        "path": "/stores/{accountId}/locations",
+        "summary": "The locations a store keeps stock at"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listStoreChannels",
+        "path": "/stores/{accountId}/channels",
+        "summary": "The sales channels a store can publish products and collections to"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listProducts",
+        "path": "/stores/{accountId}/products",
+        "summary": "The products of a store, in the order the platform pages them"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createProduct",
+        "path": "/stores/{accountId}/products",
+        "summary": "Create a product with its options and variants"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createProductOperation",
+        "path": "/stores/{accountId}/product-operations",
+        "summary": "Change the state or the tags of several products"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getProduct",
+        "path": "/stores/{accountId}/products/{productId}",
+        "summary": "Get a product with its variants"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateProduct",
+        "path": "/stores/{accountId}/products/{productId}",
+        "summary": "Change the fields of a product"
+      }
+    ],
+    "group": "Commerce",
+    "idempotency_required_count": 23,
+    "job_count": 6,
+    "method_counts": {
+      "DELETE": 14,
+      "GET": 29,
+      "PATCH": 13,
+      "POST": 30
+    },
+    "operation_count": 86,
+    "read_get_count": 29,
+    "write_or_action_count": 57
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 2,
+    "cursor_paginated_count": 0,
+    "description": "List and revoke authorized OAuth/AI applications that still hold access to the Zernio account.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listConnectedApps",
+        "path": "/connected-apps",
+        "summary": "List up to 100 AI assistants and apps you authorized that still hold a live token, most recently active first"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteConnectedApp",
+        "path": "/connected-apps/{clientId}",
+        "summary": "Revoke every token and pending code of an app you authorized"
+      }
+    ],
+    "group": "Connected apps",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 1
+    },
+    "operation_count": 2,
+    "read_get_count": 1,
+    "write_or_action_count": 1
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 33,
+    "cursor_paginated_count": 5,
+    "description": "Connect channels and mailboxes, configure hosted connect, custom OAuth apps and platform-specific authorization flows.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "discoverImapSettings",
+        "path": "/connections/imap/discovery",
+        "summary": "The mail servers, provider and setup steps for an address, before anyone types a password. Gmail and Microsoft addresses answer their OAuth connect. 20 a minute per team"
+      },
+      {
+        "method": "POST",
+        "operation_id": "connectImapMailbox",
+        "path": "/connections/imap",
+        "summary": "Connect an IMAP and SMTP mailbox with its password, or check it first with dryRun. A reconnect answers 200. 30 attempts a minute per team, since each one is a login at the provider"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getConnectionSettings",
+        "path": "/connections/settings",
+        "summary": "Get the settings of the hosted connect flow"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateConnectionSettings",
+        "path": "/connections/settings",
+        "summary": "Change the settings of the hosted connect flow"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listOAuthApps",
+        "path": "/connections/oauth-apps",
+        "summary": "List your own apps used to connect accounts under your brand"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createOAuthApp",
+        "path": "/connections/oauth-apps",
+        "summary": "Add your own app on a platform"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getOAuthApp",
+        "path": "/connections/oauth-apps/{appId}",
+        "summary": "Get one of your own apps"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateOAuthApp",
+        "path": "/connections/oauth-apps/{appId}",
+        "summary": "Change the label, secret, Meta app keys or scope areas of one of your own apps"
+      }
+    ],
+    "group": "Connections",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 4,
+      "GET": 13,
+      "PATCH": 4,
+      "POST": 12
+    },
+    "operation_count": 33,
+    "read_get_count": 13,
+    "write_or_action_count": 20
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 15,
+    "cursor_paginated_count": 2,
+    "description": "Maintain Zernio-native contacts, channels, tags and custom fields, including bulk/contact-enrichment workflows.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listContacts",
+        "path": "/contacts",
+        "summary": "List the contacts of the team, newest first, by name when searching, or by identifier on one account"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createContact",
+        "path": "/contacts",
+        "summary": "Create a contact, with its first channel when the account and identifier are sent"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listContactTags",
+        "path": "/contacts/tags",
+        "summary": "The tags the team's contacts carry, alphabetically"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listContactFields",
+        "path": "/contacts/fields",
+        "summary": "The custom fields contacts can carry, by name"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createContactField",
+        "path": "/contacts/fields",
+        "summary": "Define a custom field on a profile"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateContactField",
+        "path": "/contacts/fields/{fieldId}",
+        "summary": "Rename a custom field or change its options"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteCustomField",
+        "path": "/contacts/fields/{fieldId}",
+        "summary": "Delete a custom field and clear its values"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createContactImport",
+        "path": "/contacts/imports",
+        "summary": "Import contacts"
+      }
+    ],
+    "group": "Contacts",
+    "idempotency_required_count": 4,
+    "job_count": 2,
+    "method_counts": {
+      "DELETE": 3,
+      "GET": 6,
+      "PATCH": 2,
+      "POST": 4
+    },
+    "operation_count": 15,
+    "read_get_count": 6,
+    "write_or_action_count": 9
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 23,
+    "cursor_paginated_count": 4,
+    "description": "Unified inbox infrastructure for conversations, messages, attachments, sending, editing, read/archive state and channel-specific messaging.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listConversations",
+        "path": "/conversations",
+        "summary": "List conversations, newest message first"
+      },
+      {
+        "method": "GET",
+        "operation_id": "searchConversations",
+        "path": "/conversations/search",
+        "summary": "Find conversations of one account by the contact"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getConversation",
+        "path": "/conversations/{conversationId}",
+        "summary": "Get a conversation"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateConversation",
+        "path": "/conversations/{conversationId}",
+        "summary": "Archive or reopen a conversation"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteConversation",
+        "path": "/conversations/{conversationId}",
+        "summary": "Delete a conversation and its stored messages"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getMessengerContact",
+        "path": "/conversations/{conversationId}/messenger-contact",
+        "summary": "Get a Messenger contact's locale, time zone and gender"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listConversationMessages",
+        "path": "/conversations/{conversationId}/messages",
+        "summary": "List the messages of a conversation"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createConversationRead",
+        "path": "/conversations/{conversationId}/reads",
+        "summary": "Mark a conversation as read"
+      }
+    ],
+    "group": "Conversations",
+    "idempotency_required_count": 1,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 5,
+      "GET": 9,
+      "PATCH": 2,
+      "POST": 7
+    },
+    "operation_count": 23,
+    "read_get_count": 9,
+    "write_or_action_count": 14
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 14,
+    "cursor_paginated_count": 1,
+    "description": "Creator-facing portal flows for campaign joining, account connection, submissions, drafts, samples, earnings and payout setup.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "createCreatorPortalLinkRecovery",
+        "path": "/creator-portal/link-recoveries",
+        "summary": "Email a creator their portal links. Always 202, so the answer never tells whether the address has links"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getCreatorPortal",
+        "path": "/creator-portal/{token}",
+        "summary": "Read a creator's portal: campaign, accounts, submissions, drafts, samples, earnings and payout setup"
+      },
+      {
+        "method": "POST",
+        "operation_id": "joinCreatorCampaign",
+        "path": "/creator-portal/{token}/joins",
+        "summary": "Join a campaign through its invite link, or accept a personal invite"
+      },
+      {
+        "method": "POST",
+        "operation_id": "startCreatorPortalConnection",
+        "path": "/creator-portal/{token}/connections",
+        "summary": "Start connecting a social account to the creator portal"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "removeCreatorPortalAccount",
+        "path": "/creator-portal/{token}/accounts/{accountId}",
+        "summary": "Remove a connected account from the creator portal"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCreatorPortalSubmission",
+        "path": "/creator-portal/{token}/submissions",
+        "summary": "Submit a published post to the campaign"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateCreatorPortalSubmission",
+        "path": "/creator-portal/{token}/submissions/{submissionId}",
+        "summary": "Set or clear a TikTok submission's Spark code"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCreatorPortalDraftUpload",
+        "path": "/creator-portal/{token}/draft-uploads",
+        "summary": "Get a presigned URL to upload one draft file"
+      }
+    ],
+    "group": "Creator portal",
+    "idempotency_required_count": 5,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 3,
+      "PATCH": 1,
+      "POST": 9
+    },
+    "operation_count": 14,
+    "read_get_count": 3,
+    "write_or_action_count": 11
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 38,
+    "cursor_paginated_count": 7,
+    "description": "Run creator/influencer campaigns, invitations, participants, submissions, approvals, earnings and campaign lifecycle.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listCreatorCampaigns",
+        "path": "/creator-campaigns",
+        "summary": "List creator campaigns, newest first"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCreatorCampaign",
+        "path": "/creator-campaigns",
+        "summary": "Create a creator campaign as a draft"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getCreatorCampaign",
+        "path": "/creator-campaigns/{campaignId}",
+        "summary": "Get a creator campaign"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateCreatorCampaign",
+        "path": "/creator-campaigns/{campaignId}",
+        "summary": "Change the settings of a creator campaign"
+      },
+      {
+        "method": "POST",
+        "operation_id": "activateCreatorCampaign",
+        "path": "/creator-campaigns/{campaignId}/activate",
+        "summary": "Open a creator campaign to creators"
+      },
+      {
+        "method": "POST",
+        "operation_id": "pauseCreatorCampaign",
+        "path": "/creator-campaigns/{campaignId}/pause",
+        "summary": "Pause a creator campaign"
+      },
+      {
+        "method": "POST",
+        "operation_id": "closeCreatorCampaign",
+        "path": "/creator-campaigns/{campaignId}/close",
+        "summary": "Close a creator campaign for good, splitting a pool budget among its participants"
+      },
+      {
+        "method": "POST",
+        "operation_id": "raiseCreatorCampaignBudget",
+        "path": "/creator-campaigns/{campaignId}/budget",
+        "summary": "Raise the budget of a creator campaign"
+      }
+    ],
+    "group": "Creators",
+    "idempotency_required_count": 12,
+    "job_count": 1,
+    "method_counts": {
+      "GET": 11,
+      "PATCH": 1,
+      "POST": 26
+    },
+    "operation_count": 38,
+    "read_get_count": 11,
+    "write_or_action_count": 27
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 21,
+    "cursor_paginated_count": 1,
+    "description": "Operate Discord server resources such as members, roles, channels and supported community/message actions.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listDiscordMembers",
+        "path": "/channels/discord/{accountId}/members",
+        "summary": "Members of the account's Discord server, read live from Discord in user id order"
+      },
+      {
+        "method": "GET",
+        "operation_id": "searchDiscordMembers",
+        "path": "/channels/discord/{accountId}/members/search",
+        "summary": "Members of the account's Discord server whose username or nickname starts with the query"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getDiscordMember",
+        "path": "/channels/discord/{accountId}/members/{userId}",
+        "summary": "One member of the account's Discord server"
+      },
+      {
+        "method": "POST",
+        "operation_id": "addDiscordMemberRole",
+        "path": "/channels/discord/{accountId}/members/{userId}/roles",
+        "summary": "Give a member a role. Giving a role the member has changes nothing"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "removeDiscordMemberRole",
+        "path": "/channels/discord/{accountId}/members/{userId}/roles/{roleId}",
+        "summary": "Take a role away from a member"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listDiscordRoles",
+        "path": "/channels/discord/{accountId}/roles",
+        "summary": "Roles of the account's Discord server"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createDiscordRole",
+        "path": "/channels/discord/{accountId}/roles",
+        "summary": "Create a role in the account's Discord server. The bot needs Manage Roles"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateDiscordRole",
+        "path": "/channels/discord/{accountId}/roles/{roleId}",
+        "summary": "Change a role of the account's Discord server. Only the fields sent change"
+      }
+    ],
+    "group": "Discord",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 5,
+      "GET": 7,
+      "PATCH": 2,
+      "POST": 7
+    },
+    "operation_count": 21,
+    "read_get_count": 7,
+    "write_or_action_count": 14
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 36,
+    "cursor_paginated_count": 4,
+    "description": "Operate connected email inboxes: threads/messages, labels, attachments, sending and mailbox state.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listEmailSendAs",
+        "path": "/email/send-as",
+        "summary": "Addresses a mailbox can send from (for from): the provider's list plus the ones declared on it"
+      },
+      {
+        "method": "POST",
+        "operation_id": "declareEmailSendAs",
+        "path": "/email/send-as",
+        "summary": "Declare an address the mailbox may send from (Outlook shared mailboxes and delegates, IMAP aliases). One the mailbox lists already answers 200"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "removeEmailSendAs",
+        "path": "/email/send-as/{email}",
+        "summary": "Remove a declared address. Addresses the provider lists stay"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listEmailSharedMailboxes",
+        "path": "/email/shared-mailboxes",
+        "summary": "Shared mailboxes added under an Outlook account, each an account of its own"
+      },
+      {
+        "method": "POST",
+        "operation_id": "addEmailSharedMailbox",
+        "path": "/email/shared-mailboxes",
+        "summary": "Add a shared mailbox under an Outlook account, after checking the account can open it. One added already answers 200"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listEmailSignatures",
+        "path": "/email/signatures",
+        "summary": "Email signatures kept in Zernio for the team, or for one mailbox"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createEmailSignature",
+        "path": "/email/signatures",
+        "summary": "Create an email signature for the team or for one mailbox"
+      },
+      {
+        "method": "POST",
+        "operation_id": "importEmailSignatures",
+        "path": "/email/signatures/imports",
+        "summary": "Copy the Gmail signatures of a mailbox into Zernio signatures, each the default for its address. Importing again refreshes them"
+      }
+    ],
+    "group": "Email",
+    "idempotency_required_count": 6,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 6,
+      "GET": 15,
+      "PATCH": 4,
+      "POST": 11
+    },
+    "operation_count": 36,
+    "read_get_count": 15,
+    "write_or_action_count": 21
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 2,
+    "cursor_paginated_count": 1,
+    "description": "Read and synchronize posts that were published outside Zernio.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listExternalPosts",
+        "path": "/accounts/{accountId}/external-posts",
+        "summary": "List the posts an account published outside Zernio"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createExternalPostsSync",
+        "path": "/accounts/{accountId}/external-posts/syncs",
+        "summary": "Sync the posts an account published outside Zernio"
+      }
+    ],
+    "group": "External posts",
+    "idempotency_required_count": 1,
+    "job_count": 1,
+    "method_counts": {
+      "GET": 1,
+      "POST": 1
+    },
+    "operation_count": 2,
+    "read_get_count": 1,
+    "write_or_action_count": 1
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 1,
+    "cursor_paginated_count": 0,
+    "description": "Submit structured product feedback or bug reports to Zernio support infrastructure.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "createFeedback",
+        "path": "/feedback",
+        "summary": "Send feedback or a bug report to Zernio"
+      }
+    ],
+    "group": "Feedback",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "POST": 1
+    },
+    "operation_count": 1,
+    "read_get_count": 0,
+    "write_or_action_count": 1
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 9,
+    "cursor_paginated_count": 1,
+    "description": "Upload, inspect, retrieve and manage files used by other Zernio capabilities.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "createPickerSession",
+        "path": "/files/picker-sessions",
+        "summary": "Get a single-use, 2-hour hosted Google Picker link for an end user to grant files"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listFiles",
+        "path": "/files",
+        "summary": "List the files in a folder of a connected drive, or search it by name"
+      },
+      {
+        "method": "POST",
+        "operation_id": "uploadFile",
+        "path": "/files",
+        "summary": "Upload a file to a connected drive from a public URL"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createFileFolder",
+        "path": "/files/folders",
+        "summary": "Create a folder in a connected drive"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getFile",
+        "path": "/files/{fileId}",
+        "summary": "Get a file or folder of a connected drive"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateFile",
+        "path": "/files/{fileId}",
+        "summary": "Rename a file or move it to another folder"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteFile",
+        "path": "/files/{fileId}",
+        "summary": "Move a file to the trash of its drive"
+      },
+      {
+        "method": "GET",
+        "operation_id": "downloadFile",
+        "path": "/files/{fileId}/download",
+        "summary": "Download the bytes of a file"
+      }
+    ],
+    "group": "Files",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 3,
+      "PATCH": 1,
+      "POST": 4
+    },
+    "operation_count": 9,
+    "read_get_count": 3,
+    "write_or_action_count": 6
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 22,
+    "cursor_paginated_count": 5,
+    "description": "Operate Google Business locations and related profile data, media, reviews, menus/services and place actions.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "getGoogleBusinessLocation",
+        "path": "/accounts/{accountId}/locations/{locationId}",
+        "summary": "Read the details of a Google Business location from the copy stored at its last read, with the time of that read"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateGoogleBusinessLocation",
+        "path": "/accounts/{accountId}/locations/{locationId}",
+        "summary": "Change the details of a Google Business location on Google, then store the location as Google answers it"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listGoogleBusinessMedia",
+        "path": "/accounts/{accountId}/locations/{locationId}/media",
+        "summary": "List the photos and videos of a Google Business location"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createGoogleBusinessMedia",
+        "path": "/accounts/{accountId}/locations/{locationId}/media",
+        "summary": "Add a photo or video to a Google Business location from a public URL"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteGoogleBusinessMedia",
+        "path": "/accounts/{accountId}/locations/{locationId}/media/{mediaId}",
+        "summary": "Remove a photo or video from a Google Business location"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getGoogleBusinessServices",
+        "path": "/accounts/{accountId}/locations/{locationId}/services",
+        "summary": "Get the services a Google Business location lists"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateGoogleBusinessServices",
+        "path": "/accounts/{accountId}/locations/{locationId}/services",
+        "summary": "Replace the services a Google Business location lists"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getGoogleBusinessAttributes",
+        "path": "/accounts/{accountId}/locations/{locationId}/attributes",
+        "summary": "Get the attributes a Google Business location shows (amenities, payments, accessibility...)"
+      }
+    ],
+    "group": "Google Business",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 2,
+      "GET": 10,
+      "PATCH": 5,
+      "POST": 5
+    },
+    "operation_count": 22,
+    "read_get_count": 10,
+    "write_or_action_count": 12
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 1,
+    "cursor_paginated_count": 0,
+    "description": "Poll and retrieve results of asynchronous long-running API operations.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "getJob",
+        "path": "/jobs/{jobId}",
+        "summary": "Get a job"
+      }
+    ],
+    "group": "Jobs",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 1
+    },
+    "operation_count": 1,
+    "read_get_count": 1,
+    "write_or_action_count": 0
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 2,
+    "cursor_paginated_count": 2,
+    "description": "Read developer/request execution logs exposed by Zernio.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listLogs",
+        "path": "/logs",
+        "summary": "List logs"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listPostLogs",
+        "path": "/posts/{postId}/logs",
+        "summary": "List the publishing logs of a post"
+      }
+    ],
+    "group": "Logs",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 2
+    },
+    "operation_count": 2,
+    "read_get_count": 2,
+    "write_or_action_count": 0
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 4,
+    "cursor_paginated_count": 0,
+    "description": "Validate media and run upload/complete-upload workflows for publishable files.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "validateMedia",
+        "path": "/media/validations",
+        "summary": "Fetch a media URL and check it against each platform size limit"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createMediaUpload",
+        "path": "/media/uploads",
+        "summary": "Start a media upload"
+      },
+      {
+        "method": "POST",
+        "operation_id": "completeMediaUpload",
+        "path": "/media/uploads/{uploadId}/complete",
+        "summary": "Confirm a media upload"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createMediaUploadLink",
+        "path": "/media/upload-links",
+        "summary": "Create a link where a person uploads media"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getMediaUploadLink",
+        "path": "/media/upload-links/{uploadLinkId}",
+        "summary": "Get an upload link and its uploaded files"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createMediaPreparation",
+        "path": "/media/preparations",
+        "summary": "Prepare media for a platform"
+      }
+    ],
+    "group": "Media",
+    "idempotency_required_count": 3,
+    "job_count": 1,
+    "method_counts": {
+      "GET": 1,
+      "POST": 5
+    },
+    "operation_count": 6,
+    "read_get_count": 1,
+    "write_or_action_count": 5
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 3,
+    "cursor_paginated_count": 1,
+    "description": "Read supported social mentions and mention-related resources.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listMentions",
+        "path": "/mentions",
+        "summary": "The mentions of the team's LinkedIn, Instagram and Facebook accounts the platforms sent in the last 7 days, newest first. A first page also starts the LinkedIn pull and the Instagram text fill, of accountId when sent, otherwise of every account the key can read, as v1 does, without waiting for them"
+      },
+      {
+        "method": "POST",
+        "operation_id": "syncMentions",
+        "path": "/mentions/syncs",
+        "summary": "Pull the LinkedIn mentions webhooks missed and fill the text of Instagram mentions, answered by a job"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createMentionReply",
+        "path": "/mentions/{mentionId}/replies",
+        "summary": "Reply to an Instagram mention, on the media or the comment that mentions the account"
+      }
+    ],
+    "group": "Mentions",
+    "idempotency_required_count": 2,
+    "job_count": 1,
+    "method_counts": {
+      "GET": 1,
+      "POST": 2
+    },
+    "operation_count": 3,
+    "read_get_count": 1,
+    "write_or_action_count": 2
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 21,
+    "cursor_paginated_count": 15,
+    "description": "Read normalized and platform-specific analytics for accounts, posts, ads, audiences and reporting catalogs.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "createCampaignResultsUpload",
+        "path": "/campaign-results",
+        "summary": "Upload results (deals, revenue...) per campaign and day; answers a job that matches the rows to campaigns"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getAdMetrics",
+        "path": "/metrics/ads",
+        "summary": "Read the metrics of ads by id, or one ad day by day with its breakdowns"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getCampaignMetrics",
+        "path": "/metrics/campaigns",
+        "summary": "Read the delivery metrics or the uploaded results of each campaign over a range"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getAdSetMetrics",
+        "path": "/metrics/ad-sets",
+        "summary": "Read the delivery metrics of ad sets by id, or of the ad sets of one campaign"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getAdAccountMetrics",
+        "path": "/metrics/ad-accounts",
+        "summary": "Read the uploaded results summed across ad accounts over a range, and the daily delivery of one ad account"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listConversionGoalDays",
+        "path": "/metrics/ad-accounts/conversion-goals",
+        "summary": "List the conversions of a Microsoft Ads ad account per day, campaign and conversion goal"
+      },
+      {
+        "method": "POST",
+        "operation_id": "queryMetaAds",
+        "path": "/metrics/platform-queries/meta-ads",
+        "summary": "Run a Meta Marketing API insights query on one ad account and get Meta's rows unchanged"
+      },
+      {
+        "method": "POST",
+        "operation_id": "queryGoogleAds",
+        "path": "/metrics/platform-queries/google-ads",
+        "summary": "Run a Google Ads Query Language search on one customer and get Google's rows unchanged"
+      }
+    ],
+    "group": "Metrics",
+    "idempotency_required_count": 2,
+    "job_count": 1,
+    "method_counts": {
+      "GET": 33,
+      "POST": 7
+    },
+    "operation_count": 40,
+    "read_get_count": 33,
+    "write_or_action_count": 7
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 1,
+    "cursor_paginated_count": 0,
+    "description": "Search/discover the current API operation catalog itself.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listOperations",
+        "path": "/operations",
+        "summary": "Search the API operations"
+      }
+    ],
+    "group": "Operations",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 1
+    },
+    "operation_count": 1,
+    "read_get_count": 1,
+    "write_or_action_count": 0
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 9,
+    "cursor_paginated_count": 3,
+    "description": "Manage creator-campaign payout ledgers, balances, payables, batch previews and payout batches.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listPayoutLedgerEntries",
+        "path": "/payouts/ledger-entries",
+        "summary": "List the ledger entries behind campaign earnings, holds and payouts, newest first"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getPayoutBalances",
+        "path": "/payouts/balances",
+        "summary": "Read the ledger balances of one scope, per bucket"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listPayoutPayables",
+        "path": "/payouts/payables",
+        "summary": "List what each participant of a campaign can be paid now, highest first"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listPayoutBatches",
+        "path": "/payouts/batches",
+        "summary": "List payout batches, newest first, each with its items and their transfers"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createPayoutBatch",
+        "path": "/payouts/batches",
+        "summary": "Pay a campaign's ready creators with one charge on the saved card"
+      },
+      {
+        "method": "POST",
+        "operation_id": "previewPayoutBatch",
+        "path": "/payouts/batch-previews",
+        "summary": "What paying a campaign's creators now would charge the card. Charges nothing"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getPayoutBatch",
+        "path": "/payouts/batches/{batchId}",
+        "summary": "Get a payout batch with its items and their transfers"
+      },
+      {
+        "method": "POST",
+        "operation_id": "confirmPayoutBatch",
+        "path": "/payouts/batches/{batchId}/confirm",
+        "summary": "Credit a payout batch once its charge succeeded, after 3D Secure"
+      }
+    ],
+    "group": "Payouts",
+    "idempotency_required_count": 3,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 5,
+      "POST": 4
+    },
+    "operation_count": 9,
+    "read_get_count": 5,
+    "write_or_action_count": 4
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 41,
+    "cursor_paginated_count": 1,
+    "description": "Search, purchase, port, inspect, configure and release phone numbers and regulatory/carrier state.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listPhoneNumbers",
+        "path": "/phone-numbers",
+        "summary": "The phone numbers you bought or ported in, newest first. Released numbers are left out unless you filter by that status"
+      },
+      {
+        "method": "POST",
+        "operation_id": "purchasePhoneNumber",
+        "path": "/phone-numbers",
+        "summary": "Buy a phone number, billed on usage. Numbers in countries that need documents answer documents_required instead of being ordered"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listPhoneNumberCountries",
+        "path": "/phone-numbers/countries",
+        "summary": "The countries you can buy numbers in, with each number type, its price, documents and stock"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getPhoneNumberAvailability",
+        "path": "/phone-numbers/availability",
+        "summary": "Stock, areas and address rules for a country and number type before buying, as last counted"
+      },
+      {
+        "method": "GET",
+        "operation_id": "searchPhoneNumbers",
+        "path": "/phone-numbers/search",
+        "summary": "Numbers you can buy now, searched live by area code, city or digits"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listPhoneNumberPortIns",
+        "path": "/phone-numbers/port-ins",
+        "summary": "Your port-in orders, newest first (the last 50), with their carrier status, completion date and refusal reason"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createPhoneNumberPortIn",
+        "path": "/phone-numbers/port-ins",
+        "summary": "Port numbers from your current carrier. Numbers of one country only; each carrier gets its own order"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "cancelPhoneNumberPortIn",
+        "path": "/phone-numbers/port-ins/{portInId}",
+        "summary": "Cancel a port-in. A completed port cannot be cancelled; release the number instead"
+      }
+    ],
+    "group": "Phone numbers",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 6,
+      "GET": 17,
+      "PATCH": 1,
+      "POST": 17
+    },
+    "operation_count": 41,
+    "read_get_count": 17,
+    "write_or_action_count": 24
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 18,
+    "cursor_paginated_count": 1,
+    "description": "Create, validate, schedule, publish, update, retry, inspect and delete supported social posts.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "createYouTubeVideoEdit",
+        "path": "/accounts/{accountId}/youtube-videos/{videoId}/edits",
+        "summary": "Edit a YouTube video of the account, including one not published with Zernio"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listPosts",
+        "path": "/posts",
+        "summary": "List posts"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createPost",
+        "path": "/posts",
+        "summary": "Create a post"
+      },
+      {
+        "method": "POST",
+        "operation_id": "validatePost",
+        "path": "/posts/validations",
+        "summary": "Check a post for each of its destinations without creating it"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getPost",
+        "path": "/posts/{postId}",
+        "summary": "Get a post"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updatePost",
+        "path": "/posts/{postId}",
+        "summary": "Update a post"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deletePost",
+        "path": "/posts/{postId}",
+        "summary": "Delete a post that is not published"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createPostEdit",
+        "path": "/posts/{postId}/edits",
+        "summary": "Edit a published post on its platform"
+      }
+    ],
+    "group": "Posts",
+    "idempotency_required_count": 6,
+    "job_count": 5,
+    "method_counts": {
+      "DELETE": 3,
+      "GET": 2,
+      "PATCH": 3,
+      "POST": 10
+    },
+    "operation_count": 18,
+    "read_get_count": 2,
+    "write_or_action_count": 16
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 5,
+    "cursor_paginated_count": 1,
+    "description": "Group accounts and resources into profiles and move profile-owned resources across workspaces.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listProfiles",
+        "path": "/profiles",
+        "summary": "List profiles"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createProfile",
+        "path": "/profiles",
+        "summary": "Create a profile"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getProfile",
+        "path": "/profiles/{profileId}",
+        "summary": "Get a profile"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateProfile",
+        "path": "/profiles/{profileId}",
+        "summary": "Update a profile"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteProfile",
+        "path": "/profiles/{profileId}",
+        "summary": "Delete a profile with no connected accounts"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getProfileWorkspaceMoveOptions",
+        "path": "/profiles/{profileId}/workspace-move-options",
+        "summary": "See where a profile can move, what goes with it and what would refuse the move"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createProfileWorkspaceMove",
+        "path": "/profiles/{profileId}/workspace-moves",
+        "summary": "Move a profile, with its accounts, posts and numbers, to another workspace"
+      }
+    ],
+    "group": "Profiles",
+    "idempotency_required_count": 3,
+    "job_count": 1,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 3,
+      "PATCH": 1,
+      "POST": 2
+    },
+    "operation_count": 7,
+    "read_get_count": 3,
+    "write_or_action_count": 4
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 8,
+    "cursor_paginated_count": 1,
+    "description": "Create recurring publishing queues and inspect/manage their schedule slots.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listQueues",
+        "path": "/profiles/{profileId}/queues",
+        "summary": "List the queues of a profile"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createQueue",
+        "path": "/profiles/{profileId}/queues",
+        "summary": "Create a queue"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteQueues",
+        "path": "/profiles/{profileId}/queues",
+        "summary": "Delete every queue of a profile, keeping their posts at their times"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getQueue",
+        "path": "/profiles/{profileId}/queues/{queueId}",
+        "summary": "Get a queue"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateQueue",
+        "path": "/profiles/{profileId}/queues/{queueId}",
+        "summary": "Update a queue"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteQueue",
+        "path": "/profiles/{profileId}/queues/{queueId}",
+        "summary": "Delete a queue, keeping its posts at their times"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listQueueSlots",
+        "path": "/profiles/{profileId}/queues/{queueId}/slots",
+        "summary": "Preview the upcoming slots of a queue"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getNextQueueSlot",
+        "path": "/profiles/{profileId}/queues/{queueId}/slots/next",
+        "summary": "Get the next free slot of a queue"
+      }
+    ],
+    "group": "Queues",
+    "idempotency_required_count": 3,
+    "job_count": 2,
+    "method_counts": {
+      "DELETE": 2,
+      "GET": 4,
+      "PATCH": 1,
+      "POST": 1
+    },
+    "operation_count": 8,
+    "read_get_count": 4,
+    "write_or_action_count": 4
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 12,
+    "cursor_paginated_count": 0,
+    "description": "Register RCS brands/agents, configure agents and submit carrier launch requests.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listRcsBrands",
+        "path": "/channels/rcs/brands",
+        "summary": "The companies you registered for RCS, to reuse for a new agent"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listRcsAgents",
+        "path": "/channels/rcs/agents",
+        "summary": "Your RCS agents with their review and carrier status"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createRcsAgent",
+        "path": "/channels/rcs/agents",
+        "summary": "Request an RCS agent for a profile. Our team reviews it before anything reaches the carriers or is billed"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getRcsAgent",
+        "path": "/channels/rcs/agents/{agentId}",
+        "summary": "An RCS agent with its review and carrier status"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateRcsAgent",
+        "path": "/channels/rcs/agents/{agentId}",
+        "summary": "Change an agent before it is filed with the carriers. After that, only smsFallbackFrom can change"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deactivateRcsAgent",
+        "path": "/channels/rcs/agents/{agentId}",
+        "summary": "Deactivate an agent: monthly billing stops and its RCS account closes"
+      },
+      {
+        "method": "POST",
+        "operation_id": "requestRcsAgentLaunch",
+        "path": "/channels/rcs/agents/{agentId}/launch-requests",
+        "summary": "Send the carrier launch filing: what the agent sends, how people opt in, and a test video"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listRcsTestDevices",
+        "path": "/channels/rcs/agents/{agentId}/test-devices",
+        "summary": "The phones that can receive messages from the agent before it is live"
+      }
+    ],
+    "group": "RCS",
+    "idempotency_required_count": 1,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 2,
+      "GET": 4,
+      "PATCH": 1,
+      "POST": 5
+    },
+    "operation_count": 12,
+    "read_get_count": 4,
+    "write_or_action_count": 8
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 4,
+    "cursor_paginated_count": 1,
+    "description": "Read and reply to supported Google Business/Facebook reviews.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listReviews",
+        "path": "/reviews",
+        "summary": "List the reviews of Google Business locations and Facebook pages"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getReview",
+        "path": "/reviews/{reviewId}",
+        "summary": "Get a review of a Google Business location or a Facebook page"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createReviewReply",
+        "path": "/reviews/{reviewId}/replies",
+        "summary": "Reply to a review, or replace the reply it has"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteReviewReply",
+        "path": "/reviews/{reviewId}/replies",
+        "summary": "Delete the reply of a Google Business review (Facebook lets no app delete one)"
+      }
+    ],
+    "group": "Reviews",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 2,
+      "POST": 1
+    },
+    "operation_count": 4,
+    "read_get_count": 2,
+    "write_or_action_count": 2
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 17,
+    "cursor_paginated_count": 1,
+    "description": "Manage SMS sender identities, carrier lookups, opt-outs, registrations and messaging compliance infrastructure.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listSmsCarrierOptOuts",
+        "path": "/channels/sms/carrier-opt-outs",
+        "summary": "The carrier's own STOP list of one SMS number, read live: it can hold opt-outs our inbox never saw"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listSmsSenderIds",
+        "path": "/channels/sms/sender-ids",
+        "summary": "Your alphanumeric sender IDs and the daily message budget they share"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createSmsSenderId",
+        "path": "/channels/sms/sender-ids",
+        "summary": "Create a branded sender (like ZERNIO) for one-way international SMS. It cannot reach the US, Canada or Puerto Rico, and recipients cannot reply. Creating a name you already have answers it again"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteSmsSenderId",
+        "path": "/channels/sms/sender-ids/{accountId}",
+        "summary": "Deactivate a sender ID. Delivery receipts of messages already sent still arrive"
+      },
+      {
+        "method": "POST",
+        "operation_id": "requestSmsSenderIdLimit",
+        "path": "/channels/sms/sender-id-limit-requests",
+        "summary": "Ask for a higher daily sender ID message budget. Our team reviews it"
+      },
+      {
+        "method": "GET",
+        "operation_id": "lookupSmsNumber",
+        "path": "/channels/sms/lookups",
+        "summary": "The carrier and line type of a phone number, and whether it can receive SMS"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listSmsRegistrations",
+        "path": "/channels/sms/registrations",
+        "summary": "Your 10DLC and toll-free registrations with their review and carrier status, newest first"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createSmsRegistration",
+        "path": "/channels/sms/registrations",
+        "summary": "Register a 10DLC brand and campaign, or verify toll-free numbers. A 10DLC registration waits for our review before anything is filed with the carriers or billed"
+      }
+    ],
+    "group": "SMS",
+    "idempotency_required_count": 1,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 2,
+      "GET": 5,
+      "POST": 10
+    },
+    "operation_count": 17,
+    "read_get_count": 5,
+    "write_or_action_count": 12
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 3,
+    "cursor_paginated_count": 1,
+    "description": "Run and inspect Zernio's support-assistant jobs.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listSupportRuns",
+        "path": "/support/runs",
+        "summary": "List the support assistant runs of a thread, oldest first"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createSupportRun",
+        "path": "/support/runs",
+        "summary": "Ask the support assistant a question, answered by a job; read the answer at the returned run"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getSupportRun",
+        "path": "/support/runs/{runId}",
+        "summary": "Get a support assistant run and its answer"
+      }
+    ],
+    "group": "Support",
+    "idempotency_required_count": 1,
+    "job_count": 1,
+    "method_counts": {
+      "GET": 2,
+      "POST": 1
+    },
+    "operation_count": 3,
+    "read_get_count": 2,
+    "write_or_action_count": 1
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 1,
+    "cursor_paginated_count": 4,
+    "description": "Manage members, roles, invitations, join requests and team-management audit history.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listTeamMembers",
+        "path": "/team/members",
+        "summary": "List the members of the team"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "removeTeamMember",
+        "path": "/team/members/{userId}",
+        "summary": "Remove a member from the team: at once in a workspace, as a job in a legacy team"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "changeTeamMemberRole",
+        "path": "/team/members/{userId}/role",
+        "summary": "Change a team member's role, with a full-access API key of an owner or admin"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listTeamInvitations",
+        "path": "/team/invitations",
+        "summary": "List the pending invitations of a workspace, newest first"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createTeamInvitations",
+        "path": "/team/invitations",
+        "summary": "Invite people to the team by email, or create one link invite"
+      },
+      {
+        "method": "POST",
+        "operation_id": "resendTeamInvitation",
+        "path": "/team/invitations/{invitationId}/resend",
+        "summary": "Resend a pending team invitation: another 7 days from now, and the email again when it was sent to an address"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listTeamAuditLog",
+        "path": "/team/audit-log",
+        "summary": "List the team management events of the team, newest first"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "cancelTeamInvitation",
+        "path": "/team/invitations/{invitationId}",
+        "summary": "Cancel a pending invitation, so its link and email no longer let anyone in"
+      }
+    ],
+    "group": "Team",
+    "idempotency_required_count": 5,
+    "job_count": 1,
+    "method_counts": {
+      "DELETE": 2,
+      "GET": 4,
+      "PATCH": 1,
+      "POST": 4
+    },
+    "operation_count": 11,
+    "read_get_count": 4,
+    "write_or_action_count": 7
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 76,
+    "cursor_paginated_count": 11,
+    "description": "Server-side conversion/event infrastructure: event ingestion, forwarding rules/destinations, attribution, consent, tracking sites and custom endpoint tests.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "createCustomEndpointTest",
+        "path": "/accounts/{accountId}/custom-endpoint-tests",
+        "summary": "Send one signed test event to a custom endpoint connection and report what the endpoint answered"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createTrackingEvents",
+        "path": "/tracking/events",
+        "summary": "Send events of a profile to its forwarding rules or to the destinations named, through the consent gate; queued by default"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listTrackingEvents",
+        "path": "/tracking/events",
+        "summary": "List the stored events of a profile, or of every profile the key reaches, newest first, with where each was delivered"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getTrackingEvent",
+        "path": "/tracking/events/{eventId}",
+        "summary": "Read a stored event with its deliveries, the touches before it and what the same person did after"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateTrackingEvent",
+        "path": "/tracking/events/{eventId}",
+        "summary": "Restate the value of a stored event, in Zernio and at the destinations that take adjustments"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteTrackingEvent",
+        "path": "/tracking/events/{eventId}",
+        "summary": "Retract a stored event, in Zernio and at the destinations that take adjustments"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createTrackingAgenticOrder",
+        "path": "/tracking/agentic-orders",
+        "summary": "Record an order an AI agent placed through your own UCP or ACP checkout, sent as a Purchase to the profile's forwarding rules"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listForwardingRules",
+        "path": "/tracking/forwarding-rules",
+        "summary": "List a profile's forwarding rules: which of its events go to which destination, renamed and revalued how"
+      }
+    ],
+    "group": "Tracking",
+    "idempotency_required_count": 10,
+    "job_count": 1,
+    "method_counts": {
+      "DELETE": 14,
+      "GET": 36,
+      "PATCH": 12,
+      "POST": 26
+    },
+    "operation_count": 88,
+    "read_get_count": 36,
+    "write_or_action_count": 52
+  },
+  {
+    "api_key_only_count": 8,
+    "cli_1_0_0_coverage_count": 5,
+    "cursor_paginated_count": 1,
+    "description": "Read usage/billing and manage billing/payment-method/plan operations where credential type permits.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "getUsage",
+        "path": "/usage",
+        "summary": "Get the usage counters of the team"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getCallUsage",
+        "path": "/usage/calls",
+        "summary": "Get the call usage of a time window"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getMessageUsage",
+        "path": "/usage/messages",
+        "summary": "Get the SMS and MMS usage of a time window"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getBilling",
+        "path": "/billing",
+        "summary": "Get the billing snapshot of the account"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listPaymentMethods",
+        "path": "/billing/payment-methods",
+        "summary": "List the saved cards of the billing account, default first"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updatePaymentMethod",
+        "path": "/billing/payment-methods/{paymentMethodId}",
+        "summary": "Make a saved card the default one. A bill unpaid in its payment grace is charged on it at once"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deletePaymentMethod",
+        "path": "/billing/payment-methods/{paymentMethodId}",
+        "summary": "Remove a saved card; answers the cards left"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createCardVerification",
+        "path": "/billing/card-verifications",
+        "summary": "Pay the one-time $10 card verification on the default card, credited to usage; a repeat replays the same charge"
+      }
+    ],
+    "group": "Usage and billing",
+    "idempotency_required_count": 3,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 11,
+      "PATCH": 2,
+      "POST": 3
+    },
+    "operation_count": 17,
+    "read_get_count": 11,
+    "write_or_action_count": 6
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 3,
+    "cursor_paginated_count": 0,
+    "description": "Send and verify one-time codes over supported SMS or WhatsApp channels.",
+    "examples": [
+      {
+        "method": "POST",
+        "operation_id": "createVerification",
+        "path": "/verifications",
+        "summary": "Send a one-time code by SMS or WhatsApp from one of your numbers"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getVerification",
+        "path": "/verifications/{verificationId}",
+        "summary": "Get the state of a verification"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createVerificationCheck",
+        "path": "/verifications/{verificationId}/checks",
+        "summary": "Check the code a user typed"
+      }
+    ],
+    "group": "Verify",
+    "idempotency_required_count": 1,
+    "job_count": 0,
+    "method_counts": {
+      "GET": 1,
+      "POST": 2
+    },
+    "operation_count": 3,
+    "read_get_count": 1,
+    "write_or_action_count": 2
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 8,
+    "cursor_paginated_count": 3,
+    "description": "Create event subscriptions, manage signing credentials, test delivery, inspect logs/events and redeliver where supported.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listWebhooks",
+        "path": "/webhooks",
+        "summary": "List webhooks"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createWebhook",
+        "path": "/webhooks",
+        "summary": "Create a webhook"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getWebhook",
+        "path": "/webhooks/{webhookId}",
+        "summary": "Get a webhook"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateWebhook",
+        "path": "/webhooks/{webhookId}",
+        "summary": "Update a webhook"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteWebhook",
+        "path": "/webhooks/{webhookId}",
+        "summary": "Delete a webhook"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getWebhookCredentials",
+        "path": "/webhooks/{webhookId}/credentials",
+        "summary": "Get the signing secret and custom header values of a webhook. The secret is null unless the caller is the owner or an admin"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createWebhookTest",
+        "path": "/webhooks/{webhookId}/tests",
+        "summary": "Send a test event to a webhook"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listTeamWebhookDeliveries",
+        "path": "/webhook-deliveries",
+        "summary": "List the deliveries of every webhook of the team"
+      }
+    ],
+    "group": "Webhooks",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 5,
+      "PATCH": 1,
+      "POST": 3
+    },
+    "operation_count": 10,
+    "read_get_count": 5,
+    "write_or_action_count": 5
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 58,
+    "cursor_paginated_count": 6,
+    "description": "WhatsApp infrastructure including sandbox, templates, account setup, flows, calling and related platform controls.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listWhatsAppSandboxSessions",
+        "path": "/channels/whatsapp/sandbox/sessions",
+        "summary": "Your tester phones on the shared WhatsApp sandbox number that have not expired"
+      },
+      {
+        "method": "POST",
+        "operation_id": "startWhatsAppSandboxSession",
+        "path": "/channels/whatsapp/sandbox/sessions",
+        "summary": "Send the activation message to a tester phone; the session turns active when the tester replies. One phone at a time"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteWhatsAppSandboxSession",
+        "path": "/channels/whatsapp/sandbox/sessions/{sessionId}",
+        "summary": "Revoke a tester phone so another one can be activated"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listWhatsAppTemplates",
+        "path": "/channels/whatsapp/{accountId}/templates",
+        "summary": "List the message templates of the account's WhatsApp Business Account, one entry per language, read live from Meta"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createWhatsAppTemplate",
+        "path": "/channels/whatsapp/{accountId}/templates",
+        "summary": "Submit a message template to Meta for review, or import one from its template library"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getWhatsAppTemplate",
+        "path": "/channels/whatsapp/{accountId}/templates/{templateId}",
+        "summary": "Read one template language variant by its Meta id, live from Meta"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateWhatsAppTemplate",
+        "path": "/channels/whatsapp/{accountId}/templates/{templateId}",
+        "summary": "Edit the components or delivery window of one template language variant; Meta reviews it again"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteWhatsAppTemplate",
+        "path": "/channels/whatsapp/{accountId}/templates/{templateId}",
+        "summary": "Delete one template language variant. To remove every language, list with name and delete each id"
+      }
+    ],
+    "group": "WhatsApp",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 10,
+      "GET": 26,
+      "PATCH": 8,
+      "POST": 15
+    },
+    "operation_count": 59,
+    "read_get_count": 26,
+    "write_or_action_count": 33
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 0,
+    "cursor_paginated_count": 1,
+    "description": "Create and manage workspaces and workspace-scoped API credentials.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listWorkspaces",
+        "path": "/workspaces",
+        "summary": "List the workspaces of the caller"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createWorkspace",
+        "path": "/workspaces",
+        "summary": "Create a workspace"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getWorkspace",
+        "path": "/workspaces/{workspaceId}",
+        "summary": "Get a workspace"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateWorkspace",
+        "path": "/workspaces/{workspaceId}",
+        "summary": "Rename a workspace"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "deleteWorkspace",
+        "path": "/workspaces/{workspaceId}",
+        "summary": "Schedule the deletion of a workspace"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createWorkspaceApiKey",
+        "path": "/workspaces/{workspaceId}/api-keys",
+        "summary": "Create an API key for a whole workspace"
+      }
+    ],
+    "group": "Workspaces",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 1,
+      "GET": 2,
+      "PATCH": 1,
+      "POST": 2
+    },
+    "operation_count": 6,
+    "read_get_count": 2,
+    "write_or_action_count": 4
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 8,
+    "cursor_paginated_count": 1,
+    "description": "Use supported X/Twitter read and engagement actions such as search, retweet, bookmark and follow.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "searchXTweets",
+        "path": "/channels/x/{accountId}/search",
+        "summary": "Tweets from the last 7 days that match an X search query, read live from X"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getXTweet",
+        "path": "/channels/x/{accountId}/tweets/{tweetId}",
+        "summary": "One tweet with its author and public counts, read live from X. Not limited to the last 7 days"
+      },
+      {
+        "method": "POST",
+        "operation_id": "retweetXTweet",
+        "path": "/channels/x/{accountId}/retweets",
+        "summary": "Retweet a tweet as the account"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "undoXRetweet",
+        "path": "/channels/x/{accountId}/retweets/{tweetId}",
+        "summary": "Undo the account's retweet of a tweet"
+      },
+      {
+        "method": "POST",
+        "operation_id": "bookmarkXTweet",
+        "path": "/channels/x/{accountId}/bookmarks",
+        "summary": "Bookmark a tweet as the account"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "removeXBookmark",
+        "path": "/channels/x/{accountId}/bookmarks/{tweetId}",
+        "summary": "Remove a tweet from the account's bookmarks"
+      },
+      {
+        "method": "POST",
+        "operation_id": "followXUser",
+        "path": "/channels/x/{accountId}/follows",
+        "summary": "Follow an X user as the account"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "unfollowXUser",
+        "path": "/channels/x/{accountId}/follows/{userId}",
+        "summary": "Stop following an X user as the account"
+      }
+    ],
+    "group": "X",
+    "idempotency_required_count": 0,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 3,
+      "GET": 2,
+      "POST": 3
+    },
+    "operation_count": 8,
+    "read_get_count": 2,
+    "write_or_action_count": 6
+  },
+  {
+    "api_key_only_count": 0,
+    "cli_1_0_0_coverage_count": 18,
+    "cursor_paginated_count": 1,
+    "description": "Provision and manage iMessage senders, registration, opt-in links, branding/contact-card and sender lifecycle.",
+    "examples": [
+      {
+        "method": "GET",
+        "operation_id": "listImessageSenders",
+        "path": "/channels/imessage/senders",
+        "summary": "Every iMessage sender of the team, ordered or registered, with its status"
+      },
+      {
+        "method": "POST",
+        "operation_id": "orderImessageSender",
+        "path": "/channels/imessage/senders",
+        "summary": "Order a new dedicated iMessage sender. It activates in minutes to a few hours: poll GET /v2/channels/imessage/senders/{senderId}. A retry with the same Idempotency-Key never orders a second sender"
+      },
+      {
+        "method": "POST",
+        "operation_id": "registerImessageSender",
+        "path": "/channels/imessage/senders/registrations",
+        "summary": "Register an iMessage sender you already own at the provider on a profile. It bills the monthly sender fee while active"
+      },
+      {
+        "method": "GET",
+        "operation_id": "getImessageSender",
+        "path": "/channels/imessage/senders/{senderId}",
+        "summary": "An iMessage sender with its status, provider health and hosted opt-in page"
+      },
+      {
+        "method": "PATCH",
+        "operation_id": "updateImessageSender",
+        "path": "/channels/imessage/senders/{senderId}",
+        "summary": "Change the display name, contact card or call forwarding of a sender"
+      },
+      {
+        "method": "DELETE",
+        "operation_id": "cancelImessageSender",
+        "path": "/channels/imessage/senders/{senderId}",
+        "summary": "Cancel a sender: its account stops and billing ends after the current month. Refused while the order is being set up"
+      },
+      {
+        "method": "POST",
+        "operation_id": "createImessageOptInLink",
+        "path": "/channels/imessage/senders/{senderId}/opt-in-links",
+        "summary": "A tracked opt-in link for an active sender: the contact taps it and their first message completes the opt-in, carrying your parameters"
+      },
+      {
+        "method": "GET",
+        "operation_id": "listImessageAvailableNumbers",
+        "path": "/channels/imessage/available-numbers",
+        "summary": "Numbers the provider can assign at once. Ordering one with availableNumberId activates the sender without the provisioning wait"
+      }
+    ],
+    "group": "iMessage",
+    "idempotency_required_count": 2,
+    "job_count": 0,
+    "method_counts": {
+      "DELETE": 3,
+      "GET": 6,
+      "PATCH": 2,
+      "POST": 7
+    },
+    "operation_count": 18,
+    "read_get_count": 6,
+    "write_or_action_count": 12
+  }
+]
