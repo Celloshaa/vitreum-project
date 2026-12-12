@@ -25,10 +25,9 @@ describe("EntryPage", () => {
 
     render(<MemoryRouter><EntryPage /></MemoryRouter>);
 
-    expect(screen.getByRole("link", { name: "Continue with Google" })).toHaveAttribute(
-      "href",
-      "/api/auth/google/start"
-    );
+    const googleLink = screen.getByRole("link", { name: "Continue with Google" });
+    expect(googleLink).toHaveAttribute("href", "/api/auth/google/start");
+    expect(googleLink.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
   });

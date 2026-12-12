@@ -50,10 +50,21 @@ export default function EntryPage() {
           <div className="space-y-4">
             {message ? <p className="text-sm text-danger" role="alert">{message}</p> : null}
             <a
-              className="inline-flex w-full items-center justify-center rounded-xl border border-white/20 bg-white px-4 py-2.5 text-sm font-medium text-black transition hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              className="inline-flex min-h-10 w-full items-center justify-center gap-2.5 rounded-full border border-[#747775] bg-white px-3 text-[14px] font-medium leading-5 text-[#1f1f1f] transition hover:bg-[#f8fafd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40"
               href="/api/auth/google/start"
+              style={{ fontFamily: '"Google Sans", Roboto, Arial, sans-serif' }}
             >
-              Continue with Google
+              <svg
+                aria-hidden="true"
+                className="h-[18px] w-[18px] shrink-0"
+                viewBox="0 0 24 24"
+              >
+                <path fill="#4285F4" d="M21.6 12.227c0-.638-.057-1.252-.164-1.841H12v3.481h5.404a4.62 4.62 0 0 1-2.005 3.027v2.26h3.251c1.903-1.752 3-4.335 3-7.427z" />
+                <path fill="#34A853" d="M12 22c2.7 0 4.965-.896 6.62-2.426l-3.251-2.26c-.896.6-2.048.955-3.369.955-2.606 0-4.814-1.76-5.605-4.125H3.035v2.332A9.999 9.999 0 0 0 12 22z" />
+                <path fill="#FBBC05" d="M6.395 14.144A6.01 6.01 0 0 1 6.082 12c0-.744.128-1.466.313-2.144V7.524H3.035A10 10 0 0 0 2 12c0 1.612.386 3.14 1.035 4.476l3.36-2.332z" />
+                <path fill="#EA4335" d="M12 5.731c1.469 0 2.788.505 3.825 1.495l2.867-2.867C16.961 2.746 14.696 2 12 2a9.999 9.999 0 0 0-8.965 5.524l3.36 2.332C7.186 7.491 9.394 5.731 12 5.731z" />
+              </svg>
+              <span>Continue with Google</span>
             </a>
             <p className="text-xs leading-5 text-muted-foreground">
               Google verifies your sign-in. Your Vitreum account, tenant, session, and connected Instagram resources remain managed by Vitreum.

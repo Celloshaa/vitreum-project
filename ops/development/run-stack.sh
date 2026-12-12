@@ -247,6 +247,7 @@ export VITREUM_BROWSER_BRIDGE_BASE_URL=http://127.0.0.1:1811
 export ASPNETCORE_URLS=http://127.0.0.1:5055
 export ASPNETCORE_ENVIRONMENT=Development
 export DOTNET_ENVIRONMENT=Development
+export DOTNET_SYSTEM_NET_DISABLEIPV6=1
 
 setsid "$RELEASE_ROOT/backend/Vitreum.Host" >"$LOG_DIR/backend.log" 2>&1 &
 backend_pid=$!
