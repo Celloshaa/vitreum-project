@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-12-09",
+  "scope": "Instagram-first Admin capability reconciliation across current Zernio docs, authenticated account, installed SDK/MCP and Vitreum source",
+  "decision_values": ["USE", "WRAP", "DEFER", "DO_NOT_DUPLICATE"],
+  "status_values": ["VERIFIED_CURRENT", "VERIFIED_INSTALLED_V1", "PARTIAL", "UNKNOWN"],
+  "capabilities": [
+    {
+      "capability": "instagram_connect_and_reconnect",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram", "authenticated Connections UI"],
+      "installed_surface": ["connect_get_connect_url", "accounts_get_account_health", "accounts_get_all_accounts_health"],
+      "vitreum_current": "Implemented in .NET Social with official Zernio connect URL, callback re-verification, durable tenant binding and account health.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Keep Zernio as OAuth/account transport. Vitreum owns canonical tenant/account binding and recovery."
+    },
+    {
+      "capability": "account_health_and_recovery",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["authenticated Connections UI", "installed_surface.json"],
+      "installed_surface": ["accounts_get_account_health", "accounts_get_all_accounts_health"],
+      "vitreum_current": "Implemented and fail-closed in .NET Social.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Use provider health as evidence, never as tenant identity authority by itself."
+    },
+    {
+      "capability": "dm_conversation_list_and_history",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram", "installed_surface.json"],
+      "installed_surface": ["messages_list_inbox_conversations", "messages_get_inbox_conversation", "messages_get_inbox_conversation_messages"],
+      "vitreum_current": "Not exposed in production Social; only inbound message.received is normalized.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Add narrow bootstrap/resync reads. Vitreum remains durable Conversation State authority."
+    },
+    {
+      "capability": "dm_send",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram", "installed_surface.json"],
+      "installed_surface": ["messages_send_inbox_message"],
+      "vitreum_current": "No production Admin outbound adapter yet.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Expose only as deterministic authorized outbound command with Vitreum idempotency/correlation."
+    },
+    {
+      "capability": "mark_read_and_thread_control",
+      "provider_status": "VERIFIED_INSTALLED_V1",
+      "evidence": ["installed_surface.json"],
+      "installed_surface": ["messages_mark_conversation_read", "messages_set_conversation_thread_control", "messages_update_inbox_conversation"],
+      "vitreum_current": "Not implemented.",
+      "phase1": ["DEFER"],
+      "decision": "Use only if human-handoff UX needs provider thread ownership semantics; do not make it core before that."
+    },
+    {
+      "capability": "message_reactions",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Instagram/inbox docs", "installed_surface.json"],
+      "installed_surface": ["messages_add_message_reaction", "messages_remove_message_reaction"],
+      "vitreum_current": "Not implemented.",
+      "phase1": ["DEFER"],
+      "decision": "Nice-to-have relationship UX, not required for grounded reply-or-escalate."
+    },
+    {
+      "capability": "typing_indicator",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Instagram messaging docs", "installed_surface.json"],
+      "installed_surface": ["messages_send_typing_indicator"],
+      "vitreum_current": "Not implemented.",
+      "phase1": ["DEFER"],
+      "decision": "Presentation enhancement only; never gate response correctness on it."
+    },
+    {
+      "capability": "story_reply_and_mention_context",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram"],
+      "installed_surface": ["messages_get_inbox_conversation_messages"],
+      "vitreum_current": "Production normalization currently drops all event types except incoming message.received and does not persist normalized story metadata.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Preserve storyReply/isStoryMention metadata on relevant inbound events; no separate story agent."
+    },
+    {
+      "capability": "comment_list_and_reply",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram", "installed_surface.json"],
+      "installed_surface": ["comments_list_inbox_comments", "comments_get_inbox_post_comments", "comments_reply_to_inbox_post"],
+      "vitreum_current": "Not normalized or exposed in production Social.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Required for Admin comments. Normalize comment.received and wrap reply as authorized command."
+    },
+    {
+      "capability": "comment_private_reply_dm",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Zernio comment/private-reply docs", "installed_surface.json"],
+      "installed_surface": ["comments_send_private_reply_to_comment"],
+      "vitreum_current": "Not implemented.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Useful ManyChat-class primitive; Vitreum decides eligibility/copy, Zernio performs transport."
+    },
+    {
+      "capability": "comment_hide_delete_moderation",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Zernio comments docs", "installed_surface.json"],
+      "installed_surface": ["comments_hide_inbox_comment", "comments_unhide_inbox_comment", "comments_delete_inbox_comment", "comments_set_comment_moderation"],
+      "vitreum_current": "Not implemented.",
+      "phase1": ["WRAP", "DEFER"],
+      "decision": "Keep behind explicit policy/authorization. Basic reply precedes automated destructive moderation."
+    },
+    {
+      "capability": "comment_like_pin",
+      "provider_status": "PARTIAL",
+      "evidence": ["current Zernio comments docs", "installed_surface.json"],
+      "installed_surface": ["comments_like_inbox_comment", "comments_pin_inbox_comment", "comments_unpin_inbox_comment"],
+      "vitreum_current": "Not implemented.",
+      "phase1": ["DEFER"],
+      "decision": "Some Instagram-like capabilities are restricted/beta/permission-dependent; do not build Phase-1 product behavior around them."
+    },
+    {
+      "capability": "comment_to_dm_automation",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram", "current ManyChat-pattern docs"],
+      "installed_surface": ["workflow and automation-related legacy surface"],
+      "vitreum_current": "Catalog knows the primitive; production Admin does not execute provider-authored flow graphs.",
+      "phase1": ["USE", "DO_NOT_DUPLICATE"],
+      "decision": "Use the transport/trigger primitive where valuable, but do not make Vitreum a user-authored node-flow builder."
+    },
+    {
+      "capability": "story_reply_mention_live_comment_automations",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram"],
+      "installed_surface": ["workflow and automation-related legacy surface"],
+      "vitreum_current": "Not production wired.",
+      "phase1": ["DEFER", "DO_NOT_DUPLICATE"],
+      "decision": "Provider can trigger these; defer broad automation authoring until an exact Admin use case requires it."
+    },
+    {
+      "capability": "interactive_messages_quick_replies_buttons_carousels",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Instagram messaging docs"],
+      "installed_surface": ["messages_send_inbox_message"],
+      "vitreum_current": "Not modeled.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Use selectively for booking/lead choices after deterministic eligibility; AI does not invent unsupported button actions."
+    },
+    {
+      "capability": "contacts",
+      "provider_status": "VERIFIED_INSTALLED_V1",
+      "evidence": ["installed_surface.json"],
+      "installed_surface": ["contacts_create_contact", "contacts_get_contact", "contacts_list_contacts", "contacts_update_contact"],
+      "vitreum_current": "No canonical Admin People/Lead integration yet.",
+      "phase1": ["WRAP", "DEFER"],
+      "decision": "Zernio contact data may enrich transport context, but Vitreum owns canonical customer/lead relationship semantics."
+    },
+    {
+      "capability": "broadcasts_and_sequences",
+      "provider_status": "VERIFIED_INSTALLED_V1",
+      "evidence": ["installed_surface.json"],
+      "installed_surface": ["broadcasts_*", "sequences_*"],
+      "vitreum_current": "Not production wired.",
+      "phase1": ["DEFER", "DO_NOT_DUPLICATE"],
+      "decision": "Do not expand Admin Phase 1 into campaign automation. Revisit after core relationship operations."
+    },
+    {
+      "capability": "provider_workflows",
+      "provider_status": "VERIFIED_INSTALLED_V1",
+      "evidence": ["installed_surface.json"],
+      "installed_surface": ["workflows_create_workflow", "workflows_activate_workflow", "workflows_trigger_workflow", "workflows_list_workflow_executions"],
+      "vitreum_current": "No production dependency.",
+      "phase1": ["DEFER", "DO_NOT_DUPLICATE"],
+      "decision": "Provider workflow engine is not Vitreum's business brain or orchestration authority."
+    },
+    {
+      "capability": "publishing_and_media",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram", "https://zernio.com/pricing", "installed_surface.json"],
+      "installed_surface": ["posts_create_post", "posts_list_posts", "posts_edit_post", "media_get_media_presigned_url"],
+      "vitreum_current": "Broad PoC support exists; production Admin scope is separate from Content.",
+      "phase1": ["USE", "DO_NOT_DUPLICATE"],
+      "decision": "Zernio remains social publishing transport. Content owns package/QC/approval; Admin must not become a second content studio."
+    },
+    {
+      "capability": "instagram_analytics",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://docs.zernio.com/platforms/instagram", "https://zernio.com/pricing", "installed_surface.json"],
+      "installed_surface": ["analytics_get_instagram_account_insights", "analytics_get_instagram_demographics", "analytics_get_instagram_follower_history"],
+      "vitreum_current": "Not yet normalized into product OutcomeEvidence.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Use Zernio as first-party metric transport; Vitreum owns normalized outcome lineage and product attribution."
+    },
+    {
+      "capability": "webhook_signing",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Zernio webhooks docs"],
+      "installed_surface": ["webhooks_create_webhook_settings", "webhooks_get_webhook_settings"],
+      "vitreum_current": "Implemented HMAC verification in .NET Social.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Keep existing signed-ingress boundary."
+    },
+    {
+      "capability": "webhook_delivery_retries_and_redelivery",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Zernio webhooks docs"],
+      "installed_surface": ["webhooks_get_webhook_logs", "webhooks_redeliver_webhook_event"],
+      "vitreum_current": "Durable event dedupe/replay exists; provider redelivery UI/API not used by product.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Assume at-least-once delivery and duplicates. Keep Vitreum idempotent even if provider retries/redelivery."
+    },
+    {
+      "capability": "event_id_and_duplicate_handling",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Zernio webhooks docs"],
+      "installed_surface": [],
+      "vitreum_current": "Unique provider event id plus payload hash conflict detection already implemented.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Existing design is aligned with provider semantics; extend it to new event types."
+    },
+    {
+      "capability": "message_history_replay_on_connect",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Zernio inbox changelog/docs"],
+      "installed_surface": ["messages_list_inbox_conversations", "messages_get_inbox_conversation_messages"],
+      "vitreum_current": "No explicit production bootstrap/resync path.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Use for bounded bootstrap/backfill but mark replayed history distinctly; do not generate customer actions from historical replay."
+    },
+    {
+      "capability": "cursor_pagination",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Zernio pagination docs", "current CLI docs"],
+      "installed_surface": ["list methods across messages/comments/accounts/etc."],
+      "vitreum_current": "PoC adapters already expose page/cursor in places; production narrow Social reads do not yet need it.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Treat cursors as opaque. Add bounded pagination only to reads that Admin actually needs."
+    },
+    {
+      "capability": "rate_limit_headers_and_429",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current Zernio rate-limit docs"],
+      "installed_surface": ["SDK rate limiter/error fields"],
+      "vitreum_current": "Python PoC error wrapper preserves retry/rate metadata; .NET gateway maps broad provider errors but does not expose normalized rate telemetry.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Model rate limit as provider transport state; do not ask AI to decide retry timing."
+    },
+    {
+      "capability": "provider_retry_semantics",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://pypi.org/project/zernio-sdk/"],
+      "installed_surface": ["legacy SDK transport"],
+      "vitreum_current": "PoC relies on SDK retries; production external side-effect idempotency remains Vitreum-owned.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Provider retries do not remove need for Vitreum action idempotency. Ambiguous write outcomes require outcome check before replay."
+    },
+    {
+      "capability": "idempotency_keys",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://pypi.org/project/zernio-sdk/", "https://www.npmjs.com/package/@zernio/cli"],
+      "installed_surface": ["selected legacy SDK methods"],
+      "vitreum_current": "Connect profile creation already passes an idempotency key; future Admin writes not yet implemented.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Use provider Idempotency-Key only where the operation documents support; always keep Vitreum command idempotency independently."
+    },
+    {
+      "capability": "provider_error_envelope",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current API/SDK/CLI docs"],
+      "installed_surface": ["legacy SDK exceptions"],
+      "vitreum_current": "PoC preserves status/code/request id/retry metadata; .NET maps selected errors to product codes.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Normalize requestId/code/retryable/retry-after for observability. Unknown body/query keys may be ignored by provider, so Vitreum must validate its own typed requests."
+    },
+    {
+      "capability": "provider_caching",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["current analytics/comments docs"],
+      "installed_surface": [],
+      "vitreum_current": "No explicit product model of provider cache age.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Use webhooks for realtime interaction; treat read APIs such as comment/analytics views as potentially cached and preserve observed_at/source freshness."
+    },
+    {
+      "capability": "usage_and_billing_observability",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://zernio.com/pricing", "authenticated Usage/Billing UI", "installed_surface.json"],
+      "installed_surface": ["usage_get_billing", "usage_get_usage", "usage_get_usage_stats"],
+      "vitreum_current": "No customer-facing Zernio cost projection in product.",
+      "phase1": ["USE", "DEFER"],
+      "decision": "Provider owns billing truth. Vitreum may surface health/cost telemetry later but must not duplicate billing computation."
+    },
+    {
+      "capability": "mcp_hosted_v2",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://pypi.org/project/zernio-sdk/", "current MCP docs"],
+      "installed_surface": ["local zernio-mcp entry point present but broken without fastmcp"],
+      "vitreum_current": "Product runtime does not depend on MCP.",
+      "phase1": ["DEFER", "DO_NOT_DUPLICATE"],
+      "decision": "Hosted MCP is useful for developer/operator/agent tooling, not the production authorization or state boundary."
+    },
+    {
+      "capability": "generic_cli_v2",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://www.npmjs.com/package/@zernio/cli"],
+      "installed_surface": [],
+      "vitreum_current": "No generic Zernio CLI installed on the Developer server.",
+      "phase1": ["DEFER"],
+      "decision": "CLI is optional operator tooling. Product integration should use typed SDK/API adapter, not shell commands."
+    },
+    {
+      "capability": "api_v2_migration",
+      "provider_status": "VERIFIED_CURRENT",
+      "evidence": ["https://pypi.org/project/zernio-sdk/", "https://www.npmjs.com/package/@zernio/cli"],
+      "installed_surface": ["Python SDK 1.4.1066", ".NET Zernio 0.0.1597"],
+      "vitreum_current": "Both production/PoC pins predate the Dec 7, 2026 v2 transition.",
+      "phase1": ["USE", "WRAP"],
+      "decision": "Do not expand new Admin functionality deeply on frozen v1 contracts. Qualify/upgrade the typed provider adapter to current v2 before broadening P1-04 writes, while preserving existing connect/ingress behavior."
+    }
+  ]
+}

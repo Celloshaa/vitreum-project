@@ -1,0 +1,230 @@
+# HookMyApp
+
+- [Introduction](https://docs.hookmyapp.com/index.md): Start sending and receiving WhatsApp messages.
+- [Quickstart](https://docs.hookmyapp.com/whatsapp/quickstart.md): Use the HookMyApp test WhatsApp number and start sending and receiving messages.
+- [Build with AI](https://docs.hookmyapp.com/whatsapp/build-with-ai.md): Hand the WhatsApp setup to Cursor, Codex, or Claude Code.
+- [Agent setup](https://docs.hookmyapp.com/setup.md): The setup instructions for your AI coding agent. Give your agent this page and it does the rest.
+- [Personal AI agent](https://docs.hookmyapp.com/whatsapp/personal-agent.md): Connect your own WhatsApp number to your own AI agent.
+- [OpenClaw](https://docs.hookmyapp.com/whatsapp/openclaw.md): Connect an OpenClaw agent to WhatsApp through HookMyApp.
+- [Hermes Agent](https://docs.hookmyapp.com/whatsapp/hermes-agent.md): Connect a Hermes agent to WhatsApp through HookMyApp.
+- [Connect WhatsApp](https://docs.hookmyapp.com/whatsapp/connect-waba.md): Connect your own WhatsApp number via Meta embedded signup, new or existing.
+- [Send text](https://docs.hookmyapp.com/whatsapp/send-messages/text.md): Send a plain text WhatsApp message.
+- [Send buttons](https://docs.hookmyapp.com/whatsapp/send-messages/buttons.md): Send interactive reply buttons (up to 3).
+- [Send lists](https://docs.hookmyapp.com/whatsapp/send-messages/lists.md): Send an interactive list menu of options.
+- [Send image](https://docs.hookmyapp.com/whatsapp/send-messages/image.md): Send an image by hosted URL or uploaded media ID.
+- [Send video](https://docs.hookmyapp.com/whatsapp/send-messages/video.md): Send a video by hosted URL or media ID.
+- [Send audio](https://docs.hookmyapp.com/whatsapp/send-messages/audio.md): Send an audio clip or voice message.
+- [Send document](https://docs.hookmyapp.com/whatsapp/send-messages/document.md): Send a PDF or other document.
+- [Send sticker](https://docs.hookmyapp.com/whatsapp/send-messages/sticker.md): Send a WebP sticker.
+- [Send location](https://docs.hookmyapp.com/whatsapp/send-messages/location.md): Share a pin on the map.
+- [Request user location](https://docs.hookmyapp.com/whatsapp/send-messages/location-request.md): Ask the user to share their current location.
+- [Send contact](https://docs.hookmyapp.com/whatsapp/send-messages/contact.md): Send one or more contact cards.
+- [Send reaction](https://docs.hookmyapp.com/whatsapp/send-messages/reaction.md): React to a message with an emoji.
+- [Mark messages as read](https://docs.hookmyapp.com/whatsapp/send-messages/mark-read.md): Send read receipts and typing indicators.
+- [Simple text](https://docs.hookmyapp.com/whatsapp/templates/simple-text.md): Send a body-only approved template.
+- [Text header](https://docs.hookmyapp.com/whatsapp/templates/text-header.md): Add a text header with its own variable.
+- [Media header](https://docs.hookmyapp.com/whatsapp/templates/media-header.md): Add an image, video, or document header.
+- [Location header](https://docs.hookmyapp.com/whatsapp/templates/location-header.md): Add a map-pin header to a template.
+- [Buttons](https://docs.hookmyapp.com/whatsapp/templates/buttons.md): Pass dynamic values to quick-reply and URL buttons.
+- [Carousel](https://docs.hookmyapp.com/whatsapp/templates/carousel.md): Send a scrollable set of template cards.
+- [Authentication](https://docs.hookmyapp.com/whatsapp/templates/authentication.md): Send a one-time passcode template.
+- [Advanced](https://docs.hookmyapp.com/whatsapp/templates/advanced.md): Named parameters, currency, and date-time values.
+- [Template lifecycle](https://docs.hookmyapp.com/whatsapp/templates/lifecycle.md): How templates are categorised, reviewed, and retired.
+- [Receive webhooks](https://docs.hookmyapp.com/whatsapp/receive-webhooks.md): Receive WhatsApp messages at your webhook URL.
+- [Sandbox](https://docs.hookmyapp.com/whatsapp/sandbox.md): Use a HookMyApp test WhatsApp number before connecting your own.
+- [Webhook routing](https://docs.hookmyapp.com/whatsapp/webhook-routing.md): Choose where incoming WhatsApp messages are delivered.
+- [Event subscriptions](https://docs.hookmyapp.com/whatsapp/event-subscriptions.md): Send WhatsApp events to extra URLs, each with its own secret and event types, next to your main webhook.
+- [Development advice](https://docs.hookmyapp.com/whatsapp/development-advice.md): Build a WhatsApp integration that can see its own failures.
+- [CLI](https://docs.hookmyapp.com/whatsapp/cli.md): Manage WhatsApp channels, messages, templates, media, profile, webhooks, and sandboxes from the terminal.
+- [Agent skills](https://docs.hookmyapp.com/whatsapp/agent-skills.md): A Claude Code, Cursor, or Codex skill that drives the HookMyApp CLI end-to-end.
+- [MCP](https://docs.hookmyapp.com/whatsapp/mcp-server.md): Let AI agents operate HookMyApp directly.
+- [Support from your agent](https://docs.hookmyapp.com/support-from-your-agent.md): Your AI agent can open a support ticket the moment something fails, from MCP, the CLI, or REST.
+- [Manual Meta setup](https://docs.hookmyapp.com/whatsapp/diy.md): The manual WhatsApp setup HookMyApp handles for you.
+- [Payment issues](https://docs.hookmyapp.com/whatsapp/faq/payment-issues.md): Why WhatsApp template sends get rejected, and how to fix billing on your WhatsApp Business Account.
+- [Pricing](https://docs.hookmyapp.com/whatsapp/faq/pricing.md): How HookMyApp and Meta bill separately, and what each HookMyApp plan includes.
+- [Display names](https://docs.hookmyapp.com/whatsapp/faq/display-names.md): Change your WhatsApp Business display name and understand Meta review statuses.
+- [API overview](https://docs.hookmyapp.com/whatsapp/api/overview.md): Use the HookMyApp public API for WhatsApp.
+- [Send a message](https://docs.hookmyapp.com/whatsapp/api/messages/send-message.md): Send a WhatsApp message.
+- [Send a message (API key)](https://docs.hookmyapp.com/whatsapp/api/messages/send-message-api-key.md): Send a WhatsApp or Instagram message on a channel with your `hmok_` API key. The body is the Meta message content object including the recipient (`to` for WhatsApp, `recipient.id` for Instagram). HookMyApp resolves the channel token server-side. Accepts an API key scoped to `messages.send` or `chann…
+- [List channels in a workspace](https://docs.hookmyapp.com/whatsapp/api/channels/list-channels-in-a-workspace.md): Returns every channel in the selected workspace, whatever its `type`: WhatsApp, Instagram and Facebook channels come back in one list. Use `id` (`ch_...`) for HookMyApp API calls and `type` to branch. The provider-specific fields of the other providers are `null`: use `whatsappDisplayPhoneNumber`, `…
+- [Get channel](https://docs.hookmyapp.com/whatsapp/api/channels/get-channel.md)
+- [Get channel token](https://docs.hookmyapp.com/whatsapp/api/channels/get-channel-token.md): Returns the `hmat_` token used to send messages, reply to comments, and publish from this channel.
+- [Rotate channel token](https://docs.hookmyapp.com/whatsapp/api/channels/rotate-channel-token.md): Creates a new `hmat_` token and disables the previous one.
+- [Get channel environment variables](https://docs.hookmyapp.com/whatsapp/api/channels/get-channel-environment-variables.md): Returns environment variables for the channel.
+- [Get webhook destination](https://docs.hookmyapp.com/whatsapp/api/webhooks/get-webhook-destination.md): Returns the destination URL and Verify Token. The HMAC signing secret is a separate secret with its own endpoint: `GET /webhook-config/{channelId}/hmac`.
+- [Update webhook destination](https://docs.hookmyapp.com/whatsapp/api/webhooks/update-webhook-destination.md): Workspace admin only. Saving runs two verification probes against the URL: a GET that must answer with the Verify Token, and an empty POST that must return a 2xx. Both probes carry `X-HookMyApp-Probe: webhook-verification` and are unsigned; real deliveries are always signed with `X-HookMyApp-Signatu…
+- [Clear webhook destination](https://docs.hookmyapp.com/whatsapp/api/webhooks/clear-webhook-destination.md): Clear the URL. The Verify Token is preserved.
+- [Create webhook destination](https://docs.hookmyapp.com/whatsapp/api/webhooks/create-webhook-destination.md): Workspace admin only.
+- [Get webhook signing secret](https://docs.hookmyapp.com/whatsapp/api/webhooks/get-webhook-signing-secret.md): Returns the current `WEBHOOK_HMAC_SECRET` used to sign `X-HookMyApp-Signature-256` on delivered payloads. This is separate from the Verify Token (see `GET /webhook-config/{channelId}`). Minted the first time the channel's webhook config is created and retained after the destination URL is cleared; c…
+- [Rotate webhook signing secret](https://docs.hookmyapp.com/whatsapp/api/webhooks/rotate-webhook-signing-secret.md): Workspace admin only. Returns the new `WEBHOOK_HMAC_SECRET` used to sign `X-HookMyApp-Signature-256`. This is separate from the Verify Token.
+- [List delivery logs](https://docs.hookmyapp.com/whatsapp/api/deliveries/list-delivery-logs.md): List recent delivery logs for a channel or sandbox session, newest first. Use `scope=channel:<ch_id>` for connected channels or `scope=sandbox-session:<ssn_id>` for sandbox sessions.
+- [Get a delivery log](https://docs.hookmyapp.com/whatsapp/api/deliveries/get-a-delivery-log.md): Returns one delivery log using the same public shape as the list endpoint.
+- [Create an event subscription](https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/create-event-subscription.md): Register a public `https://` URL that receives this channel's events. Each delivery is one `ChannelEvent`, signed with `X-HookMyApp-Signature-256` using the `secret` returned only in this response. To rotate the secret or change the URL, delete and create again.
+- [List event subscriptions](https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/list-event-subscriptions.md): The channel's event subscriptions. Secrets are never listed.
+- [Get an event subscription](https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/get-event-subscription.md): One subscription. `SUBSCRIPTION_NOT_FOUND` (404) when it does not belong to this channel or was deleted.
+- [Delete an event subscription](https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/delete-event-subscription.md): Stops deliveries and pending retries. A delivery already in progress may still arrive once. Deleting again returns 200.
+- [List recent channel events](https://docs.hookmyapp.com/whatsapp/api/event-subscriptions/list-recent-channel-events.md): Recent events on the channel in the same shape a subscription receives, with `raw` set to null and `rawOmitted` true, limited to what your plan lets you see in the delivery log. Returns up to `limit` of the most recent events, newest first. It looks through a bounded number of recent deliveries, so…
+- [Introduction](https://docs.hookmyapp.com/instagram/index.md): Start sending and receiving Instagram DMs.
+- [Quickstart](https://docs.hookmyapp.com/instagram/quickstart.md): Use the HookMyApp test Instagram account and start sending and receiving DMs.
+- [Build with AI](https://docs.hookmyapp.com/instagram/build-with-ai.md): Hand the Instagram DM setup to Cursor, Codex, or Claude Code.
+- [Personal AI agent](https://docs.hookmyapp.com/instagram/personal-agent.md): Connect your Instagram account to your own AI agent.
+- [Connect Instagram](https://docs.hookmyapp.com/instagram/connect.md): Connect an Instagram professional account with Instagram OAuth.
+- [Send text](https://docs.hookmyapp.com/instagram/send-messages/text.md): Send a plain text Instagram DM.
+- [Send image](https://docs.hookmyapp.com/instagram/send-messages/image.md): Send an image attachment by URL.
+- [Send audio](https://docs.hookmyapp.com/instagram/send-messages/audio.md): Send an audio attachment by URL.
+- [Send video](https://docs.hookmyapp.com/instagram/send-messages/video.md): Send a video attachment by URL.
+- [Send a file](https://docs.hookmyapp.com/instagram/send-messages/file.md): Send a PDF attachment by URL.
+- [Send a sticker](https://docs.hookmyapp.com/instagram/send-messages/sticker.md): Send the heart sticker.
+- [Send one of your posts](https://docs.hookmyapp.com/instagram/send-messages/share-post.md): Share a post from your account inside a DM.
+- [Quick replies](https://docs.hookmyapp.com/instagram/send-messages/quick-replies.md): Offer tappable quick-reply chips.
+- [Send a card](https://docs.hookmyapp.com/instagram/send-messages/card.md): Send a generic template card with buttons.
+- [React to a message](https://docs.hookmyapp.com/instagram/send-messages/react.md): Add or remove an emoji reaction.
+- [Sender actions](https://docs.hookmyapp.com/instagram/send-messages/sender-actions.md): Show typing and mark messages seen.
+- [Receive webhooks](https://docs.hookmyapp.com/instagram/receive-webhooks.md): Receive Instagram DMs and comment events at your webhook URL.
+- [Inbox and sender profiles](https://docs.hookmyapp.com/instagram/inbox.md): Read past conversations and look up who you are talking to.
+- [Ice breakers and menus](https://docs.hookmyapp.com/instagram/chat-setup.md): Set the questions and menu people see when they open a chat with you.
+- [Sandbox](https://docs.hookmyapp.com/instagram/sandbox.md): Use a HookMyApp test Instagram account before connecting your own.
+- [Webhook routing](https://docs.hookmyapp.com/instagram/webhook-routing.md): Choose where incoming Instagram DMs are delivered.
+- [Event subscriptions](https://docs.hookmyapp.com/instagram/event-subscriptions.md): Send Instagram DMs and comments to extra URLs, each with its own secret and event types, next to your main webhook.
+- [Publish content](https://docs.hookmyapp.com/instagram/publish-content.md): Publish images, reels, stories, and carousels to your Instagram account.
+- [Your posts and profile](https://docs.hookmyapp.com/instagram/your-content.md): List your posts, read engagement counts, and read your profile.
+- [Comments](https://docs.hookmyapp.com/instagram/comments.md): Read, reply to, hide, and moderate comments on your Instagram posts.
+- [Mentions](https://docs.hookmyapp.com/instagram/mentions.md): Read a post or comment you were @mentioned in, and reply.
+- [Insights](https://docs.hookmyapp.com/instagram/insights.md): Read account and media metrics for your Instagram professional account.
+- [Development advice](https://docs.hookmyapp.com/instagram/development-advice.md): Build an Instagram integration that can see its own failures.
+- [CLI](https://docs.hookmyapp.com/instagram/cli.md): Manage Instagram channels, DMs, comments, publishing, insights, webhooks, and sandboxes from the terminal.
+- [Agent skills](https://docs.hookmyapp.com/instagram/agent-skills.md): A Claude Code, Cursor, or Codex skill that drives Instagram setup end-to-end.
+- [MCP](https://docs.hookmyapp.com/instagram/mcp-server.md): Connect HookMyApp to MCP-capable tools.
+- [API overview](https://docs.hookmyapp.com/instagram/api/overview.md): Use the HookMyApp public API for Instagram.
+- [Send a message](https://docs.hookmyapp.com/instagram/api/messages/send-message.md): Send an Instagram DM.
+- [Send a message (API key)](https://docs.hookmyapp.com/instagram/api/messages/send-message-api-key.md): Send a WhatsApp or Instagram message on a channel with your `hmok_` API key. The body is the Meta message content object including the recipient (`to` for WhatsApp, `recipient.id` for Instagram). HookMyApp resolves the channel token server-side. Accepts an API key scoped to `messages.send` or `chann…
+- [Create a media container](https://docs.hookmyapp.com/instagram/api/publishing/create-media-container.md): Create a container for an image, reel, story, or carousel.
+- [Create a media container (API key)](https://docs.hookmyapp.com/instagram/api/publishing/create-container-api-key.md): Create an Instagram media container with your `hmok_` API key. Poll `GET /channels/{ch}/instagram/containers/{containerId}` until `status` is `finished`, then publish it. Delivery is at-least-once: do not retry a request whose response you did not receive without checking the container's status firs…
+- [Get container status](https://docs.hookmyapp.com/instagram/api/publishing/get-container-status.md): Poll a media container until it is ready to publish.
+- [Get container status (API key)](https://docs.hookmyapp.com/instagram/api/publishing/get-container-status-api-key.md): Check an Instagram media container's processing status with your `hmok_` API key. Videos and reels can take minutes to finish processing.
+- [Publish media](https://docs.hookmyapp.com/instagram/api/publishing/publish-media.md): Publish a finished media container to your Instagram account.
+- [Publish a media container (API key)](https://docs.hookmyapp.com/instagram/api/publishing/publish-container-api-key.md): Publish a finished Instagram media container with your `hmok_` API key. Publishing a container that is still processing answers 409 `IG_CONTAINER_NOT_READY` and can be retried once the container finishes.
+- [Reply to a mention (API key)](https://docs.hookmyapp.com/instagram/api/mentions/reply-to-mention.md): Reply to a caption or comment that @mentioned the connected account, using your `hmok_` API key. Accepts an API key scoped to `messages.send` or `channel.manage`. Delivery is at-least-once: do not retry a request whose response you did not receive without checking first.
+- [Get account insights](https://docs.hookmyapp.com/instagram/api/insights/get-account-insights.md): Read account-level metrics for your Instagram professional account.
+- [Get media insights](https://docs.hookmyapp.com/instagram/api/insights/get-media-insights.md): Read metrics for a single post, reel, or story.
+- [List comments](https://docs.hookmyapp.com/instagram/api/comments/list-comments.md): List top-level comments on a post.
+- [Reply to a comment](https://docs.hookmyapp.com/instagram/api/comments/reply-to-comment.md): Post a threaded reply under a comment.
+- [Reply to a comment (API key)](https://docs.hookmyapp.com/instagram/api/comments/reply-to-comment-api-key.md): Post a public threaded reply to an Instagram comment, or DM the commenter with `private: true`, using your `hmok_` API key. Accepts an API key scoped to `messages.send` or `channel.manage`. Delivery is at-least-once: do not retry a request whose response you did not receive without checking first.
+- [Hide or unhide a comment](https://docs.hookmyapp.com/instagram/api/comments/hide-comment.md): Toggle a comment's visibility on your post.
+- [Hide or unhide a comment (API key)](https://docs.hookmyapp.com/instagram/api/comments/hide-comment-api-key.md): Hide or unhide an Instagram comment with your `hmok_` API key. Delivery is at-least-once: do not retry a request whose response you did not receive without checking the comment's state first.
+- [Enable or disable comments on media (API key)](https://docs.hookmyapp.com/instagram/api/comments/toggle-media-comments.md): Enable or disable comments on an Instagram media object with your `hmok_` API key. Delivery is at-least-once: do not retry a request whose response you did not receive without checking the media's state first.
+- [Delete a comment](https://docs.hookmyapp.com/instagram/api/comments/delete-comment.md): Delete a comment on your own media.
+- [Delete a comment (API key)](https://docs.hookmyapp.com/instagram/api/comments/delete-comment-api-key.md): Delete an Instagram comment with your `hmok_` API key. Irreversible. Delivery is at-least-once: do not retry a request whose response you did not receive without checking the comment's state first.
+- [List channels in a workspace](https://docs.hookmyapp.com/instagram/api/channels/list-channels-in-a-workspace.md): Returns every channel in the selected workspace, whatever its `type`: WhatsApp, Instagram and Facebook channels come back in one list. Use `id` (`ch_...`) for HookMyApp API calls and `type` to branch. The provider-specific fields of the other providers are `null`: use `whatsappDisplayPhoneNumber`, `…
+- [Get channel](https://docs.hookmyapp.com/instagram/api/channels/get-channel.md)
+- [Get channel token](https://docs.hookmyapp.com/instagram/api/channels/get-channel-token.md): Returns the `hmat_` token used to send messages, reply to comments, and publish from this channel.
+- [Rotate channel token](https://docs.hookmyapp.com/instagram/api/channels/rotate-channel-token.md): Creates a new `hmat_` token and disables the previous one.
+- [Get channel environment variables](https://docs.hookmyapp.com/instagram/api/channels/get-channel-environment-variables.md): Returns environment variables for the channel.
+- [Get webhook destination](https://docs.hookmyapp.com/instagram/api/webhooks/get-webhook-destination.md): Returns the destination URL and Verify Token. The HMAC signing secret is a separate secret with its own endpoint: `GET /webhook-config/{channelId}/hmac`.
+- [Update webhook destination](https://docs.hookmyapp.com/instagram/api/webhooks/update-webhook-destination.md): Workspace admin only. Saving runs two verification probes against the URL: a GET that must answer with the Verify Token, and an empty POST that must return a 2xx. Both probes carry `X-HookMyApp-Probe: webhook-verification` and are unsigned; real deliveries are always signed with `X-HookMyApp-Signatu…
+- [Clear webhook destination](https://docs.hookmyapp.com/instagram/api/webhooks/clear-webhook-destination.md): Clear the URL. The Verify Token is preserved.
+- [Create webhook destination](https://docs.hookmyapp.com/instagram/api/webhooks/create-webhook-destination.md): Workspace admin only.
+- [Get webhook signing secret](https://docs.hookmyapp.com/instagram/api/webhooks/get-webhook-signing-secret.md): Returns the current `WEBHOOK_HMAC_SECRET` used to sign `X-HookMyApp-Signature-256` on delivered payloads. This is separate from the Verify Token (see `GET /webhook-config/{channelId}`). Minted the first time the channel's webhook config is created and retained after the destination URL is cleared; c…
+- [Rotate webhook signing secret](https://docs.hookmyapp.com/instagram/api/webhooks/rotate-webhook-signing-secret.md): Workspace admin only. Returns the new `WEBHOOK_HMAC_SECRET` used to sign `X-HookMyApp-Signature-256`. This is separate from the Verify Token.
+- [List delivery logs](https://docs.hookmyapp.com/instagram/api/deliveries/list-delivery-logs.md): List recent delivery logs for a channel or sandbox session, newest first. Use `scope=channel:<ch_id>` for connected channels or `scope=sandbox-session:<ssn_id>` for sandbox sessions.
+- [Get a delivery log](https://docs.hookmyapp.com/instagram/api/deliveries/get-a-delivery-log.md): Returns one delivery log using the same public shape as the list endpoint.
+- [Create an event subscription](https://docs.hookmyapp.com/instagram/api/event-subscriptions/create-event-subscription.md): Register a public `https://` URL that receives this channel's events. Each delivery is one `ChannelEvent`, signed with `X-HookMyApp-Signature-256` using the `secret` returned only in this response. To rotate the secret or change the URL, delete and create again.
+- [List event subscriptions](https://docs.hookmyapp.com/instagram/api/event-subscriptions/list-event-subscriptions.md): The channel's event subscriptions. Secrets are never listed.
+- [Get an event subscription](https://docs.hookmyapp.com/instagram/api/event-subscriptions/get-event-subscription.md): One subscription. `SUBSCRIPTION_NOT_FOUND` (404) when it does not belong to this channel or was deleted.
+- [Delete an event subscription](https://docs.hookmyapp.com/instagram/api/event-subscriptions/delete-event-subscription.md): Stops deliveries and pending retries. A delivery already in progress may still arrive once. Deleting again returns 200.
+- [List recent channel events](https://docs.hookmyapp.com/instagram/api/event-subscriptions/list-recent-channel-events.md): Recent events on the channel in the same shape a subscription receives, with `raw` set to null and `rawOmitted` true, limited to what your plan lets you see in the delivery log. Returns up to `limit` of the most recent events, newest first. It looks through a bounded number of recent deliveries, so…
+- [Introduction](https://docs.hookmyapp.com/facebook/index.md): Start sending and receiving Messenger messages, and manage Page posts, comments and insights.
+- [Quickstart](https://docs.hookmyapp.com/facebook/quickstart.md): Connect a Facebook Page and start sending and receiving Messenger messages.
+- [Build with AI](https://docs.hookmyapp.com/facebook/build-with-ai.md): Hand the Facebook Page setup to Cursor, Codex, or Claude Code.
+- [Personal AI agent](https://docs.hookmyapp.com/facebook/personal-agent.md): Connect your Facebook Page to your own AI agent.
+- [Connect a Page](https://docs.hookmyapp.com/facebook/connect.md): Connect a Facebook Page, and the Instagram account linked to it, from the dashboard.
+- [Send messages](https://docs.hookmyapp.com/facebook/send-messages.md): Send Messenger text and attachments from your Page.
+- [Receive webhooks](https://docs.hookmyapp.com/facebook/receive-webhooks.md): Receive Messenger messages, comment events and post events at your webhook URL.
+- [Inbox](https://docs.hookmyapp.com/facebook/inbox.md): Read past Messenger conversations with your Page.
+- [Sandbox](https://docs.hookmyapp.com/facebook/sandbox.md): Test Messenger with the HookMyApp sandbox Page before connecting your own.
+- [Publish](https://docs.hookmyapp.com/facebook/publish.md): Post text, links, photos, videos and reels to your Page, and delete posts.
+- [Comments](https://docs.hookmyapp.com/facebook/comments.md): Read, reply to, hide, delete and privately answer comments on your Page posts.
+- [Insights](https://docs.hookmyapp.com/facebook/insights.md): Read Page and post metrics for your Facebook Page.
+- [Development advice](https://docs.hookmyapp.com/facebook/development-advice.md): Build a Facebook integration that can see its own failures.
+- [CLI](https://docs.hookmyapp.com/facebook/cli.md): Manage Facebook Pages, Messenger messages, posts, comments, insights, webhooks and the sandbox from the terminal.
+- [Agent skills](https://docs.hookmyapp.com/facebook/agent-skills.md): A Claude Code, Cursor, or Codex skill that drives Facebook Page setup end-to-end.
+- [MCP](https://docs.hookmyapp.com/facebook/mcp-server.md): Connect HookMyApp to MCP-capable tools and work your Facebook Page from an agent.
+- [API overview](https://docs.hookmyapp.com/facebook/api/overview.md): Use the HookMyApp public API for Facebook Pages.
+- [Send a message](https://docs.hookmyapp.com/facebook/api/messages/send-message.md): Send a Messenger message from your Page.
+- [Publish a text or link post](https://docs.hookmyapp.com/facebook/api/publishing/publish-post.md): Post text, or a link with optional text, to the Page feed.
+- [Publish a photo](https://docs.hookmyapp.com/facebook/api/publishing/publish-photo.md): Post a photo by URL to the Page.
+- [Publish a video](https://docs.hookmyapp.com/facebook/api/publishing/publish-video.md): Post a video by URL to the Page.
+- [Publish a reel](https://docs.hookmyapp.com/facebook/api/publishing/publish-reel.md): Publish a reel to the Page. HookMyApp runs the upload session for you.
+- [List posts](https://docs.hookmyapp.com/facebook/api/publishing/list-posts.md): List the posts published by the Page.
+- [Delete a post](https://docs.hookmyapp.com/facebook/api/publishing/delete-post.md): Delete a post published by the Page.
+- [List comments](https://docs.hookmyapp.com/facebook/api/comments/list-comments.md): List the comments on a Page post, replies included.
+- [Reply to a comment](https://docs.hookmyapp.com/facebook/api/comments/reply-to-comment.md): Post a public reply under a comment on your Page post.
+- [Private reply](https://docs.hookmyapp.com/facebook/api/comments/private-reply.md): Send a commenter a Messenger message instead of a public reply.
+- [Hide or unhide a comment](https://docs.hookmyapp.com/facebook/api/comments/hide-comment.md): Toggle a comment's visibility on your Page post.
+- [Delete a comment](https://docs.hookmyapp.com/facebook/api/comments/delete-comment.md): Delete a comment on your Page post.
+- [Get Page insights](https://docs.hookmyapp.com/facebook/api/insights/get-page-insights.md): Read metrics for the Page.
+- [Get post insights](https://docs.hookmyapp.com/facebook/api/insights/get-post-insights.md): Read lifetime metrics for one post.
+- [List channels in a workspace](https://docs.hookmyapp.com/facebook/api/channels/list-channels-in-a-workspace.md): Returns every channel in the selected workspace, whatever its `type`: WhatsApp, Instagram and Facebook channels come back in one list. Use `id` (`ch_...`) for HookMyApp API calls and `type` to branch. The provider-specific fields of the other providers are `null`: use `whatsappDisplayPhoneNumber`, `…
+- [Get channel](https://docs.hookmyapp.com/facebook/api/channels/get-channel.md)
+- [Get channel token](https://docs.hookmyapp.com/facebook/api/channels/get-channel-token.md): Returns the `hmat_` token used to send messages, reply to comments, and publish from this channel.
+- [Rotate channel token](https://docs.hookmyapp.com/facebook/api/channels/rotate-channel-token.md): Creates a new `hmat_` token and disables the previous one.
+- [Get webhook destination](https://docs.hookmyapp.com/facebook/api/webhooks/get-webhook-destination.md): Returns the destination URL and Verify Token. The HMAC signing secret is a separate secret with its own endpoint: `GET /webhook-config/{channelId}/hmac`.
+- [Update webhook destination](https://docs.hookmyapp.com/facebook/api/webhooks/update-webhook-destination.md): Workspace admin only. Saving runs two verification probes against the URL: a GET that must answer with the Verify Token, and an empty POST that must return a 2xx. Both probes carry `X-HookMyApp-Probe: webhook-verification` and are unsigned; real deliveries are always signed with `X-HookMyApp-Signatu…
+- [Clear webhook destination](https://docs.hookmyapp.com/facebook/api/webhooks/clear-webhook-destination.md): Clear the URL. The Verify Token is preserved.
+- [Create webhook destination](https://docs.hookmyapp.com/facebook/api/webhooks/create-webhook-destination.md): Workspace admin only.
+- [Get webhook signing secret](https://docs.hookmyapp.com/facebook/api/webhooks/get-webhook-signing-secret.md): Returns the current `WEBHOOK_HMAC_SECRET` used to sign `X-HookMyApp-Signature-256` on delivered payloads. This is separate from the Verify Token (see `GET /webhook-config/{channelId}`). Minted the first time the channel's webhook config is created and retained after the destination URL is cleared; c…
+- [Rotate webhook signing secret](https://docs.hookmyapp.com/facebook/api/webhooks/rotate-webhook-signing-secret.md): Workspace admin only. Returns the new `WEBHOOK_HMAC_SECRET` used to sign `X-HookMyApp-Signature-256`. This is separate from the Verify Token.
+- [List delivery logs](https://docs.hookmyapp.com/facebook/api/deliveries/list-delivery-logs.md): List recent delivery logs for a channel or sandbox session, newest first. Use `scope=channel:<ch_id>` for connected channels or `scope=sandbox-session:<ssn_id>` for sandbox sessions.
+- [Get a delivery log](https://docs.hookmyapp.com/facebook/api/deliveries/get-a-delivery-log.md): Returns one delivery log using the same public shape as the list endpoint.
+- [SaaS Mode](https://docs.hookmyapp.com/saas-mode/overview.md): Add your customers' WhatsApp, Instagram and Facebook messaging to your app or SaaS.
+- [Customers](https://docs.hookmyapp.com/saas-mode/customers.md): Create and manage customers in your app or SaaS.
+- [Onboarding links](https://docs.hookmyapp.com/saas-mode/onboarding-links.md): You need only one link to connect WhatsApp, Instagram or a Facebook Page.
+- [Connection events](https://docs.hookmyapp.com/saas-mode/connection-events.md): Know when a customer's connect succeeds or fails.
+- [Event subscriptions](https://docs.hookmyapp.com/saas-mode/event-subscriptions.md): Send a customer channel's events to extra URLs, each with its own secret and event types, next to the channel's main webhook.
+- [CLI](https://docs.hookmyapp.com/saas-mode/cli.md): Manage SaaS Mode customers, onboarding links, and customer channels from the terminal.
+- [MCP](https://docs.hookmyapp.com/saas-mode/mcp-server.md): Let an AI agent manage SaaS Mode customers, onboarding links, and customer channels.
+- [API overview](https://docs.hookmyapp.com/saas-mode/api/overview.md): Manage SaaS Mode customers, customer channels, and webhooks by API.
+- [Send a message](https://docs.hookmyapp.com/saas-mode/api/messages/send-message.md): Send a customer-channel message.
+- [Send a message (API key)](https://docs.hookmyapp.com/saas-mode/api/messages/send-message-api-key.md): Send a WhatsApp or Instagram message on a channel with your `hmok_` API key. The body is the Meta message content object including the recipient (`to` for WhatsApp, `recipient.id` for Instagram). HookMyApp resolves the channel token server-side. Accepts an API key scoped to `messages.send` or `chann…
+- [Send a WhatsApp message](https://docs.hookmyapp.com/saas-mode/api/messages/send-whatsapp-message.md): Send a WhatsApp customer-channel message.
+- [Send an Instagram message](https://docs.hookmyapp.com/saas-mode/api/messages/send-instagram-message.md): Send an Instagram customer-channel message.
+- [List organization workspaces](https://docs.hookmyapp.com/saas-mode/api/customers/list-organization-workspaces.md): `kind=customer` lists the customers you run messaging for. `kind=team` lists team workspaces. Customers and team workspaces are strictly separate.
+- [Create customer](https://docs.hookmyapp.com/saas-mode/api/customers/create-customer.md): Creates a customer workspace in your organization.
+- [Create onboarding link](https://docs.hookmyapp.com/saas-mode/api/onboarding-links/create-onboarding-link.md): Create a link you can send to a customer so they can connect their WhatsApp number or Instagram account. Links stay listed and copyable.
+- [List onboarding links](https://docs.hookmyapp.com/saas-mode/api/onboarding-links/list-onboarding-links.md)
+- [Update onboarding link](https://docs.hookmyapp.com/saas-mode/api/onboarding-links/update-onboarding-link.md)
+- [Deactivate onboarding link](https://docs.hookmyapp.com/saas-mode/api/onboarding-links/deactivate-onboarding-link.md)
+- [Regenerate onboarding link URL](https://docs.hookmyapp.com/saas-mode/api/onboarding-links/regenerate-onboarding-link-url.md): Replaces the link. The old link is revoked and its URL stops working. The response carries a new `publicId`, `url`, and `verifyToken`; update anything that stored the old values.
+- [List channels in a workspace](https://docs.hookmyapp.com/saas-mode/api/customer-channels/list-channels-in-a-workspace.md): Returns every channel in the selected workspace, whatever its `type`: WhatsApp, Instagram and Facebook channels come back in one list. Use `id` (`ch_...`) for HookMyApp API calls and `type` to branch. The provider-specific fields of the other providers are `null`: use `whatsappDisplayPhoneNumber`, `…
+- [Get channel](https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel.md)
+- [Get channel token](https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel-token.md): Returns the `hmat_` token used to send messages, reply to comments, and publish from this channel.
+- [Rotate channel token](https://docs.hookmyapp.com/saas-mode/api/customer-channels/rotate-channel-token.md): Creates a new `hmat_` token and disables the previous one.
+- [Get channel environment variables](https://docs.hookmyapp.com/saas-mode/api/customer-channels/get-channel-environment-variables.md): Returns environment variables for the channel.
+- [Move channel](https://docs.hookmyapp.com/saas-mode/api/customer-channels/move-channel.md): Move a channel to another workspace in the same organization.
+- [Get webhook destination](https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/get-webhook-destination.md): Returns the destination URL and Verify Token. The HMAC signing secret is a separate secret with its own endpoint: `GET /webhook-config/{channelId}/hmac`.
+- [Update webhook destination](https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/update-webhook-destination.md): Workspace admin only. Saving runs two verification probes against the URL: a GET that must answer with the Verify Token, and an empty POST that must return a 2xx. Both probes carry `X-HookMyApp-Probe: webhook-verification` and are unsigned; real deliveries are always signed with `X-HookMyApp-Signatu…
+- [Clear webhook destination](https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/clear-webhook-destination.md): Clear the URL. The Verify Token is preserved.
+- [Create webhook destination](https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/create-webhook-destination.md): Workspace admin only.
+- [Get webhook signing secret](https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/get-webhook-signing-secret.md): Returns the current `WEBHOOK_HMAC_SECRET` used to sign `X-HookMyApp-Signature-256` on delivered payloads. This is separate from the Verify Token (see `GET /webhook-config/{channelId}`). Minted the first time the channel's webhook config is created and retained after the destination URL is cleared; c…
+- [Rotate webhook signing secret](https://docs.hookmyapp.com/saas-mode/api/customer-channel-webhooks/rotate-webhook-signing-secret.md): Workspace admin only. Returns the new `WEBHOOK_HMAC_SECRET` used to sign `X-HookMyApp-Signature-256`. This is separate from the Verify Token.
+- [List delivery logs](https://docs.hookmyapp.com/saas-mode/api/customer-channel-delivery-logs/list-delivery-logs.md): List recent delivery logs for a channel or sandbox session, newest first. Use `scope=channel:<ch_id>` for connected channels or `scope=sandbox-session:<ssn_id>` for sandbox sessions.
+- [Get a delivery log](https://docs.hookmyapp.com/saas-mode/api/customer-channel-delivery-logs/get-a-delivery-log.md): Returns one delivery log using the same public shape as the list endpoint.
+- [Start email-OTP registration](https://docs.hookmyapp.com/saas-mode/api/agent-auth/start-email-otp-registration.md): Starts the user-claimed flow: a 6-digit code is emailed to the address. Rate limited per IP and to 5 pending registrations per email per hour.
+- [Exchange OTP for agent credential](https://docs.hookmyapp.com/saas-mode/api/agent-auth/exchange-otp-for-agent-credential.md): Completes the user-claimed flow. 5 wrong codes lock the registration. Codes expire after 10 minutes.
+- [Register (single-call variants)](https://docs.hookmyapp.com/saas-mode/api/agent-auth/register-single-call-variants.md): `flowType: user-claimed` behaves like `/agent/auth/claim`. `flowType: agent-verified` exchanges a trusted provider JWT (see `agent_auth.trusted_providers` in the OAuth metadata) for a credential in one call.
+- [List agent credentials](https://docs.hookmyapp.com/saas-mode/api/agent-auth/list-agent-credentials.md)
+- [Revoke agent credential](https://docs.hookmyapp.com/saas-mode/api/agent-auth/revoke-agent-credential.md): Idempotent. Revoking an already-revoked credential succeeds.
+- [Open a support ticket](https://docs.hookmyapp.com/saas-mode/api/support/open-support-ticket.md): Open a support ticket with the HookMyApp team. Built for AI agents: when a call fails or behaves unexpectedly, file the problem firsthand; what was tried, what happened, the exact error text. Do not include secrets or your customers' message content.
+- [List support tickets](https://docs.hookmyapp.com/saas-mode/api/support/list-support-tickets.md): Your organization's 20 most recent support tickets, newest activity first, org-wide, whichever credential opened them.
+- [Read a support ticket](https://docs.hookmyapp.com/saas-mode/api/support/get-support-ticket.md): The ticket conversation (your messages and support replies) and status. Pass `wait` (1-25 seconds) to hold the request until a NEW support reply arrives; pass back `afterCursor` from the previous response so "new" is well defined.
+- [Reply on a support ticket](https://docs.hookmyapp.com/saas-mode/api/support/reply-support-ticket.md): Send a follow-up message (replying to a resolved ticket reopens it). Optionally `wait` up to 25 seconds for a support reply.
+
+## OpenAPI Specs
+
+- [openapi](/api-reference/openapi.yaml)
+
+## Optional
+
+- [GitHub](https://github.com/orgs/hookmyapp/repositories)
+- [Agent Skills](https://github.com/hookmyapp/agent-skills)
+- [npm](https://www.npmjs.com/package/@gethookmyapp/cli)

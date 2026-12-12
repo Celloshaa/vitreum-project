@@ -1,0 +1,595 @@
+[
+  {
+    "path": "SKILL.md",
+    "bytes": 50481,
+    "sha256": "948d54afa61d99aaf414646202d86360c9ccc3d7315905f4dec482eddf66aeed",
+    "headings": [
+      "Integrate HookMyApp",
+      "Agent Guidance",
+      "Key Principles",
+      "When to Prompt the Human",
+      "Safety Rules",
+      "Prerequisites",
+      "Skill Setup (run before any CLI command)",
+      "This skill version needs CLI >=0.14.17 <1 (instagram publish optional",
+      "fields: --alt-text/--tag/--location/--thumb-offset/--audio-name, on top of",
+      "in-terminal plan changes, alerts phone + org profile subcommands,",
+      "notifications list/ack, support watch, and instagram",
+      "publish/insights/comments). The bounded range keeps installs on the",
+      "reviewed 0.x line; an older existing install is upgraded in place.",
+      "Agent shells often skip the user's startup file, so a home-directory npm",
+      "prefix installs fine but stays off PATH. Add npm's global bin for this shell.",
+      "cli_ok: version is non-empty AND within >=0.14.17 <1 (a failed/missing",
+      "`hookmyapp --version` yields an empty string and fails the check).",
+      "Re-check after the upgrade and STOP if the range still is not met \u2014 do not",
+      "write the skill marker or continue with a CLI that lacks the new subcommands.",
+      "Two paths: sandbox vs your own channel",
+      "Getting Started",
+      "Command Reference",
+      "Development advice (build it so it can be debugged)",
+      "MCP server (operate HookMyApp without the CLI)",
+      "REST API (runtime automation from the user's backend)",
+      "Bundled scripts & assets (runtime fallback, no CLI at send time)",
+      "Global Options",
+      "Exit codes",
+      "Sending Messages",
+      "Three ways to send (and manage templates, media, profile, comments)",
+      "Webhook Payload Format",
+      "Messages the business sends from the WhatsApp Business app",
+      "Instagram and Facebook Page bodies",
+      "Signature verification",
+      "Verification",
+      "Reporting problems to HookMyApp",
+      "Reporting friction you observed",
+      "Conversing with support",
+      "Troubleshooting"
+    ]
+  },
+  {
+    "path": "assets/fb-private-reply.json",
+    "bytes": 152,
+    "sha256": "4a05cdc16ee11743dde066c18993a14bda138d8475eb38205632b9c8fdfc943a",
+    "headings": []
+  },
+  {
+    "path": "assets/fb-send-dm.json",
+    "bytes": 131,
+    "sha256": "a7a68afe369dd22a51eb953ab9d3f61d687cd08654782d66e5dad6d8a79546e7",
+    "headings": []
+  },
+  {
+    "path": "assets/ig-send-dm.json",
+    "bytes": 132,
+    "sha256": "4b4a5325c60be3decc7fcb54fbd72a8f8d25ae815951f6e14f02b8998db7d0f5",
+    "headings": []
+  },
+  {
+    "path": "assets/wa-send-image.json",
+    "bytes": 212,
+    "sha256": "0d3177b2674f738286b0e9e297aab6e132a36173ae3cffbcd04de46fcc752038",
+    "headings": []
+  },
+  {
+    "path": "assets/wa-send-interactive-buttons.json",
+    "bytes": 430,
+    "sha256": "33a7896df66d082c7e0c8c77fed8522708281fe71446b7eff8e5bd7b00bb0a22",
+    "headings": []
+  },
+  {
+    "path": "assets/wa-send-template.json",
+    "bytes": 544,
+    "sha256": "cb3241cf0f50da3025ea3e77e5133cee12e857abebf3ffb4730b518703355685",
+    "headings": []
+  },
+  {
+    "path": "assets/wa-send-text.json",
+    "bytes": 160,
+    "sha256": "dc5ea84763bc0510cb9a4c3220bbbb6da47726baa706550cdac4318f5b7ad5db",
+    "headings": []
+  },
+  {
+    "path": "assets/wa-template-utility.json",
+    "bytes": 509,
+    "sha256": "ecec2128acd419059c08463d31b8525d2502137287070f02519112505297a8b6",
+    "headings": []
+  },
+  {
+    "path": "package.json",
+    "bytes": 264,
+    "sha256": "7ccb474c9de11e528ab3b47cc18a90812cde08e1f79539ed6817f01b8e880d29",
+    "headings": []
+  },
+  {
+    "path": "references/access-tokens.md",
+    "bytes": 3505,
+    "sha256": "8f3d44e16b003ccf2018f15153b9fe6c80d2c7b0af7a1abf62cc4d2540fd0b4c",
+    "headings": [
+      "Channel Tokens",
+      "channels token",
+      "Read the channel's token and pipe it into a secret manager",
+      "One-shot curl call through the gateway (path after /meta is verbatim Meta Graph API)",
+      "channels token --rotate"
+    ]
+  },
+  {
+    "path": "references/alerts.md",
+    "bytes": 4456,
+    "sha256": "d9a26118a5b4e15016793064078a4c994b725ebf85e9403b76b3a9c84dead365",
+    "headings": [
+      "Alerts",
+      "alerts phone status",
+      "alerts phone set",
+      "alerts phone remove",
+      "alerts phone verify",
+      "Notes for agents"
+    ]
+  },
+  {
+    "path": "references/api.md",
+    "bytes": 7669,
+    "sha256": "21eb2978783271fcab931a5bc705346bf809ef5e3f78e5826ff9d84370e47455",
+    "headings": [
+      "Public REST API",
+      "When to use which surface",
+      "Authentication",
+      "Endpoints",
+      "Customers & workspaces",
+      "Onboarding links",
+      "Customer channels (needs `X-Workspace-Id`)",
+      "Webhook destinations (needs `X-Workspace-Id`)",
+      "Delivery logs (needs `X-Workspace-Id`)",
+      "Support tickets",
+      "Agent credentials (headless auth)",
+      "Sending messages",
+      "SaaS Mode runtime flow",
+      "Safety rules"
+    ]
+  },
+  {
+    "path": "references/auth.md",
+    "bytes": 6631,
+    "sha256": "c0b01008dacd7416a4bcfebb1787d361fa13558afd63c0fcf251245f0e41d75d",
+    "headings": [
+      "Authentication",
+      "login",
+      "Zero-browser flow (AI-paste / CI)",
+      "Browser-free flow: email OTP (`login --email`)",
+      "1) Initiate: prints { registrationId, expiresAt }; the code lands in the inbox",
+      "2) Complete with the code the human relays",
+      "CI / scripts (non-interactive next-action)",
+      "logout",
+      "credentials"
+    ]
+  },
+  {
+    "path": "references/billing.md",
+    "bytes": 6495,
+    "sha256": "e4195c06f7196313458b3ac98ce9abfa982f740487c3aefb5519d6e65165ee81",
+    "headings": [
+      "Billing",
+      "Plans",
+      "billing status",
+      "billing manage",
+      "billing upgrade",
+      "Billing eligibility (REST)",
+      "Paused-organization errors",
+      "Safety notes",
+      "See also"
+    ]
+  },
+  {
+    "path": "references/channels.md",
+    "bytes": 7680,
+    "sha256": "b76ece5a54dc39b31117a67db2fbb95f5effebeb27456fd22793a92d4f0faa69",
+    "headings": [
+      "Channels",
+      "channels connect",
+      "channels list",
+      "\u2192 \"ch_7xGvkTR8\"",
+      "channels show",
+      "channels disconnect",
+      "channels enable",
+      "channels disable",
+      "channels move",
+      "Other channel subcommands"
+    ]
+  },
+  {
+    "path": "references/config.md",
+    "bytes": 3344,
+    "sha256": "f1a9c79f204d59bc133b3b1755a4b97070725224c9a20be9a22ae99088d23a42",
+    "headings": [
+      "Config",
+      "config show",
+      "config set",
+      "Known keys",
+      "config get",
+      "\u2192 on (default; no value persisted)",
+      "\u2192 off",
+      "\u2192 {\"key\":\"telemetry\",\"value\":\"off\",\"active\":\"off\",\"default\":\"on\"}",
+      "config unset",
+      "Common workflows",
+      "See also"
+    ]
+  },
+  {
+    "path": "references/customers.md",
+    "bytes": 4721,
+    "sha256": "817f7f8f215b063f3817966c59e8e276623c36cad915056f36e078ea7cf37fd1",
+    "headings": [
+      "Customers & Onboarding Links",
+      "customers list",
+      "customers new",
+      "customers use / customers current",
+      "customers onboarding-links list",
+      "customers onboarding-links create"
+    ]
+  },
+  {
+    "path": "references/development-advice.md",
+    "bytes": 7807,
+    "sha256": "e2fddf1e9ba9cd02ee06e4cd9716fe0a45a86bc559c10c13138a05eeeb310bfe",
+    "headings": [
+      "Development Advice",
+      "1. Log every failed HookMyApp call, to a file the agent can read",
+      "2. Set the alert phone",
+      "3. Never retry a usage-limit rejection",
+      "4. Keep the webhook route out of the auth middleware",
+      "5. Use the CLI tunnel, not a hand-rolled one",
+      "Health pass",
+      "Reading the result",
+      "Symptom to command"
+    ]
+  },
+  {
+    "path": "references/env.md",
+    "bytes": 6280,
+    "sha256": "0269bd4232f3c0fe34dcc29e08e19fc366ccce1473e4124c997ce65b4c8b1832",
+    "headings": [
+      "Channel Env",
+      "channels env",
+      "channels env --write",
+      ".env  (written by: hookmyapp channels env ch_AAAAAAAA --write)",
+      "Write the keys (carrying the channel's current hmat_ gateway access token) straight into .env",
+      "Write to a named file (bundled scripts then need --dotenv .env.whatsapp, since they default to ./.env)",
+      "JSON for programmatic use (exports the current token \u2014 no minting)"
+    ]
+  },
+  {
+    "path": "references/facebook.md",
+    "bytes": 13255,
+    "sha256": "7b69832ca3882ffad3b1b21ab5ea4565201858a7766fe4d21313d640e31fb454",
+    "headings": [
+      "Facebook Pages",
+      "Connect",
+      "Credentials for scripts and raw HTTP",
+      "Rules that aren't in `--help`",
+      "Recipes",
+      "Send / read a Messenger message",
+      "Script fallback:",
+      "Read the inbox",
+      "Publish",
+      "Moderate comments",
+      "Script fallback:",
+      "Read insights and the Page profile",
+      "Webhooks",
+      "MCP",
+      "Scripts",
+      "Assets"
+    ]
+  },
+  {
+    "path": "references/getting-started.md",
+    "bytes": 15323,
+    "sha256": "1725146a89674f3de189667d0541dccf41d522c8d5a2f1a61cdc4260e97c1271",
+    "headings": [
+      "Getting Started",
+      "Quickstart: Sandbox",
+      "Full setup: your own channel",
+      "Or create a new one:",
+      "Or: hookmyapp channels connect instagram",
+      "Type      Identifier       Channel ID   Forwarding",
+      "WhatsApp  +1 555 123 4567  ch_AAAAAAAA  on",
+      "Inbound on your own channel without a public URL (CLI tunnel)",
+      "Next steps"
+    ]
+  },
+  {
+    "path": "references/health.md",
+    "bytes": 2765,
+    "sha256": "edeb1c97a75d9c14edf081f6bea7b622e459447bfcc37db763ca13d0bde7138e",
+    "headings": [
+      "Health",
+      "channels health",
+      "Gate a CI deploy on channel health"
+    ]
+  },
+  {
+    "path": "references/instagram.md",
+    "bytes": 18593,
+    "sha256": "eba87b9278fb482460fed703dae320be83ed4aab21cf1cce5443307000abe7df",
+    "headings": [
+      "Instagram",
+      "Rules that aren't in `--help`",
+      "Recipes",
+      "Send / read a DM",
+      "Script fallback:",
+      "Publish a post, reel, story, or carousel",
+      "1. Create the container. Media is a PUBLIC https URL \u2014 Meta fetches it; there is no byte upload here.",
+      "Hosts that block Meta's fetcher fail with a MISLEADING \"Only photo or video can be",
+      "accepted as media type\" \u2014 move the file, don't debug your request. Videos: H.264+AAC MP4;",
+      "other codecs pass this step and then die in the status poll with ERROR.",
+      "\u2192 {\"id\":\"<container-id>\"}",
+      "2. Poll until status_code is FINISHED (~1/min; images usually immediate, videos take time).",
+      "3. Publish the container.",
+      "Read insights",
+      "Account",
+      "Per media",
+      "List your posts, tagged posts, and profile",
+      "A story's media id comes from its publish response (media_publish returns it);",
+      "there is no listing call for stories. /tags IS listable \u2014 the IG-Login",
+      "Mentions guide documents it.",
+      "Mentions",
+      "--media is always required. Story mentions cannot be replied to.",
+      "Read the inbox",
+      "Messaging extras (raw HTTP, same /messages endpoint)",
+      "Moderate comments",
+      "Private replies",
+      "Comment webhooks (both payload shapes)",
+      "Connected through a Facebook Page",
+      "Reconnect: channels connected before these abilities",
+      "Scripts",
+      "Assets"
+    ]
+  },
+  {
+    "path": "references/mcp.md",
+    "bytes": 28170,
+    "sha256": "6daa72015b5976f7e3535af48ea7684b424474dba66071345dd7d81d4d0b14b0",
+    "headings": [
+      "MCP server",
+      "MCP or CLI?",
+      "MCP is optional \u2014 never a setup blocker",
+      "Authentication",
+      "Client setup",
+      "Recovery: MCP isn't working",
+      "Tools",
+      "Working order",
+      "Safety rules"
+    ]
+  },
+  {
+    "path": "references/notifications.md",
+    "bytes": 1881,
+    "sha256": "0e4a9d3fb06aefeee543aede6fce0c6750bd6b799f8db064bf47c0d47e3e4d22",
+    "headings": [
+      "Notifications",
+      "notifications list",
+      "notifications ack"
+    ]
+  },
+  {
+    "path": "references/sandbox.md",
+    "bytes": 12777,
+    "sha256": "8fa34ee3f8063c104a38c818df66b5d5c587cce7232a915a5dbafa816600a39c",
+    "headings": [
+      "Sandbox",
+      "No terminal? Use MCP",
+      "Facebook",
+      "sandbox start",
+      "sandbox status",
+      "sandbox stop",
+      "sandbox env",
+      "Print to stdout (useful for piping)",
+      "Pipe to a custom file",
+      "Write to default ./.env",
+      "Write to a custom path",
+      "Skip session picker in CI + overwrite without prompt (WhatsApp)",
+      "Skip session picker in CI + overwrite without prompt (Instagram)",
+      "sandbox listen",
+      "Default: forwards to localhost:3000/webhook",
+      "Skip session picker by phone (WhatsApp)",
+      "Skip session picker by Instagram handle",
+      "Skip session picker by session ID",
+      "Diagnostic mode \u2014 stream full request/response bodies",
+      "Force re-download cloudflared when tunnels keep dropping",
+      "sandbox send",
+      "Interactive \u2014 prompts for both session and message",
+      "Prompt only for session (message pre-filled)",
+      "Fully-flagged (CI form, WhatsApp)",
+      "Fully-flagged (CI form, Instagram)",
+      "sandbox webhook",
+      "sandbox logs"
+    ]
+  },
+  {
+    "path": "references/sending-messages.md",
+    "bytes": 7947,
+    "sha256": "28e2c51d3bbd51cb30b3d0b704b84048003d191a50b55a5a5a29b2f419e19895",
+    "headings": [
+      "Sending Messages",
+      "JavaScript / TypeScript (`fetch`)",
+      "Template messages (your own channel only)",
+      "Python port (`httpx`)",
+      "send_message.py",
+      "Instagram (`{recipient,message}` shape)",
+      "Facebook Messenger (same `{recipient,message}` shape, Page-rooted)"
+    ]
+  },
+  {
+    "path": "references/troubleshooting.md",
+    "bytes": 8178,
+    "sha256": "8556081f2b5ef791c48b6bd7ad68222c1d209f05ea149846c44a18469fd23eff",
+    "headings": [
+      "Troubleshooting",
+      "Decision Tree",
+      "Error \u2192 Fix Table",
+      "CLI exit codes (global conventions)"
+    ]
+  },
+  {
+    "path": "references/webhook.md",
+    "bytes": 5033,
+    "sha256": "3da0f92ea4aab86642615a6d67c35deca864987b986bf774a603ec268e460491",
+    "headings": [
+      "Webhooks",
+      "channels webhook set",
+      "First-time setup \u2014 URL only (verify token auto-generated; read it via `channels env`)",
+      "Choose your own verify token instead",
+      "URL rotation only (keeps prior verify token)",
+      "Rotating VERIFY_TOKEN",
+      "channels webhook show",
+      "\u2192 https://api.acme.com/whatsapp/webhook  (verified)",
+      "channels webhook clear"
+    ]
+  },
+  {
+    "path": "references/whatsapp.md",
+    "bytes": 6147,
+    "sha256": "6c55fd25db7574842c1ec307a987777bd14db0e8fe6244354c2382a1da033a03",
+    "headings": [
+      "WhatsApp",
+      "Rules that aren't in `--help`",
+      "Recipes",
+      "Send a text message",
+      "CLI",
+      "Script fallback (channel id + token come from .env)",
+      "Send a template message",
+      "1. Create (draft from the asset, edit name/body/params)",
+      "2. Watch for approval",
+      "3. Send (draft the send-time body from the asset)",
+      "Upload media and send it",
+      "put that id into assets/wa-send-image.json, then:",
+      "Mark an inbound message read",
+      "View / update the business profile",
+      "Scripts",
+      "Assets"
+    ]
+  },
+  {
+    "path": "references/workspace.md",
+    "bytes": 5149,
+    "sha256": "06a9dee943458f5b15573d07b862ba3a783f0b46f7e4a6d03e13c90fcd43ef03",
+    "headings": [
+      "Workspaces",
+      "workspace list",
+      "workspace use",
+      "workspace new",
+      "workspace current",
+      "workspace rename",
+      "workspace members list",
+      "workspace members invite",
+      "workspace members remove",
+      "workspace members role",
+      "workspace invites cancel"
+    ]
+  },
+  {
+    "path": "scripts/fb-list-comments.mjs",
+    "bytes": 1423,
+    "sha256": "d2d54b39f3effda9b0872b3bc5b349bbe88655c7bdb2c2bf2ea1171cc481a3bc",
+    "headings": []
+  },
+  {
+    "path": "scripts/fb-reply-comment.mjs",
+    "bytes": 2075,
+    "sha256": "cabdd9515fcd1f2560f67142b9c083b5243f1da583f578ef2a7d9caeb134eb9c",
+    "headings": []
+  },
+  {
+    "path": "scripts/fb-send-dm.mjs",
+    "bytes": 1860,
+    "sha256": "6c8aeb0f18816b560afde162531fba7c00819e0c407dffe55322c7e86587eb57",
+    "headings": []
+  },
+  {
+    "path": "scripts/ig-list-comments.mjs",
+    "bytes": 1168,
+    "sha256": "ba6e3d31802279a49be824cf65d3a5da1509d685690bdb774d0bb353eef893ef",
+    "headings": []
+  },
+  {
+    "path": "scripts/ig-mark-seen.mjs",
+    "bytes": 1265,
+    "sha256": "fbeac6b49f8a6706a0479f2903b62f80ec6c86370df1471ce4e740e092ef94f1",
+    "headings": []
+  },
+  {
+    "path": "scripts/ig-reply-comment.mjs",
+    "bytes": 1850,
+    "sha256": "fe4666c18e2d3c01072a46df0023606811a71ea8b3de2bcbbbf328f1e9cce4e5",
+    "headings": []
+  },
+  {
+    "path": "scripts/ig-send-dm.mjs",
+    "bytes": 1715,
+    "sha256": "b9b946bf633fd0cccc98d3465c1ea043cce10202f3809e38ed5ab51eba6ab8f7",
+    "headings": []
+  },
+  {
+    "path": "scripts/lib/args.mjs",
+    "bytes": 1990,
+    "sha256": "26cfd16e7d6dae3f3de4385d901845b4e5df5018799ea66edbdaabaa43116d07",
+    "headings": []
+  },
+  {
+    "path": "scripts/lib/env.mjs",
+    "bytes": 2377,
+    "sha256": "c581b0df0da7e75ad9d7508987f5238e90c6a1ccd53926ee9924d462bd7e8298",
+    "headings": []
+  },
+  {
+    "path": "scripts/lib/gateway.mjs",
+    "bytes": 4236,
+    "sha256": "1ef2ac80c3d6d65c053c7f01450cb068d5dd91f734826ccff90e319429bbcd33",
+    "headings": []
+  },
+  {
+    "path": "scripts/lib/output.mjs",
+    "bytes": 1002,
+    "sha256": "6c8fac1222d08d3d15a6b25b2a1d2c31cf8a105c47abf19a7e6f391d01acb29a",
+    "headings": []
+  },
+  {
+    "path": "scripts/wa-create-template.mjs",
+    "bytes": 1374,
+    "sha256": "5a794fdd65ce7f2e54516f3eecd9508969d4d58fe7b2997c7d76f459ce539890",
+    "headings": []
+  },
+  {
+    "path": "scripts/wa-list-templates.mjs",
+    "bytes": 1359,
+    "sha256": "a5c8cbbce17e1d658c764d68d9e35c2e86e7e9be8449b551bbb79b023bcd9dac",
+    "headings": []
+  },
+  {
+    "path": "scripts/wa-mark-read.mjs",
+    "bytes": 1406,
+    "sha256": "dc87386f4fabeb46ef661382c6b9234b8b695a6d7126408d3b987c2d06edc6d3",
+    "headings": []
+  },
+  {
+    "path": "scripts/wa-send-message.mjs",
+    "bytes": 1845,
+    "sha256": "235c24c0420a0cb01110ef9e496971126af3bfdec158185799bdb8fade19071b",
+    "headings": []
+  },
+  {
+    "path": "scripts/wa-send-template.mjs",
+    "bytes": 1592,
+    "sha256": "d94913ab678d7e2bc76dddad1b40da087a0fde21cee3499d5ae729afba043547",
+    "headings": []
+  },
+  {
+    "path": "scripts/wa-update-profile.mjs",
+    "bytes": 1932,
+    "sha256": "1c057ad75a3f430bdf1d8b06a84d20a90d11e993303148695ff055988be3ec9d",
+    "headings": []
+  },
+  {
+    "path": "scripts/wa-upload-media.mjs",
+    "bytes": 1842,
+    "sha256": "4fd0cd9a9494d7edea504d21e17f937bcb4776fed5ad114011bcbb8087e774db",
+    "headings": []
+  }
+]

@@ -1,0 +1,2686 @@
+{
+  "generatedAt": "2026-09-30T09:03:13.559365+00:00",
+  "sourceFiles": [
+    {
+      "path": "sources/github/agent-skills/.github/workflows/copy-guard.yml",
+      "bytes": 2912,
+      "sha256": "72de971eb9949e880fcbdeecdcf260d2b7eb8f81a4405ba1ad5e7b8d92880f6b"
+    },
+    {
+      "path": "sources/github/agent-skills/.gitignore",
+      "bytes": 10,
+      "sha256": "cf237c7aff44efbe6e502e645c3e06da03a69d7bdeb43392108ef3348143417e"
+    },
+    {
+      "path": "sources/github/agent-skills/LICENSE",
+      "bytes": 1066,
+      "sha256": "b58e1f37b5b9a196e94bda51dd9da90a42986785fd39d30bb5682f7fd19678f6"
+    },
+    {
+      "path": "sources/github/agent-skills/README.md",
+      "bytes": 2337,
+      "sha256": "4569a8ae2df26a263ff1be254b07d67bd73dceb0e326b075635e85555c8f27ac"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/SKILL.md",
+      "bytes": 50481,
+      "sha256": "948d54afa61d99aaf414646202d86360c9ccc3d7315905f4dec482eddf66aeed"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/assets/fb-private-reply.json",
+      "bytes": 152,
+      "sha256": "4a05cdc16ee11743dde066c18993a14bda138d8475eb38205632b9c8fdfc943a"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/assets/fb-send-dm.json",
+      "bytes": 131,
+      "sha256": "a7a68afe369dd22a51eb953ab9d3f61d687cd08654782d66e5dad6d8a79546e7"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/assets/ig-send-dm.json",
+      "bytes": 132,
+      "sha256": "4b4a5325c60be3decc7fcb54fbd72a8f8d25ae815951f6e14f02b8998db7d0f5"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/assets/wa-send-image.json",
+      "bytes": 212,
+      "sha256": "0d3177b2674f738286b0e9e297aab6e132a36173ae3cffbcd04de46fcc752038"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/assets/wa-send-interactive-buttons.json",
+      "bytes": 430,
+      "sha256": "33a7896df66d082c7e0c8c77fed8522708281fe71446b7eff8e5bd7b00bb0a22"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/assets/wa-send-template.json",
+      "bytes": 544,
+      "sha256": "cb3241cf0f50da3025ea3e77e5133cee12e857abebf3ffb4730b518703355685"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/assets/wa-send-text.json",
+      "bytes": 160,
+      "sha256": "dc5ea84763bc0510cb9a4c3220bbbb6da47726baa706550cdac4318f5b7ad5db"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/assets/wa-template-utility.json",
+      "bytes": 509,
+      "sha256": "ecec2128acd419059c08463d31b8525d2502137287070f02519112505297a8b6"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/package.json",
+      "bytes": 264,
+      "sha256": "7ccb474c9de11e528ab3b47cc18a90812cde08e1f79539ed6817f01b8e880d29"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/access-tokens.md",
+      "bytes": 3505,
+      "sha256": "8f3d44e16b003ccf2018f15153b9fe6c80d2c7b0af7a1abf62cc4d2540fd0b4c"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/alerts.md",
+      "bytes": 4456,
+      "sha256": "d9a26118a5b4e15016793064078a4c994b725ebf85e9403b76b3a9c84dead365"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/api.md",
+      "bytes": 7669,
+      "sha256": "21eb2978783271fcab931a5bc705346bf809ef5e3f78e5826ff9d84370e47455"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/auth.md",
+      "bytes": 6631,
+      "sha256": "c0b01008dacd7416a4bcfebb1787d361fa13558afd63c0fcf251245f0e41d75d"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/billing.md",
+      "bytes": 6495,
+      "sha256": "e4195c06f7196313458b3ac98ce9abfa982f740487c3aefb5519d6e65165ee81"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/channels.md",
+      "bytes": 7680,
+      "sha256": "b76ece5a54dc39b31117a67db2fbb95f5effebeb27456fd22793a92d4f0faa69"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/config.md",
+      "bytes": 3344,
+      "sha256": "f1a9c79f204d59bc133b3b1755a4b97070725224c9a20be9a22ae99088d23a42"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/customers.md",
+      "bytes": 4721,
+      "sha256": "817f7f8f215b063f3817966c59e8e276623c36cad915056f36e078ea7cf37fd1"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/development-advice.md",
+      "bytes": 7807,
+      "sha256": "e2fddf1e9ba9cd02ee06e4cd9716fe0a45a86bc559c10c13138a05eeeb310bfe"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/env.md",
+      "bytes": 6280,
+      "sha256": "0269bd4232f3c0fe34dcc29e08e19fc366ccce1473e4124c997ce65b4c8b1832"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/facebook.md",
+      "bytes": 13255,
+      "sha256": "7b69832ca3882ffad3b1b21ab5ea4565201858a7766fe4d21313d640e31fb454"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/getting-started.md",
+      "bytes": 15323,
+      "sha256": "1725146a89674f3de189667d0541dccf41d522c8d5a2f1a61cdc4260e97c1271"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/health.md",
+      "bytes": 2765,
+      "sha256": "edeb1c97a75d9c14edf081f6bea7b622e459447bfcc37db763ca13d0bde7138e"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/instagram.md",
+      "bytes": 18593,
+      "sha256": "eba87b9278fb482460fed703dae320be83ed4aab21cf1cce5443307000abe7df"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/mcp.md",
+      "bytes": 28170,
+      "sha256": "6daa72015b5976f7e3535af48ea7684b424474dba66071345dd7d81d4d0b14b0"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/notifications.md",
+      "bytes": 1881,
+      "sha256": "0e4a9d3fb06aefeee543aede6fce0c6750bd6b799f8db064bf47c0d47e3e4d22"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/sandbox.md",
+      "bytes": 12777,
+      "sha256": "8fa34ee3f8063c104a38c818df66b5d5c587cce7232a915a5dbafa816600a39c"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/sending-messages.md",
+      "bytes": 7947,
+      "sha256": "28e2c51d3bbd51cb30b3d0b704b84048003d191a50b55a5a5a29b2f419e19895"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/troubleshooting.md",
+      "bytes": 8178,
+      "sha256": "8556081f2b5ef791c48b6bd7ad68222c1d209f05ea149846c44a18469fd23eff"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/webhook.md",
+      "bytes": 5033,
+      "sha256": "3da0f92ea4aab86642615a6d67c35deca864987b986bf774a603ec268e460491"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/whatsapp.md",
+      "bytes": 6147,
+      "sha256": "6c55fd25db7574842c1ec307a987777bd14db0e8fe6244354c2382a1da033a03"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/references/workspace.md",
+      "bytes": 5149,
+      "sha256": "06a9dee943458f5b15573d07b862ba3a783f0b46f7e4a6d03e13c90fcd43ef03"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/fb-list-comments.mjs",
+      "bytes": 1423,
+      "sha256": "d2d54b39f3effda9b0872b3bc5b349bbe88655c7bdb2c2bf2ea1171cc481a3bc"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/fb-reply-comment.mjs",
+      "bytes": 2075,
+      "sha256": "cabdd9515fcd1f2560f67142b9c083b5243f1da583f578ef2a7d9caeb134eb9c"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/fb-send-dm.mjs",
+      "bytes": 1860,
+      "sha256": "6c8aeb0f18816b560afde162531fba7c00819e0c407dffe55322c7e86587eb57"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/ig-list-comments.mjs",
+      "bytes": 1168,
+      "sha256": "ba6e3d31802279a49be824cf65d3a5da1509d685690bdb774d0bb353eef893ef"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/ig-mark-seen.mjs",
+      "bytes": 1265,
+      "sha256": "fbeac6b49f8a6706a0479f2903b62f80ec6c86370df1471ce4e740e092ef94f1"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/ig-reply-comment.mjs",
+      "bytes": 1850,
+      "sha256": "fe4666c18e2d3c01072a46df0023606811a71ea8b3de2bcbbbf328f1e9cce4e5"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/ig-send-dm.mjs",
+      "bytes": 1715,
+      "sha256": "b9b946bf633fd0cccc98d3465c1ea043cce10202f3809e38ed5ab51eba6ab8f7"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/lib/args.mjs",
+      "bytes": 1990,
+      "sha256": "26cfd16e7d6dae3f3de4385d901845b4e5df5018799ea66edbdaabaa43116d07"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/lib/env.mjs",
+      "bytes": 2377,
+      "sha256": "c581b0df0da7e75ad9d7508987f5238e90c6a1ccd53926ee9924d462bd7e8298"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/lib/gateway.mjs",
+      "bytes": 4236,
+      "sha256": "1ef2ac80c3d6d65c053c7f01450cb068d5dd91f734826ccff90e319429bbcd33"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/lib/output.mjs",
+      "bytes": 1002,
+      "sha256": "6c8fac1222d08d3d15a6b25b2a1d2c31cf8a105c47abf19a7e6f391d01acb29a"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/wa-create-template.mjs",
+      "bytes": 1374,
+      "sha256": "5a794fdd65ce7f2e54516f3eecd9508969d4d58fe7b2997c7d76f459ce539890"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/wa-list-templates.mjs",
+      "bytes": 1359,
+      "sha256": "a5c8cbbce17e1d658c764d68d9e35c2e86e7e9be8449b551bbb79b023bcd9dac"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/wa-mark-read.mjs",
+      "bytes": 1406,
+      "sha256": "dc87386f4fabeb46ef661382c6b9234b8b695a6d7126408d3b987c2d06edc6d3"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/wa-send-message.mjs",
+      "bytes": 1845,
+      "sha256": "235c24c0420a0cb01110ef9e496971126af3bfdec158185799bdb8fade19071b"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/wa-send-template.mjs",
+      "bytes": 1592,
+      "sha256": "d94913ab678d7e2bc76dddad1b40da087a0fde21cee3499d5ae729afba043547"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/wa-update-profile.mjs",
+      "bytes": 1932,
+      "sha256": "1c057ad75a3f430bdf1d8b06a84d20a90d11e993303148695ff055988be3ec9d"
+    },
+    {
+      "path": "sources/github/agent-skills/skills/integrate-hookmyapp/scripts/wa-upload-media.mjs",
+      "bytes": 1842,
+      "sha256": "4fd0cd9a9494d7edea504d21e17f937bcb4776fed5ad114011bcbb8087e774db"
+    },
+    {
+      "path": "sources/github/agent-skills/update-skill-filemap.mjs",
+      "bytes": 3450,
+      "sha256": "a5204863e479f98cccc0743cac8da3be933d7ef03d953cdef62f44c73e8855a6"
+    },
+    {
+      "path": "sources/github/cli/.github/CODEOWNERS",
+      "bytes": 10,
+      "sha256": "71ccfa81acd79c6df3019cf3ce66ebcc552c0948af9d7bf44e9a2ed09f32be13"
+    },
+    {
+      "path": "sources/github/cli/.github/workflows/ci.yml",
+      "bytes": 3853,
+      "sha256": "8264bdddeb47d14011e1655ebd6921d19b1eae6d1aaadcde2b651f1672560735"
+    },
+    {
+      "path": "sources/github/cli/.github/workflows/nightly.yml",
+      "bytes": 3230,
+      "sha256": "a8af7ebedbf583985b0867f99442d38334f0b4d3d3f706a105c6cc3dffceb2a1"
+    },
+    {
+      "path": "sources/github/cli/.github/workflows/publish.yml",
+      "bytes": 2394,
+      "sha256": "72f5f048689ef72c29f4ff3f40c12691f5dae11244f3590a51d973a8187b0882"
+    },
+    {
+      "path": "sources/github/cli/.gitignore",
+      "bytes": 425,
+      "sha256": "658ccd72085b4cc977c5965f5db39538f54607fb2042740fe4059da20d578338"
+    },
+    {
+      "path": "sources/github/cli/.node-version",
+      "bytes": 3,
+      "sha256": "68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53"
+    },
+    {
+      "path": "sources/github/cli/.observability-sync-sha",
+      "bytes": 41,
+      "sha256": "fafce939cfc942587336aed6081f69b2228485a8198ebfd2eb5e32cbf086118b"
+    },
+    {
+      "path": "sources/github/cli/CHANGELOG.md",
+      "bytes": 38287,
+      "sha256": "9d4e94f6006c3a919389f74656d72734b81212d8ec56b9270bf3f61c63392eff"
+    },
+    {
+      "path": "sources/github/cli/LICENSE",
+      "bytes": 1066,
+      "sha256": "b58e1f37b5b9a196e94bda51dd9da90a42986785fd39d30bb5682f7fd19678f6"
+    },
+    {
+      "path": "sources/github/cli/README.md",
+      "bytes": 12975,
+      "sha256": "ca5e27122b3236cecc71073ebd78379c3a4f79bf0b8c7bc236f9885886d3d421"
+    },
+    {
+      "path": "sources/github/cli/bin/hookmyapp.js",
+      "bytes": 45,
+      "sha256": "53e4293b8109ecbeb3955ee4ce138d99cb6a2358fa3c547f4e916d6459a36003"
+    },
+    {
+      "path": "sources/github/cli/build.mjs",
+      "bytes": 4036,
+      "sha256": "dbcb2ba8e43ac8655c51f063aa28354ef4e4ba7ce63a3fb322ea81d2c2a57123"
+    },
+    {
+      "path": "sources/github/cli/package-lock.json",
+      "bytes": 190172,
+      "sha256": "c7e33e8bf628841d7c3172f1e7a614d608614f11e3e3c58619e117ea1d2ac462"
+    },
+    {
+      "path": "sources/github/cli/package.json",
+      "bytes": 2117,
+      "sha256": "25007be52141d5005bd93459bd7c7517318d7fc99fd2c0c438a5215a81c90e76"
+    },
+    {
+      "path": "sources/github/cli/scripts/generate-cf-manifest.ts",
+      "bytes": 1430,
+      "sha256": "c116c3b77fccd390e17e6713fc7b76cc4821af7eebce51262d27126508a5c5fe"
+    },
+    {
+      "path": "sources/github/cli/scripts/sync-errors-manifest.mjs",
+      "bytes": 4713,
+      "sha256": "59ffdaa2ce0a5453057ca40f56150681ec29ce036c9001e36fae8de4780ba24c"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/api-403-handler.spec.ts",
+      "bytes": 3070,
+      "sha256": "aaba45d33b4cc82820c103aad34bb744ae4771604cd657eae2bb7f379aba8f38"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/billing.test.ts",
+      "bytes": 37011,
+      "sha256": "d4a4d3fa333b0069ee7a8ea0732b3160bcb95404e881a0e759846277a7827484"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-connect.test.ts",
+      "bytes": 12463,
+      "sha256": "e5da1c8c17c6cace6b892ae28cee018c57c48a5ce27faa6c131649b33d715017"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-facebook-model.test.ts",
+      "bytes": 1861,
+      "sha256": "a113454dd79d6cbbebefa652904aaecdc888818db76161a7cc3b8544b57f9da6"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-list-render.test.ts",
+      "bytes": 4065,
+      "sha256": "993ffda040b8f357a779dc518309cad6b3bbbd6abd2a651c68943fc00a3fa67c"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-listen/lifecycle.test.ts",
+      "bytes": 4701,
+      "sha256": "2f247ec629884b77d17448238996a569caff9f39b7e02568f9ab95807a99bb25"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-listen/picker-render.test.ts",
+      "bytes": 1824,
+      "sha256": "3bf76b4cfba7055e685d14bbdf71eedce12566e72b92cab0bce71ec60ad7cb1e"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-listen/picker.test.ts",
+      "bytes": 4218,
+      "sha256": "946a459edc2fdad2a5a3f1909ef0e8e701f628e7db68418a0498ebc5d68b99bc"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-logs/api.test.ts",
+      "bytes": 4778,
+      "sha256": "09e8aecb2454fb15ba274ff18a0a6a0fe138c36b5ea326e5241253bd5688f32f"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-logs/list.test.ts",
+      "bytes": 6639,
+      "sha256": "6d5ee3606180b75c56521059f97f0c85e0fd0018fc310f2b7edc86358d5146de"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-logs/render.test.ts",
+      "bytes": 4869,
+      "sha256": "a92e7850fa2e06805d2f1f4e569caccc9184bf460b57e21a361defd787d9000b"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-logs/show.test.ts",
+      "bytes": 3429,
+      "sha256": "6eaf38037943bbc89eb3c1fa9dea9929ee141d62b12726ab868949fae315c031"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-logs/time.test.ts",
+      "bytes": 1394,
+      "sha256": "d2fbb631a383418f01c86c10cc149cb8a9f0d1d4076dd373c0ce8a3c31f46588"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-meta-retry.test.ts",
+      "bytes": 3140,
+      "sha256": "f40689721fb3cf397fc3f2b05d0110d48e3e261a5c69c03f60276518894ef54d"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-move.test.ts",
+      "bytes": 2788,
+      "sha256": "50770fdc2db573a34b15e26874699d3a5cf3e84b5b4f6b2f603381c9f602007c"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-resolve.test.ts",
+      "bytes": 2761,
+      "sha256": "6411a127a547116180a4e324864a796a3370a772caf036d30936450e9c55f45d"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-show.test.ts",
+      "bytes": 2689,
+      "sha256": "2f7dbd27337d0b209298569b386332be0d0c5b3d2d6a80dd2be99f8a20374ffa"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels-toggles.test.ts",
+      "bytes": 3771,
+      "sha256": "08b5f60546259eec97467ac9559b47357144545515b211074d0ec172aef1de67"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/channels.test.ts",
+      "bytes": 20209,
+      "sha256": "c68b55f350d67df9032da1a06d94be3c58bafb80d47c324d81a09132abca35d5"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/cli-error-integration.test.ts",
+      "bytes": 3185,
+      "sha256": "817092c423764b8656dccf54a3f8716425271a0701bcf7a3a438043bae864b7d"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/cli-events.test.ts",
+      "bytes": 5726,
+      "sha256": "2dd12dddc60a807b6df96f16c5fd915bd761e729b3113a858cb4127a55e37b0a"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/cli-parse-error-emit.test.ts",
+      "bytes": 3948,
+      "sha256": "546d719757ee443bd7f55bd005617aff00b097af92d3f530dc3917c2f9732b8b"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/client.test.ts",
+      "bytes": 12702,
+      "sha256": "f8dcf9ffaad48b624af78e43ad37cfc321eba8fd48b1f79cbab9d31df30f3663"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/customers.test.ts",
+      "bytes": 10952,
+      "sha256": "c9fde09ee720644ca1cab1538491f3b9c1c67d044527f0a9a146adcc80344f74"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/env.test.ts",
+      "bytes": 6100,
+      "sha256": "6a789030aa31d45b6ad0677b7b6a008190ad8b4b20c87b46ef94f842dd1d7336"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/error.test.ts",
+      "bytes": 4507,
+      "sha256": "d92292cecfda196c1d868b9de5d859110b4fb4639a21aca7023e11a652e5f905"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/errors-manifest.test.ts",
+      "bytes": 4861,
+      "sha256": "d2c5b234cd55f71130694bd6c1cf322a9332f2f6a13e4d1a61d6252a8d424de8"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/fixtures/jwt.ts",
+      "bytes": 557,
+      "sha256": "d239fcc5345ec523fefe4d673ec660bf92b2c9739094e621716781868357aeea"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/flush-exit.test.ts",
+      "bytes": 3025,
+      "sha256": "b9a8f64295d7d6a455542b00d6e3640014ca30b72a35bd7c4177caffed30f9fc"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/format.test.ts",
+      "bytes": 1317,
+      "sha256": "eba8a45f8b2544b4a7e2325d204992e6d063d0f808653192f94ef7f2e98782a0"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/help.test.ts",
+      "bytes": 1964,
+      "sha256": "a165b7a1195985f4727ca84134dbc6ca80324b4152142f82e2fe5e3e8755bcc5"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/manifest-drift.test.ts",
+      "bytes": 2451,
+      "sha256": "ee916681173b5fb5f2a3dd3627ff7c896709d65fae517910e38c766a67434c8e"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/notifications-nudge.test.ts",
+      "bytes": 11943,
+      "sha256": "ddee252a149c16aedbd4864ee8154135880873148b47c3d79e5009cc4fc530eb"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/notifications.test.ts",
+      "bytes": 5858,
+      "sha256": "5fe482fdc61d21204142b192e5d1f990ff4dc5dffa0b0ae4a842a603e11e2116"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/platform-groups.test.ts",
+      "bytes": 1378,
+      "sha256": "1ad1755626b46725f837f48537a4979d1b9e776d5ad3287ca9c8afb2fabc12fa"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/posthog-alias.test.ts",
+      "bytes": 6530,
+      "sha256": "a79eeef468782a1ad0b4378d027da649fc09a42abea0d0a61ff3833f05174f6e"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/posthog-init.test.ts",
+      "bytes": 5249,
+      "sha256": "0576324565383253a4b7ee3a81fa46a8cdc88caa01404439e71f2e03e47c4f18"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/sandbox-listen/binary.test.ts",
+      "bytes": 7141,
+      "sha256": "a15e4b283b2f3e7068a44d97548cb6c5f1af3346827e3ae22513cff599bee84c"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/sandbox-listen/lifecycle.test.ts",
+      "bytes": 8977,
+      "sha256": "c5e3af7cf36e2b063e6df79bfa3e5e5ffb1b5c72e0f63b045e0f797bc188bd6b"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/sandbox-listen/picker.test.ts",
+      "bytes": 4243,
+      "sha256": "3a21794ac59789b26189ecaceda6012d27c03f5a91178e4c5546dfc56bede711"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/sandbox-listen/proxy-server.test.ts",
+      "bytes": 3978,
+      "sha256": "0f986dae2888419de425a34a359902b3079586974ab79e791370c2c5111b049f"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/sandbox-listen/summarizer.test.ts",
+      "bytes": 2716,
+      "sha256": "fc48828f65c95ec958ed8daaf203b90dacab69e6c9c356eba3517c80ea362d36"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/sandbox-listen/version-check.test.ts",
+      "bytes": 4428,
+      "sha256": "29361be61d7f6258cf5e870b9344e2ae6cf9f89dcfbcba0ac848e785132983c3"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/sentry-init.test.ts",
+      "bytes": 10330,
+      "sha256": "03e3c10c1fd177a6dec589d542e76b409f4f6fcb555590c88f2429402a8deb4f"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/starter-kit-alignment.test.ts",
+      "bytes": 1443,
+      "sha256": "8b6f5b35574aa19d0a82e3a498e7b571114d7722f1c78823ab88d4f30f761a65"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/store.test.ts",
+      "bytes": 2296,
+      "sha256": "d2d923a41f0d280a5a1f3ad28ce528aa85593e51744c4dc5eef1dced80b01361"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/support-watch.test.ts",
+      "bytes": 9882,
+      "sha256": "053d7be5d7b90204f3b68dd5cb5ecdeb75a9bc174c663256ad6af247330c7ae7"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/support.test.ts",
+      "bytes": 5728,
+      "sha256": "288e5073cede0cd3ea907e7ace858c1c6acb457514b2e8b5455dc55ef4036065"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/telemetry-consent.test.ts",
+      "bytes": 10814,
+      "sha256": "81f26332bf3042fadd8ad1f7a3ddbe2b031f6869d4e4e5c6d33caba373372bb3"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/update-check.test.ts",
+      "bytes": 1772,
+      "sha256": "9fe1f919c7aa1c74cb1bfc20f8f91a91ea6bc63ca77bf1ccf79ebffcb21939a8"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/webhook.test.ts",
+      "bytes": 6834,
+      "sha256": "648aed477cc2050a15bd2d5782db22dc211f94737cba7911f15db3b48df84eec"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/workspace-list.spec.ts",
+      "bytes": 4974,
+      "sha256": "8ac4120dfc508fdd81d6535132084a2112bd11a4682839cb555074745e1b3064"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/workspace-use.spec.ts",
+      "bytes": 6601,
+      "sha256": "8b0cb95be8d574338baff81c8b620ad0ae031a4ad997a500750fafb805a3e565"
+    },
+    {
+      "path": "sources/github/cli/src/__tests__/workspace.test.ts",
+      "bytes": 42955,
+      "sha256": "eaa2a0fee8ac8f30ef40d92b6b069f5f883a166d7e83d5523439ff3caa40ac54"
+    },
+    {
+      "path": "sources/github/cli/src/analytics/events.manifest.json",
+      "bytes": 2058,
+      "sha256": "0865a475b389525a9e58135dec8b0108bef461e5db2f74d171a21733c1c54dc2"
+    },
+    {
+      "path": "sources/github/cli/src/analytics/events.ts",
+      "bytes": 7647,
+      "sha256": "9bdfe23355be91e5436fcec8cbafd9bb337b067a67d41101ea59fb862fe7ef1a"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/agent-auth.test.ts",
+      "bytes": 3544,
+      "sha256": "9a52646013c0f7b8f7f400bf14b5f72c5f2d3dd1397af670bd6d43b951fd1a94"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/agent-refresh.test.ts",
+      "bytes": 1165,
+      "sha256": "5f073ab69d9bc211d113d7a2b99826e75834fd23a08b73103a9c65294081f745"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/channel.test.ts",
+      "bytes": 9035,
+      "sha256": "ad70408631525791bee6692968b5004c24395218b10ee6d48735e80d6c3305bc"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/client-refresh-failure.test.ts",
+      "bytes": 3909,
+      "sha256": "08d66559f2cb6f86769b25e3c37f2f9898edd1f99a337c437ecf5fa696e12306"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/client-workspace.test.ts",
+      "bytes": 2285,
+      "sha256": "068596042c8894cdc076c984919e298c4b81ed105060ca677e46491aab31bf15"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/client.test.ts",
+      "bytes": 13791,
+      "sha256": "032b6207374b2d0dc566605dba39b3b05afd62c6262c8352ecbce5f44ef400a6"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/env-key-bearer.test.ts",
+      "bytes": 3204,
+      "sha256": "d09a5ad56982f43758506bec7500903337802218c1854abfe5ede06ba19ccabb"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/gateway-binary.test.ts",
+      "bytes": 2390,
+      "sha256": "4c75fa63cb1149a68cf29c46f65bbe23a57ad0539d2d9bd6b9fefff9868f2733"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/gateway.test.ts",
+      "bytes": 9783,
+      "sha256": "e057329552cc408912c3f475eeb061e39be89903817064a27ddd965cc0bfbe84"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/no-raw-fetch.test.ts",
+      "bytes": 4929,
+      "sha256": "42cd3e0b50ca0041d97973c2dbbb4e81b7869d64b1a89a21b0dd05f6c99e6684"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/sandbox-session.test.ts",
+      "bytes": 8086,
+      "sha256": "795dbfe0335c6651b7ff22853599c5e5d1d9d60005f5bde7ef9aac78d3ab272f"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/skill-marker.test.ts",
+      "bytes": 3182,
+      "sha256": "c2653d19a35c830eb7476bc5f06ee4677799b64439cd3fe257152adcd04cb7c2"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/timed-fetch.test.ts",
+      "bytes": 4070,
+      "sha256": "37f0edc8fdd4032ecf2e22f7548deaf80f132db39a542a36cf8e4fc1e5df3e7b"
+    },
+    {
+      "path": "sources/github/cli/src/api/__tests__/version-headers.test.ts",
+      "bytes": 2360,
+      "sha256": "3a299892aac92c64423b8d55abce88e4f54ff1cf3b7f493d81614f35ef8560ab"
+    },
+    {
+      "path": "sources/github/cli/src/api/agent-auth.ts",
+      "bytes": 2788,
+      "sha256": "6f76df2b1350ca5913a741e40131778c3a37a8196312780b37b7086682834860"
+    },
+    {
+      "path": "sources/github/cli/src/api/channel.ts",
+      "bytes": 9022,
+      "sha256": "fdc3629ae44f2e7b0b2f5ed5ef1c636a8601ea2df0eff73c576b17a2ca704891"
+    },
+    {
+      "path": "sources/github/cli/src/api/client.ts",
+      "bytes": 28203,
+      "sha256": "b726e7516e0d107edc9379bfbad73e1688768a82b695aeaca1ac5441b26fe6fd"
+    },
+    {
+      "path": "sources/github/cli/src/api/gateway.ts",
+      "bytes": 12915,
+      "sha256": "88109117761ccfeb4dfeed82dac51db958c2c93633b6d45411cadbffaa1dffc9"
+    },
+    {
+      "path": "sources/github/cli/src/api/sandbox-session.ts",
+      "bytes": 7691,
+      "sha256": "07dc1cc6f84443c154d079c5a62291d587775c38d3b9f36b75aafe3dab4da4a3"
+    },
+    {
+      "path": "sources/github/cli/src/api/skill-marker.ts",
+      "bytes": 1922,
+      "sha256": "542d2bea777cbb670d753ee62011a25d32641899f20425cf4c2150400f38173f"
+    },
+    {
+      "path": "sources/github/cli/src/api/timed-fetch.ts",
+      "bytes": 5752,
+      "sha256": "32d626985329dbe0c3cc5ae00a94bc205aa782ba3658c0ca4dea98642656b713"
+    },
+    {
+      "path": "sources/github/cli/src/api/version-headers.ts",
+      "bytes": 2714,
+      "sha256": "12dda7aa7e4c972a13dcbc3ef8498cb57c026db37ad7318724025922ac9f3d2f"
+    },
+    {
+      "path": "sources/github/cli/src/auth/__tests__/agentmd-login.test.ts",
+      "bytes": 10511,
+      "sha256": "eeebece08a1c1841476be8429f2a51ee957e0f9520da5cf65e4ebb06b27c87f7"
+    },
+    {
+      "path": "sources/github/cli/src/auth/__tests__/bootstrap.test.ts",
+      "bytes": 20872,
+      "sha256": "3b4c2b043a597e21524e5f35fbdd2acd4409cfa6bfe16a4eedd7e71b269c3cac"
+    },
+    {
+      "path": "sources/github/cli/src/auth/__tests__/env-api-key.test.ts",
+      "bytes": 4381,
+      "sha256": "c5dca513316e77b6460680ea73535f3b321e6e424de8628a4946404fc6203133"
+    },
+    {
+      "path": "sources/github/cli/src/auth/__tests__/login-device-url.test.ts",
+      "bytes": 2876,
+      "sha256": "af356162136b73a3043135a7a5c5e847c415bf0988b5d6f5cd36e69892ed2047"
+    },
+    {
+      "path": "sources/github/cli/src/auth/__tests__/login.test.ts",
+      "bytes": 12814,
+      "sha256": "98a20d61219954b5b8319c29a25d909b8b167c97444f462e76c5ade5da0c5e5f"
+    },
+    {
+      "path": "sources/github/cli/src/auth/__tests__/logout.test.ts",
+      "bytes": 11983,
+      "sha256": "1b91846656c314ecbd56ef753ec7b21894dcdb5ba9feae8e929b2a3052d61233"
+    },
+    {
+      "path": "sources/github/cli/src/auth/__tests__/mcp-credential.test.ts",
+      "bytes": 15035,
+      "sha256": "e294c66116712e021c7d4f4b79feeda1ef15be1d269282e9bdff7802bff79b59"
+    },
+    {
+      "path": "sources/github/cli/src/auth/__tests__/store-async.test.ts",
+      "bytes": 580,
+      "sha256": "dd19024eb2603fb4a609edc2658f7bc1ee3cced83282108222aa447ed17150f8"
+    },
+    {
+      "path": "sources/github/cli/src/auth/login.ts",
+      "bytes": 40418,
+      "sha256": "b0be682f2616620ac9762e762318c03f8ddba8072eaf29bf7800a5f9445dbe81"
+    },
+    {
+      "path": "sources/github/cli/src/auth/logout.ts",
+      "bytes": 5424,
+      "sha256": "0f85c45e19c6740925ee2207d70eecb95a39a229de9cac6b93bdfd43051fcd4b"
+    },
+    {
+      "path": "sources/github/cli/src/auth/mcp-credential.ts",
+      "bytes": 11626,
+      "sha256": "e8d7c80cdcc3cfc0115bda0ce67d6673214b56f3bd477d03636a4a5c853a2cf2"
+    },
+    {
+      "path": "sources/github/cli/src/auth/store.ts",
+      "bytes": 3802,
+      "sha256": "36ab833fe83d522c0dc06aa20659e6538dab465fa01d55d41d2c174f87f3be66"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/agent.test.ts",
+      "bytes": 21242,
+      "sha256": "02c0a07cf19d2d634d95ab0cbeadd3c7d75c6a8583b4415509116d74d40f13f9"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/alerts.test.ts",
+      "bytes": 6131,
+      "sha256": "0a7acd136e2a8efa23fb0a0eef6e42ef11acb6558cb5f015880c9dcd2889908e"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/billing.test.ts",
+      "bytes": 19794,
+      "sha256": "ff1775f34479be4235c50b7705ba602e80afd9eca6fab88e5a6d765885fab741"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/body.test.ts",
+      "bytes": 2526,
+      "sha256": "1635515a0328c721a317139c5ef9d4910edd4ce0baf511cc1bd934a3a8ecfad3"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/channels-connect-poll.test.ts",
+      "bytes": 8143,
+      "sha256": "65f0316c446641da3f5c56dae4a1fd86d38f41f4dbf32290513ddc54743acb9a"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/channels-env-ig.test.ts",
+      "bytes": 1815,
+      "sha256": "6f508e0812f8df764c5dd72991f5185b438b4637a05597a094b81f53dc699c66"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/channels-token-ig.test.ts",
+      "bytes": 1487,
+      "sha256": "262f48c882cb4ce40f9f14ff31d930541144ee0a2d45c6888c2f2c5024d463bf"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/config.test.ts",
+      "bytes": 4877,
+      "sha256": "0d80de12c3d18d01e94e190fc5db753d23dfb4c6cf97a79e9280d35bfe3229b5"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/connect-courier.test.ts",
+      "bytes": 2730,
+      "sha256": "ec22db279017dc3005bb2c680606e4c6eba035598b8f5d20f9d763c664033bce"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/credentials.test.ts",
+      "bytes": 4799,
+      "sha256": "3b63e014068260c57446b257badefdd737b4860d8dc033151ac78d64c63fffb9"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/doctor.test.ts",
+      "bytes": 7734,
+      "sha256": "6669e5006e724b799daa72b70ac8b3f11d06693e37c380c07cda2e619121f827"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/env.test.ts",
+      "bytes": 10124,
+      "sha256": "67d9ad0ebb270ad56f5d15282260a98fb6992ee84b38eb79d8d6e8e7df18cb31"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/facebook-comments.test.ts",
+      "bytes": 3013,
+      "sha256": "0b1b37e3a7b70898af15fa6061ece2e59fff21f2eb408ab4d8dac9c2b9175bc4"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/facebook-insights-profile.test.ts",
+      "bytes": 2199,
+      "sha256": "2ba76cefa38f0be2300c7769e38de226f99830798ed6a5ece1cf27bc48646047"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/facebook-messages.test.ts",
+      "bytes": 3291,
+      "sha256": "1a562ad0db44dae46bcd4a4f6506de0476ba7181d4ba45fe5e9520f938067847"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/facebook-posts.test.ts",
+      "bytes": 5052,
+      "sha256": "346c8beb9d015c2ac9d6785687232012614ced891406d94afc70bd55babca906"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/feedback.test.ts",
+      "bytes": 4436,
+      "sha256": "10c6eaa9195cc0bb777dc1b11d1e8e4ec71784f124467280dea3004302dcd019"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/instagram-comments.test.ts",
+      "bytes": 4045,
+      "sha256": "13302e998c8cc1f62021a5ba1a566a5f069fab8da3caa78a2b5eae202ed7559c"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/instagram-content.test.ts",
+      "bytes": 6505,
+      "sha256": "a83ec6d66671ed75839c79ac15e84b86d0ea6012c30152ca69ae253e9836c6d8"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/instagram-inbox.test.ts",
+      "bytes": 4703,
+      "sha256": "2b20a28c9ed66776644e8200f3fa6a9b001b84e9703e735c6a3d8cfbdd43ab94"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/instagram-insights.test.ts",
+      "bytes": 7536,
+      "sha256": "1b6671ad6249abf9c99928700858b2b2b70004d6d1ea2435c6fe13952195264c"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/instagram-messages-read.test.ts",
+      "bytes": 1300,
+      "sha256": "c0c02b8a1131e8b8f72e5969047c57f736a0e3499d657db5f1d1b9bcb1fef228"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/instagram-messages-send.test.ts",
+      "bytes": 1717,
+      "sha256": "51706cc21bc1497ea6da81522dfa092770643b8afe06751bd079cd99e6f1eb2c"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/instagram-publish.test.ts",
+      "bytes": 19030,
+      "sha256": "2f345de7761046e42f573b143496f29aa297e9532a41d5b7b97f06a8286a1bfc"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/mcp.test.ts",
+      "bytes": 5034,
+      "sha256": "19b25763815e9d13b79c182b07870f78651984e4f220e2b689fffd3d485f078b"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/org-profile.test.ts",
+      "bytes": 2360,
+      "sha256": "3f1ea1244cd9270b9b93bd1cc918bc576dce8ff576625621717e3dcf381ad792"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/resolve-or-default.test.ts",
+      "bytes": 1816,
+      "sha256": "8feb2b6a763d542e2bcca01232f4e859d1c9e406ffd1be5aa292ffe35c20afce"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/sandbox-listen-banner.test.ts",
+      "bytes": 2544,
+      "sha256": "24fdbb2bb82a9d4ad41c20045943f0aa3f3bfac80cbe3d2b73cf840deea9a30a"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/sandbox-listen-env.test.ts",
+      "bytes": 2609,
+      "sha256": "a7f19fd31f1042915f9a91a7255e697902d0fb0442b31e64a4ced83672305b4f"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/token.test.ts",
+      "bytes": 3432,
+      "sha256": "fc54838601b08b51877b7f04f943a0e3ecb3708e3d6dd5d497612a329277f117"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/whatsapp-media.test.ts",
+      "bytes": 2559,
+      "sha256": "b29938a83e91a9a07c1b96fa5704b10508f7d042ee2ce9de4274a047d03e1352"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/whatsapp-messages-read.test.ts",
+      "bytes": 976,
+      "sha256": "dc4272f38d2adba68310e05b9e5e6071eadd38601085bf7e05cd116a8739d0cf"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/whatsapp-messages-send.test.ts",
+      "bytes": 2009,
+      "sha256": "695e649bb49bd0678be255feaa54a386a0b8e6d9524f4a2205c99add3c0aa43f"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/whatsapp-profile.test.ts",
+      "bytes": 2091,
+      "sha256": "3f3a1f34e8bd43d61087daccf5c9f4d821887126487a2400667a32b00748bd7f"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/whatsapp-templates.test.ts",
+      "bytes": 3287,
+      "sha256": "57cc24b56ba078d1b1cb7fa4e0d4b90051319caa6c855e86e88549ab0717c3bd"
+    },
+    {
+      "path": "sources/github/cli/src/commands/__tests__/wizard.test.ts",
+      "bytes": 8848,
+      "sha256": "77ebcad33319ea28e50b97e93d962dca76867b809255aac4555d2fe4cd06ba1a"
+    },
+    {
+      "path": "sources/github/cli/src/commands/_body.ts",
+      "bytes": 1481,
+      "sha256": "4a98f588e9cebc6a8ec5fd2b9e9aca394dbeeb0cbd8aabc47a17ad7a87503a5a"
+    },
+    {
+      "path": "sources/github/cli/src/commands/_helpers.ts",
+      "bytes": 10927,
+      "sha256": "16a38b3a40f3b83f84f4c7b781395f7b5c4ebbf4c61353072d8e4d608a4adb86"
+    },
+    {
+      "path": "sources/github/cli/src/commands/agent.ts",
+      "bytes": 22264,
+      "sha256": "eef0421fba122236ec02f239804c4b5622281d0afbff30b420176dd6a24134ea"
+    },
+    {
+      "path": "sources/github/cli/src/commands/alerts.ts",
+      "bytes": 11858,
+      "sha256": "3f9d8b1abf67017163ed89b50a2dce6e2f4a9c90698dea6b52200f81a526e0f6"
+    },
+    {
+      "path": "sources/github/cli/src/commands/billing.ts",
+      "bytes": 28236,
+      "sha256": "78b7c1f0479bf9f3cbfda00ad71f8f4c922bac83a5f14a16059f952bb1f25813"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-connect-poll.ts",
+      "bytes": 3261,
+      "sha256": "4d0f00de6ccfdf08284057b00bea9ac2c8ddbaa4a68efd0f7d98625826ab5f13"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-listen/__tests__/listen-ig.test.ts",
+      "bytes": 1650,
+      "sha256": "3412888bef594c52e271eab5d3aa6c2c324d47cff3d1accb0fb6032c20208d15"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-listen/index.ts",
+      "bytes": 13226,
+      "sha256": "b5eaf5e0eb875f3bf1ddf835ed677fc9e1cf291012115f298db2017b404d7ef8"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-listen/lifecycle.ts",
+      "bytes": 3812,
+      "sha256": "f3501dda03192047c82ad89eb73d9778f603576c4de0b7f139685379252f311c"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-listen/picker.ts",
+      "bytes": 3526,
+      "sha256": "ea2a8c5c61dffd905b0506b9723be04cd4a2dd1c4056acf84684f95bf3ad72d6"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-logs/__tests__/follow-mode.test.ts",
+      "bytes": 3183,
+      "sha256": "986e9fbf0b3402ec1911fb403ab33f7ed5233aff66869c100688e614bbb94bfe"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-logs/__tests__/json-mode.test.ts",
+      "bytes": 3972,
+      "sha256": "62b837f3ab19b71ce20f3945ed9353320b41ae5ca1cfe488b7c578fdacd4ea2c"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-logs/api.ts",
+      "bytes": 8655,
+      "sha256": "8336576c1e516b6abf17c873a3a23e34b0ff4a47634a17ac976636a363afd0f9"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-logs/index.ts",
+      "bytes": 6870,
+      "sha256": "2255da3756894f6db8360101c7db0b98ea141accce674cb8602da49f69cbb477"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-logs/render.ts",
+      "bytes": 3404,
+      "sha256": "5ea1e8fe7505e534232d9119bb7e97c1cb9f6fd9892021a4b49a943daba1bdec"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels-logs/time.ts",
+      "bytes": 1527,
+      "sha256": "1d6e0318f1a0300a5653389c212255a123118a7f0d6a78185d69f0cfb4b13a23"
+    },
+    {
+      "path": "sources/github/cli/src/commands/channels.ts",
+      "bytes": 31555,
+      "sha256": "61c8aebdc14127f11f3f0a06b47f18e1307b8aa9cf92ae37e53ff43088bdbfca"
+    },
+    {
+      "path": "sources/github/cli/src/commands/config.ts",
+      "bytes": 7695,
+      "sha256": "91ef0e6a6847218305e88c3523c021e178f1fcb165ebd69194c177529c5e09a3"
+    },
+    {
+      "path": "sources/github/cli/src/commands/credentials.ts",
+      "bytes": 3697,
+      "sha256": "9ac14fcaa6f353f0860c02a3f461170a4b1dcf8ccb9206c40a7c7867ea99a9d9"
+    },
+    {
+      "path": "sources/github/cli/src/commands/customers.ts",
+      "bytes": 10454,
+      "sha256": "498bcce0b657dbf97c7ac67c54d14b17fd4bea0eb287afae479726d9a8ca5e16"
+    },
+    {
+      "path": "sources/github/cli/src/commands/doctor.ts",
+      "bytes": 8525,
+      "sha256": "cfe602972b3a8667139417fb74f2aea26193b45f87a9584f854594100b490ea7"
+    },
+    {
+      "path": "sources/github/cli/src/commands/env.ts",
+      "bytes": 5616,
+      "sha256": "d9adc5564c2e934733a940b4b35d26656ab4b3a33ddfefc86d2855706d0baf8b"
+    },
+    {
+      "path": "sources/github/cli/src/commands/facebook-comments.ts",
+      "bytes": 7034,
+      "sha256": "b746ebe6ca92030ad0367fb05b356a4332ee5515c359cdef8fd2eea070c1ae8c"
+    },
+    {
+      "path": "sources/github/cli/src/commands/facebook-ids.ts",
+      "bytes": 1644,
+      "sha256": "094897c3c3922d04502520325e4c434d1e953fa92e2e567ccb9fe3d3fe857237"
+    },
+    {
+      "path": "sources/github/cli/src/commands/facebook-inbox.ts",
+      "bytes": 4121,
+      "sha256": "46e10a13f4de257a9aa4560d1b5acbbccf98794db070ae3433555f5ca8b68610"
+    },
+    {
+      "path": "sources/github/cli/src/commands/facebook-insights.ts",
+      "bytes": 3490,
+      "sha256": "d2728b91d341fd6df451cc242e814e44265ce6955fa3e2790abfc0d41d004a0f"
+    },
+    {
+      "path": "sources/github/cli/src/commands/facebook-posts.ts",
+      "bytes": 8274,
+      "sha256": "bad7985f5c1630ec25664b0523fb90ce0c0a392be19c7736d24cd854f6dfa8cb"
+    },
+    {
+      "path": "sources/github/cli/src/commands/facebook-profile.ts",
+      "bytes": 1664,
+      "sha256": "c4b487358d7338ceffd902391ea4a8b3067c0f366d1b68232777b035c6814a45"
+    },
+    {
+      "path": "sources/github/cli/src/commands/facebook.ts",
+      "bytes": 5530,
+      "sha256": "abc6e0fc26de71ede612a7730a6dd0cc32a6f0b60bf1a2bd4fa7496e0c6ff6d9"
+    },
+    {
+      "path": "sources/github/cli/src/commands/health.ts",
+      "bytes": 1886,
+      "sha256": "5f4bedc0d67ba6613a33dd8601c07ee28b638f151efd02f149e6434dfbd5da99"
+    },
+    {
+      "path": "sources/github/cli/src/commands/instagram-comments.ts",
+      "bytes": 9406,
+      "sha256": "7115ea65677e87b8c98768bfdd1a522cf496f4de53bb851a9a798f3be08ed504"
+    },
+    {
+      "path": "sources/github/cli/src/commands/instagram-content.ts",
+      "bytes": 9258,
+      "sha256": "9c8f1ead8cbc8f0c93bb53f91595184e8d6b659c48bbe27e1deab3cd4708491f"
+    },
+    {
+      "path": "sources/github/cli/src/commands/instagram-inbox.ts",
+      "bytes": 6261,
+      "sha256": "8a875b40d00e12b64ff5d60a1bf73da09ada4a9a16587d60b928996c98a08b16"
+    },
+    {
+      "path": "sources/github/cli/src/commands/instagram-insights.ts",
+      "bytes": 5032,
+      "sha256": "1b1866934332542931ef2d6673ff17197fa798c692af995efa06577be1f75583"
+    },
+    {
+      "path": "sources/github/cli/src/commands/instagram-publish.ts",
+      "bytes": 15241,
+      "sha256": "244870bf772074b3611dbde7a0e6c45e0ba6358e7cca4d133d5e10ec0c7c5638"
+    },
+    {
+      "path": "sources/github/cli/src/commands/instagram.ts",
+      "bytes": 5065,
+      "sha256": "edace1deb4fb51384a886f4e602b3de395f3f0b6eb99db9881efe9b7414ac720"
+    },
+    {
+      "path": "sources/github/cli/src/commands/mcp.ts",
+      "bytes": 7737,
+      "sha256": "c56d0f5822d4755aa876b2b6508e04827e38ec938578f6742341f1a62fafaa15"
+    },
+    {
+      "path": "sources/github/cli/src/commands/notifications.ts",
+      "bytes": 4865,
+      "sha256": "99aa27aefb7825930abad11cfe6082bd1c4d72d0bdd18a406c3b73a0d21f8d7e"
+    },
+    {
+      "path": "sources/github/cli/src/commands/org-profile.ts",
+      "bytes": 4971,
+      "sha256": "25a7cb24226fc277df0824953624443b14d25bfceb02ec250cd93038ff203116"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/env.test.ts",
+      "bytes": 5461,
+      "sha256": "c58ae2acdef0578ec8d2434eddbec644ec9c8ab6d711535171a7da88b7fbd57e"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/helpers.test.ts",
+      "bytes": 4424,
+      "sha256": "7e5db5784601b110f2857baa80ac3bf9f9073cc8c9f095d84beb01a15d363e77"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/logs-default-format.test.ts",
+      "bytes": 3723,
+      "sha256": "fb527fba99f17d9e978dd4eaf84e756e57c4390d8f9d82fbf8ae57b7566cb80a"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/logs-limit-validation.test.ts",
+      "bytes": 2173,
+      "sha256": "32f6608875092fa632fbb337f911fbe39381ab95372d2a1f854ff12246f378ec"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/logs.test.ts",
+      "bytes": 19760,
+      "sha256": "2d5e58cc816fb06f18d35bb43e0d67505aad98660322cb0a8bbce59ec2bf9047"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/picker.test.ts",
+      "bytes": 8429,
+      "sha256": "085529ea8a2a9f655a671654b82a89f95dc43499eec092b35934d7a558ac338c"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/registration.test.ts",
+      "bytes": 2026,
+      "sha256": "94c8ced5ab385bc4cb5b5648906f5ed24c5d937b527d04f533f760b423a0a4ae"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/send-positional.test.ts",
+      "bytes": 2114,
+      "sha256": "177acf3f44ce7608c1261748a9854ffe954c41107c9d13c67ed28542c92f3e88"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/send.test.ts",
+      "bytes": 5514,
+      "sha256": "9af5ef88f6a802a8bdf4cdcd01428630b0fc480cffc311d465c308e0ad67edd0"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/start-json.test.ts",
+      "bytes": 2687,
+      "sha256": "ce4095446a4b96f9e2ce9be060399b89df1922fa2f8de0e7eb59e671dc7b510a"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/start.test.ts",
+      "bytes": 3018,
+      "sha256": "7eb3b424d018714fba5bd7025ae653f3cb9f62b3a77b7d3832e9327a8df3ec02"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/status.test.ts",
+      "bytes": 4956,
+      "sha256": "4553d1c424651d426c9da544273b6c3e58a3511963e95b5f051c7a9f619c2d48"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/stop.test.ts",
+      "bytes": 2367,
+      "sha256": "868098bf0d49ee7cb75fefcfa50291491a0d274d72d21af6be947f2f2663e193"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/__tests__/webhook.test.ts",
+      "bytes": 6688,
+      "sha256": "fd008be3f70378410298437bbf10fe559dd8d3fc6eb1c9c997a77064b23dc774"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/env.ts",
+      "bytes": 5009,
+      "sha256": "025f0e7070533683b7cfe6a47c1eb6a379e655f14caa850d9598f5c5de0449f1"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/helpers.ts",
+      "bytes": 3540,
+      "sha256": "1921683da1192a06cb1b6077cf5f145ff8d4ae99c778f9c057bb3034b0085bfa"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/index.ts",
+      "bytes": 13450,
+      "sha256": "bcad1d557bdc4fb908c6594707741865d8b997f5e88b06d9136c6e91877419b9"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/logs.ts",
+      "bytes": 16169,
+      "sha256": "828289b146d64a5250b1124eb88e03a6c8fc78139c04a6dca164d2b6550877fe"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/picker.ts",
+      "bytes": 6113,
+      "sha256": "dfd0e99287c275b59d3d2f5c5c221a044d8ab5dc05c24414978655f388718edd"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/send.ts",
+      "bytes": 4222,
+      "sha256": "72be75ec1c7d849683b758fae808d730b59a4952fba903cd68185fa6a401a312"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/start.ts",
+      "bytes": 9042,
+      "sha256": "cf052aeb6bc8450951e41af76295d644974e07edfa7839ad7d7d305e0a671335"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/status.ts",
+      "bytes": 3773,
+      "sha256": "ab64bc706e685b12aaab931863551070fbb8584c35c331be69e51e8237f37ed4"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/stop.ts",
+      "bytes": 2073,
+      "sha256": "3e2b8b52ade4a62976d374dfe633c322135be683cfb776e08217c494665dcc1d"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox/webhook.ts",
+      "bytes": 4667,
+      "sha256": "6fd80a6aeafbd1c0acecd2361d29b2aa63f163351951d9a391aee645ccbed4c5"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/__tests__/listen-positional.test.ts",
+      "bytes": 2439,
+      "sha256": "7ab821521b7b813f6c0eb9f6138da3892a260c5354e625f926abeba3623c3394"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/__tests__/liveness.test.ts",
+      "bytes": 3906,
+      "sha256": "4d5176fcd20e13542ce5a5100db51720dd76c77deda37e48bb112ab680ccb991"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/binary.ts",
+      "bytes": 7137,
+      "sha256": "5e95431ad5c8fbe1f6eb1f024e51af6c59150c45855881cea2d4e93756376762"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/index.ts",
+      "bytes": 15227,
+      "sha256": "3e945d67ce78eb678b2ace910140fa77f9a606c9007eefc7eec519263ff13a52"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/lifecycle.ts",
+      "bytes": 11308,
+      "sha256": "a807fe8fd983d9a767362216fc1a4a2418b26f48044f738362725e831022ebe7"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/picker.ts",
+      "bytes": 3335,
+      "sha256": "a5e3a335f12275c5cacf45f1747112c00d57577403af5f89eb509eb48adcf8c5"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/proxy-server.ts",
+      "bytes": 3652,
+      "sha256": "f4fe5219fc40c6c989378a24344d23a1e5ae076408971613b053d1bca3ca6290"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/summarizer.ts",
+      "bytes": 1602,
+      "sha256": "325d30a1feff5c9523f8484c7c61a9c68c2b6f76a6214796e6ee168ecbcff85e"
+    },
+    {
+      "path": "sources/github/cli/src/commands/sandbox-listen/version-check.ts",
+      "bytes": 2026,
+      "sha256": "1449fd3599d0414c9362fe0bb68dc571a00986c9bb0fafec680f4055c0a0d1da"
+    },
+    {
+      "path": "sources/github/cli/src/commands/support.ts",
+      "bytes": 17688,
+      "sha256": "a61597a7aaaec999871cf76d150907529035d1ca2f3e6feaf4eba75b8d25fe67"
+    },
+    {
+      "path": "sources/github/cli/src/commands/token.ts",
+      "bytes": 1724,
+      "sha256": "3ee7330df451260442c6e13fa932c1601a1cb780fc1963372edc92985674c4fc"
+    },
+    {
+      "path": "sources/github/cli/src/commands/webhook.ts",
+      "bytes": 3838,
+      "sha256": "70adb8f2d83e0c670aeca6bf730c479e20b513f7d6a9455c69ffe8fdab8b8745"
+    },
+    {
+      "path": "sources/github/cli/src/commands/whatsapp-media.ts",
+      "bytes": 6730,
+      "sha256": "0dc35bd189fc0f93be5b799ef19b75e8b9e48440f30546599ef3a07b673a20e3"
+    },
+    {
+      "path": "sources/github/cli/src/commands/whatsapp-profile.ts",
+      "bytes": 4827,
+      "sha256": "4cab268ac411523c0dc817724157d50b7c75fd137c8cf2b823461c8115170883"
+    },
+    {
+      "path": "sources/github/cli/src/commands/whatsapp-templates.ts",
+      "bytes": 6533,
+      "sha256": "d068cb86b337e5570a8db366f5abbd75f52a994cd746b7e1977a4376bbcac0d8"
+    },
+    {
+      "path": "sources/github/cli/src/commands/whatsapp.ts",
+      "bytes": 4768,
+      "sha256": "ea57dc4c0d34ef705efac6eb6783fe5acb54ea3bcc023f0b287790052cbf7375"
+    },
+    {
+      "path": "sources/github/cli/src/commands/workspace.ts",
+      "bytes": 23863,
+      "sha256": "9b7adf58719558a8fffa3001b8ebbea8befd36893671958a1f7347240e1dedb2"
+    },
+    {
+      "path": "sources/github/cli/src/config/__tests__/env-profiles.test.ts",
+      "bytes": 10417,
+      "sha256": "889e75e104c5d32f21373b7d7a167536db49b5e57004ac18996854569b6593c2"
+    },
+    {
+      "path": "sources/github/cli/src/config/__tests__/facebook-preview.test.ts",
+      "bytes": 707,
+      "sha256": "f31385721c9577e8edfa933fbb9c97dba16d0fa24799bd8712e14160723b9005"
+    },
+    {
+      "path": "sources/github/cli/src/config/env-profiles.ts",
+      "bytes": 11042,
+      "sha256": "b300a2ee5cc67c263648871213882d45231bd46981b4680c3719be3977aec0d1"
+    },
+    {
+      "path": "sources/github/cli/src/config/env-vars.ts",
+      "bytes": 1791,
+      "sha256": "d17ac2695b18762cd211290bbfc3e7c636cc756ae6c1fe421866c9b2c98db324"
+    },
+    {
+      "path": "sources/github/cli/src/config/facebook-preview.ts",
+      "bytes": 931,
+      "sha256": "f19831ebd76b05603a7eacade9c5f67a1d6295d4cace4ec611d5986511736053"
+    },
+    {
+      "path": "sources/github/cli/src/config/index.ts",
+      "bytes": 5232,
+      "sha256": "1d74c3143ed1b8c22f572749d7032979050a3d2bc78620b4b8247acb1fe410ed"
+    },
+    {
+      "path": "sources/github/cli/src/errors/base.ts",
+      "bytes": 3022,
+      "sha256": "f89f76f9843a53ff98b0829e2d68934b5e0dc451f553ff07c1ea7bad39be0d84"
+    },
+    {
+      "path": "sources/github/cli/src/errors/index.ts",
+      "bytes": 1699,
+      "sha256": "331caf00a9d4a7b3629d80e8cbc77859a69a68174333166151b5a8f16baeb0a7"
+    },
+    {
+      "path": "sources/github/cli/src/errors/manifest.json",
+      "bytes": 1021,
+      "sha256": "d7b257ecc07669ed418360e494deb8c94110e020e9882d2468ce7ad8e203d308"
+    },
+    {
+      "path": "sources/github/cli/src/index.ts",
+      "bytes": 15781,
+      "sha256": "326901d0f292a2afb3d9d82869434e288ea72a89e490ef34561b9e1c2e604173"
+    },
+    {
+      "path": "sources/github/cli/src/lib/__tests__/parseIdentifier.test.ts",
+      "bytes": 2643,
+      "sha256": "802cad056c086ddc29847f8f6b47da39374c3604cbfacb484325e22903eabea3"
+    },
+    {
+      "path": "sources/github/cli/src/lib/__tests__/publicId.test.ts",
+      "bytes": 3980,
+      "sha256": "f6dcbf2a4d01799d39eda71568f142aa4a7ebedda6ac87063d292a3adcbb4875"
+    },
+    {
+      "path": "sources/github/cli/src/lib/__tests__/spawn-tool.test.ts",
+      "bytes": 3752,
+      "sha256": "b20596d7a9f6ea67b02d8b5cede43b6ff4057737272e22e347edbe26ebe1535d"
+    },
+    {
+      "path": "sources/github/cli/src/lib/__tests__/validate.test.ts",
+      "bytes": 1045,
+      "sha256": "f995168842b158e0e9aacf99ea6246e35e58c3b2bd07c18de57feb0b42751175"
+    },
+    {
+      "path": "sources/github/cli/src/lib/parseIdentifier.ts",
+      "bytes": 3208,
+      "sha256": "23c55d3c07e636caef8378d1631509640b5e0470e9dc6fed933a3b8bc4443ca3"
+    },
+    {
+      "path": "sources/github/cli/src/lib/publicId.ts",
+      "bytes": 2127,
+      "sha256": "60a02bf250b9c3cd3859ffef8cce805bd4d7281921a8a2329a0d0228338d2e74"
+    },
+    {
+      "path": "sources/github/cli/src/lib/spawn-tool.ts",
+      "bytes": 2197,
+      "sha256": "3563f28ff04de76784992579cb44cb70c6dc34a8687d7012c73de7ce06f30297"
+    },
+    {
+      "path": "sources/github/cli/src/lib/validate.ts",
+      "bytes": 722,
+      "sha256": "fc06b602f3c59c18da1f6b9c2a06343f64affa61ddc4695e32987e1c4f3eca26"
+    },
+    {
+      "path": "sources/github/cli/src/notifications-nudge.ts",
+      "bytes": 11724,
+      "sha256": "5e3e68b959ce665a02fc741dce29bda7ae488bbee6eb96d1065eaf67fe8f9d20"
+    },
+    {
+      "path": "sources/github/cli/src/observability/__tests__/env-key-identity.test.ts",
+      "bytes": 1210,
+      "sha256": "8a5c34c4886c1f27b5c0fd9c20fe4a1b9f548f19cbf86c11b0ae7765f04eaaad"
+    },
+    {
+      "path": "sources/github/cli/src/observability/__tests__/flush-and-exit.test.ts",
+      "bytes": 1796,
+      "sha256": "122af16420e6d5f50f82c1ad118047b1757f29f1caec6c5237d78db02294b349"
+    },
+    {
+      "path": "sources/github/cli/src/observability/__tests__/sentry-init-resilience.test.ts",
+      "bytes": 1480,
+      "sha256": "3184c3d4a931ec49d57561019c52684d454f0b9106d7e1410381bb4e158d3631"
+    },
+    {
+      "path": "sources/github/cli/src/observability/__tests__/sentry-offline.test.ts",
+      "bytes": 1795,
+      "sha256": "0d26f4b500df11152b10b4035f5c672ff3a677cd583202dc96cb25eda66acefe"
+    },
+    {
+      "path": "sources/github/cli/src/observability/jwt-light.ts",
+      "bytes": 1202,
+      "sha256": "c81101b0b094a2e814122eed98fc9e7d5044f242e39a3e639406d3ebc90aef0b"
+    },
+    {
+      "path": "sources/github/cli/src/observability/posthog.ts",
+      "bytes": 14238,
+      "sha256": "8484a7d09958c5c407d37b54c7425d7b45a25904c924bd08135ae283b1e8836e"
+    },
+    {
+      "path": "sources/github/cli/src/observability/sentry.ts",
+      "bytes": 17042,
+      "sha256": "6e88ea0f79cb72d706d2bd2b37cc6d032ff431bf0c97ff1208dfe45ad0f2c512"
+    },
+    {
+      "path": "sources/github/cli/src/observability/telemetry.ts",
+      "bytes": 4426,
+      "sha256": "c834c5d939f1b3cb330c24e4e008fa0038a250bb8d5d2b0ce3bc20e9d4a5d9d3"
+    },
+    {
+      "path": "sources/github/cli/src/output/__tests__/cli-self.test.ts",
+      "bytes": 770,
+      "sha256": "ef5fa4aa4807859787843bef316f17be4c422a150102ea9d92775af8784bb76c"
+    },
+    {
+      "path": "sources/github/cli/src/output/__tests__/color.test.ts",
+      "bytes": 1675,
+      "sha256": "07d1ad7e7a715d9a38b7ad2aa264a84e0652540a805612ff26f6396205072cc1"
+    },
+    {
+      "path": "sources/github/cli/src/output/__tests__/error.test.ts",
+      "bytes": 9448,
+      "sha256": "64d518d59ade935a42cc5f04e39a7b6719146bfff5195b4fd031b5d4842987d9"
+    },
+    {
+      "path": "sources/github/cli/src/output/__tests__/format.test.ts",
+      "bytes": 2719,
+      "sha256": "44c399fd5c4f2dd8d30b6f4e9a9af8443690680a2abdda6139bed3a80f1cf523"
+    },
+    {
+      "path": "sources/github/cli/src/output/__tests__/mask.test.ts",
+      "bytes": 982,
+      "sha256": "1fff1c0c1f8bb896d9e1de1ef908abcd459febdd20d480baf1ef6144cb0e5cf5"
+    },
+    {
+      "path": "sources/github/cli/src/output/__tests__/output-error-code.test.ts",
+      "bytes": 1035,
+      "sha256": "12954cd2b6e1af4cf477e5cf44ea939b5008b642774340a758269605effc5f95"
+    },
+    {
+      "path": "sources/github/cli/src/output/cli-self.ts",
+      "bytes": 667,
+      "sha256": "cdec7aa38937569fff86bb7ad53bfbce1d8f371c2ec0e19b126f0209df955148"
+    },
+    {
+      "path": "sources/github/cli/src/output/color.ts",
+      "bytes": 1044,
+      "sha256": "d8ad28c77b3610380486a72820938a0bbef0c8e05367b10580a93d1b6669387a"
+    },
+    {
+      "path": "sources/github/cli/src/output/error.ts",
+      "bytes": 16649,
+      "sha256": "928846d215c37a2a3e43f67873c685e4bc060a601191b764e0b85bea1960c60d"
+    },
+    {
+      "path": "sources/github/cli/src/output/format.ts",
+      "bytes": 2016,
+      "sha256": "d48f374f68a094043c74053fade37be4f65b7181b8c9ebb1ff1d113eefaee20b"
+    },
+    {
+      "path": "sources/github/cli/src/output/help.ts",
+      "bytes": 2300,
+      "sha256": "28be4c6524e3fe9a1151bd0a531eb2531f59e1368a8c129049bfb8183e43d4a0"
+    },
+    {
+      "path": "sources/github/cli/src/output/mask.ts",
+      "bytes": 1269,
+      "sha256": "bde1081c8298f0510ccad8a923888abaf9991493c2d585b0c638b8b23d2530c8"
+    },
+    {
+      "path": "sources/github/cli/src/output/spinner.ts",
+      "bytes": 1003,
+      "sha256": "de826de35be7a2a90990d53fd5cc5f7dcee3b44b4d26dc367901ec691243e620"
+    },
+    {
+      "path": "sources/github/cli/src/output/table.ts",
+      "bytes": 610,
+      "sha256": "5a0fce4605db71606ad26b2209dc8f704b06d7b977e3347123643c91fd80884f"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/agent-secrets.test.ts",
+      "bytes": 1304,
+      "sha256": "7c397a1ba745eabdee5f63160a784321d9613ae65378d226ed02262e83f7204a"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/eperm-actionable.test.ts",
+      "bytes": 1313,
+      "sha256": "f5bfe0b6d4ae21cf34d8f45a0a53d80afef7c574046ed0c5c1fb4f483fc4dd78"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/errors.test.ts",
+      "bytes": 1036,
+      "sha256": "f72e0af482d3c03f69a0d43111bb98ea581423b7070fe4bf909f28b3fe100510"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/migration-startup.test.ts",
+      "bytes": 1284,
+      "sha256": "289158cb556f0523edb33e51cb327f590698102182327a78637b785fcb054693"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/migration.test.ts",
+      "bytes": 2323,
+      "sha256": "80c974b461308e6b1f52aa959b5e2824cedbdcfe9d96c4dfcad354246a3ac944"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/path.test.ts",
+      "bytes": 1331,
+      "sha256": "f386e56cb8a365f194aea83518a5c932aef04db9897970d3e6d5f93a9c274af3"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/safe-write.test.ts",
+      "bytes": 2368,
+      "sha256": "e7ed2ad40b92891227b016b72790d1794e355b0928a58c9bba46e0286a4bf683"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/secrets-migration.test.ts",
+      "bytes": 1827,
+      "sha256": "1d596e980c4c359bf9980d8c4172154038d54b0d6ec166a11ec9ed984d9b145b"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/secrets.test.ts",
+      "bytes": 2102,
+      "sha256": "d19b7f306e90425df36945ac2e7db47e88b8f8dea598debba1dbcb136d7677f4"
+    },
+    {
+      "path": "sources/github/cli/src/storage/__tests__/upgrade-fixture.test.ts",
+      "bytes": 1783,
+      "sha256": "1e08a78d2119ec92142d32c9f3987ce64ae747446fc2f3663b0b17663a35984b"
+    },
+    {
+      "path": "sources/github/cli/src/storage/errors.ts",
+      "bytes": 1166,
+      "sha256": "ec85daa1aa92b69f1184cc45570cb73d7602412fb8e25238c2184de0f93f01ea"
+    },
+    {
+      "path": "sources/github/cli/src/storage/path.ts",
+      "bytes": 3792,
+      "sha256": "ddaed938a56491fd903c84b177713d1b7fb2256d306444bc47c891d5227292f7"
+    },
+    {
+      "path": "sources/github/cli/src/storage/secrets.ts",
+      "bytes": 4038,
+      "sha256": "49f13088074b496178dc831d17650838be3bac042811392371bd7ec8cb806163"
+    },
+    {
+      "path": "sources/github/cli/src/types/update-notifier.d.ts",
+      "bytes": 580,
+      "sha256": "3f01dae0ab5f8c8c9017e9596c19acb45aa2a1fe1aa162ae4779a2764cee78a4"
+    },
+    {
+      "path": "sources/github/cli/src/types/workspace.ts",
+      "bytes": 755,
+      "sha256": "0172fc8e732cc2e77fa7f84e2b9cde91e26c90df9a317163d9eb458bd02ab02b"
+    },
+    {
+      "path": "sources/github/cli/src/update-check.ts",
+      "bytes": 3391,
+      "sha256": "980b1a665cb44bac1f22c95cfffb76741a7567d0fb63ae8b05d6ffeaa5a1670f"
+    },
+    {
+      "path": "sources/github/cli/test-integration/.gitkeep",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "sources/github/cli/test-integration/global-setup.ts",
+      "bytes": 1823,
+      "sha256": "acfae6e8a80a4b71d7dce4bb20026862ec5996f329f28bd331d9a4c2b9f8ae62"
+    },
+    {
+      "path": "sources/github/cli/test-integration/helpers/env.ts",
+      "bytes": 1058,
+      "sha256": "c069fc409a6a0fce721ccaad0243fc42f56fa847ae3b8ce3120228df6f033fbd"
+    },
+    {
+      "path": "sources/github/cli/test-integration/helpers/runCli.ts",
+      "bytes": 1829,
+      "sha256": "7a5b36b0134beb4b2eae75e9cf6dd3b19a7e9d0ba752e22f32b6a49efd436115"
+    },
+    {
+      "path": "sources/github/cli/test-integration/helpers/seedSession.ts",
+      "bytes": 5262,
+      "sha256": "d9729f74b0c79e30090fe4368e6eb922f25e625cd66bdb2d4f4cc602486516cd"
+    },
+    {
+      "path": "sources/github/cli/test-integration/helpers/tmpHome.ts",
+      "bytes": 697,
+      "sha256": "71613eeeda9b619b77e1230c1cb8f14e475f610cf8e29d6b9cee985f000edf9f"
+    },
+    {
+      "path": "sources/github/cli/test-integration/nightly/00-login-real.spec.ts",
+      "bytes": 8749,
+      "sha256": "d918a8af3e56783177eeebf3ef9cf59e0aec298f313af5af86498355c47066e0"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/00-login.spec.ts",
+      "bytes": 3023,
+      "sha256": "b48a7b754ee406e5fdac1da0468801df4bdbd586b4ec1563f62edb43e26b467c"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/accounts.spec.ts",
+      "bytes": 1880,
+      "sha256": "f0e6d284ebce2bf0ec629966c647e1bb90e572ea7cc4d3a85cff7bf9e8d08a8d"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/agent-setup.spec.ts",
+      "bytes": 4022,
+      "sha256": "dec493ae6691bd2340af35320071e1a7ea7a2125611160af6dbbc2dfa3e8bcc1"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/auth.spec.ts",
+      "bytes": 3271,
+      "sha256": "65ca28c0a7e1f5205d3fee1141110a054f612629b0316ea780779713f2c5b5f5"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/billing.spec.ts",
+      "bytes": 1777,
+      "sha256": "31fced216a5a7d9776c268ef89b89067c690ed6f74df0d067b1727b8e3b37618"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/login-wizard.spec.ts",
+      "bytes": 2239,
+      "sha256": "e7a2f9c0469e621fc23abcd6adcb304e5e2147334f02e69e499f4bceab7679b4"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/mcp-headers.spec.ts",
+      "bytes": 3095,
+      "sha256": "50fea88cdc09f667301350a29d0a34861df417f8e84f2f2e52cd360da1d0e2c4"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/members.spec.ts",
+      "bytes": 2798,
+      "sha256": "9aee0afca7bba13e138ae32e5a1a0054b43f6519262dd7dde0fa2af077990a9e"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/sandbox-listen.spec.ts",
+      "bytes": 18627,
+      "sha256": "748269d41563cc7c81064c6988ae5ef619ca581ee9caa3f4afe183622037d97e"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/sandbox-send.spec.ts",
+      "bytes": 3409,
+      "sha256": "121a0f791932e41fa861b61974e783341f95080fe8cc0707dd641f79626ac8e6"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/scaffold.spec.ts",
+      "bytes": 461,
+      "sha256": "a260d69f5e96b7546e6ec1ec5ef492cbbf39ce1ac14b8ee54afc2baeff0e7b06"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/webhook.spec.ts",
+      "bytes": 1629,
+      "sha256": "6928dee092613f70f47fd45145b8b16a80ca6a392952ad7a90b8b1521967d115"
+    },
+    {
+      "path": "sources/github/cli/test-integration/specs/workspace.spec.ts",
+      "bytes": 3547,
+      "sha256": "f61ff71749f0b1fa1c8a548b8256af4c235419050ff4087ecab29e025390cac3"
+    },
+    {
+      "path": "sources/github/cli/tsconfig.json",
+      "bytes": 262,
+      "sha256": "214055d821849d9e459853995a3fba113c9c78b03dc31d9b6e35f78a00abedfa"
+    },
+    {
+      "path": "sources/github/cli/vitest.config.ts",
+      "bytes": 495,
+      "sha256": "a598a9031d56f3ec5e798546711024f9a8f6c3985a5d0a74e21b093a45db62eb"
+    },
+    {
+      "path": "sources/github/cli/vitest.integration.config.ts",
+      "bytes": 580,
+      "sha256": "a55951ad800fda4e8f363328c9c43d7822de953bb3737b539f78ae7a0fa9f6d1"
+    },
+    {
+      "path": "sources/github/cli/vitest.nightly.config.ts",
+      "bytes": 553,
+      "sha256": "00a58d96a2eeca6acbd490853e6913e9b29defb1fc416c2dfb522f7f68c22f6b"
+    },
+    {
+      "path": "sources/github/cli/vitest.setup.ts",
+      "bytes": 1533,
+      "sha256": "eb4074ddc6123f2b20a6b7d04ec83d6ff3d6d2516155c39748f3133cfc085812"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/.github/workflows/ci.yml",
+      "bytes": 607,
+      "sha256": "f0bf050a4e8a38dcda658d6a0fa1244c0e888381f0b41cd2c84edc33a2c9512d"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/.github/workflows/release.yml",
+      "bytes": 633,
+      "sha256": "5278640bd2d942a5b1b99c53ecc057faa0eda047aa4adaf703b3becf0ddc2972"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/.gitignore",
+      "bytes": 61,
+      "sha256": "0179acbe2961f192c71f9203297e5b3114af785cdf24623c3d99cd04ef9d9193"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/LICENSE",
+      "bytes": 1066,
+      "sha256": "b58e1f37b5b9a196e94bda51dd9da90a42986785fd39d30bb5682f7fd19678f6"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/README.md",
+      "bytes": 9897,
+      "sha256": "acc0637862d1b8fbb7e87e6e01e5b268187bbd75652d7c0e08570173c2f9c9b6"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/__init__.py",
+      "bytes": 161,
+      "sha256": "c40d3579508260b572314f61803a59aebbecbe6153abab478723a63be2248b75"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/adapter.py",
+      "bytes": 41507,
+      "sha256": "57909e836690df644d03b3cf304901af51c9b8d3d2911c727acd2332dbd577cc"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/after-install.md",
+      "bytes": 1284,
+      "sha256": "eefb81d6ec8266799dd43d248b330d7ebf456dfcf7df629026f1de1640afcdec"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/docs/SMOKE.md",
+      "bytes": 1453,
+      "sha256": "4b2919263d44150275ed4117f72912c4a4d1d735971287e24c6dd1c7506e2e7a"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/plugin.yaml",
+      "bytes": 1704,
+      "sha256": "7200cdc04ef08742f35cc1ab51098461e183597606205007e16accf40416083e"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/pyproject.toml",
+      "bytes": 425,
+      "sha256": "3779ea3b9adeeca6092b1beb4f5100bce5a568ccb713aa9193ec36704fa1ead6"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_adapter.py",
+      "bytes": 15081,
+      "sha256": "e1256e8c6428eb58facac03b1c12dcaebd925d4ef8e7040707313be005c7717c"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_cli.py",
+      "bytes": 5312,
+      "sha256": "d48bc60fe0d1bb1609864681d8e635f33b776ecfe2c881024caa174bf7b4d73d"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_config.py",
+      "bytes": 2017,
+      "sha256": "6a20a13d7f720de9d6a094ef5c2e5fc50889d15dce1ab81bd796791fd018c840"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_media.py",
+      "bytes": 3745,
+      "sha256": "a2513bfa87eea65b211a78c744d48831d39aee705ba89778381eb85b665e1b0c"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_outbound.py",
+      "bytes": 4143,
+      "sha256": "eca4b3e33d168de23dd51701d8e9ee48585e22dca41a9b92bde95733e756bdb1"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_payload.py",
+      "bytes": 3818,
+      "sha256": "0ef98d47543928991de45efea6feb0c017ee0284dd272e89cc929bc6261555a3"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_register.py",
+      "bytes": 4379,
+      "sha256": "b95885a8f00f9b739b15663134e17ee6de6e6ed8d1e57cdfc3b9f7ad1817c70c"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_scaffold.py",
+      "bytes": 296,
+      "sha256": "1d1a3db863083cbe8bf5c6ccf6b0b252b24e2620eab4491aa38e5de06335a9e0"
+    },
+    {
+      "path": "sources/github/hermes-agent-plugin/tests/test_signature.py",
+      "bytes": 1615,
+      "sha256": "93e4ea3b561a5a18f16830e4ca47976ef18e704ad87762a64638c38faf007023"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/.github/workflows/ci.yml",
+      "bytes": 453,
+      "sha256": "0464763ee8d19228b4228db14bdf3f131e61da6bd47489a434b4357cbe42c2e2"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/.github/workflows/release.yml",
+      "bytes": 979,
+      "sha256": "7f443dfaaf5620e4aaee279b1c9c522104e0cd9c26cb4b43e9df29d088ede0ba"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/.gitignore",
+      "bytes": 50,
+      "sha256": "7b4f79acc2b8fb0c9ed920068d99085c2f9aad22b1911a8874f6ca868f187e42"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/LICENSE",
+      "bytes": 1066,
+      "sha256": "b58e1f37b5b9a196e94bda51dd9da90a42986785fd39d30bb5682f7fd19678f6"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/README.md",
+      "bytes": 7444,
+      "sha256": "bb17b3d6f30039022e1fb379b1ccfc822f76b82a619cf69c167f4383c532c8d4"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/docs/e2e-smoke.md",
+      "bytes": 2238,
+      "sha256": "3a3898c163f657d50dfb1768334b76d68d9131569c601128492d00ef6dea0f79"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/openclaw.plugin.json",
+      "bytes": 1570,
+      "sha256": "b070d8c5c63d4a1947d0ef1982900095f54f1a0fff3e48edf908083c5f1bd50b"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/package-lock.json",
+      "bytes": 272312,
+      "sha256": "ba96e1b7fea793a73a6011da1dedcd578c7c3105dd25ae5820ae70f2e070cd60"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/package.json",
+      "bytes": 973,
+      "sha256": "827aa2e27b1d945017ee7b5b7dc67fd1c399b35935501b4e6da85e3eb4da12ee"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/skills/hookmyapp-whatsapp-setup/SKILL.md",
+      "bytes": 2317,
+      "sha256": "6e5bb7c2624f2369f74f5b0a40be081ac0ed0d1df56c9305afe04146e211a4ce"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/channel.test.ts",
+      "bytes": 12594,
+      "sha256": "7282b9a2a6f5357eec70f6901b28a11c0877a94626afe96be437a765b9a3e90d"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/channel.ts",
+      "bytes": 11116,
+      "sha256": "cfa440d2a62bd6fd818565a9824c68f4da05fe5b09c0857b5692eb2fbcb71e48"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/cli.test.ts",
+      "bytes": 12998,
+      "sha256": "73ad1b2f44ce10a12069b7f200de18aec79c2e6d8ff30c0cd9de49632f3d0e97"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/cli.ts",
+      "bytes": 14409,
+      "sha256": "6d2efa47b91c7ddab3d8178628dcc8ef4ff9cee18ead55bcc9d6dad77f5b14fe"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/config.test.ts",
+      "bytes": 2968,
+      "sha256": "c12e99199f8a04f51d8d7f180b9da7c6321f37db5b1d9d28b3804d797aa596d9"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/config.ts",
+      "bytes": 3720,
+      "sha256": "109b9469cca4da44cbdb5812382d1675caaf8831537120da6dff64643e45c240"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/constants.ts",
+      "bytes": 539,
+      "sha256": "d04dd62d88b5ba2cda5433dede28ccc162ddf01bcdd97dd4f24f18275345ed62"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/contract.test.ts",
+      "bytes": 4203,
+      "sha256": "a9a38b2f0bc1311569b7c6450b9061efda6900ae3339035cf7c3a437a08b5c2e"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/hookmyapp-client.test.ts",
+      "bytes": 6171,
+      "sha256": "072aeabd6b112a2afeaf4fb208895f97e63ea9dc7a339db86819a091aee16b69"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/hookmyapp-client.ts",
+      "bytes": 4931,
+      "sha256": "d6a709fc1d8735b125db2ae69c0020aca534bed120ecc6014e9f436237992296"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/http.test.ts",
+      "bytes": 10194,
+      "sha256": "5519586c306f01219b690281463511187a03f699222d9ea5f5ffaf9f6b63917d"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/http.ts",
+      "bytes": 6319,
+      "sha256": "b13a35fcfc471eb234a06d13c640c04b6f38f827b6456642f902b08206da65c6"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/inbound.test.ts",
+      "bytes": 16866,
+      "sha256": "96139dcb8d0a49303f19cf579e0dee1c317310bef5cca97e42f8f9d080914cc4"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/inbound.ts",
+      "bytes": 11071,
+      "sha256": "8b9b057137489a2e8e61c83d8e02f3065ffa97a2608e03f0def7c7a504438ea9"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/index.ts",
+      "bytes": 6535,
+      "sha256": "ce93e16b7af6696a8a883d6fb717f49954dc939df271e7124d427c1802bd12b1"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/ingress-store.test.ts",
+      "bytes": 10246,
+      "sha256": "41ae096e61334fa135aeff3122d268854ef651227b38d08121e6fa76610ea644"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/ingress-store.ts",
+      "bytes": 8409,
+      "sha256": "3211eb549543d6d60516215297d1a6d02b62568b51e06868affa5cc54e76b78f"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/outbound.test.ts",
+      "bytes": 7189,
+      "sha256": "1984d7600a4b7f7574e4ec5277eb73310b7e8f494979f867cb3534a060986042"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/outbound.ts",
+      "bytes": 5842,
+      "sha256": "531d71f931b346fbafcf2105f3f41241a8cdd404a71583dcae8c01f06ddf1bdf"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/setup-entry.ts",
+      "bytes": 196,
+      "sha256": "184b2705e09915c399e89cda6c20b76e739a2e434da368438aabb54fcd997d66"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/targets.test.ts",
+      "bytes": 1826,
+      "sha256": "788e59dbcdc8ebae08c6070bd6510a7ee5fc38b85cd8d9b838f04bcaee8b9f5b"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/targets.ts",
+      "bytes": 863,
+      "sha256": "701f34440cf4c189443a5a68b1d088e36f4650f5fa157bc7b1ee69b65fac0bfb"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/webhook.test.ts",
+      "bytes": 5184,
+      "sha256": "1bcdb775fd7c99db9264bf00bda23115a1bf906e1891c7c03f1f779be4c3f285"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/src/webhook.ts",
+      "bytes": 4191,
+      "sha256": "3d588cb22defbb9d69d69a0b4ec2421ef8a76e147ef4caa11f9b8942f3960ab8"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/tsconfig.contract.json",
+      "bytes": 138,
+      "sha256": "429eb01f4fe0f90c5fccd6c65e51418394293b1db6bf7ee7b591c7822eb8374c"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/tsconfig.json",
+      "bytes": 311,
+      "sha256": "6e8dc0a45818c0a00e7f83d4cca7efa0d7089186a7c79d3702e735e96a560686"
+    },
+    {
+      "path": "sources/github/openclaw-plugin/vitest.config.ts",
+      "bytes": 124,
+      "sha256": "9ce24bd62fc6bee24c343c14d89eb53a719b6558e32ba138c26c9b78e4a2c345"
+    },
+    {
+      "path": "sources/github/templates/.github/workflows/ci.yml",
+      "bytes": 673,
+      "sha256": "ca7bb3b3e7c930c906f0986d5ca55dcfc13d4fad1a6fd0b8a231870e8a53e55e"
+    },
+    {
+      "path": "sources/github/templates/.gitignore",
+      "bytes": 23,
+      "sha256": "3f4f172d3ad42d8c5678ad58211562d0d95ee9e897f579e139076d4ba7548b71"
+    },
+    {
+      "path": "sources/github/templates/LICENSE",
+      "bytes": 1066,
+      "sha256": "b58e1f37b5b9a196e94bda51dd9da90a42986785fd39d30bb5682f7fd19678f6"
+    },
+    {
+      "path": "sources/github/templates/README.md",
+      "bytes": 317,
+      "sha256": "bdbe32151e378f1b5ffa7a6ef4b36911747ae43c1900b82a06131c8daa1cbed4"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/.env.example",
+      "bytes": 748,
+      "sha256": "e4b8572931c9dc3acc9b10a03ac42e186cc8646b7829189f50ebaac808845c1c"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/.gitignore",
+      "bytes": 239,
+      "sha256": "06720899e3308dc940d8ed6890c7efcb1dc7da396810c73cb792d16889900305"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/LICENSE",
+      "bytes": 1066,
+      "sha256": "b58e1f37b5b9a196e94bda51dd9da90a42986785fd39d30bb5682f7fd19678f6"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/README.md",
+      "bytes": 7952,
+      "sha256": "c197ee0ef16bd76d9b8a212e30f97fd9e26a11a5e7f7eaa86e93e786b76082de"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/SETUP.md",
+      "bytes": 6325,
+      "sha256": "379b4636ad0007cd3265ed93bc954879961ad7a596f04af7e6abec6aa1a9b675"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/channels/route.ts",
+      "bytes": 401,
+      "sha256": "ccdff7e8c7c35e904a21aa0f033f2c6601a55059f6210f772eabe4396df94da9"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/channels/select/route.ts",
+      "bytes": 1305,
+      "sha256": "dc18aece8cd59da6e1cb6eeda9e12114b9ae08f67b933d3c9b56275e2bb89470"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/connect/start/route.ts",
+      "bytes": 467,
+      "sha256": "c02aa47e3147c2d710d76c73d5b271253fa3b44fc946ca7fa96473c598ab73ca"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/messages/route.ts",
+      "bytes": 720,
+      "sha256": "6caabc443043d18672e368ffe4767887eeaffdaa9f1d34351fcec1c4b5f171a7"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/models/route.ts",
+      "bytes": 2836,
+      "sha256": "f2f97d1f7665130e31677a88619ed5e750ec3eb2a983af7058b2da451285daac"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/openrouter/route.ts",
+      "bytes": 2487,
+      "sha256": "5add013ac7aeb10c6fd22fbf4d84dd2caae813f747e7e199e8ea8d287c3448e5"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/playground/route.ts",
+      "bytes": 1049,
+      "sha256": "57df41dd351c1e75aa1a7bbfbb04b0dbc5aa489cc1ebf703168d416e99f735bf"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/sandbox/release/route.ts",
+      "bytes": 819,
+      "sha256": "53c7665fc3df003d820a4370050392dc06c5adb74a91a3c74941059b46108c80"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/sandbox/route.ts",
+      "bytes": 735,
+      "sha256": "1b7f922ee868bb64e5639bb8b4a24fd77428115ea636973845be5d312cd05ec4"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/sandbox/select/route.ts",
+      "bytes": 1457,
+      "sha256": "a88974733825d9bb2277bf876b119ba289f83ab507db956f50ecda87226740b1"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/settings/route.ts",
+      "bytes": 2199,
+      "sha256": "32890c321bc1492b062d674ea44daa3d411579df1cea36f49245c65a74e663a3"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/tunnel/route.ts",
+      "bytes": 458,
+      "sha256": "d91dbe183519304782f891f68324cfa58b5cea2d0c4ffa903666ab228835ee3e"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/api/webhook/whatsapp/route.ts",
+      "bytes": 2573,
+      "sha256": "4ac5a1e29afa81582afdb4ac34041aa5362ee6fdcdbf9f34054eb3e2dc3a8640"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/conversations/[contact]/page.tsx",
+      "bytes": 233,
+      "sha256": "97d80daf195267cf00af73536e3e876f2049c69a28605a0e9f3a7d257914d918"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/favicon.ico",
+      "bytes": 25931,
+      "sha256": "2b8ad2d33455a8f736fc3a8ebf8f0bdea8848ad4c0db48a2833bd0f9cd775932"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/globals.css",
+      "bytes": 4304,
+      "sha256": "15fd52bd462719c6469cb5978ece7a907e9558ac22050005abe8b865524e05e1"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/layout.tsx",
+      "bytes": 764,
+      "sha256": "83e547fba938381fd8315903cb6045b951316b55e6431e6e536fee7fda790410"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/page.tsx",
+      "bytes": 130,
+      "sha256": "08d0a1a789b4ed3aef72c6bc9cfd90d93d5d8dc4f5ab60e773bd47c11698d21b"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/playground/page.tsx",
+      "bytes": 128,
+      "sha256": "7dba621218a3c36e3e239bea3d0dcd7ed87ffe7fbf5633d2468429cdb066a620"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/app/settings/page.tsx",
+      "bytes": 126,
+      "sha256": "b621736934e134bb1eae668dabb2e237f682626db5d997a8b101505423a895d8"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/agent-app.tsx",
+      "bytes": 4454,
+      "sha256": "8110e5dd97736c9a2a63794724f38c79ec6a09d53ed2eb9e453fb58a7d5aa634"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/app-sidebar.tsx",
+      "bytes": 6095,
+      "sha256": "6456f58e041811920f0e960b068929b645a99d7ed9ffb3b73ebde6c1bbaee43c"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/chat-view.tsx",
+      "bytes": 2660,
+      "sha256": "0b3485173d5fe19712286307c8ce973168720983c053b9303aae0492513bf720"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/connect-card.tsx",
+      "bytes": 10279,
+      "sha256": "fa602d96363388dcb88d4b397cd276a688b7a1d0c91330a0b61379380856235a"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/instructions-view.tsx",
+      "bytes": 8139,
+      "sha256": "d55413aa54edb345593848b9787443e794bb1502d14e8ca1229fe4cb1a888f7f"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/playground-view.tsx",
+      "bytes": 3231,
+      "sha256": "f6aecc30baa38ebb2a4b48bea96af278943fbf161707ad9c7d464d13a0044b91"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/settings-view.tsx",
+      "bytes": 5347,
+      "sha256": "69d52ecdf2f9b3585d090fac6d4c8418ecd8ef12cb45a2ce4fbde139f1a62530"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/status.ts",
+      "bytes": 377,
+      "sha256": "312e6a4eca8c27dcd902395117cdbd642ae72390dc7392b9353f60a50252b12b"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/alert.tsx",
+      "bytes": 2048,
+      "sha256": "126a26b401ab2cd3f3855551d012b5dca7a96b7d6984a921add3ce2d441af4b6"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/badge.tsx",
+      "bytes": 1925,
+      "sha256": "968b0403af74a785c9408ca69a677235e49d0c80b2c27fb9858ad421a8778c7d"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/button.tsx",
+      "bytes": 3240,
+      "sha256": "d14549ab3ba7a9d5d1f424c2599233bffa0b317121abf3b6efa2fb902d5e2781"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/card.tsx",
+      "bytes": 2630,
+      "sha256": "d8113cbf964f8d1aadf2649d2944d8bbc6e3cfd49d36746f76868cbc4dde3cfe"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/command.tsx",
+      "bytes": 5005,
+      "sha256": "b80b0f0356add12993366cd4571ceae1416f50035ac189876373d0e5050308c5"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/dialog.tsx",
+      "bytes": 4075,
+      "sha256": "ccabf6cc674a68b09d9168904bb46b7c1075a67312cf6f51f3e38b8eeacd2fdb"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/input-group.tsx",
+      "bytes": 5264,
+      "sha256": "17e76f6e6093754756dd10182f833abf35f1020dc4a8a7ead8c0f9703576870b"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/input.tsx",
+      "bytes": 1040,
+      "sha256": "f7d6ecff9a4d631feeaf401c02bb87e26ddb38131c55d15a43b9290747390847"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/label.tsx",
+      "bytes": 518,
+      "sha256": "7f19b8476658d25ff197c84030e58cd7395059d876a54630e025951e474ebdae"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/popover.tsx",
+      "bytes": 2574,
+      "sha256": "67aa5f28d07c6b149d9d30d173af78d6640f9bca18138bfb16b98e66973974b9"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/scroll-area.tsx",
+      "bytes": 1624,
+      "sha256": "42de3962daca60255bf1d3cd90bd3c038db73a3ed61ecaac6cffc6a153181e4a"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/select.tsx",
+      "bytes": 6655,
+      "sha256": "ca3bd1b370ea67b84632d435c22d8270752fa6013c06c365162af265e4a0e87e"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/separator.tsx",
+      "bytes": 545,
+      "sha256": "75085bd84ff6965e4a356c53a4689799cabf65caa93c0bba064d5a0c6fa78f13"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/sheet.tsx",
+      "bytes": 4433,
+      "sha256": "a8ff25079c1167230fc3a9ddce881a8fb24f8ebb1eecbc8189c7f1cf242018df"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/sidebar.tsx",
+      "bytes": 21633,
+      "sha256": "29e33400cfdd00cb499da3615ed2258d75192d2b2a5a5117a84d2db4242ed0bf"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/skeleton.tsx",
+      "bytes": 275,
+      "sha256": "8110bba70d0cb9fe968c0b7bd092ad12258caef40b028b4a87f402bdab907faf"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/slider.tsx",
+      "bytes": 1874,
+      "sha256": "d5f419f7f96a6aaf8c28251ceb58b48518379d8b61a9d7cb3f2dc9e254569290"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/sonner.tsx",
+      "bytes": 1226,
+      "sha256": "2dd975ad2170ba2570b00e58713dcbda90f26a7fffdaceb1ef7255f450c2d2a6"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/tabs.tsx",
+      "bytes": 3497,
+      "sha256": "8bf9ee3935ab86c268a2a71cb5b4b67d3d5587ca9f2e0bf25f37ffdb1980434c"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/textarea.tsx",
+      "bytes": 842,
+      "sha256": "58b58d84fc54ba5f4ca46937870c619349fd9eccc4d494250ac7bc73a94e05e9"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components/ui/tooltip.tsx",
+      "bytes": 2846,
+      "sha256": "2cea2294d4947b88d815860f64e0b5e0eb47a59bde47cfd194aac2230c923865"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/components.json",
+      "bytes": 516,
+      "sha256": "9928283696d86836422959a2c520df83a718d31ffbcab533a14ca8dca2c8d475"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/eslint.config.mjs",
+      "bytes": 465,
+      "sha256": "870f1adccecf3051cbcd9fd307cef51d7633cf510979c181a81f4b1797273493"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/hooks/use-mobile.ts",
+      "bytes": 426,
+      "sha256": "4919d85d843de9abe9189bbe1a8736ce489a1ac75168ea5d3afaa03208c745fe"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/lib/api-client.ts",
+      "bytes": 561,
+      "sha256": "167fcbbf71fc8d26853d7722d12ac42e2347dc333b2df05dea569a5b736a1abb"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/lib/db.ts",
+      "bytes": 7668,
+      "sha256": "832393906d7e3ff2e7e2c3f5070efc3fb1d438e379dc8b515a901f98a9899d66"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/lib/errors.ts",
+      "bytes": 2992,
+      "sha256": "1287bd744b11b8548ff883a6011949cf251b6ffeb17f7a7dec39751fdaecc69f"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/lib/hookmyapp.ts",
+      "bytes": 8596,
+      "sha256": "5f1f2da18ee6543d20634a8897e685953a0cc3b19aa72a99239ef8d7e7b5ac38"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/lib/llm.ts",
+      "bytes": 1672,
+      "sha256": "e3747c91e34d078811ea9d0b7d13318c6df627227dd2e3828b66640579960261"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/lib/tunnel.ts",
+      "bytes": 8843,
+      "sha256": "bb01fc853f6361f34c68ac796792593c9c5e357513b7b7a09aa540be11334082"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/lib/utils.ts",
+      "bytes": 166,
+      "sha256": "7c8c3dfc0cdd370d44932828eb067ef771c8fe7996693221d5d4b90af6d54f2d"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/lib/whatsapp.ts",
+      "bytes": 1300,
+      "sha256": "3f1c9f9b21dc417f69983cfee6cd20dab958dbbc1a249c2c91b7f72b21bf0933"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/next.config.ts",
+      "bytes": 214,
+      "sha256": "6062db0a1498669ee39a0c048a84c8b05d05c8ded2659b85d32e6b50119a596b"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/package-lock.json",
+      "bytes": 425434,
+      "sha256": "cd1642312fa430b4e85267ae01c4f144e6363c9deef50d1bc911a5c6b3b6f434"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/package.json",
+      "bytes": 1325,
+      "sha256": "4d1d59360df6ff393df87e57761d051e1fb6358fe15c0d4a71c07176d41c8211"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/postcss.config.mjs",
+      "bytes": 94,
+      "sha256": "dfac7ac2d86d326a0e5adb024e7943c181393ed17a5fcb8f0315b24c7da6ddde"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/connect.mjs",
+      "bytes": 4071,
+      "sha256": "56c2a1dc9cf1b68dd8c71356f08a24ed579f6358470709593d74fcc8640e7509"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/errors.test.mjs",
+      "bytes": 4058,
+      "sha256": "5ad58b39002c7cb1b29a35048adbbef447be3413007e318221034491674c526f"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/integration-contracts.test.mjs",
+      "bytes": 6155,
+      "sha256": "b1e3968e02792c8388a922542db61f81152cd006d975e266483aee24a44cca64"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/llm.test.mjs",
+      "bytes": 1736,
+      "sha256": "2e0a21b92629c8f32be18a8594972d7794a94bb7a48b65eeb9602a8b9066d38e"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/models.test.mjs",
+      "bytes": 2888,
+      "sha256": "a38da7a051070d8e0b4a0c5a60585c265b43ed1b3f14f81a2015f9cb572dedc0"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/openrouter.test.mjs",
+      "bytes": 3341,
+      "sha256": "da2ad0b83f071ff5c7750779191d9fb1cecee0900abe9df6bb601cc4adc1693c"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/receiver.test.mjs",
+      "bytes": 8582,
+      "sha256": "767fe1a0178ca9a0eb8d06f4aab7841a9f3667d4bb29bc3ee62d5a57af0f25a4"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/sandbox-link.test.mjs",
+      "bytes": 2008,
+      "sha256": "e7d638394c9ebb4d4b5e465794562a474070d1f2d660e6df0893d2ca25292678"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/smoke.mjs",
+      "bytes": 3011,
+      "sha256": "e707c98695bcf390898e0349c74a649dd076e497fac564c7b61fa30c569202db"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/scripts/test-utils.mjs",
+      "bytes": 455,
+      "sha256": "f4e6b172b901ee1e0ec3c11e0a34a67b34f60dff18febdf171dc2bd17bc09ecb"
+    },
+    {
+      "path": "sources/github/templates/whatsapp-ai-agent/tsconfig.json",
+      "bytes": 713,
+      "sha256": "743ca7fdde85870687772bf68bf92d65169753f9aaa8c4cc9f24760e22023185"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/.cursorrules",
+      "bytes": 138,
+      "sha256": "fd7fbb277eed4b872f890ef14c6382cd0b5b1cb778cb8c7b178a0634d48e33a4"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/.env.example",
+      "bytes": 3072,
+      "sha256": "58ebd31c7bce27cc975de35ee815ab94dcdde937b7ca513e2139761f19191271"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/.github/copilot-instructions.md",
+      "bytes": 167,
+      "sha256": "2f07a0b8a06221f833f0136c1baa84f4f78c10979c234ed44b57a972ab4a27ae"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/.github/workflows/copy-guard.yml",
+      "bytes": 1560,
+      "sha256": "c1c65ec7b07380767dd67f8d9047083c220fe3f6c03e23783878a376a6c208e9"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/.gitignore",
+      "bytes": 29,
+      "sha256": "0e16dd934cfcf1fbf7aa6a93de188cac61fec2d75416fbb0b842f3d82bc2cb98"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/AGENTS.md",
+      "bytes": 15780,
+      "sha256": "349f24f1f6db2c7531e318efb178c0b357108b4a76e2988ed6fbff483e0f452b"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/CHANGELOG.md",
+      "bytes": 4082,
+      "sha256": "53c4aaa864ec82581d18499d127df780a39a414f2569c5bbc65d5876d3b64435"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/CLAUDE.md",
+      "bytes": 268,
+      "sha256": "16af80c5750f315bbfb6009632f17d19f5852ceaa592a6ca85a85cdd7d3b825f"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/GEMINI.md",
+      "bytes": 267,
+      "sha256": "605736ed350b256d50e6c6499de68cd62eb79210a29b8803ed0982b998bd1833"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/LICENSE",
+      "bytes": 1066,
+      "sha256": "b58e1f37b5b9a196e94bda51dd9da90a42986785fd39d30bb5682f7fd19678f6"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/README.md",
+      "bytes": 16092,
+      "sha256": "324e9485bd2b1a3ea1fc70b15e7d230849a9cbf76259d95ab5cd8b3b70d66960"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/package-lock.json",
+      "bytes": 29449,
+      "sha256": "29fcb239484075aae49292cd7457b63ef8a5893ccec20a5f48f64b60262c7c85"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/package.json",
+      "bytes": 493,
+      "sha256": "09b24821ccf1f48671d1ab865c992d8eade2c2572c30018499a67527dd874a6c"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/src/chat.js",
+      "bytes": 30250,
+      "sha256": "3111bf81f6dd3337efa898a832eb473bfa28f6570827a336774df57874ab1448"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/src/comments.js",
+      "bytes": 13914,
+      "sha256": "ea189bf71f2964559bddc53ad226f2d8e4d46d82f800a032b9b6eb904e19365b"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/src/index.js",
+      "bytes": 10863,
+      "sha256": "3f4710537509cd39f518a430d8ad1992b7d5b0b50ff67305aeedbaa7ec5b35ee"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/src/insights.js",
+      "bytes": 6635,
+      "sha256": "83f54fd9667387cd419661b996e0650520962487f0a379fe5d274d704467355b"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/src/logs.js",
+      "bytes": 28895,
+      "sha256": "546a5ed404e6e377675d38090dcce798ff831982e228e6adf14f33944c20892d"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/src/providers/instagram.js",
+      "bytes": 10303,
+      "sha256": "63bf722d4fbb9b7d0addafd8d5079f6159183335e48814475e382df70a3a3565"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/src/providers/whatsapp.js",
+      "bytes": 3472,
+      "sha256": "2b72a5ae65a02ae21e543aafaae8f2a80fd509d1b223b821848373d92ddd6246"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/src/publish.js",
+      "bytes": 9527,
+      "sha256": "16a6db0e257691afa35dad398b926d59c28553972d9a2e8a229a9272f950c472"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/test/chat.test.js",
+      "bytes": 5689,
+      "sha256": "8d367004195d4de3ee48c5afffbe21b68e71096c76fd405b34abd5d2814b1714"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/test/index-handler.test.js",
+      "bytes": 2016,
+      "sha256": "9b9b53477b6d401d22a6a53101458708247468b5eafd6553fa02a903ddbf7322"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/test/instagram-abilities.test.js",
+      "bytes": 26373,
+      "sha256": "b4eab1e577c162ced937867129516f74de0f551fbd458e2aaaa316a320525ad3"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/test/logs-summary.test.js",
+      "bytes": 2096,
+      "sha256": "8b2056e4431a216c4f927bff38962f26673a1efbd7b6d4709cce40eec0d9490d"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/test/port-fallback.test.js",
+      "bytes": 1622,
+      "sha256": "deb5bb5ec2559bd3567f7266bd3518956647c77285ba1dc9b456cec6c9542de8"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/test/providers.test.js",
+      "bytes": 9041,
+      "sha256": "367095d37399496d34814441bbe8b8fa3de20038d1211f9b8769a4d5fb363ab3"
+    },
+    {
+      "path": "sources/github/webhook-starter-kit/test/routes.test.js",
+      "bytes": 7739,
+      "sha256": "a363114bb5a622715df636f7ff4b12c2817433dafcfb29c5ab22dadb7bf7e279"
+    },
+    {
+      "path": "sources/github_org_repos.json",
+      "bytes": 37764,
+      "sha256": "041e370895d0da7b0dce12c71cc90ac55614b9f85b43e62a1c35fe90f242aeb5"
+    },
+    {
+      "path": "sources/llms-full.txt",
+      "bytes": 445534,
+      "sha256": "4cd2732e31b126587a6e85fa89a4e9bcf2ca23e533189d4e9135ec64d7b4e60b"
+    },
+    {
+      "path": "sources/llms.txt",
+      "bytes": 40678,
+      "sha256": "637e9cc42e3e952e822c772a998293f8d8ebc0f294d974ea736851ea27a19886"
+    },
+    {
+      "path": "sources/npm_cli_metadata.json",
+      "bytes": 7430,
+      "sha256": "0a1abc3d98a071e55bf0e0a2422aca4b48397d43068a0dc6534008f406c663e2"
+    },
+    {
+      "path": "sources/openapi.yaml",
+      "bytes": 92043,
+      "sha256": "89d39928bdba0e89692c449be3b78230cb36e44aa9f541dba36f3e6735083ea7"
+    },
+    {
+      "path": "sources/robots.txt",
+      "bytes": 174,
+      "sha256": "5c9063675f589bae34c6900245915f4542a391e5b4c49d4cc83c409c81864fd9"
+    },
+    {
+      "path": "sources/sitemap.xml",
+      "bytes": 31939,
+      "sha256": "64742bbc41a79b40105bac35db62dfb62d085f5f3f741a9ef33c6cf241c35fae"
+    }
+  ],
+  "counts": {
+    "docsPages": 218,
+    "mcpTools": 63,
+    "githubRepos": 6,
+    "sourceFiles": 535
+  }
+}

@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+import ipaddress
+from dataclasses import dataclass
+from typing import Protocol
+from urllib.parse import urlsplit
+
+from .controller import BrowserControlError, BrowserState, ChromeController, ProxyBinding
+
+
+class RouteAdapter(Protocol):
+    """Lifecycle boundary for one local, session-scoped browser route."""
+
+    def start(self) -> str: ...
+
+    def stop(self) -> None: ...
+
+    def is_alive(self) -> bool: ...
+
+
+@dataclass(frozen=True)
+class AdvancedBrowserState:
+    browser: BrowserState
+    route_endpoint: str | None
+
+
+class AdvancedBrowserSession:
+    """Bind one browser runtime slot to at most one local Advanced route.
+
+    The controller remains the profile/runtime authority. This composition owns
+    only route lifecycle. A required route is started before Chrome is allowed
+    to run, and any route failure tears the browser slot down rather than
+    silently falling back to native networking.
+    """
+
+    def __init__(self, controller: ChromeController) -> None:
+        self.controller = controller
+        self._route: RouteAdapter | None = None
+        self._route_endpoint: str | None = None
+
+    @staticmethod
+    def _local_proxy_binding(endpoint: str) -> ProxyBinding:
+        parsed = urlsplit(endpoint)
+        host = parsed.hostname
+        if parsed.scheme == "" or host is None or parsed.port is None:
+            raise BrowserControlError("route adapter must expose a complete local proxy URL")
+
+        is_loopback = host.lower() == "localhost"
+        if not is_loopback:
+            try:
+                is_loopback = ipaddress.ip_address(host).is_loopback
+            except ValueError:
+                is_loopback = False
+        if not is_loopback:
+            raise BrowserControlError("route adapter must listen on a loopback address")
+
+        return ProxyBinding(endpoint)
+
+    def state(self) -> AdvancedBrowserState | None:
+        browser = self.controller.state()
+        if browser is None:
+            self._stop_route()
+            return None
+
+        if self._route is not None and not self._route.is_alive():
+            self.controller.stop()
+            self._stop_route()
+            raise BrowserControlError("required browser route exited; browser stopped fail-closed")
+
+        return AdvancedBrowserState(browser=browser, route_endpoint=self._route_endpoint)
+
+    def activate(
+        self,
+        profile_id: str,
+        *,
+        route: RouteAdapter | None = None,
+        start_url: str = "about:blank",
+    ) -> AdvancedBrowserState:
+        current = self.state()
+
+        if route is None:
+            if self._route is not None:
+                self.stop()
+            browser = self.controller.activate(profile_id, start_url=start_url)
+            return AdvancedBrowserState(browser=browser, route_endpoint=None)
+
+        if self._route is route and route.is_alive() and current is not None:
+            browser = self.controller.activate(
+                profile_id,
+                proxy=self._local_proxy_binding(self._route_endpoint or route.start()),
+                start_url=start_url,
+            )
+            return AdvancedBrowserState(browser=browser, route_endpoint=self._route_endpoint)
+
+        # Never leave an already-running browser on native/old networking while
+        # a required Advanced route is being established.
+        self.stop()
+        endpoint: str | None = None
+        try:
+            endpoint = route.start()
+            binding = self._local_proxy_binding(endpoint)
+            browser = self.controller.activate(profile_id, proxy=binding, start_url=start_url)
+        except Exception as exc:
+            self.controller.stop()
+            try:
+                route.stop()
+            finally:
+                self._route = None
+                self._route_endpoint = None
+            if isinstance(exc, BrowserControlError):
+                raise
+            raise BrowserControlError("failed to establish required browser route") from exc
+
+        self._route = route
+        self._route_endpoint = endpoint
+        return AdvancedBrowserState(browser=browser, route_endpoint=endpoint)
+
+    def stop(self) -> None:
+        try:
+            self.controller.stop()
+        finally:
+            self._stop_route()
+
+    def _stop_route(self) -> None:
+        route = self._route
+        self._route = None
+        self._route_endpoint = None
+        if route is not None:
+            route.stop()

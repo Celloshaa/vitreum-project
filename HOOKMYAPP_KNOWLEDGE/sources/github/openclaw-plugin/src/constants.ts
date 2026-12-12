@@ -1,0 +1,10 @@
+export const CHANNEL_ID = "hookmyapp-whatsapp";
+export const WEBHOOK_BASE_PATH = "/hookmyapp/webhook";
+export const SIGNATURE_HEADER = "x-hookmyapp-signature-256";
+export const PROBE_HEADER = "x-hookmyapp-probe";
+export const PROBE_HEADER_VALUE = "webhook-verification";
+export const PROBE_USER_AGENT = "HookMyApp-Webhook-Verifier";
+export const MAX_BODY_BYTES = 2 * 1024 * 1024;
+export const TEXT_CHUNK_LIMIT = 4096;
+export const TARGET_PREFIXES = ["hookmyapp:", "whatsapp:", "wa:"] as const;
+export const DEFAULT_ACCOUNT_ID = "default";

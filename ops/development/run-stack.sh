@@ -1,0 +1,290 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+RELEASE_ROOT="${VITREUM_RELEASE_ROOT:?VITREUM_RELEASE_ROOT is required}"
+STATE_ROOT="${VITREUM_STATE_ROOT:-/var/lib/developer/runtime/vitreum-development}"
+PYTHON_BIN="${VITREUM_PYTHON_BIN:-/var/lib/developer/repositories/vitreum/poc/instagram_connection/.venv/bin/python}"
+PROJECTION_ROOT="$RELEASE_ROOT/runtime/projection"
+NODE_BIN="$RELEASE_ROOT/runtime/node/bin/node"
+NODE_LIBRARY_ROOT="$RELEASE_ROOT/runtime/node/lib"
+PROJECTION_SERVER="$PROJECTION_ROOT/server.mjs"
+PROJECTION_ASSET_ROOT="$PROJECTION_ROOT/assets"
+ZERNIO_KEY_FILE="${VITREUM_ZERNIO_KEY_FILE:-/var/lib/developer/repositories/vitreum/private/credentials/zernio.api_key}"
+GOOGLE_OAUTH_CREDENTIAL_FILE="${VITREUM_GOOGLE_OAUTH_CREDENTIAL_FILE:-/var/lib/developer/repositories/vitreum/private/credentials/google.oauth-web.json}"
+BUNDLE_KEY_FILE="${VITREUM_BUNDLE_KEY_FILE:-/var/lib/developer/instance/credentials/instagram.test_bundle.key}"
+ROUTE_BUNDLE_FILE="${VITREUM_ROUTE_BUNDLE_FILE:-/var/lib/developer/repositories/vitreum/poc/instagram_connection/test_credentials/instagram_test_accounts.enc}"
+TLS_CERT="${VITREUM_TLS_CERT:-/var/lib/developer/runtime/vitreum/tls/origin.crt}"
+TLS_KEY="${VITREUM_TLS_KEY:-/var/lib/developer/runtime/vitreum/tls/origin.key}"
+
+PGROOT="$RELEASE_ROOT/postgres/root"
+PGBIN="$PGROOT/usr/lib/postgresql/15/bin"
+PGDATA="$STATE_ROOT/postgres-data"
+PGSOCKET="$STATE_ROOT/postgres-socket"
+LOG_DIR="$STATE_ROOT/logs"
+SECRETS_DIR="$STATE_ROOT/secrets"
+PROFILES_ROOT="$STATE_ROOT/browser-profiles"
+PROFILE_ARTIFACTS_ROOT="$STATE_ROOT/browser-profile-artifacts"
+READY_FILE="$STATE_ROOT/ready.json"
+PG_SHARED_BUFFERS="${VITREUM_PG_SHARED_BUFFERS:-64MB}"
+PG_MAX_CONNECTIONS="${VITREUM_PG_MAX_CONNECTIONS:-30}"
+PG_WORK_MEM="${VITREUM_PG_WORK_MEM:-2MB}"
+PG_MAINTENANCE_WORK_MEM="${VITREUM_PG_MAINTENANCE_WORK_MEM:-32MB}"
+BACKEND_POOL_MAX="${VITREUM_BACKEND_DB_POOL_MAX:-20}"
+
+mkdir -p "$STATE_ROOT" "$PGSOCKET" "$LOG_DIR" "$SECRETS_DIR" "$PROFILES_ROOT" "$PROFILE_ARTIFACTS_ROOT"
+chmod 700 "$PGSOCKET"
+exec 9>"$STATE_ROOT/runtime.lock"
+if ! flock -n 9; then
+  echo "development runtime already active" >&2
+  exit 73
+fi
+rm -f "$READY_FILE"
+
+for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
+  test -e "$required" || { echo "missing runtime dependency: $required" >&2; exit 66; }
+done
+for required in "$NODE_BIN" "$NODE_LIBRARY_ROOT/libatomic.so.1" "$PROJECTION_SERVER" "$PROJECTION_ASSET_ROOT/viewer.js" "$PROJECTION_ASSET_ROOT/viewer.css"; do
+  test -e "$required" || { echo "missing projection runtime dependency: $required" >&2; exit 66; }
+done
+
+export LD_LIBRARY_PATH="$NODE_LIBRARY_ROOT:$PGROOT/usr/lib/x86_64-linux-gnu:$PGROOT/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export PATH="$PGBIN:$PATH"
+
+if [[ ! -s "$PGDATA/PG_VERSION" ]]; then
+  mkdir -p "$PGDATA"
+  chmod 700 "$PGDATA"
+  "$PGBIN/initdb"     -D "$PGDATA"     -L "$PGROOT/usr/share/postgresql/15"     --auth-local=trust     --auth-host=trust     --encoding=UTF8     --locale=C     >"$LOG_DIR/initdb.log" 2>&1
+fi
+
+terminate_group() {
+  local pid="${1:-}"
+  local attempts="${2:-20}"
+  local i
+  [[ -n "$pid" ]] || return 0
+
+  if kill -0 -- "-$pid" 2>/dev/null; then
+    kill -TERM -- "-$pid" 2>/dev/null || true
+    for ((i = 0; i < attempts; i++)); do
+      kill -0 -- "-$pid" 2>/dev/null || break
+      sleep 0.1
+    done
+    if kill -0 -- "-$pid" 2>/dev/null; then
+      kill -KILL -- "-$pid" 2>/dev/null || true
+    fi
+  elif kill -0 "$pid" 2>/dev/null; then
+    kill -TERM "$pid" 2>/dev/null || true
+  fi
+  wait "$pid" 2>/dev/null || true
+}
+
+stop_postgres() {
+  local pid="${1:-}"
+  local i
+  [[ -n "$pid" ]] || return 0
+  kill -0 "$pid" 2>/dev/null || return 0
+
+  kill -INT "$pid" 2>/dev/null || true
+  for ((i = 0; i < 50; i++)); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    while read -r child; do
+      [[ -n "$child" ]] && kill -KILL "$child" 2>/dev/null || true
+    done < <(ps -o pid= --ppid "$pid")
+    kill -KILL "$pid" 2>/dev/null || true
+  fi
+  wait "$pid" 2>/dev/null || true
+}
+
+cleanup() {
+  local status=$?
+  trap - EXIT INT TERM
+  set +e
+  terminate_group "${caddy_pid:-}"
+  terminate_group "${backend_pid:-}"
+  terminate_group "${projection_pid:-}"
+  terminate_group "${bridge_pid:-}" 70
+  stop_postgres "${postgres_pid:-}"
+  rm -f "$READY_FILE"
+  exit "$status"
+}
+trap cleanup EXIT INT TERM
+
+if "$PGBIN/pg_ctl" -D "$PGDATA" status >/dev/null 2>&1; then
+  "$PGBIN/pg_ctl" -D "$PGDATA" -m fast stop >/dev/null
+fi
+setsid "$PGBIN/postgres" \
+  -D "$PGDATA" \
+  -h 127.0.0.1 \
+  -p 55432 \
+  -k "$PGSOCKET" \
+  -c "shared_buffers=$PG_SHARED_BUFFERS" \
+  -c "max_connections=$PG_MAX_CONNECTIONS" \
+  -c "work_mem=$PG_WORK_MEM" \
+  -c "maintenance_work_mem=$PG_MAINTENANCE_WORK_MEM" \
+  >"$LOG_DIR/postgres.log" 2>&1 &
+postgres_pid=$!
+
+for _ in {1..40}; do
+  if "$PGBIN/psql" -h 127.0.0.1 -p 55432 -d postgres -Atqc 'select 1' 2>/dev/null | grep -qx 1; then
+    break
+  fi
+  sleep 0.25
+done
+"$PGBIN/psql" -h 127.0.0.1 -p 55432 -d postgres -Atqc 'select 1' | grep -qx 1
+if ! "$PGBIN/psql" -h 127.0.0.1 -p 55432 -d postgres -Atqc "select 1 from pg_database where datname='vitreum_development'" | grep -qx 1; then
+  "$PGBIN/createdb" -h 127.0.0.1 -p 55432 vitreum_development
+fi
+
+if [[ ! -s "$SECRETS_DIR/browser-bridge.secret" ]]; then
+  "$PYTHON_BIN" - <<'PY' >"$SECRETS_DIR/browser-bridge.secret"
+import secrets
+print(secrets.token_urlsafe(48))
+PY
+  chmod 600 "$SECRETS_DIR/browser-bridge.secret"
+fi
+if [[ ! -s "$SECRETS_DIR/zernio-webhook.secret" ]]; then
+  "$PYTHON_BIN" - <<'PY' >"$SECRETS_DIR/zernio-webhook.secret"
+import secrets
+print(secrets.token_urlsafe(48))
+PY
+  chmod 600 "$SECRETS_DIR/zernio-webhook.secret"
+fi
+if [[ ! -s "$SECRETS_DIR/social-recovery.secret" ]]; then
+  "$PYTHON_BIN" - <<'PY' >"$SECRETS_DIR/social-recovery.secret"
+import secrets
+print(secrets.token_urlsafe(48))
+PY
+  chmod 600 "$SECRETS_DIR/social-recovery.secret"
+fi
+
+export VITREUM_BROWSER_BRIDGE_SECRET
+VITREUM_BROWSER_BRIDGE_SECRET="$(cat "$SECRETS_DIR/browser-bridge.secret")"
+export INSTAGRAM_SESSION_MASTER_KEY
+INSTAGRAM_SESSION_MASTER_KEY="$(cat "$BUNDLE_KEY_FILE")"
+export VITREUM_BROWSER_PROFILE_KEY
+VITREUM_BROWSER_PROFILE_KEY="$(cat "$BUNDLE_KEY_FILE")"
+export VITREUM_BROWSER_BRIDGE_HOST=127.0.0.1
+export VITREUM_BROWSER_BRIDGE_PORT=1811
+export VITREUM_BROWSER_PROFILES_ROOT="$PROFILES_ROOT"
+export VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT="$PROFILE_ARTIFACTS_ROOT"
+export VITREUM_ADVANCED_ROUTE_ID=flame_trial_premium
+export VITREUM_ADVANCED_ROUTE_BUNDLE="$ROUTE_BUNDLE_FILE"
+export VITREUM_ADVANCED_ROUTE_PORT=1807
+export PYTHONPATH="$RELEASE_ROOT/runtime/src:$RELEASE_ROOT/runtime/poc/instagram_connection:$RELEASE_ROOT/runtime/poc/zernio_connection"
+export PYTHONUNBUFFERED=1
+
+export VITREUM_PROJECTION_HOST=127.0.0.1
+export VITREUM_PROJECTION_PORT=1812
+export VITREUM_PROJECTION_ASSET_ROOT="$PROJECTION_ASSET_ROOT"
+export VITREUM_PUBLIC_ORIGIN=https://vitreum-dev.7x0.ir
+export VITREUM_PROJECTION_BASE_URL=http://127.0.0.1:1812
+
+setsid "$NODE_BIN" "$PROJECTION_SERVER" >"$LOG_DIR/projection.log" 2>&1 &
+projection_pid=$!
+
+for _ in {1..60}; do
+  if curl --fail --silent --max-time 1 http://127.0.0.1:1812/health >/dev/null 2>&1; then
+    break
+  fi
+  kill -0 "$projection_pid" 2>/dev/null || { cat "$LOG_DIR/projection.log" >&2; exit 70; }
+  sleep 0.25
+done
+curl --fail --silent --max-time 2 http://127.0.0.1:1812/health >/dev/null
+
+setsid xvfb-run -a "$PYTHON_BIN" "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   >"$LOG_DIR/browser-bridge.log" 2>&1 &
+bridge_pid=$!
+
+for _ in {1..60}; do
+  if curl --silent --max-time 1 http://127.0.0.1:1811/openapi.json >/dev/null 2>&1; then
+    break
+  fi
+  kill -0 "$bridge_pid" 2>/dev/null || { cat "$LOG_DIR/browser-bridge.log" >&2; exit 70; }
+  sleep 0.25
+done
+curl --fail --silent --max-time 2 http://127.0.0.1:1811/openapi.json >/dev/null
+
+export ConnectionStrings__Default="Host=127.0.0.1;Port=55432;Database=vitreum_development;Username=developer;Maximum Pool Size=$BACKEND_POOL_MAX;Minimum Pool Size=0;Connection Idle Lifetime=60;Connection Pruning Interval=10"
+export GoogleAuth__PublicOrigin="$VITREUM_PUBLIC_ORIGIN"
+[[ -s "$GOOGLE_OAUTH_CREDENTIAL_FILE" ]] || {
+  echo "missing Google OAuth credential bundle: $GOOGLE_OAUTH_CREDENTIAL_FILE" >&2
+  exit 66
+}
+mapfile -t google_auth_values < <("$PYTHON_BIN" - "$GOOGLE_OAUTH_CREDENTIAL_FILE" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as credential_file:
+    web = (json.load(credential_file).get("web") or {})
+
+client_id = str(web.get("client_id") or "").strip()
+client_secret = str(web.get("client_secret") or "").strip()
+if not client_id or not client_secret:
+    raise SystemExit("Google OAuth credential bundle is missing web.client_id or web.client_secret")
+
+print(client_id)
+print(client_secret)
+PY
+)
+[[ ${#google_auth_values[@]} -eq 2 && -n "${google_auth_values[0]}" && -n "${google_auth_values[1]}" ]] || {
+  echo "invalid Google OAuth credential bundle: $GOOGLE_OAUTH_CREDENTIAL_FILE" >&2
+  exit 66
+}
+export GoogleAuth__ClientId="${google_auth_values[0]}"
+export GoogleAuth__ClientSecret="${google_auth_values[1]}"
+unset google_auth_values
+export VITREUM_ENVIRONMENT=development
+export ZERNIO_PUBLIC_BASE=https://vitreum-dev.7x0.ir
+export ZERNIO_API_KEY
+ZERNIO_API_KEY="$(cat "$ZERNIO_KEY_FILE")"
+export ZERNIO_WEBHOOK_SECRET
+ZERNIO_WEBHOOK_SECRET="$(cat "$SECRETS_DIR/zernio-webhook.secret")"
+export VITREUM_SOCIAL_RECOVERY_SECRET
+VITREUM_SOCIAL_RECOVERY_SECRET="$(cat "$SECRETS_DIR/social-recovery.secret")"
+export VITREUM_BROWSER_BRIDGE_BASE_URL=http://127.0.0.1:1811
+export ASPNETCORE_URLS=http://127.0.0.1:5055
+export ASPNETCORE_ENVIRONMENT=Development
+export DOTNET_ENVIRONMENT=Development
+
+setsid "$RELEASE_ROOT/backend/Vitreum.Host" >"$LOG_DIR/backend.log" 2>&1 &
+backend_pid=$!
+
+for _ in {1..1200}; do
+  if curl --fail --silent --max-time 1 http://127.0.0.1:5055/health/ready >/dev/null 2>&1; then
+    break
+  fi
+  kill -0 "$backend_pid" 2>/dev/null || { cat "$LOG_DIR/backend.log" >&2; exit 71; }
+  sleep 0.25
+done
+curl --fail --silent --max-time 2 http://127.0.0.1:5055/health/ready >/dev/null
+
+export VITREUM_FRONTEND_ROOT="$RELEASE_ROOT/frontend"
+export VITREUM_TLS_CERT="$TLS_CERT"
+export VITREUM_TLS_KEY="$TLS_KEY"
+
+setsid /usr/bin/caddy run --config "$RELEASE_ROOT/deployment/Caddyfile" --adapter caddyfile   >"$LOG_DIR/caddy.log" 2>&1 &
+caddy_pid=$!
+
+for _ in {1..80}; do
+  if curl -k --fail --silent --max-time 1     -H 'Host: vitreum-dev.7x0.ir'     https://127.0.0.1:8790/health/ready >/dev/null 2>&1; then
+    break
+  fi
+  kill -0 "$caddy_pid" 2>/dev/null || { cat "$LOG_DIR/caddy.log" >&2; exit 72; }
+  sleep 0.25
+done
+curl -k --fail --silent --max-time 2 -H 'Host: vitreum-dev.7x0.ir' https://127.0.0.1:8790/health/ready >/dev/null
+curl -k --fail --silent --max-time 2 -H 'Host: vitreum-dev.7x0.ir' https://127.0.0.1:8790/ >/dev/null
+
+cp "$RELEASE_ROOT/manifest.json" "$READY_FILE"
+if ! python3 "$RELEASE_ROOT/deployment/prune-builds.py" "$STATE_ROOT"; then
+  echo "Build cleanup failed; the ready runtime remains running" >&2
+fi
+echo "Vitreum Development runtime ready on origin port 8790"
+
+set +e
+wait -n "$projection_pid" "$bridge_pid" "$backend_pid" "$caddy_pid"
+status=$?
+set -e
+exit "$status"

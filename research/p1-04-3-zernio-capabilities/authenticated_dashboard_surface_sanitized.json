@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-12-10",
+  "source": "Authenticated Zernio Developer Browser session",
+  "authenticated": true,
+  "private_identifiers_persisted": false,
+  "home_positioning": "One connection. Zernio runs every channel.",
+  "integration_modes_observed": [
+    "Add to my agent",
+    "Build into my app"
+  ],
+  "agent_examples_observed": [
+    "OpenClaw",
+    "Grok bot",
+    "Hermes",
+    "OpenAI dots",
+    "Meta Muse",
+    "Claude Code",
+    "Codex",
+    "Cursor"
+  ],
+  "dashboard_modules_observed": [
+    "Home",
+    "Connections",
+    "Hashtag research",
+    "Posts",
+    "Analytics",
+    "Inbox",
+    "Ads",
+    "Conversions",
+    "Automations",
+    "Commerce",
+    "Creators",
+    "WhatsApp",
+    "iMessage",
+    "Phone",
+    "API Keys",
+    "Webhooks",
+    "Logs",
+    "Members",
+    "Settings"
+  ],
+  "mutations_performed": []
+}

@@ -1,0 +1,72 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AppError } from "@/api/errors";
+
+import DashboardPage from "./DashboardPage";
+
+const hooks = {
+  session: vi.fn(),
+  instagram: vi.fn(),
+  prepare: vi.fn(),
+  disconnect: vi.fn(),
+  logout: vi.fn()
+};
+
+vi.mock("@/api/queries", () => ({
+  useSession: () => hooks.session(),
+  useInstagramStatus: () => hooks.instagram(),
+  usePrepareInstagramConnect: () => hooks.prepare(),
+  useDisconnectInstagram: () => hooks.disconnect(),
+  useLogout: () => hooks.logout()
+}));
+
+describe("DashboardPage", () => {
+  afterEach(cleanup);
+
+  beforeEach(() => {
+    hooks.session.mockReturnValue({ isPending: false, data: { authenticated: true } });
+    hooks.instagram.mockReturnValue({ isPending: false, data: { state: "connected", username: "vitreum_test" }, error: null });
+    hooks.prepare.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
+    hooks.disconnect.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
+    hooks.logout.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
+  });
+
+  it("shows the connected Instagram account and unlocks Advanced Interaction in the menu", () => {
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+
+    expect(screen.getByText("Instagram is connected")).toBeInTheDocument();
+    expect(screen.getByText("@vitreum_test")).toBeInTheDocument();
+    expect(screen.queryByText(/Zernio|provider|durable browser|second login/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Disconnect account" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("link", { name: "Advanced Interaction" })).toBeInTheDocument();
+  });
+
+  it("keeps Advanced Interaction hidden until Instagram is connected", () => {
+    hooks.instagram.mockReturnValue({ isPending: false, data: { state: "disconnected" }, error: null });
+
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+
+    expect(screen.getByText("Connect your Instagram account")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Connect Instagram" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.queryByRole("link", { name: "Advanced Interaction" })).not.toBeInTheDocument();
+  });
+
+  it("turns provider capacity failures into a business-facing connection message", () => {
+    hooks.instagram.mockReturnValue({ isPending: false, data: { state: "disconnected" }, error: null });
+    hooks.prepare.mockReturnValue({
+      isPending: false,
+      error: new AppError("social.provider_billing_required", "internal provider message", 403),
+      mutateAsync: vi.fn()
+    });
+
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/can’t connect another Instagram account right now/i);
+    expect(screen.queryByText(/provider|billing|Zernio/i)).not.toBeInTheDocument();
+  });
+});
