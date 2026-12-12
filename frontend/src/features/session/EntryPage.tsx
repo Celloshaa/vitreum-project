@@ -1,4 +1,4 @@
-import { Navigate } from "react-router";
+import { Link, Navigate } from "react-router";
 
 import { useSession } from "@/api/queries";
 import { SurfaceCard } from "@/shared/SurfaceCard";
@@ -35,14 +35,39 @@ export default function EntryPage() {
   const message = authMessage(session.error);
 
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-12">
-      <SurfaceCard className="w-full max-w-md">
+    <main className="mx-auto grid min-h-screen w-full max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
+      <section className="max-w-2xl">
+        <p className="text-sm font-semibold tracking-[0.18em] text-accent">VITREUM</p>
+        <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
+          A workspace for connected social and scheduling workflows.
+        </h1>
+        <p className="mt-5 max-w-xl text-base leading-7 text-foreground/75">
+          Vitreum helps creators and teams manage connected social accounts, product workflows, and account activity from one workspace. Your Vitreum identity, tenant, permissions, and product state remain managed by Vitreum.
+        </p>
+
+        <div className="mt-7 space-y-4 text-sm leading-6 text-foreground/70">
+          <p>
+            <span className="font-medium text-foreground">Google Sign-In:</span>{" "}
+            Google is used to authenticate your Vitreum identity. Normal sign-in requests only basic identity information and does not grant Calendar access.
+          </p>
+          <p>
+            <span className="font-medium text-foreground">Google Calendar:</span>{" "}
+            If a Calendar feature is enabled later, Vitreum will ask separately for permission to create and manage a secondary Google Calendar created specifically for Vitreum. It will not be bundled into normal sign-in.
+          </p>
+        </div>
+
+        <nav aria-label="Legal" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link className="text-accent hover:underline" to="/privacy">Privacy Policy</Link>
+          <Link className="text-accent hover:underline" to="/terms">Terms of Service</Link>
+        </nav>
+      </section>
+
+      <SurfaceCard className="w-full max-w-md justify-self-center lg:justify-self-end">
         <SurfaceCard.Header>
           <div>
-            <p className="text-sm font-semibold tracking-[0.18em] text-accent">VITREUM</p>
-            <SurfaceCard.Title className="mt-4 text-2xl">Sign in to Vitreum</SurfaceCard.Title>
+            <SurfaceCard.Title className="text-2xl">Sign in to Vitreum</SurfaceCard.Title>
             <SurfaceCard.Description className="mt-2 max-w-sm">
-              Continue with your Google account. Vitreum keeps your workspace, permissions, and connected accounts with your Vitreum identity.
+              Continue with your Google account to access your Vitreum workspace.
             </SurfaceCard.Description>
           </div>
         </SurfaceCard.Header>
@@ -67,7 +92,7 @@ export default function EntryPage() {
               <span>Continue with Google</span>
             </a>
             <p className="text-xs leading-5 text-muted-foreground">
-              Google verifies your sign-in. Your Vitreum account, tenant, session, and connected Instagram resources remain managed by Vitreum.
+              Google verifies your sign-in. Your connected accounts and product resources remain managed by Vitreum.
             </p>
           </div>
         </SurfaceCard.Content>

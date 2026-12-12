@@ -28,6 +28,10 @@ describe("EntryPage", () => {
     const googleLink = screen.getByRole("link", { name: "Continue with Google" });
     expect(googleLink).toHaveAttribute("href", "/api/auth/google/start");
     expect(googleLink.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
+    expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
+    expect(screen.getByText(/Normal sign-in requests only basic identity information/)).toBeInTheDocument();
+    expect(screen.getByText(/create and manage a secondary Google Calendar/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
   });
