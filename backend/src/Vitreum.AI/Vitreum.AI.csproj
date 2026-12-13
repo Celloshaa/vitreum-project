@@ -2,6 +2,7 @@
   <PropertyGroup>
     <AssemblyName>Vitreum.AI</AssemblyName>
     <RootNamespace>Vitreum.AI</RootNamespace>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.VectorData.PgVector" />

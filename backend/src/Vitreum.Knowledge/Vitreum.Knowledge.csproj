@@ -2,6 +2,7 @@
   <PropertyGroup>
     <AssemblyName>Vitreum.Knowledge</AssemblyName>
     <RootNamespace>Vitreum.Knowledge</RootNamespace>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Volo.Abp.EntityFrameworkCore.PostgreSql" />
