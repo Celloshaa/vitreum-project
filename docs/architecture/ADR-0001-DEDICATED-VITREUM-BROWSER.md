@@ -32,7 +32,17 @@ This means:
 - no host-global proxy is allowed;
 - no parallel browser pool, per-customer always-on browser fleet or second product browser runtime is required in Phase 1.
 
-For the owner-approved Development Xray route, set `VITREUM_ADVANCED_SOCKS5_PORT=10808` in the Development service environment before activation. Chromium uses that loopback listener for the lifetime of the Advanced session. An unavailable configured listener blocks activation and loss of the listener closes the viewer on the next status check. The existing managed Flame route remains the default for environments without a selected external listener.
+### Orthogonal runtime, network and presentation layers
+
+These three concerns are independent and must not be collapsed into one architecture:
+
+1. **Dedicated Vitreum Browser runtime** — the Vitreum-owned Chromium process/target, customer profile, browser session, lifecycle, checkpoint/recovery and ownership model.
+2. **Network route** — the replaceable outbound network adapter used by that browser session. Xray is only the current owner-approved Development route. It may be replaced later without changing browser identity, profile/session semantics or presentation. Network routing is not FloeBrowser and is not part of the projection architecture.
+3. **Presentation/projection** — the mechanism that exposes the live browser content and human interaction to the end user. The accepted Advanced Second Login presentation is the FloeBrowser live DOM projection described below. It consumes the browser target; it must not depend on which approved network route the browser uses.
+
+A change in one layer does not authorize redesign of either of the other two. In particular, a projection/input defect must be repaired in the presentation/integration layer rather than hidden by changing the network route, and replacing Xray does not justify changing FloeBrowser or the Dedicated Vitreum Browser runtime.
+
+For the current owner-approved Development Xray route, set `VITREUM_ADVANCED_SOCKS5_PORT=10808` in the Development service environment before activation. Chromium uses that loopback listener for the lifetime of that browser session. An unavailable configured listener blocks activation and loss of the listener fails that route closed. This is a Development network configuration detail, not a browser or projection identity.
 
 ## Browser normality and account-safety principles
 

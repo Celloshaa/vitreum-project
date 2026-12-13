@@ -21,7 +21,7 @@ Do not add an abstraction, package, queue, broker, fallback parser, generic meta
 
 When a custom path is superseded by the accepted framework-native path, remove the superseded production path in the same coherent batch. Do not leave old and new implementations active together.
 
-For Task B, the product contract and presentation architecture are frozen: preserve the prior FloeBrowser `DOMBrowserView` live DOM projection experience. The end user must feel they are directly using the website, not watching a remote desktop. A full-page raster/screenshot/video/screencast/canvas presentation is not an acceptable final architecture. Preserve the same Vitreum-owned Chromium/profile/session/network authority and repair the DOM projection in the priority order defined in Task B below.
+For Task B, the product contract and presentation architecture are frozen: preserve the prior FloeBrowser `DOMBrowserView` live DOM projection experience. The end user must feel they are directly using the website, not watching a remote desktop. A full-page raster/screenshot/video/screencast/canvas presentation is not an acceptable final architecture. Preserve the Vitreum-owned Chromium runtime/profile/session authority and repair the DOM projection in the priority order defined in Task B below. The browser's network route is a separate, replaceable concern; Xray is only a current Development route choice and is not part of FloeBrowser, DOM projection, or browser identity.
 
 ## 1. Onboard before mutation
 
@@ -311,7 +311,9 @@ Use `DOMBrowserView` or the equivalent lower-level projection-only surface. Vitr
 
 Remove full-page status overlays that cover a usable projected page. Connection/recovery messaging may exist outside or unobtrusively around the projection without making the user feel they are operating a remote-desktop product.
 
-Preserve the security/session/profile improvements already made by Codex: authenticated viewer lease, tenant/user/profile/session binding, one authorized controller, revoke/expiry, Dedicated Vitreum Chromium ownership, session-scoped Xray route, durable profile/checkpoint/recovery and fail-closed authorization.
+Preserve the security/session/profile improvements already made by Codex: authenticated viewer lease, tenant/user/profile/session binding, one authorized controller, revoke/expiry, Dedicated Vitreum Chromium ownership, durable profile/checkpoint/recovery and fail-closed authorization.
+
+Keep network routing orthogonal. The Dedicated Vitreum Browser may currently use Xray in Development, and may use another approved route later, without changing browser identity, profile/session semantics, or the FloeBrowser presentation architecture. FloeBrowser must not depend on Xray-specific behavior. Projection bugs must not be solved in the network layer, and network-route changes must not redesign presentation.
 
 The current CDP JPEG/canvas screencast implementation is rejected as the final product presentation. Once DOM projection is restored and verified, remove the raster full-page presentation from the production path; do not keep it as a runtime fallback.
 
