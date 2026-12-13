@@ -21,7 +21,7 @@ Do not add an abstraction, package, queue, broker, fallback parser, generic meta
 
 When a custom path is superseded by the accepted framework-native path, remove the superseded production path in the same coherent batch. Do not leave old and new implementations active together.
 
-For Task B, the product contract is frozen: the projected Dedicated Vitreum Browser must behave like the original website in a normal browser. FloeBrowser is only an implementation detail. Keep it only if it satisfies that contract without behavioral hacks; otherwise replace the projection layer with one canonical source-faithful implementation while preserving the same Vitreum-owned Chrome/profile/session/network authority.
+For Task B, the product contract and presentation architecture are frozen: preserve the prior FloeBrowser `DOMBrowserView` live DOM projection experience. The end user must feel they are directly using the website, not watching a remote desktop. A full-page raster/screenshot/video/screencast/canvas presentation is not an acceptable final architecture. Preserve the same Vitreum-owned Chromium/profile/session/network authority and repair the DOM projection in the priority order defined in Task B below.
 
 ## 1. Onboard before mutation
 
@@ -254,29 +254,68 @@ A random path token alone is not sufficient product authorization.
 
 Bind the viewer lease to the authenticated Vitreum tenant/user/profile/session, allow only the authorized viewer, expire/revoke it correctly, and protect HTTP/WebSocket/resource access without exposing credentials.
 
-### FloeBrowser is not sacred
+### FloeBrowser DOM projection is the required final presentation
 
-First determine whether the observed reCAPTCHA/password/navigation failures are:
+The owner explicitly requires the previous clean DOM-like FloeBrowser experience. Do not replace it with full-page pixels, screenshots, JPEG frames, video, screencast, canvas remote desktop, VNC-style presentation, or another rasterized browser surface.
 
-- Vitreum adapter/configuration bugs;
-- a pinned FloeBrowser issue that can be fixed cleanly;
-- an inherent limitation of semantic DOM projection for this kind of cross-origin browser flow.
+Official FloeBrowser authority reviewed on 2026-12-13:
 
-If FloeBrowser can provide truly normal source behavior without unsafe patches, keep it.
+- `https://github.com/floegence/floebrowser`
+- FloeBrowser describes itself as a DOM-based remote browser: the website executes in source Chromium; the client receives a live inert DOM projection and returns input to the source.
+- It explicitly states there is no screen capture for the browser surface.
+- The lower-level `DOMBrowserView` export is intended for products that already provide their own browser chrome.
+- Current upstream documentation declares same-origin and cross-origin iframe DOM/styles/images/input/navigation, native text focus/carets, IME, paste, native selects, source scrolling, responsive viewport behavior, reconnect snapshots and user-operable DOM-based CAPTCHA widgets.
+- The source page remains authoritative; website JavaScript never runs in the viewer.
+- Password inputs intentionally retain rrweb masking.
 
-If it cannot, do not keep stacking compatibility hacks.
+The prior Vitreum integration pinned `@floegence/floebrowser` `0.1.27`. Before concluding that FloeBrowser itself is defective, qualify the current upstream release/source against the exact Vitreum acceptance matrix. Keep host/viewer protocol versions matched; do not independently upgrade rrweb packages outside FloeBrowser's qualified pins.
 
-Replace only the presentation/projection layer with one canonical source-faithful interactive transport while preserving the existing:
+Required implementation order:
 
-- Dedicated Vitreum Browser;
-- same Chrome target;
-- same profile;
-- same network route;
-- same browser/session ownership.
+1. Restore the prior `DOMBrowserView` architecture and qualify the current upstream FloeBrowser release with the Vitreum-owned existing Chromium target.
+2. Fix Vitreum adapter/configuration/integration defects first.
+3. If a concrete upstream FloeBrowser defect remains, implement the smallest maintainable FloeBrowser patch/fork required for that proven defect and keep the DOM architecture.
+4. Only if a defect is proven impossible to solve in FloeBrowser after the above evidence may an alternative be considered; that alternative must be in the same architectural class: live DOM/native-interaction projection with no full-page raster/cast UX.
+5. Only if no suitable DOM-projection library can satisfy the proven requirement may Vitreum implement the missing DOM projection capability itself. That is preferable to degrading the product into a screenshot/cast remote desktop.
 
-Do not keep two presentation implementations as runtime fallback paths.
+Do not skip levels in this hierarchy. Do not infer a fundamental limitation from one failing site flow or from the old `0.1.27` pin.
 
-If the accepted projection architecture changes materially, update the governing ADR explicitly.
+#### Password reveal contract
+
+Do not restore the old `maskInputOptions: { password: false }` patch. Source-to-viewer password content stays masked.
+
+The secure target behavior is:
+
+- normal password input is forwarded to the source Chromium;
+- only the currently authenticated viewer may keep the value it personally typed in ephemeral client memory;
+- when the source website changes that exact field from `type=password` to `type=text`, the viewer may reveal only that local typed shadow value for that viewer;
+- when the source changes it back to password, mask it again;
+- if the value was not typed by this viewer, do not reveal it;
+- never send source password plaintext through the projection stream;
+- never persist, log, audit, telemetry-record, screenshot or broadcast password/OTP/recovery/challenge values;
+- clear the client secret shadow on navigation, reload, document/target replacement, disconnect, viewer revoke, field removal, logout and session close.
+
+Implement this at the narrowest FloeBrowser/Vitreum viewer-input boundary that preserves upstream masking and source authority.
+
+#### Cross-origin challenge/reCAPTCHA contract
+
+Use FloeBrowser's cross-origin frame recording, resource capture, source hit-testing/input mapping and scriptless nested iframe replay. First prove whether the old failure was caused by the Vitreum adapter or the old pinned version.
+
+A naturally occurring Meta/Google challenge must remain a real human interaction. No challenge solving, automation, bypass or provider-detection evasion is allowed.
+
+For a naturally occurring DOM-based challenge, the projected experience must allow the human to see, focus, tap/click, scroll and navigate it normally. Image challenges and provider anti-automation acceptance require real site qualification; if a concrete FloeBrowser defect is reproduced, fix/fork that defect while preserving DOM projection rather than falling back to raster screen streaming.
+
+#### Presentation cleanliness
+
+Use `DOMBrowserView` or the equivalent lower-level projection-only surface. Vitreum already owns the product shell; do not mount FloeBrowser standalone browser chrome or add a Vitreum Back/Forward/Reload toolbar over the website unless the owner explicitly requests it later.
+
+Remove full-page status overlays that cover a usable projected page. Connection/recovery messaging may exist outside or unobtrusively around the projection without making the user feel they are operating a remote-desktop product.
+
+Preserve the security/session/profile improvements already made by Codex: authenticated viewer lease, tenant/user/profile/session binding, one authorized controller, revoke/expiry, Dedicated Vitreum Chromium ownership, session-scoped Xray route, durable profile/checkpoint/recovery and fail-closed authorization.
+
+The current CDP JPEG/canvas screencast implementation is rejected as the final product presentation. Once DOM projection is restored and verified, remove the raster full-page presentation from the production path; do not keep it as a runtime fallback.
+
+Do not keep two presentation implementations active.
 
 ## Durable session/profile requirement
 

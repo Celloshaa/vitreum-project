@@ -72,21 +72,36 @@ Phase 1 optimizes for correctness and low server waste:
 
 ## Advanced Second Login presentation
 
-The December 13 incident exposed two differences in the semantic DOM viewer.
-The original Instagram password eye could still show masked text in the viewer,
-and the Android handoff became gray and unresponsive during a real challenge.
-The pinned FloeBrowser recorder masks password inputs independently of the
-source browser. Vitreum requires the rendered result of the website's own action.
+The December 13 incident exposed two defects in the then-current Vitreum/FloeBrowser integration: Instagram's password eye did not reveal the expected locally typed value in the projected view, and the Android challenge flow became gray/unresponsive during a real challenge.
 
-The authenticated viewer relays Chromium's composited page frames and sends
-human input to the same source target through CDP. Chromium renders the original
-DOM, nested frames, field masking and site dialogs on its own. Source-opened
-popup targets belong to the same viewer lease. The viewer controls resize and
-browser history through Chromium. It does not interpret challenge content or
-submit input on the customer's behalf. Frames and input stay in the live
-authenticated channel and are not retained, cached or logged. The existing
-runtime slot, browser process, profile, network route and ownership continue to
-apply.
+These defects do **not** change the accepted product presentation architecture.
+
+Vitreum Advanced Second Login uses a live DOM-based projection of the real Vitreum-owned Chromium target. The required user experience is the previous clean FloeBrowser `DOMBrowserView` experience: the user should feel they are directly operating the website, not watching a remote desktop.
+
+The authoritative projection model is:
+
+- website requests, scripts, cookies, storage and form submission execute only in source Chromium;
+- FloeBrowser records/reconstructs a live inert DOM projection and maps user input back to the source;
+- the viewer does not execute website JavaScript;
+- source Chromium remains authoritative for navigation, focus, scrolling, form effects, iframe ownership and browser state;
+- same-origin and cross-origin iframe DOM/input/navigation are projected through FloeBrowser's frame model;
+- password source content remains masked in the projection transport;
+- Vitreum may maintain only an ephemeral authenticated-viewer-local shadow of text that the same viewer typed, solely to reproduce the website's own password reveal/hide action without exposing source plaintext;
+- sensitive typed values are never persisted, logged, audited, telemetry-recorded or broadcast.
+
+A full-page screenshot, JPEG/video stream, CDP screencast, canvas remote desktop, VNC-style surface or equivalent rasterized presentation is **not** an accepted final implementation for Advanced Second Login.
+
+The integration priority is binding:
+
+1. use/qualify the current upstream FloeBrowser release with `DOMBrowserView`;
+2. fix Vitreum adapter/configuration defects;
+3. if a concrete upstream defect remains, maintain the smallest FloeBrowser fork/patch that fixes it while preserving the DOM architecture;
+4. only after evidence that FloeBrowser cannot satisfy a requirement may another live DOM/native-interaction projection implementation be evaluated;
+5. if no equivalent library can satisfy the proven requirement, Vitreum may implement the missing DOM projection capability itself rather than degrading to raster screen streaming.
+
+Official FloeBrowser documentation reviewed for this decision states that the browser surface is DOM-based rather than screen capture, supports source scrolling, native text focus/carets/IME, navigation, same-origin and cross-origin iframe DOM/input/navigation, and user-operable DOM-based CAPTCHA widgets. Site admission and image-challenge compatibility remain provider/site qualification concerns and must never be bypassed.
+
+The Dedicated Vitreum Browser runtime slot, Chromium target, durable profile, session-scoped network route, viewer authorization/lease and browser/session ownership remain unchanged by this presentation decision.
 
 ## Checkpoint deployment
 
