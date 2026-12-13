@@ -14,8 +14,8 @@ public sealed record AccountProfileLookup(string Username) : InstagramRead;
 public sealed record MessagingProfile() : InstagramRead;
 public sealed record WebhookSubscription() : InstagramRead;
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
-public sealed record PublishingLimits() : InstagramRead;
-public sealed record DailyUsage() : InstagramRead;
+public sealed record PublishingLimits(string? MediaType = null) : InstagramRead;
+public sealed record DailyUsage(DateOnly? Date = null) : InstagramRead;
 public enum InstagramSoundKind { Music, OriginalSound }
 public sealed record AccountSounds(InstagramSoundKind Kind = InstagramSoundKind.Music, string? Search = null) : InstagramRead;
 public sealed record AccountSound(string SoundId) : InstagramRead;
@@ -25,15 +25,26 @@ public sealed record HashtagPosts(string Hashtag) : InstagramRead;
 public sealed record Post(string PostId) : InstagramRead;
 public sealed record Posts() : InstagramRead;
 public sealed record ExternalPosts() : InstagramRead;
-public sealed record Conversations() : InstagramRead;
+public sealed record PublishingQueues() : InstagramRead;
+public sealed record PublishingQueueDetails(string QueueId) : InstagramRead;
+public sealed record PublishingQueueSlots(string QueueId, int? Count = null) : InstagramRead;
+public sealed record NextPublishingQueueSlot(string QueueId) : InstagramRead;
+public enum InstagramInboxStatus { Active, Archived }
+public enum InstagramInboxDirection { Incoming, Outgoing }
+public enum InstagramCommentedPostSort { Newest, Oldest, MostComments, FewestComments }
+public sealed record Conversations(InstagramInboxStatus? Status = null, bool OnlyUnread = false,
+    IReadOnlyList<string>? Tags = null, DateTimeOffset? UpdatedSince = null,
+    bool OldestFirst = false, bool IncludeTotal = false) : InstagramRead;
 public sealed record FindConversations(string Search) : InstagramRead;
 public sealed record Conversation(string ConversationId) : InstagramRead;
-public sealed record Messages(string ConversationId) : InstagramRead;
-public sealed record FindMessages(string Search, DateTimeOffset From, DateTimeOffset? To = null) : InstagramRead;
+public sealed record Messages(string ConversationId, bool NewestFirst = false) : InstagramRead;
+public sealed record FindMessages(string Search, DateTimeOffset From, DateTimeOffset? To = null,
+    InstagramInboxDirection? Direction = null) : InstagramRead;
 public sealed record Attachment(string ConversationId, string MessageId, int Index) : InstagramRead;
-public sealed record CommentedPosts() : InstagramRead;
-public sealed record Comments(string PostId) : InstagramRead;
-public sealed record Mentions() : InstagramRead;
+public sealed record CommentedPosts(long? MinimumComments = null, DateTimeOffset? Since = null,
+    InstagramCommentedPostSort? Sort = null) : InstagramRead;
+public sealed record Comments(string PostId, string? ParentCommentId = null) : InstagramRead;
+public sealed record Mentions(bool OldestFirst = false) : InstagramRead;
 public sealed record MetricCatalog() : InstagramRead;
 public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
 public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null) : InstagramRead;
@@ -44,8 +55,12 @@ public sealed record PostWindows(string? Status = null) : InstagramRead;
 public sealed record Job(string JobId) : InstagramRead;
 public sealed record CheckAccountHealth() : InstagramCommand;
 public sealed record RepairWebhookSubscription() : InstagramCommand;
-public sealed record UpdateAccountSettings(InstagramProviderUpdateAccountRequest Request) : InstagramCommand;
-public sealed record UpdateMessagingProfileSettings(InstagramProviderUpdateMessagingProfileRequest Request) : InstagramCommand;
+public sealed record UpdateAccountSettings(string? DisplayName = null, string? Username = null) : InstagramCommand;
+public sealed record UpdateMessagingProfileSettings(
+    IReadOnlyList<InstagramPersistentMenu>? Menu = null,
+    IReadOnlyList<InstagramIceBreaker>? IceBreakers = null,
+    bool ClearMenu = false,
+    bool ClearIceBreakers = false) : InstagramCommand;
 public sealed record CreateMediaUploadLink() : InstagramCommand;
 public sealed record SetPostCommentSettings(string PostId, bool Enabled) : InstagramCommand;
 public sealed record ValidateMedia(string Url) : InstagramCommand;
@@ -56,12 +71,21 @@ public sealed record ValidatePost(InstagramPost Post) : InstagramCommand;
 public sealed record CreatePost(InstagramPost Post) : InstagramCommand;
 public sealed record UpdatePost(string PostId, InstagramPost Post) : InstagramCommand;
 public sealed record ReviewPost(string PostId, bool Approve, string? Comment = null) : InstagramCommand;
+public sealed record HidePostFromPublishingHistory(string PostId) : InstagramCommand;
+public sealed record SetPostRecycling(string PostId, InstagramPostRecycling Settings) : InstagramCommand;
+public sealed record StopPostRecycling(string PostId) : InstagramCommand;
+public sealed record CreatePublishingQueueCommand(InstagramQueueSettings Settings) : InstagramCommand;
+public sealed record UpdatePublishingQueueCommand(string QueueId, InstagramQueueChanges Changes) : InstagramCommand;
+public sealed record DeletePublishingQueueCommand(string QueueId) : InstagramCommand;
+public sealed record DeleteAllPublishingQueues() : InstagramCommand;
+public sealed record RescheduleQueuedPosts(string QueueId) : InstagramCommand;
 public sealed record RespondToCollaborationInvite(string MediaId, bool Accept) : InstagramCommand;
 public sealed record DeletePost(string PostId) : InstagramCommand;
 public sealed record RetryPost(string PostId) : InstagramCommand;
 public sealed record DeletePlatformPost(string PostId) : InstagramCommand;
 public sealed record SyncExternalPosts(string? PostId = null, string? Url = null) : InstagramCommand;
 public sealed record SetConversationStatus(string ConversationId, string Status) : InstagramCommand;
+public sealed record DeleteInboxCopy(string ConversationId) : InstagramCommand;
 public sealed record MarkRead(string ConversationId) : InstagramCommand;
 public sealed record Typing(string ConversationId) : InstagramCommand;
 public sealed record ThreadControl(string ConversationId, string Action, string? TargetAppId = null) : InstagramCommand;

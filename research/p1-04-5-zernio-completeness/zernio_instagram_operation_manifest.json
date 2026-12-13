@@ -1511,6 +1511,138 @@
       "pagination": "none",
       "runtimeRole": "provider_operator",
       "summary": "Send a test event to a webhook"
+    },
+    {
+      "area": "publishing",
+      "operationId": "createPostJob",
+      "method": "POST",
+      "path": "/post-jobs",
+      "costClass": "write",
+      "idempotency": "header",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Import posts from a CSV, delete posts, or reshuffle a queue"
+    },
+    {
+      "area": "publishing",
+      "operationId": "createQueue",
+      "method": "POST",
+      "path": "/profiles/{profileId}/queues",
+      "costClass": "write",
+      "idempotency": "header",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Create a queue"
+    },
+    {
+      "area": "publishing",
+      "operationId": "deletePostRecycling",
+      "method": "DELETE",
+      "path": "/posts/{postId}/recycling",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Stop recycling a post"
+    },
+    {
+      "area": "publishing",
+      "operationId": "deleteQueue",
+      "method": "DELETE",
+      "path": "/profiles/{profileId}/queues/{queueId}",
+      "costClass": "write",
+      "idempotency": "header",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Delete a queue, keeping its posts at their times"
+    },
+    {
+      "area": "publishing",
+      "operationId": "deleteQueues",
+      "method": "DELETE",
+      "path": "/profiles/{profileId}/queues",
+      "costClass": "write",
+      "idempotency": "header",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Delete every queue of a profile, keeping their posts at their times"
+    },
+    {
+      "area": "publishing",
+      "operationId": "getNextQueueSlot",
+      "method": "GET",
+      "path": "/profiles/{profileId}/queues/{queueId}/slots/next",
+      "costClass": "read",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get the next free slot of a queue"
+    },
+    {
+      "area": "publishing",
+      "operationId": "getQueue",
+      "method": "GET",
+      "path": "/profiles/{profileId}/queues/{queueId}",
+      "costClass": "read",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get a queue"
+    },
+    {
+      "area": "publishing",
+      "operationId": "hidePost",
+      "method": "POST",
+      "path": "/posts/{postId}/hide",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Hide a post from Zernio without deleting it from any platform"
+    },
+    {
+      "area": "publishing",
+      "operationId": "listQueueSlots",
+      "method": "GET",
+      "path": "/profiles/{profileId}/queues/{queueId}/slots",
+      "costClass": "read",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Preview the upcoming slots of a queue"
+    },
+    {
+      "area": "publishing",
+      "operationId": "listQueues",
+      "method": "GET",
+      "path": "/profiles/{profileId}/queues",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "core",
+      "summary": "List the queues of a profile"
+    },
+    {
+      "area": "publishing",
+      "operationId": "updatePostRecycling",
+      "method": "PATCH",
+      "path": "/posts/{postId}/recycling",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Change how a post recycles, in any status"
+    },
+    {
+      "area": "publishing",
+      "operationId": "updateQueue",
+      "method": "PATCH",
+      "path": "/profiles/{profileId}/queues/{queueId}",
+      "costClass": "write",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Update a queue"
     }
   ],
   "excludedOperations": [
@@ -1665,16 +1797,6 @@
       "exclusionReason": "Current live request discriminator has no instagram mapping and current documentation lists supported edit platforms without Instagram; therefore this is not an Instagram capability."
     },
     {
-      "operationId": "createPostJob",
-      "method": "POST",
-      "path": "/post-jobs",
-      "tags": [
-        "Posts"
-      ],
-      "summary": "Import posts from a CSV, delete posts, or reshuffle a queue",
-      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
-    },
-    {
       "operationId": "createPostPin",
       "method": "POST",
       "path": "/posts/{postId}/pin",
@@ -1763,16 +1885,6 @@
       ],
       "summary": "Unpin a published post from its Facebook Page",
       "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
-    },
-    {
-      "operationId": "deletePostRecycling",
-      "method": "DELETE",
-      "path": "/posts/{postId}/recycling",
-      "tags": [
-        "Posts"
-      ],
-      "summary": "Stop recycling a post",
-      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
     },
     {
       "operationId": "duplicateAutomation",
@@ -1913,16 +2025,6 @@
       ],
       "summary": "The number's cart and catalog visibility switches, read live from Meta",
       "exclusionReason": "WhatsApp provider domain is not an Instagram Social operation."
-    },
-    {
-      "operationId": "hidePost",
-      "method": "POST",
-      "path": "/posts/{postId}/hide",
-      "tags": [
-        "Posts"
-      ],
-      "summary": "Hide a post from Zernio without deleting it from any platform",
-      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
     },
     {
       "operationId": "launchCreatorCampaignAds",
@@ -2133,16 +2235,6 @@
       ],
       "summary": "Become the owner of a workspace automation whose owner left the workspace, so its AI steps spend your own AI key",
       "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
-    },
-    {
-      "operationId": "updatePostRecycling",
-      "method": "PATCH",
-      "path": "/posts/{postId}/recycling",
-      "tags": [
-        "Posts"
-      ],
-      "summary": "Change how a post recycles, in any status",
-      "exclusionReason": "Operation is platform-specific to YouTube rather than Instagram."
     },
     {
       "operationId": "validateAdAccountCampaign",

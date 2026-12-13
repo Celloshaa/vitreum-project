@@ -11,6 +11,7 @@ import {
   getInstagramStatus,
   prepareInstagramConnect
 } from "./instagram";
+import { instagramPublishingKey } from "./instagramPublishing";
 import { getSession, logout, startSession } from "./session";
 
 export const sessionQueryKey = ["identity", "session"] as const;
@@ -44,6 +45,7 @@ export function useLogout() {
       queryClient.setQueryData(sessionQueryKey, { authenticated: false });
       queryClient.removeQueries({ queryKey: instagramStatusQueryKey });
       queryClient.removeQueries({ queryKey: advancedViewerStatusQueryKey });
+      queryClient.removeQueries({ queryKey: instagramPublishingKey });
     }
   });
 }

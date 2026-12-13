@@ -44,6 +44,8 @@ test("relays source pixels and native input on the current viewport generation",
   surface.receive({ ...touch, phase: "down" });
   surface.receive({ ...touch, phase: "up" });
   surface.receive({ kind: "text", generation: 1, text: "sample only" });
+  await surface.work;
+  await new Promise(resolve => setImmediate(resolve));
   surface.receive({ kind: "resize", width: 390, height: 510 });
   surface.receive({ kind: "text", generation: 1, text: "stale" });
   await surface.work;
@@ -54,6 +56,27 @@ test("relays source pixels and native input on the current viewport generation",
   assert.deepEqual(JSON.parse(messages[2]), { kind: "editable", generation: 1, inputMode: "text" });
   assert.deepEqual(commands.filter(([method]) => method === "Input.insertText"), [["Input.insertText", { text: "sample only" }]]);
   assert.deepEqual(JSON.parse(messages[3]), { kind: "surface", generation: 2, width: 390, height: 510 });
+  await surface.close();
+});
+
+test("native input and navigation continue while a cross-origin focus probe is pending", async () => {
+  const { commands, source } = createSource();
+  let releaseProbe;
+  source.frames = () => [{ evaluate: () => new Promise(resolve => { releaseProbe = resolve; }) }];
+  const { surface } = createViewer([source]);
+  surface.select();
+  await surface.work;
+  const tap = { kind: "pointer", touch: true, id: 1, x: 80, y: 120, generation: 1 };
+  surface.receive({ ...tap, phase: "down" });
+  surface.receive({ ...tap, phase: "up" });
+  surface.receive({ kind: "wheel", generation: 1, x: 80, y: 120, deltaX: 0, deltaY: 40 });
+  surface.receive({ kind: "navigate", generation: 1, action: "reload" });
+  await surface.work;
+  assert.equal(typeof releaseProbe, "function");
+  assert.ok(commands.some(([method, parameters]) =>
+    method === "Input.dispatchMouseEvent" && parameters.type === "mouseWheel"));
+  assert.equal(commands.at(-1)[0], "Page.reload");
+  releaseProbe(null);
   await surface.close();
 });
 

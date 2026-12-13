@@ -6,8 +6,10 @@ internal sealed partial class ZernioOperatingPort
     {
         CheckAccountHealth => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/health-checks", "createAccountHealthCheck", null),
         RepairWebhookSubscription => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/webhook-subscription/repairs", "createWebhookSubscriptionRepair", null),
-        UpdateAccountSettings c => (new HttpMethod("PATCH"), $"/accounts/{Escape(accountId)}", "updateAccount", c.Request),
-        UpdateMessagingProfileSettings c => (new HttpMethod("PATCH"), $"/accounts/{Escape(accountId)}/messaging-profile", "updateMessagingProfile", c.Request),
+        UpdateAccountSettings c => (HttpMethod.Patch, $"/accounts/{Escape(accountId)}", "updateAccount",
+            new { c.DisplayName, c.Username }),
+        UpdateMessagingProfileSettings c => (HttpMethod.Patch, $"/accounts/{Escape(accountId)}/messaging-profile",
+            "updateMessagingProfile", MessagingProfileBody(c)),
         CreateMediaUploadLink => (new HttpMethod("POST"), "/media/upload-links", "createMediaUploadLink", null),
         SetPostCommentSettings c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}/comment-settings", "updatePostCommentSettings", new { platform = "instagram", accountId, enabled = c.Enabled }),
         ValidateMedia c => (new HttpMethod("POST"), $"/media/validations", "validateMedia", new { url = c.Url }),
@@ -19,6 +21,18 @@ internal sealed partial class ZernioOperatingPort
         UpdatePost c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}", "updatePost", UpdateBody(accountId, profileId, c.Post)),
         ReviewPost c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/reviews", "createPostReview",
             new { decision = c.Approve ? "approve" : "reject", comment = c.Comment }),
+        HidePostFromPublishingHistory c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/hide", "hidePost", null),
+        SetPostRecycling c => (HttpMethod.Patch, $"/posts/{Escape(c.PostId)}/recycling", "updatePostRecycling", RecyclingBody(c.Settings)),
+        StopPostRecycling c => (HttpMethod.Delete, $"/posts/{Escape(c.PostId)}/recycling", "deletePostRecycling", null),
+        CreatePublishingQueueCommand c => (HttpMethod.Post, QueuePath(profileId), "createQueue", new
+        {
+            c.Settings.Name, timezone = c.Settings.TimeZone, slots = c.Settings.Slots.Select(QueueSlot),
+            c.Settings.Description, c.Settings.Active
+        }),
+        UpdatePublishingQueueCommand c => (HttpMethod.Patch, QueuePath(profileId, c.QueueId), "updateQueue", QueuePatch(c.Changes)),
+        DeletePublishingQueueCommand c => (HttpMethod.Delete, QueuePath(profileId, c.QueueId), "deleteQueue", null),
+        DeleteAllPublishingQueues => (HttpMethod.Delete, QueuePath(profileId), "deleteQueues", null),
+        RescheduleQueuedPosts c => (HttpMethod.Post, "/post-jobs", "createPostJob", new { type = "queue_reshuffle", profileId, c.QueueId }),
         RespondToCollaborationInvite c => (HttpMethod.Post, $"/accounts/{Escape(accountId)}/collaboration-invites/{Escape(c.MediaId)}/responses",
             "createCollaborationInviteResponse", new { action = c.Accept ? "accept" : "decline" }),
         DeletePost c => (new HttpMethod("DELETE"), $"/posts/{Escape(c.PostId)}", "deletePost", null),
@@ -26,6 +40,7 @@ internal sealed partial class ZernioOperatingPort
         DeletePlatformPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/platform-deletions", "createPostPlatformDeletion", new { platform = "instagram" }),
         SyncExternalPosts c => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/external-posts/syncs", "createExternalPostsSync", new { postId = c.PostId, url = c.Url }),
         SetConversationStatus c => (new HttpMethod("PATCH"), $"/conversations/{Escape(c.ConversationId)}", "updateConversation", new { status = c.Status }),
+        DeleteInboxCopy c => (HttpMethod.Delete, $"/conversations/{Escape(c.ConversationId)}", "deleteConversation", null),
         MarkRead c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/reads", "createConversationRead", null),
         Typing c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/typing-indicators", "createTypingIndicator", null),
         ThreadControl c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/thread-control", "createThreadControlChange", new { action = c.Action, targetAppId = c.TargetAppId }),
@@ -62,20 +77,49 @@ internal sealed partial class ZernioOperatingPort
 
     private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
-        if (command is SendMessage send)
+        var thread = command switch
+        {
+            SendMessage send => send.ConversationId,
+            DeleteInboxCopy delete => delete.ConversationId,
+            SetConversationStatus status => status.ConversationId,
+            MarkRead read => read.ConversationId,
+            Typing typing => typing.ConversationId,
+            ThreadControl control => control.ConversationId,
+            EditMessage edit => edit.ConversationId,
+            DeleteMessage delete => delete.ConversationId,
+            React react => react.ConversationId,
+            RemoveReaction reaction => reaction.ConversationId,
+            _ => null
+        };
+        if (thread is not null)
         {
             var conversation = client.Send<JsonElement>(HttpMethod.Get,
-                $"/conversations/{Escape(send.ConversationId)}", "getConversation");
-            command = send with { ConversationId = OwnedConversationId(conversation, accountId) };
+                $"/conversations/{Escape(thread)}", "getConversation");
+            var ownedId = OwnedConversationId(conversation, accountId);
+            command = command switch
+            {
+                SendMessage send => send with { ConversationId = ownedId },
+                DeleteInboxCopy delete => delete with { ConversationId = ownedId },
+                _ => command
+            };
         }
-        if (command is ReviewPost review)
+        var ownedPost = command switch
         {
-            var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(review.PostId)}", "getPost");
-            var resource = ResponseResource(post);
-            if (!resource.TryGetProperty("platforms", out var platforms) || platforms.ValueKind != JsonValueKind.Array ||
-                platforms.GetArrayLength() != 1 || Read(platforms[0], "platform") != "instagram" ||
-                Read(platforms[0], "accountId") != accountId)
-                throw Refused("instagram_post_not_found");
+            UpdatePost update => update.PostId,
+            DeletePost delete => delete.PostId,
+            RetryPost retry => retry.PostId,
+            DeletePlatformPost delete => delete.PostId,
+            ReviewPost review => review.PostId,
+            HidePostFromPublishingHistory hide => hide.PostId,
+            SetPostCommentSettings comments => comments.PostId,
+            SetPostRecycling recycling => recycling.PostId,
+            StopPostRecycling recycling => recycling.PostId,
+            _ => null
+        };
+        if (ownedPost is not null)
+        {
+            var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(ownedPost)}", "getPost");
+            RequireOwnedPost(post, accountId);
         }
         var mapped = Map(accountId, profileId, command);
         if (mapped.Body is not null && command is CreatePost)
@@ -88,7 +132,7 @@ internal sealed partial class ZernioOperatingPort
         var result = ResponseResource(response);
         return new(ResourceId(result), "succeeded", ProjectResponse(mapped.Operation, response), SocialProviderCallContext.RequestId);
     }
-    internal static (string Path, string Operation) MapRead(string accountId, InstagramRead request) => request switch
+    internal static (string Path, string Operation) MapRead(string accountId, string profileId, InstagramRead request) => request switch
     {
         AccountCapabilities => ($"/accounts/{Escape(accountId)}/capabilities", "getAccountCapabilities"),
         AccountHealth => ("/account-health", "listAccountHealth"),
@@ -111,6 +155,10 @@ internal sealed partial class ZernioOperatingPort
         Post c => ($"/posts/{Escape(c.PostId)}", "getPost"),
         Posts c => ($"/posts", "listPosts"),
         ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
+        PublishingQueues => (QueuePath(profileId), "listQueues"),
+        PublishingQueueDetails c => (QueuePath(profileId, c.QueueId), "getQueue"),
+        PublishingQueueSlots c => ($"{QueuePath(profileId, c.QueueId)}/slots", "listQueueSlots"),
+        NextPublishingQueueSlot c => ($"{QueuePath(profileId, c.QueueId)}/slots/next", "getNextQueueSlot"),
         Conversations c => ($"/conversations", "listConversations"),
         FindConversations c => ($"/conversations/search" + "?participant=" + Escape(c.Search), "searchConversations"),
         Conversation c => ($"/conversations/{Escape(c.ConversationId)}", "getConversation"),
@@ -134,14 +182,22 @@ internal sealed partial class ZernioOperatingPort
     public InstagramProviderResult Read(string accountId, string profileId, InstagramRead request, SocialPageRequest page)
     {
         page.Validate();
-        var mapped = MapRead(accountId, request);
+        var mapped = MapRead(accountId, profileId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
+        if (request is Posts && !string.IsNullOrEmpty(profileId)) query["profileId"] = profileId;
         if (request is AccountHealth health) { query["profileId"] = profileId; query["status"] = health.Status; query["include"] = health.IncludeSummary ? "summary" : null; }
         if (request is AccountStories stories) { query["type"] = stories.Type; query["includeExpired"] = stories.IncludeExpired ? "true" : null; }
         if (request is AccountRelationship relationship) query["refresh"] = relationship.Refresh ? "true" : null;
         if (request is AccountMention mention) query["kind"] = mention.Kind;
         if (request is AccountMentions mentions) query["type"] = mentions.Type;
-        if (request is AccountProfileLookup lookup) query["username"] = lookup.Username;
+        if (request is AccountProfileLookup lookup)
+        {
+            query["username"] = lookup.Username;
+            query["limit"] = Math.Min(25, page.Size).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        if (request is DailyUsage usage) query["date"] = usage.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (request is PublishingLimits limits) query["mediaType"] = limits.MediaType;
+        if (request is PublishingQueueSlots slots) query["count"] = slots.Count?.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (request is AccountSounds sounds)
         {
             query["type"] = sounds.Kind == InstagramSoundKind.OriginalSound ? "original_sound" : "music";
@@ -154,17 +210,96 @@ internal sealed partial class ZernioOperatingPort
         if (request is Insights i) { query["fromDate"] = i.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = i.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is PostWindows windows) query["status"] = windows.Status;
-        if (request is FindMessages search) { query["fromDate"] = search.From.ToString("O"); query["toDate"] = search.To?.ToString("O"); }
+        ApplyInboxReadFilters(request, query);
         var allowed = ZernioReadParameters.For(mapped.Operation);
         var suffix = string.Join("&", query.Where(x => x.Value is not null && allowed.Contains(x.Key)).Select(x => Escape(x.Key) + "=" + Escape(x.Value!)));
         var path = mapped.Path + (suffix.Length == 0 ? "" : (mapped.Path.Contains('?') ? "&" : "?") + suffix);
         try
         {
+            var conversationId = request switch
+            {
+                Messages messages => messages.ConversationId,
+                Attachment attachment => attachment.ConversationId,
+                _ => null
+            };
+            if (conversationId is not null)
+            {
+                var conversation = client.Send<JsonElement>(HttpMethod.Get,
+                    $"/conversations/{Escape(conversationId)}", "getConversation");
+                OwnedConversationId(conversation, accountId);
+            }
             var response = client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation);
+            if (request is Conversation)
+                OwnedConversationId(response, accountId);
+            if (request is Post)
+                RequireOwnedPost(response, accountId);
             return ProjectResponse(mapped.Operation, response);
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }
+
+    private static void ApplyInboxReadFilters(InstagramRead request, Dictionary<string, string?> query)
+    {
+        switch (request)
+        {
+            case Conversations conversations:
+                if (conversations.UpdatedSince is not null &&
+                    (conversations.OnlyUnread || conversations.OldestFirst || conversations.IncludeTotal))
+                    throw Refused("instagram_inbox_sync_filter_conflict");
+                if (conversations.Tags is { Count: > 20 } ||
+                    conversations.Tags?.Any(tag => string.IsNullOrWhiteSpace(tag) || tag.Contains(',')) == true)
+                    throw Refused("instagram_inbox_invalid_tags");
+                query["status"] = conversations.Status switch
+                {
+                    InstagramInboxStatus.Active => "active",
+                    InstagramInboxStatus.Archived => "archived",
+                    null => null,
+                    _ => throw Refused("instagram_inbox_invalid_status")
+                };
+                query["updatedSince"] = conversations.UpdatedSince?.ToString("O");
+                query["unread"] = conversations.OnlyUnread ? "true" : null;
+                query["sort"] = conversations.OldestFirst ? "last-message-asc" : null;
+                query["include"] = conversations.IncludeTotal ? "total" : null;
+                query["tags"] = conversations.Tags is { Count: > 0 } tags ? string.Join(',', tags) : null;
+                break;
+            case Messages messages:
+                query["sort"] = messages.NewestFirst ? "sent-desc" : null;
+                break;
+            case FindMessages search:
+                query["fromDate"] = search.From.ToString("O");
+                query["toDate"] = search.To?.ToString("O");
+                query["direction"] = search.Direction switch
+                {
+                    InstagramInboxDirection.Incoming => "incoming",
+                    InstagramInboxDirection.Outgoing => "outgoing",
+                    null => null,
+                    _ => throw Refused("instagram_inbox_invalid_direction")
+                };
+                break;
+            case CommentedPosts posts:
+                if (posts.MinimumComments is < 0 or > 9_007_199_254_740_991L)
+                    throw Refused("instagram_commented_posts_invalid_minimum");
+                query["minComments"] = posts.MinimumComments?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                query["since"] = posts.Since?.ToString("O");
+                query["sort"] = posts.Sort switch
+                {
+                    InstagramCommentedPostSort.Newest => "created-desc",
+                    InstagramCommentedPostSort.Oldest => "created-asc",
+                    InstagramCommentedPostSort.MostComments => "comments-desc",
+                    InstagramCommentedPostSort.FewestComments => "comments-asc",
+                    null => null,
+                    _ => throw Refused("instagram_commented_posts_invalid_sort")
+                };
+                break;
+            case Comments comments:
+                query["parentCommentId"] = comments.ParentCommentId;
+                break;
+            case Mentions mentions:
+                query["order"] = mentions.OldestFirst ? "asc" : null;
+                break;
+        }
+    }
+
     private static InstagramProviderResult ProjectResponse(string operationId, JsonElement response)
     {
         var resource = ResponseResource(response);
@@ -183,7 +318,7 @@ internal sealed partial class ZernioOperatingPort
             : response;
 
     private static string? ResourceId(JsonElement value) =>
-        Read(value, "id") ?? Read(value, "jobId") ?? Read(value, "uploadId") ?? Read(value, "windowId");
+        Read(value, "id") ?? Read(value, "jobId") ?? Read(value, "uploadId") ?? Read(value, "windowId") ?? Read(value, "messageId");
 
     private static Dictionary<string, JsonElement> UpdateBody(string accountId, string profileId, InstagramPost post) => JsonSerializer.SerializeToElement(PostBody(accountId,profileId,post),ZernioV2Client.JsonOptions)
         .EnumerateObject().Where(x => x.Name != "profileId").ToDictionary(x => x.Name,x => x.Value.Clone());

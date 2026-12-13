@@ -15,6 +15,7 @@ GOOGLE_OAUTH_CREDENTIAL_FILE="${VITREUM_GOOGLE_OAUTH_CREDENTIAL_FILE:-/var/lib/d
 WORKERS_AI_TOKEN_FILE="${VITREUM_WORKERS_AI_TOKEN_FILE:-/var/lib/developer/instance/credentials/workers_ai.backup}"
 WORKERS_AI_CONFIG_FILE="${VITREUM_WORKERS_AI_CONFIG_FILE:-/var/lib/developer/instance/workers-ai.json}"
 BUNDLE_KEY_FILE="${VITREUM_BUNDLE_KEY_FILE:-/var/lib/developer/instance/credentials/instagram.test_bundle.key}"
+PROFILE_KEY_FILE="${VITREUM_BROWSER_PROFILE_KEY_FILE:-$BUNDLE_KEY_FILE}"
 ROUTE_BUNDLE_FILE="${VITREUM_ROUTE_BUNDLE_FILE:-/var/lib/developer/repositories/vitreum/poc/instagram_connection/test_credentials/instagram_test_accounts.enc}"
 TLS_CERT="${VITREUM_TLS_CERT:-/var/lib/developer/runtime/vitreum/tls/origin.crt}"
 TLS_KEY="${VITREUM_TLS_KEY:-/var/lib/developer/runtime/vitreum/tls/origin.key}"
@@ -27,6 +28,7 @@ LOG_DIR="$STATE_ROOT/logs"
 SECRETS_DIR="$STATE_ROOT/secrets"
 PROFILES_ROOT="$STATE_ROOT/browser-profiles"
 PROFILE_ARTIFACTS_ROOT="${VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT:-$STATE_ROOT/browser-profile-artifacts}"
+PROFILE_ARTIFACTS_MOUNT="${VITREUM_BROWSER_PROFILE_ARTIFACTS_MOUNT:-}"
 READY_FILE="$STATE_ROOT/ready.json"
 PG_SHARED_BUFFERS="${VITREUM_PG_SHARED_BUFFERS:-64MB}"
 PG_MAX_CONNECTIONS="${VITREUM_PG_MAX_CONNECTIONS:-30}"
@@ -34,6 +36,16 @@ PG_WORK_MEM="${VITREUM_PG_WORK_MEM:-2MB}"
 PG_MAINTENANCE_WORK_MEM="${VITREUM_PG_MAINTENANCE_WORK_MEM:-32MB}"
 BACKEND_POOL_MAX="${VITREUM_BACKEND_DB_POOL_MAX:-20}"
 
+if [[ -n "$PROFILE_ARTIFACTS_MOUNT" ]]; then
+  if ! mountpoint -q "$PROFILE_ARTIFACTS_MOUNT" ||
+     [[ "$(realpath -m "$PROFILE_ARTIFACTS_ROOT")/" != "$(realpath -m "$PROFILE_ARTIFACTS_MOUNT")/"* ]] ||
+     [[ -z "${VITREUM_BROWSER_PROFILE_KEY_FILE:-}" ]] ||
+     [[ "$(realpath -m "$PROFILE_KEY_FILE")/" == "$(realpath -m "$PROFILE_ARTIFACTS_MOUNT")/"* ]]; then
+    echo "browser profile artifact mount or independent key reference is unavailable" >&2
+    exit 66
+  fi
+fi
+test -r "$PROFILE_KEY_FILE" || { echo "browser profile key reference is unreadable" >&2; exit 66; }
 mkdir -p "$STATE_ROOT" "$PGSOCKET" "$LOG_DIR" "$SECRETS_DIR" "$PROFILES_ROOT" "$PROFILE_ARTIFACTS_ROOT"
 chmod 700 "$PGSOCKET"
 exec 9>"$STATE_ROOT/runtime.lock"
@@ -182,7 +194,7 @@ VITREUM_BROWSER_BRIDGE_SECRET="$(cat "$SECRETS_DIR/browser-bridge.secret")"
 export INSTAGRAM_SESSION_MASTER_KEY
 INSTAGRAM_SESSION_MASTER_KEY="$(cat "$BUNDLE_KEY_FILE")"
 export VITREUM_BROWSER_PROFILE_KEY
-VITREUM_BROWSER_PROFILE_KEY="$(cat "$BUNDLE_KEY_FILE")"
+VITREUM_BROWSER_PROFILE_KEY="$(cat "$PROFILE_KEY_FILE")"
 export VITREUM_BROWSER_BRIDGE_HOST=127.0.0.1
 export VITREUM_BROWSER_BRIDGE_PORT=1811
 export VITREUM_BROWSER_PROFILES_ROOT="$PROFILES_ROOT"

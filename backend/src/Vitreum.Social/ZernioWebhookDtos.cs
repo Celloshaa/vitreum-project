@@ -170,7 +170,7 @@ internal sealed record MessageDelivery : ZernioWebhookDelivery
     public required InboxWebhookConversation Conversation { get; init; }
     [WebhookField(WebhookFieldPurpose.TransportOnly)]
     public required InboxWebhookAccount Account { get; init; }
-    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    [WebhookField(WebhookFieldPurpose.Canonical, "Standby controls action eligibility.")]
     public MessageDeliveryMetadata? Metadata { get; init; }
 }
 
@@ -772,7 +772,7 @@ internal sealed record InboxWebhookMessage
     public required string PlatformMessageId { get; init; }
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public required string Direction { get; init; }
-    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    [WebhookField(WebhookFieldPurpose.Canonical)]
     public required string? Text { get; init; }
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public required InboxWebhookMessageAttachmentsItem[] Attachments { get; init; }

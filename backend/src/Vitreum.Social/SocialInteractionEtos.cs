@@ -25,7 +25,7 @@ public sealed record SocialConversationEventEto(
 
 public sealed record SocialMessageLifecycleEto(
     SocialEventContext Context, string ConversationId, string PlatformMessageId,
-    SocialMessageChange Change, DateTimeOffset ChangedAt);
+    SocialMessageChange Change, DateTimeOffset ChangedAt, string? EditedText = null);
 
 public sealed record SocialAccountEventEto(
     SocialEventContext Context, SocialAccountChange Change);

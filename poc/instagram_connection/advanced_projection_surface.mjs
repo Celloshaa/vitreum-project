@@ -14,6 +14,8 @@ export class ChromiumSurface {
     this.pages = pages;
     this.size = { width: 390, height: 844 };
     this.generation = 0;
+    this.focusRequest = 0;
+    this.focusProbes = new WeakMap();
     this.pending = 0;
     this.work = Promise.resolve();
   }
@@ -89,8 +91,27 @@ export class ChromiumSurface {
 
   async reportEditable() {
     if (this.dialog) return;
-    const frames = this.activePage.frames();
-    const edits = await Promise.all(frames.map(frame => frame.evaluate(() => {
+    const request = ++this.focusRequest;
+    const generation = this.generation;
+    const activePage = this.activePage;
+    const probes = activePage.frames().map(frame => this.editableIn(frame).then(value => {
+      if (!value) throw new Error("not_editable");
+      return value;
+    }));
+    let timer;
+    const timeout = new Promise(resolve => { timer = setTimeout(() => resolve(null), 300); });
+    const inputMode = await Promise.race([Promise.any(probes).catch(() => null), timeout]);
+    clearTimeout(timer);
+    if (!this.closed && !this.dialog && request === this.focusRequest &&
+        generation === this.generation && activePage === this.activePage) {
+      this.report({ kind: "editable", generation, inputMode });
+    }
+  }
+
+  editableIn(frame) {
+    const pending = this.focusProbes.get(frame);
+    if (pending) return pending;
+    const probe = frame.evaluate(() => {
       if (!document.hasFocus()) return null;
       let element = document.activeElement;
       while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
@@ -99,8 +120,9 @@ export class ChromiumSurface {
           !["email", "number", "password", "search", "tel", "text", "url"].includes(element.type)) return null;
       if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element.isContentEditable)) return null;
       return element.inputMode || (element.type === "email" ? "email" : element.type === "tel" ? "tel" : "text");
-    }).catch(() => null)));
-    this.report({ kind: "editable", generation: this.generation, inputMode: edits.find(Boolean) ?? null });
+    }).catch(() => null).finally(() => this.focusProbes.delete(frame));
+    this.focusProbes.set(frame, probe);
+    return probe;
   }
 
   receive(message) {
@@ -129,6 +151,7 @@ export class ChromiumSurface {
       if (message.generation !== this.generation) return;
       const modifiers = Number.isInteger(message.modifiers) ? message.modifiers & 15 : 0;
       if (message.kind === "pointer") {
+        if (message.phase === "down") ++this.focusRequest;
         const x = boundedNumber(message.x, 0, this.size.width - 1);
         const y = boundedNumber(message.y, 0, this.size.height - 1);
         const phase = message.phase;
@@ -149,7 +172,7 @@ export class ChromiumSurface {
             clickCount: Number.isInteger(message.clickCount) ? Math.min(3, message.clickCount) : 1,
           });
         }
-        if (phase === "up") await this.reportEditable();
+        if (phase === "up") void this.reportEditable();
       } else if (message.kind === "wheel") {
         await cdp.send("Input.dispatchMouseEvent", {
           type: "mouseWheel", modifiers,
@@ -167,8 +190,9 @@ export class ChromiumSurface {
           windowsVirtualKeyCode: (Number(message.keyCode) || 0) & 255,
           ...(type === "keyDown" ? { text } : {}),
         });
-        if (type === "keyUp" && message.key === "Tab") await this.reportEditable();
+        if (type === "keyUp" && message.key === "Tab") void this.reportEditable();
       } else if (message.kind === "navigate") {
+        ++this.focusRequest;
         if (message.action === "reload") {
           await cdp.send("Page.reload");
         } else if (message.action === "back" || message.action === "forward") {

@@ -86,6 +86,22 @@ authenticated channel and are not retained, cached or logged. The existing
 runtime slot, browser process, profile, network route and ownership continue to
 apply.
 
+## Checkpoint deployment
+
+Worker replacement requires the existing encrypted portable profile store on an
+approved shared filesystem with cross-host advisory locks and atomic rename.
+Development accepts that filesystem through
+`VITREUM_BROWSER_PROFILE_ARTIFACTS_MOUNT` and stores checkpoints under
+`VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT`. The launcher refuses an unmounted
+destination or a key reference stored on that mount.
+`VITREUM_BROWSER_PROFILE_KEY_FILE` points to the independently provisioned key.
+Transfer the existing encryption key through the approved secrets authority
+when moving existing checkpoints so they remain readable. The local Development
+configuration can still run the product but does not demonstrate worker recovery.
+After acquiring the writer lock, a worker restores the latest encrypted
+checkpoint even if an earlier activation left a local copy. An interrupted
+browser leaves an existing checkpoint intact for recovery.
+
 ## Consequences
 
 - Developer Browser is no longer the target runtime for Vitreum Advanced sessions.
@@ -94,7 +110,7 @@ apply.
 - `ChromeController`, `AdvancedBrowserSession`, `ProxyBinding`, `AuthenticatedHttpProxyAdapter` and `FlameRouteAdapter` remain reusable.
 - P1-02.10 is no longer blocked on Developer; it remains **IN_PROGRESS** until a concrete Vitreum-owned backend passes the original lifecycle/network acceptance.
 - P1-02.11 real Instagram second-login UX remains gated behind P1-02.10 acceptance.
-- Cross-host encrypted profile restore remains a later explicit gate (P1-02.13).
+- Cross-host encrypted profile restore requires acceptance evidence before the current Advanced login task can close.
 
 ## Non-decisions / still open
 

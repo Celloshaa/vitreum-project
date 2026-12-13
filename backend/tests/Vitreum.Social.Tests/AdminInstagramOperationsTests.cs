@@ -1,14 +1,25 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Volo.Abp;
 using Volo.Abp.Autofac;
+using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EventBus.Distributed;
+using Volo.Abp.Modularity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Testing;
+using Volo.Abp.Uow;
 using Vitreum.Admin;
+using Vitreum.Identity;
 using Xunit;
 
 namespace Vitreum.Social.Tests;
 
+[DependsOn(typeof(SocialTestModule), typeof(VitreumAdminModule))]
+public sealed class InstagramAdminTestModule : AbpModule { }
+
 [Collection("Social integration")]
-public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<SocialTestModule>
+public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramAdminTestModule>
 {
     protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
     {
@@ -54,6 +65,84 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<SocialTest
         Assert.Same(provider.Write, await admin.ResolveCommandAsync(tenant, "admin:publish:123", "post", cancellation));
         Assert.Equal("post", provider.ResourceId);
         Assert.Equal(previous, currentTenant.Id);
+    }
+
+    [Fact]
+    public async Task PublishingEndpointBindsTheSessionTenantAndRefusesCrossSiteWrites()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(cancellation);
+        var session = await identity.StartSessionAsync(principal.UserId, cancellation);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, cancellation);
+        var controller = new InstagramPublishingController(
+            GetRequiredService<VitreumRequestSession>(), new AdminInstagramOperations(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var request = new InstagramPublishRequest(Guid.NewGuid(),
+            new("Caption", InstagramPostKind.Feed, [new("https://media.example/image.jpg", "image/jpeg")]));
+        var anonymous = await controller.Publish(request, cancellation);
+        Assert.IsType<UnauthorizedResult>(anonymous.Result);
+
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        var blocked = await controller.Publish(request, cancellation);
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>(blocked.Result).StatusCode);
+        Assert.Null(probe.Post);
+
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        var accepted = await controller.Publish(request, cancellation);
+        Assert.Equal("confirmed", accepted.Value?.State);
+        Assert.Same(request.Post, probe.Post);
+        Assert.Equal($"admin.customer.publish:{request.RequestId:N}", probe.CommandIdentity);
+    }
+
+    [Fact]
+    public async Task EditedAndUnsentMessagesMutateOnlyTheMatchingTenantConversation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var tenant = Guid.NewGuid();
+        var otherTenant = Guid.NewGuid();
+        var binding = Guid.NewGuid();
+        var delivery = Guid.NewGuid().ToString("N");
+        var message = Guid.NewGuid().ToString("N");
+        var time = DateTimeOffset.UtcNow;
+        var context = new SocialEventContext(tenant, binding, delivery, time);
+
+        await Dispatch(tenant, new SocialMessageReceivedEto(tenant, binding, "zernio", delivery,
+            "thread", message, "person", "original", time, Historical: true, Actionable: false));
+        await Dispatch(otherTenant, new SocialMessageReceivedEto(otherTenant, Guid.NewGuid(), "zernio", Guid.NewGuid().ToString("N"),
+            "thread", message, "person", "other tenant", time, Historical: true, Actionable: false));
+
+        await Dispatch(tenant, new SocialMessageLifecycleEto(context, "thread", message, SocialMessageChange.Edited, time.AddMinutes(1), "edited"));
+        Assert.Equal("edited", await ReadText(tenant));
+        await Dispatch(tenant, new SocialMessageLifecycleEto(context, "thread", message, SocialMessageChange.Deleted, time.AddMinutes(2)));
+        await Dispatch(tenant, new SocialMessageLifecycleEto(context, "thread", message, SocialMessageChange.Edited, time.AddMinutes(3), "late edit"));
+        Assert.Equal("", await ReadText(tenant));
+        Assert.Equal("other tenant", await ReadText(otherTenant));
+
+        async Task Dispatch<T>(Guid tenantId, T evt) where T : class
+        {
+            using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
+            using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+            await GetRequiredService<IDistributedEventBus>().PublishAsync(evt, onUnitOfWorkComplete: false);
+            await uow.CompleteAsync(ct);
+        }
+
+        async Task<string> ReadText(Guid tenantId)
+        {
+            using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
+            using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
+            var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
+            var text = await db.Database.SqlQuery<string>($"""
+                SELECT "Text" AS "Value" FROM "VitreumAdminMessages"
+                WHERE "TenantId" = {tenantId} AND "ProviderMessageId" = {message}
+                """).SingleAsync(ct);
+            await uow.CompleteAsync(ct);
+            return text;
+        }
     }
 
     private sealed class OperatingPlaneProbe(ICurrentTenant currentTenant, Guid tenant, CancellationToken cancellation)

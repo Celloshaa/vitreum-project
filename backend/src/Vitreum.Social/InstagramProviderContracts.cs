@@ -72,7 +72,20 @@ public sealed record InstagramPublishingOptions(
     string? TimeZone = null,
     IReadOnlyList<string>? Tags = null,
     IReadOnlyList<string>? Hashtags = null,
-    IReadOnlyList<string>? Mentions = null);
+    IReadOnlyList<string>? Mentions = null,
+    bool UsePublishingQueue = false,
+    string? PublishingQueueId = null,
+    InstagramPostRecycling? Recycling = null);
+
+public enum InstagramRecyclingInterval { Week, Month }
+public sealed record InstagramPostRecycling(bool? Enabled = null, int? Gap = null, InstagramRecyclingInterval? Interval = null,
+    DateTimeOffset? StartDate = null, int? MaximumCopies = null, DateTimeOffset? EndDate = null,
+    IReadOnlyList<string>? CaptionVariations = null, bool ClearMaximumCopies = false, bool ClearEndDate = false);
+public sealed record InstagramQueueSlot(DayOfWeek Day, TimeOnly Time);
+public sealed record InstagramQueueSettings(string Name, string TimeZone, IReadOnlyList<InstagramQueueSlot> Slots,
+    string? Description = null, bool? Active = null);
+public sealed record InstagramQueueChanges(string? Name = null, string? TimeZone = null, IReadOnlyList<InstagramQueueSlot>? Slots = null,
+    string? Description = null, bool ClearDescription = false, bool? Active = null, bool MakeDefault = false);
 
 public enum InstagramTrialGraduation { Manual, Performance }
 public sealed record InstagramUserTag(string Username, decimal? X = null, decimal? Y = null, int? MediaIndex = null);
@@ -92,6 +105,13 @@ public sealed record InstagramMessageOptions(
     IReadOnlyList<InstagramMessageCard>? Cards = null,
     string? AttachmentName = null,
     bool? HumanAgent = null);
+
+public enum InstagramWebviewHeight { Compact, Tall, Full }
+public sealed record InstagramMenuButton(InstagramMessageButtonType Type, string Title, string? Url = null,
+    string? Payload = null, InstagramWebviewHeight? WebviewHeight = null);
+public sealed record InstagramPersistentMenu(string Locale, IReadOnlyList<InstagramMenuButton> Buttons,
+    bool? ComposerInputDisabled = null);
+public sealed record InstagramIceBreaker(string Question, string Payload);
 public sealed record InstagramResource(string Id, string? Status, string? Text, string? Url);
 public sealed record InstagramWriteResult(string? ResourceId, string State, InstagramProviderResult? Result = null, string? RequestId = null);
 public interface IInstagramOperatingPlane

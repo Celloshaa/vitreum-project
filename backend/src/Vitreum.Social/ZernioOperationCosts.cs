@@ -138,6 +138,18 @@ internal static class ZernioOperationCosts
         "listWebhookDeliveries" => 2,
         "createWebhookRedelivery" => 3,
         "getJob" => 1,
+        "hidePost" => 3,
+        "updatePostRecycling" => 3,
+        "deletePostRecycling" => 3,
+        "listQueues" => 2,
+        "getQueue" => 1,
+        "listQueueSlots" => 2,
+        "getNextQueueSlot" => 1,
+        "createQueue" => 3,
+        "updateQueue" => 3,
+        "deleteQueue" => 5,
+        "deleteQueues" => 10,
+        "createPostJob" => 5,
         _ => throw new InvalidOperationException("Uncatalogued Instagram operation.")
     };
 }

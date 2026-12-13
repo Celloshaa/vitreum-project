@@ -113,6 +113,43 @@ def subscription_events(spec: dict[str, Any], path: str) -> set[str]:
     return set(schema["properties"]["events"]["items"]["enum"])
 
 
+def check_customer_capability_rows(matrix: dict[str, Any]) -> tuple[set[str], list[str], dict[str, int]]:
+    inventory_ids = set()
+    for source in matrix["inventorySources"]:
+        inventory = load_json(INVENTORY_ROOT / source)
+        inventory_ids.update(row["operationId"] for row in inventory["operations"])
+        inventory_ids.update(row["operationId"] for row in inventory.get("excludedOperations", []))
+    exclusions = {"provider_restricted", "provider_operator_not_customer", "not_instagram",
+                  "unsupported_by_current_account", "provider_gap"}
+    resolved = {"implemented", "implemented_equivalent"}
+    statuses = exclusions | resolved | {"missing_must_implement"}
+    counts: dict[str, int] = {}
+    invalid = []
+    adapter_sources: dict[str, list[str]] = {}
+    for row in matrix["operations"]:
+        key, status = row["operationId"], row["status"]
+        counts[status] = counts.get(status, 0) + 1
+        fields = row.get("payload", [])
+        if status not in statuses or not row.get("reason") or len(fields) != len({field["field"] for field in fields}):
+            invalid.append(key)
+        if status in resolved and (not row.get("productReachability") or not row.get("tests") or
+                                   any(field["status"] == "missing_must_implement" for field in fields)):
+            invalid.append(key)
+        for field in fields:
+            if field["status"] not in statuses or not field.get("reason") or (
+                field["status"] in resolved and not field.get("vitreumField")
+            ):
+                invalid.append(f'{key}:{field["field"]}')
+        for mapping in row["adapterMappings"]:
+            file, entry = mapping["file"], mapping.get("entryPoint")
+            if file not in adapter_sources:
+                adapter_sources[file] = (Path("backend/src/Vitreum.Social") / file).read_text().splitlines()
+            if not any(f'"{key}"' in line and (entry is None or re.match(rf"\s*{re.escape(entry)}\b", line))
+                       for line in adapter_sources[file]):
+                invalid.append(f"{key}:{file}:{entry}")
+    return inventory_ids, sorted(set(invalid)), counts
+
+
 def verify_instagram_inventory(v2: dict[str, Any], timeout: float) -> dict[str, Any]:
     matrix = load_json(INVENTORY_ROOT / "instagram_customer_capability_matrix.json")
     webhooks = load_json(INVENTORY_ROOT / "instagram_v2_webhook_event_manifest.json")
@@ -130,9 +167,11 @@ def verify_instagram_inventory(v2: dict[str, Any], timeout: float) -> dict[str, 
             if isinstance(operation, dict) and "operationId" in operation:
                 operations[operation["operationId"]] = (method.upper(), path, operation)
     expected_operations = {row["operationId"]: row for row in matrix["operations"]}
+    inventory_ids, invalid_rows, status_counts = check_customer_capability_rows(matrix)
     direct_instagram = {
         key for key, (_, path, operation) in operations.items()
-        if re.search("instagram", f'{path} {operation.get("summary", "")} {operation.get("description", "")}', re.I)
+        if path.startswith(("/profiles/{profileId}/queues", "/post-jobs")) or
+        re.search("instagram", f'{path} {operation.get("summary", "")} {operation.get("description", "")}', re.I)
     }
 
     changed = []
@@ -144,6 +183,8 @@ def verify_instagram_inventory(v2: dict[str, Any], timeout: float) -> dict[str, 
 
     issues = {
         "unreviewedOperations": sorted(direct_instagram - expected_operations.keys()),
+        "removedInventoryOperations": sorted(inventory_ids - expected_operations.keys()),
+        "invalidCapabilityRows": invalid_rows,
         "missingOperations": sorted(expected_operations.keys() - operations.keys()),
         "changedRequests": sorted(changed),
         "unreviewedWebhookEvents": sorted(catalog - expected_events.keys()),
@@ -157,6 +198,7 @@ def verify_instagram_inventory(v2: dict[str, Any], timeout: float) -> dict[str, 
         "blocking": any(issues.values()) or len(matrix["operations"]) != len(expected_operations)
         or len(webhooks["events"]) != len(expected_events),
         "operations": len(expected_operations),
+        "operationStatuses": status_counts,
         "webhookCatalog": len(catalog),
         "typedWebhookEvents": len(registry),
         "drift": issues,

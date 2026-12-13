@@ -143,7 +143,7 @@ class PortableProfileStore:
                 temporary.unlink(missing_ok=True)
         return destination
 
-    def restore(self, profile_id: str, destination: str | Path) -> bool:
+    def restore(self, profile_id: str, destination: str | Path, *, replace_existing: bool = False) -> bool:
         artifact = self.artifact_path(profile_id)
         if not artifact.is_file():
             return False
@@ -171,6 +171,17 @@ class PortableProfileStore:
                     if staging.resolve() not in candidate.parents:
                         raise ProfileArtifactError("stored browser profile archive is invalid")
                 archive.extractall(staging, members=entries)
+                if destination_path.is_symlink():
+                    raise ProfileArtifactError("browser profile destination is a symbolic link")
+                if destination_path.exists() and replace_existing:
+                    prior = Path(temporary) / "previous"
+                    destination_path.rename(prior)
+                    try:
+                        staging.replace(destination_path)
+                    except OSError:
+                        prior.rename(destination_path)
+                        raise
+                    return True
                 if destination_path.exists():
                     destination_path.rmdir()
                 staging.replace(destination_path)

@@ -58,6 +58,7 @@ public sealed class AdminChatHistoryProvider(
             .AsNoTracking()
             .Where(x => x.TenantId == scope.TenantId &&
                         x.ConversationId == scope.ConversationId &&
+                        x.ProviderDeletedAt == null &&
                         x.ConversationRevision < scope.ConversationRevision)
             .OrderByDescending(x => x.OccurredAt)
             .ThenByDescending(x => x.Id)

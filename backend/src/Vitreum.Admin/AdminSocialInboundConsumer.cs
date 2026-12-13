@@ -10,7 +10,7 @@ namespace Vitreum.Admin;
 internal sealed class AdminSocialInboundConsumer(
     IDbContextProvider<VitreumAdminDbContext> contexts,
     ICancellationTokenProvider cancellationTokens)
-    : IDistributedEventHandler<SocialMessageReceivedEto>, ITransientDependency
+    : IDistributedEventHandler<SocialMessageReceivedEto>, IDistributedEventHandler<SocialMessageLifecycleEto>, ITransientDependency
 {
     public async Task HandleEventAsync(SocialMessageReceivedEto item)
     {
@@ -92,5 +92,31 @@ internal sealed class AdminSocialInboundConsumer(
             item.Historical ? "provider-history" : "provider-live"));
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task HandleEventAsync(SocialMessageLifecycleEto item)
+    {
+        if (item.Change == SocialMessageChange.Sent)
+            return;
+
+        var ct = cancellationTokens.Token;
+        var db = await contexts.GetDbContextAsync();
+        var tenantId = item.Context.TenantId;
+        var existing = await (
+            from message in db.Messages
+            join conversation in db.Conversations on message.ConversationId equals conversation.Id
+            where message.TenantId == tenantId &&
+                  conversation.TenantId == tenantId &&
+                  message.ProviderMessageId == item.PlatformMessageId &&
+                  conversation.ProviderConversationId == item.ConversationId
+            select new { Message = message, Conversation = conversation }).SingleOrDefaultAsync(ct);
+        if (existing is null)
+            return;
+
+        if (item.Change == SocialMessageChange.Read)
+            existing.Message.RecordProviderRead(item.ChangedAt);
+        else if (existing.Message.ApplyProviderContentChange(item.EditedText, item.ChangedAt, item.Change == SocialMessageChange.Deleted))
+            existing.Conversation.InvalidatePendingAiForContentChange();
+        await db.SaveChangesAsync(ct);
     }
 }

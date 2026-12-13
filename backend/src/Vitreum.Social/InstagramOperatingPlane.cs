@@ -12,9 +12,9 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
         using var uow = units.Begin(isTransactional: false);
         var db = await contexts.GetDbContextAsync();
         var tenantId = TenantId;
-        var binding = await db.InstagramAccounts.AsNoTracking().SingleAsync(x => x.TenantId == tenantId && x.Connected, ct);
+        var binding = await db.InstagramAccounts.AsNoTracking().SingleOrDefaultAsync(x => x.TenantId == tenantId && x.Connected, ct);
         await uow.CompleteAsync(ct);
-        return binding;
+        return binding ?? throw new SocialProviderException("instagram_connection_required");
     }
     public async Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default)
     {

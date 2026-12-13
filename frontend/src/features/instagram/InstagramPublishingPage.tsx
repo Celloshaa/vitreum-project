@@ -1,0 +1,177 @@
+import { useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Navigate } from "react-router";
+
+import {
+  instagramPublishingKey,
+  listInstagramPosts,
+  publishInstagramPost,
+  type InstagramPublishRequest
+} from "@/api/instagramPublishing";
+import { useInstagramStatus, useSession } from "@/api/queries";
+import { ActionButton } from "@/shared/ActionButton";
+import { ProductShell } from "@/shared/ProductShell";
+import { SurfaceCard } from "@/shared/SurfaceCard";
+
+const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
+
+function postKind(value: FormDataEntryValue | null) {
+  switch (value) {
+    case "carousel": return 1;
+    case "story": return 2;
+    case "reel": return 3;
+    default: return 0;
+  }
+}
+
+export default function InstagramPublishingPage() {
+  const session = useSession();
+  const status = useInstagramStatus(Boolean(session.data?.authenticated));
+  const connected = status.data?.state === "connected";
+  const [cursor, setCursor] = useState<string>();
+  const [feedback, setFeedback] = useState<string>();
+  const [attempt, setAttempt] = useState<{ intent: string; requestId: string }>();
+  const client = useQueryClient();
+  const posts = useQuery({
+    queryKey: [...instagramPublishingKey, cursor],
+    queryFn: () => listInstagramPosts(cursor),
+    enabled: connected
+  });
+  const nextCursor = posts.data?.nextCursor;
+  const publish = useMutation({ mutationFn: publishInstagramPost });
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const kind = postKind(fields.get("kind"));
+    const media = String(fields.get("media") ?? "").split(/\s+/).filter(Boolean).map(url => ({
+      url,
+      contentType: String(fields.get("contentType") ?? "image/jpeg")
+    }));
+    const schedule = String(fields.get("scheduledFor") ?? "");
+    const mode = fields.get("mode");
+    if (mode === "schedule" && !schedule) {
+      setFeedback("Choose when the post should publish.");
+      return;
+    }
+    const post: NonNullable<InstagramPublishRequest["post"]> = {
+      text: String(fields.get("text") ?? ""),
+      kind,
+      media,
+      ...(mode === "schedule" ? { scheduledFor: new Date(schedule).toISOString() } : {}),
+      ...(mode === "draft" ? { options: { isDraft: true } } : {})
+    };
+    const intent = JSON.stringify(post);
+    const requestId = attempt?.intent === intent ? attempt.requestId : crypto.randomUUID();
+    setAttempt({ intent, requestId });
+    setFeedback(undefined);
+    try {
+      const result = await publish.mutateAsync({ requestId, post });
+      if (result.state === "succeeded" || result.state === "reconciled") {
+        setFeedback(mode === "draft" ? "Draft saved." : "Publishing request received.");
+        form.reset();
+        setAttempt(undefined);
+        setCursor(undefined);
+        await client.invalidateQueries({ queryKey: instagramPublishingKey });
+      } else {
+        setFeedback("The publishing outcome is still unconfirmed. Check your posts before submitting again.");
+      }
+    } catch {
+      setFeedback("Vitreum couldn’t confirm the request. Check your posts before submitting again.");
+    }
+  }
+
+  if ((!session.isPending && !session.data?.authenticated) ||
+    (session.data?.authenticated && !status.isPending && !connected)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return (
+    <ProductShell instagramConnected={connected}>
+      {connected ? (
+        <div className="space-y-5">
+          <SurfaceCard>
+            <SurfaceCard.Header>
+              <SurfaceCard.Title>Publish to Instagram</SurfaceCard.Title>
+            </SurfaceCard.Header>
+            <SurfaceCard.Content>
+              <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+                <label className="block space-y-1">
+                  <span>Caption</span>
+                  <textarea className={fieldClass} maxLength={2200} name="text" rows={3} />
+                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1">
+                    <span>Post type</span>
+                    <select className={fieldClass} name="kind">
+                      <option value="feed">Feed post</option>
+                      <option value="carousel">Carousel</option>
+                      <option value="story">Story</option>
+                      <option value="reel">Reel</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span>Media format</span>
+                    <select className={fieldClass} name="contentType">
+                      <option value="image/jpeg">JPEG</option>
+                      <option value="image/png">PNG</option>
+                      <option value="video/mp4">MP4</option>
+                      <option value="video/quicktime">MOV</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="block space-y-1">
+                  <span>Public HTTPS media URLs, one per line</span>
+                  <textarea className={fieldClass} name="media" required rows={2} />
+                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1">
+                    <span>When to publish</span>
+                    <select className={fieldClass} name="mode">
+                      <option value="draft">Save draft</option>
+                      <option value="now">Publish now</option>
+                      <option value="schedule">Schedule</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span>Scheduled time</span>
+                    <input className={fieldClass} type="datetime-local" name="scheduledFor" />
+                  </label>
+                </div>
+                <ActionButton type="submit" disabled={publish.isPending}>
+                  {publish.isPending ? "Submitting…" : "Submit post"}
+                </ActionButton>
+                {feedback ? <p role="status">{feedback}</p> : null}
+              </form>
+            </SurfaceCard.Content>
+          </SurfaceCard>
+          <SurfaceCard>
+            <SurfaceCard.Header>
+              <SurfaceCard.Title>Instagram posts</SurfaceCard.Title>
+            </SurfaceCard.Header>
+            <SurfaceCard.Content className="space-y-4">
+              {posts.isPending ? <p role="status">Loading posts…</p> : null}
+              {posts.isError ? <p role="alert">Posts could not be loaded.</p> : null}
+              {posts.data?.items?.length === 0 ? <p>No posts on this page.</p> : null}
+              <ul className="space-y-2">
+                {posts.data?.items?.map(post => (
+                  <li className="rounded-xl border border-white/15 p-3" key={post.id}>
+                    <p>{post.text || "Media post"}</p>
+                    <p className="text-sm text-foreground/65">{post.status}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap gap-2">
+                {cursor ? <ActionButton quiet onClick={() => setCursor(undefined)}>First page</ActionButton> : null}
+                {nextCursor ? (
+                  <ActionButton quiet onClick={() => setCursor(nextCursor)}>Next page</ActionButton>
+                ) : null}
+              </div>
+            </SurfaceCard.Content>
+          </SurfaceCard>
+        </div>
+      ) : <p role="status">Checking your Instagram account…</p>}
+    </ProductShell>
+  );
+}

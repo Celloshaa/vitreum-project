@@ -443,6 +443,24 @@ public readonly record struct InstagramProviderAccountHealthSummaryPrecisionValu
     public static readonly InstagramProviderAccountHealthSummaryPrecisionValue AtLeast = new("atLeast");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAccountMentionMediaMediaItemsItemTypeValue>))]
+public readonly record struct InstagramProviderAccountMentionMediaMediaItemsItemTypeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAccountMentionMediaMediaItemsItemTypeValue>
+{
+    public static InstagramProviderAccountMentionMediaMediaItemsItemTypeValue From(string value) => new(value);
+    public static readonly InstagramProviderAccountMentionMediaMediaItemsItemTypeValue Image = new("image");
+    public static readonly InstagramProviderAccountMentionMediaMediaItemsItemTypeValue Video = new("video");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAccountMentionMediaMediaTypeValue>))]
+public readonly record struct InstagramProviderAccountMentionMediaMediaTypeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAccountMentionMediaMediaTypeValue>
+{
+    public static InstagramProviderAccountMentionMediaMediaTypeValue From(string value) => new(value);
+    public static readonly InstagramProviderAccountMentionMediaMediaTypeValue Image = new("image");
+    public static readonly InstagramProviderAccountMentionMediaMediaTypeValue Video = new("video");
+    public static readonly InstagramProviderAccountMentionMediaMediaTypeValue Carousel = new("carousel");
+    public static readonly InstagramProviderAccountMentionMediaMediaTypeValue Text = new("text");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAccountMentionPlatformValue>))]
 public readonly record struct InstagramProviderAccountMentionPlatformValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAccountMentionPlatformValue>
 {
@@ -2596,6 +2614,14 @@ public readonly record struct InstagramProviderFacebookPlatformOptionsContentTyp
     public static readonly InstagramProviderFacebookPlatformOptionsContentTypeValue Reel = new("reel");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderFacebookPlatformOptionsOutputContentTypeValue>))]
+public readonly record struct InstagramProviderFacebookPlatformOptionsOutputContentTypeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderFacebookPlatformOptionsOutputContentTypeValue>
+{
+    public static InstagramProviderFacebookPlatformOptionsOutputContentTypeValue From(string value) => new(value);
+    public static readonly InstagramProviderFacebookPlatformOptionsOutputContentTypeValue Story = new("story");
+    public static readonly InstagramProviderFacebookPlatformOptionsOutputContentTypeValue Reel = new("reel");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderFacebookPostLegDeferralReasonValue>))]
 public readonly record struct InstagramProviderFacebookPostLegDeferralReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderFacebookPostLegDeferralReasonValue>
 {
@@ -2734,6 +2760,14 @@ public readonly record struct InstagramProviderInstagramCollaborationInviteRespo
     public static InstagramProviderInstagramCollaborationInviteResponseActionValue From(string value) => new(value);
     public static readonly InstagramProviderInstagramCollaborationInviteResponseActionValue Accept = new("accept");
     public static readonly InstagramProviderInstagramCollaborationInviteResponseActionValue Decline = new("decline");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderInstagramPlatformOptionsOutputTrialParamsGraduationStrategyValue>))]
+public readonly record struct InstagramProviderInstagramPlatformOptionsOutputTrialParamsGraduationStrategyValue(string Value) : IInstagramProviderOpenValue<InstagramProviderInstagramPlatformOptionsOutputTrialParamsGraduationStrategyValue>
+{
+    public static InstagramProviderInstagramPlatformOptionsOutputTrialParamsGraduationStrategyValue From(string value) => new(value);
+    public static readonly InstagramProviderInstagramPlatformOptionsOutputTrialParamsGraduationStrategyValue MANUAL = new("MANUAL");
+    public static readonly InstagramProviderInstagramPlatformOptionsOutputTrialParamsGraduationStrategyValue SSPERFORMANCE = new("SS_PERFORMANCE");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderInstagramPlatformOptionsTrialParamsGraduationStrategyValue>))]
@@ -3241,6 +3275,20 @@ public readonly record struct InstagramProviderPostBulkValidationJobStatusValue(
     public static readonly InstagramProviderPostBulkValidationJobStatusValue Failed = new("failed");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPostDeleteFiltersStatusValue>))]
+public readonly record struct InstagramProviderPostDeleteFiltersStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderPostDeleteFiltersStatusValue>
+{
+    public static InstagramProviderPostDeleteFiltersStatusValue From(string value) => new(value);
+    public static readonly InstagramProviderPostDeleteFiltersStatusValue Draft = new("draft");
+    public static readonly InstagramProviderPostDeleteFiltersStatusValue PendingApproval = new("pending_approval");
+    public static readonly InstagramProviderPostDeleteFiltersStatusValue Scheduled = new("scheduled");
+    public static readonly InstagramProviderPostDeleteFiltersStatusValue Publishing = new("publishing");
+    public static readonly InstagramProviderPostDeleteFiltersStatusValue Published = new("published");
+    public static readonly InstagramProviderPostDeleteFiltersStatusValue Partial = new("partial");
+    public static readonly InstagramProviderPostDeleteFiltersStatusValue Failed = new("failed");
+    public static readonly InstagramProviderPostDeleteFiltersStatusValue Cancelled = new("cancelled");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPostEditJobStatusValue>))]
 public readonly record struct InstagramProviderPostEditJobStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderPostEditJobStatusValue>
 {
@@ -3292,6 +3340,14 @@ public readonly record struct InstagramProviderPostMetricRowSyncStatusValue(stri
     public static readonly InstagramProviderPostMetricRowSyncStatusValue Synced = new("synced");
     public static readonly InstagramProviderPostMetricRowSyncStatusValue Pending = new("pending");
     public static readonly InstagramProviderPostMetricRowSyncStatusValue Unavailable = new("unavailable");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPostRecyclingUpdateGapFreqValue>))]
+public readonly record struct InstagramProviderPostRecyclingUpdateGapFreqValue(string Value) : IInstagramProviderOpenValue<InstagramProviderPostRecyclingUpdateGapFreqValue>
+{
+    public static InstagramProviderPostRecyclingUpdateGapFreqValue From(string value) => new(value);
+    public static readonly InstagramProviderPostRecyclingUpdateGapFreqValue Week = new("week");
+    public static readonly InstagramProviderPostRecyclingUpdateGapFreqValue Month = new("month");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPostUnpublishJobStatusValue>))]
@@ -3648,6 +3704,14 @@ public readonly record struct InstagramProviderSnapchatPostLegStatusValue(string
     public static readonly InstagramProviderSnapchatPostLegStatusValue Failed = new("failed");
     public static readonly InstagramProviderSnapchatPostLegStatusValue Cancelled = new("cancelled");
     public static readonly InstagramProviderSnapchatPostLegStatusValue Uploading = new("uploading");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderSoundOption1AudioTypeValue>))]
+public readonly record struct InstagramProviderSoundOption1AudioTypeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderSoundOption1AudioTypeValue>
+{
+    public static InstagramProviderSoundOption1AudioTypeValue From(string value) => new(value);
+    public static readonly InstagramProviderSoundOption1AudioTypeValue Music = new("music");
+    public static readonly InstagramProviderSoundOption1AudioTypeValue OriginalSound = new("original_sound");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderStartAutomationRunResponseWarningsItemCodeValue>))]
@@ -5790,6 +5854,99 @@ public sealed class InstagramProviderAccountMention : InstagramProviderObject
     [JsonPropertyName("type")]
     [JsonRequired]
     public InstagramProviderAccountMentionTypeValue Type { get; init; }
+
+    [JsonPropertyName("caption")]
+    public string? Caption { get; init; }
+
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
+    [JsonPropertyName("mediaType")]
+    public string? MediaType { get; init; }
+
+    [JsonPropertyName("mediaProductType")]
+    public string? MediaProductType { get; init; }
+
+    [JsonPropertyName("mediaUrl")]
+    public string? MediaUrl { get; init; }
+
+    [JsonPropertyName("thumbnailUrl")]
+    public string? ThumbnailUrl { get; init; }
+
+    [JsonPropertyName("permalink")]
+    public string? Permalink { get; init; }
+
+    [JsonPropertyName("timestamp")]
+    public string? Timestamp { get; init; }
+
+    [JsonPropertyName("likeCount")]
+    public decimal? LikeCount { get; init; }
+
+    [JsonPropertyName("commentsCount")]
+    public decimal? CommentsCount { get; init; }
+
+    [JsonPropertyName("message")]
+    public string? Message { get; init; }
+
+    [JsonPropertyName("createdTime")]
+    public string? CreatedTime { get; init; }
+
+    [JsonPropertyName("taggedTime")]
+    public string? TaggedTime { get; init; }
+
+    [JsonPropertyName("permalinkUrl")]
+    public string? PermalinkUrl { get; init; }
+
+    [JsonPropertyName("pictureUrl")]
+    public string? PictureUrl { get; init; }
+
+    [JsonPropertyName("from")]
+    public InstagramProviderAccountMentionFromValue? FromValue { get; init; }
+
+    [JsonPropertyName("media")]
+    public InstagramProviderAccountMentionMedia? Media { get; init; }
+
+}
+
+public sealed class InstagramProviderAccountMentionFromValue : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+
+}
+
+public sealed class InstagramProviderAccountMentionMedia : InstagramProviderObject
+{
+    [JsonPropertyName("mediaType")]
+    [JsonRequired]
+    public InstagramProviderAccountMentionMediaMediaTypeValue MediaType { get; init; }
+
+    [JsonPropertyName("thumbnailUrl")]
+    [JsonRequired]
+    public string ThumbnailUrl { get; init; } = default!;
+
+    [JsonPropertyName("mediaItems")]
+    [JsonRequired]
+    public List<InstagramProviderAccountMentionMediaMediaItemsItem> MediaItems { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAccountMentionMediaMediaItemsItem : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public InstagramProviderAccountMentionMediaMediaItemsItemTypeValue Type { get; init; }
+
+    [JsonPropertyName("url")]
+    [JsonRequired]
+    public string Url { get; init; } = default!;
+
+    [JsonPropertyName("thumbnail")]
+    public string? Thumbnail { get; init; }
 
 }
 
@@ -12135,6 +12292,40 @@ public sealed class InstagramProviderCreateProfileRequest : InstagramProviderObj
 
 }
 
+public sealed class InstagramProviderCreateQueueRequest : InstagramProviderObject
+{
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
+    [JsonPropertyName("timezone")]
+    [JsonRequired]
+    public string Timezone { get; init; } = default!;
+
+    [JsonPropertyName("slots")]
+    [JsonRequired]
+    public List<InstagramProviderCreateQueueRequestSlotsItem> Slots { get; init; } = default!;
+
+    [JsonPropertyName("active")]
+    public bool? Active { get; init; }
+
+}
+
+public sealed class InstagramProviderCreateQueueRequestSlotsItem : InstagramProviderObject
+{
+    [JsonPropertyName("dayOfWeek")]
+    [JsonRequired]
+    public long DayOfWeek { get; init; }
+
+    [JsonPropertyName("time")]
+    [JsonRequired]
+    public string Time { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderCreateThreadControlChangeRequest : InstagramProviderObject
 {
     [JsonPropertyName("action")]
@@ -13122,6 +13313,75 @@ public sealed class InstagramProviderFacebookPlatformOptionsCarouselCardsItem : 
 
 }
 
+public sealed class InstagramProviderFacebookPlatformOptionsOutput : InstagramProviderObject
+{
+    [JsonPropertyName("contentType")]
+    public InstagramProviderFacebookPlatformOptionsOutputContentTypeValue? ContentType { get; init; }
+
+    [JsonPropertyName("title")]
+    public string? Title { get; init; }
+
+    [JsonPropertyName("firstComment")]
+    public string? FirstComment { get; init; }
+
+    [JsonPropertyName("isAiGenerated")]
+    public bool? IsAiGenerated { get; init; }
+
+    [JsonPropertyName("pageId")]
+    public string? PageId { get; init; }
+
+    [JsonPropertyName("albumId")]
+    public string? AlbumId { get; init; }
+
+    [JsonPropertyName("geoRestriction")]
+    public InstagramProviderGeoRestriction? GeoRestriction { get; init; }
+
+    [JsonPropertyName("collaborators")]
+    public List<string>? Collaborators { get; init; }
+
+    [JsonPropertyName("draft")]
+    public bool? Draft { get; init; }
+
+    [JsonPropertyName("carouselCards")]
+    public List<InstagramProviderFacebookPlatformOptionsOutputCarouselCardsItem>? CarouselCards { get; init; }
+
+    [JsonPropertyName("carouselLink")]
+    public string? CarouselLink { get; init; }
+
+    [JsonPropertyName("textFormatPresetId")]
+    public string? TextFormatPresetId { get; init; }
+
+    [JsonPropertyName("failedCollaborators")]
+    public List<InstagramProviderFacebookPlatformOptionsOutputFailedCollaboratorsItem>? FailedCollaborators { get; init; }
+
+}
+
+public sealed class InstagramProviderFacebookPlatformOptionsOutputCarouselCardsItem : InstagramProviderObject
+{
+    [JsonPropertyName("link")]
+    [JsonRequired]
+    public string Link { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
+}
+
+public sealed class InstagramProviderFacebookPlatformOptionsOutputFailedCollaboratorsItem : InstagramProviderObject
+{
+    [JsonPropertyName("pageId")]
+    [JsonRequired]
+    public string PageId { get; init; } = default!;
+
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public string Reason { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderFacebookPostLeg : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -13177,7 +13437,7 @@ public sealed class InstagramProviderFacebookPostLeg : InstagramProviderObject
     public string Platform { get; init; } = default!;
 
     [JsonPropertyName("platformOptions")]
-    public InstagramProviderFacebookPlatformOptions? PlatformOptions { get; init; }
+    public InstagramProviderFacebookPlatformOptionsOutput? PlatformOptions { get; init; }
 
 }
 
@@ -13879,6 +14139,18 @@ public sealed class InstagramProviderGooglebusinessPostLegError : InstagramProvi
 
 }
 
+public sealed class InstagramProviderHiddenPost : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("hidden")]
+    [JsonRequired]
+    public bool Hidden { get; init; }
+
+}
+
 public sealed class InstagramProviderInboxMetricRow : InstagramProviderObject
 {
     [JsonPropertyName("date")]
@@ -14208,6 +14480,131 @@ public sealed class InstagramProviderInstagramPlatformOptionsAudioConfiguration 
 
 }
 
+public sealed class InstagramProviderInstagramPlatformOptionsOutput : InstagramProviderObject
+{
+    [JsonPropertyName("contentType")]
+    public string? ContentType { get; init; }
+
+    [JsonPropertyName("shareToFeed")]
+    public bool? ShareToFeed { get; init; }
+
+    [JsonPropertyName("collaborators")]
+    public List<string>? Collaborators { get; init; }
+
+    [JsonPropertyName("firstComment")]
+    public string? FirstComment { get; init; }
+
+    [JsonPropertyName("trialParams")]
+    public InstagramProviderInstagramPlatformOptionsOutputTrialParams? TrialParams { get; init; }
+
+    [JsonPropertyName("userTags")]
+    public List<InstagramProviderInstagramPlatformOptionsOutputUserTagsItem>? UserTags { get; init; }
+
+    [JsonPropertyName("productTags")]
+    public List<InstagramProviderInstagramPlatformOptionsOutputProductTagsItem>? ProductTags { get; init; }
+
+    [JsonPropertyName("audioName")]
+    public string? AudioName { get; init; }
+
+    [JsonPropertyName("audioConfiguration")]
+    public InstagramProviderInstagramPlatformOptionsOutputAudioConfiguration? AudioConfiguration { get; init; }
+
+    [JsonPropertyName("muteAudio")]
+    public bool? MuteAudio { get; init; }
+
+    [JsonPropertyName("thumbOffset")]
+    public long? ThumbOffset { get; init; }
+
+    [JsonPropertyName("thumbnailUrl")]
+    public string? ThumbnailUrl { get; init; }
+
+    [JsonPropertyName("isAiGenerated")]
+    public bool? IsAiGenerated { get; init; }
+
+    [JsonPropertyName("isPaidPartnership")]
+    public bool? IsPaidPartnership { get; init; }
+
+    [JsonPropertyName("brandedContentSponsors")]
+    public List<string>? BrandedContentSponsors { get; init; }
+
+    [JsonPropertyName("commentsEnabled")]
+    public bool? CommentsEnabled { get; init; }
+
+    [JsonPropertyName("locationId")]
+    public string? LocationId { get; init; }
+
+    [JsonPropertyName("droppedCollaborators")]
+    public List<InstagramProviderInstagramPlatformOptionsOutputDroppedCollaboratorsItem>? DroppedCollaborators { get; init; }
+
+}
+
+public sealed class InstagramProviderInstagramPlatformOptionsOutputAudioConfiguration : InstagramProviderObject
+{
+    [JsonPropertyName("audioId")]
+    [JsonRequired]
+    public string AudioId { get; init; } = default!;
+
+    [JsonPropertyName("audioVolume")]
+    public long? AudioVolume { get; init; }
+
+    [JsonPropertyName("videoVolume")]
+    public long? VideoVolume { get; init; }
+
+}
+
+public sealed class InstagramProviderInstagramPlatformOptionsOutputDroppedCollaboratorsItem : InstagramProviderObject
+{
+    [JsonPropertyName("username")]
+    [JsonRequired]
+    public string Username { get; init; } = default!;
+
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public string Reason { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderInstagramPlatformOptionsOutputProductTagsItem : InstagramProviderObject
+{
+    [JsonPropertyName("productId")]
+    [JsonRequired]
+    public string ProductId { get; init; } = default!;
+
+    [JsonPropertyName("x")]
+    public decimal? X { get; init; }
+
+    [JsonPropertyName("y")]
+    public decimal? Y { get; init; }
+
+    [JsonPropertyName("mediaIndex")]
+    public long? MediaIndex { get; init; }
+
+}
+
+public sealed class InstagramProviderInstagramPlatformOptionsOutputTrialParams : InstagramProviderObject
+{
+    [JsonPropertyName("graduationStrategy")]
+    public InstagramProviderInstagramPlatformOptionsOutputTrialParamsGraduationStrategyValue? GraduationStrategy { get; init; }
+
+}
+
+public sealed class InstagramProviderInstagramPlatformOptionsOutputUserTagsItem : InstagramProviderObject
+{
+    [JsonPropertyName("username")]
+    [JsonRequired]
+    public string Username { get; init; } = default!;
+
+    [JsonPropertyName("x")]
+    public decimal? X { get; init; }
+
+    [JsonPropertyName("y")]
+    public decimal? Y { get; init; }
+
+    [JsonPropertyName("mediaIndex")]
+    public long? MediaIndex { get; init; }
+
+}
+
 public sealed class InstagramProviderInstagramPlatformOptionsProductTagsItem : InstagramProviderObject
 {
     [JsonPropertyName("productId")]
@@ -14304,7 +14701,7 @@ public sealed class InstagramProviderInstagramPostLeg : InstagramProviderObject
     public string Platform { get; init; } = default!;
 
     [JsonPropertyName("platformOptions")]
-    public InstagramProviderInstagramPlatformOptions? PlatformOptions { get; init; }
+    public InstagramProviderInstagramPlatformOptionsOutput? PlatformOptions { get; init; }
 
 }
 
@@ -15174,6 +15571,30 @@ public sealed class InstagramProviderListProfilesResponse : InstagramProviderObj
 }
 
 public sealed class InstagramProviderListProfilesResponsePagination : InstagramProviderObject
+{
+    [JsonPropertyName("nextCursor")]
+    [JsonRequired]
+    public string? NextCursor { get; init; }
+
+    [JsonPropertyName("hasMore")]
+    [JsonRequired]
+    public bool HasMore { get; init; }
+
+}
+
+public sealed class InstagramProviderListQueuesResponse : InstagramProviderObject
+{
+    [JsonPropertyName("data")]
+    [JsonRequired]
+    public List<InstagramProviderQueue> Data { get; init; } = default!;
+
+    [JsonPropertyName("pagination")]
+    [JsonRequired]
+    public InstagramProviderListQueuesResponsePagination Pagination { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderListQueuesResponsePagination : InstagramProviderObject
 {
     [JsonPropertyName("nextCursor")]
     [JsonRequired]
@@ -16730,6 +17151,22 @@ public sealed class InstagramProviderNegativeKeywordsWriteJobResult : InstagramP
 
 }
 
+public sealed class InstagramProviderNextQueueSlot : InstagramProviderObject
+{
+    [JsonPropertyName("queueId")]
+    [JsonRequired]
+    public string QueueId { get; init; } = default!;
+
+    [JsonPropertyName("timezone")]
+    [JsonRequired]
+    public string Timezone { get; init; } = default!;
+
+    [JsonPropertyName("slot")]
+    [JsonRequired]
+    public string Slot { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderOAuthApp : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -17542,6 +17979,39 @@ public sealed class InstagramProviderPostCommentSettings : InstagramProviderObje
 
 }
 
+public sealed class InstagramProviderPostDeleteFilters : InstagramProviderObject
+{
+    [JsonPropertyName("status")]
+    public InstagramProviderPostDeleteFiltersStatusValue? Status { get; init; }
+
+    [JsonPropertyName("profileId")]
+    public string? ProfileId { get; init; }
+
+    [JsonPropertyName("accountId")]
+    public string? AccountId { get; init; }
+
+    [JsonPropertyName("fromDate")]
+    public DateTimeOffset? FromDate { get; init; }
+
+    [JsonPropertyName("toDate")]
+    public DateTimeOffset? ToDate { get; init; }
+
+}
+
+public sealed class InstagramProviderPostDeleteJobRequest : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("postIds")]
+    public List<string>? PostIds { get; init; }
+
+    [JsonPropertyName("filters")]
+    public InstagramProviderPostDeleteFilters? Filters { get; init; }
+
+}
+
 public sealed class InstagramProviderPostEditJob : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -17629,6 +18099,18 @@ public sealed class InstagramProviderPostEditJobResult : InstagramProviderObject
     [JsonPropertyName("updatedFields")]
     [JsonRequired]
     public List<string> UpdatedFields { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderPostImportJobRequest : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("csv")]
+    [JsonRequired]
+    public string Csv { get; init; } = default!;
 
 }
 
@@ -18158,6 +18640,31 @@ public sealed class InstagramProviderPostMetricSlot : InstagramProviderObject
     [JsonPropertyName("metrics")]
     [JsonRequired]
     public Dictionary<string, decimal?> Metrics { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderPostRecyclingUpdate : InstagramProviderObject
+{
+    [JsonPropertyName("enabled")]
+    public bool? Enabled { get; init; }
+
+    [JsonPropertyName("gap")]
+    public long? Gap { get; init; }
+
+    [JsonPropertyName("gapFreq")]
+    public InstagramProviderPostRecyclingUpdateGapFreqValue? GapFreq { get; init; }
+
+    [JsonPropertyName("startDate")]
+    public DateTimeOffset? StartDate { get; init; }
+
+    [JsonPropertyName("expireCount")]
+    public long? ExpireCount { get; init; }
+
+    [JsonPropertyName("expireDate")]
+    public DateTimeOffset? ExpireDate { get; init; }
+
+    [JsonPropertyName("contentVariations")]
+    public List<string>? ContentVariations { get; init; }
 
 }
 
@@ -18986,6 +19493,50 @@ public sealed class InstagramProviderPurgedConversations : InstagramProviderObje
 
 }
 
+public sealed class InstagramProviderQueue : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("profileId")]
+    [JsonRequired]
+    public string ProfileId { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("description")]
+    [JsonRequired]
+    public string? Description { get; init; }
+
+    [JsonPropertyName("timezone")]
+    [JsonRequired]
+    public string Timezone { get; init; } = default!;
+
+    [JsonPropertyName("slots")]
+    [JsonRequired]
+    public List<InstagramProviderQueueSlotsItem> Slots { get; init; } = default!;
+
+    [JsonPropertyName("active")]
+    [JsonRequired]
+    public bool Active { get; init; }
+
+    [JsonPropertyName("isDefault")]
+    [JsonRequired]
+    public bool IsDefault { get; init; }
+
+    [JsonPropertyName("createdAt")]
+    [JsonRequired]
+    public string CreatedAt { get; init; } = default!;
+
+    [JsonPropertyName("updatedAt")]
+    [JsonRequired]
+    public string UpdatedAt { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderQueueDeleteAllJob : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -19204,6 +19755,22 @@ public sealed class InstagramProviderQueueReshuffleJobProgress : InstagramProvid
 
 }
 
+public sealed class InstagramProviderQueueReshuffleJobRequest : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("profileId")]
+    [JsonRequired]
+    public string ProfileId { get; init; } = default!;
+
+    [JsonPropertyName("queueId")]
+    [JsonRequired]
+    public string QueueId { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderQueueReshuffleJobResult : InstagramProviderObject
 {
     [JsonPropertyName("queueId")]
@@ -19217,6 +19784,34 @@ public sealed class InstagramProviderQueueReshuffleJobResult : InstagramProvider
     [JsonPropertyName("skippedDailyLimit")]
     [JsonRequired]
     public decimal SkippedDailyLimit { get; init; }
+
+}
+
+public sealed class InstagramProviderQueueSlotPreview : InstagramProviderObject
+{
+    [JsonPropertyName("queueId")]
+    [JsonRequired]
+    public string QueueId { get; init; } = default!;
+
+    [JsonPropertyName("timezone")]
+    [JsonRequired]
+    public string Timezone { get; init; } = default!;
+
+    [JsonPropertyName("slots")]
+    [JsonRequired]
+    public List<string> Slots { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderQueueSlotsItem : InstagramProviderObject
+{
+    [JsonPropertyName("dayOfWeek")]
+    [JsonRequired]
+    public decimal DayOfWeek { get; init; }
+
+    [JsonPropertyName("time")]
+    [JsonRequired]
+    public string Time { get; init; } = default!;
 
 }
 
@@ -20421,6 +21016,33 @@ public sealed class InstagramProviderSoundOption1 : InstagramProviderObject
     [JsonPropertyName("title")]
     public string? Title { get; init; }
 
+    [JsonPropertyName("audioType")]
+    public InstagramProviderSoundOption1AudioTypeValue? AudioType { get; init; }
+
+    [JsonPropertyName("durationInMs")]
+    public decimal? DurationInMs { get; init; }
+
+    [JsonPropertyName("displayArtist")]
+    public string? DisplayArtist { get; init; }
+
+    [JsonPropertyName("coverArtworkThumbnailUrl")]
+    public string? CoverArtworkThumbnailUrl { get; init; }
+
+    [JsonPropertyName("downloadUrl")]
+    public string? DownloadUrl { get; init; }
+
+    [JsonPropertyName("igUsername")]
+    public string? IgUsername { get; init; }
+
+    [JsonPropertyName("profilePictureUrl")]
+    public string? ProfilePictureUrl { get; init; }
+
+    [JsonPropertyName("isAdsEligible")]
+    public bool? IsAdsEligible { get; init; }
+
+    [JsonPropertyName("onPlatformAudioPreviewLink")]
+    public string? OnPlatformAudioPreviewLink { get; init; }
+
 }
 
 public sealed class InstagramProviderSoundOption2 : InstagramProviderObject
@@ -20440,6 +21062,43 @@ public sealed class InstagramProviderSoundOption2 : InstagramProviderObject
     [JsonPropertyName("name")]
     [JsonRequired]
     public string Name { get; init; } = default!;
+
+    [JsonPropertyName("artist")]
+    public string? Artist { get; init; }
+
+    [JsonPropertyName("durationSec")]
+    public decimal? DurationSec { get; init; }
+
+    [JsonPropertyName("genres")]
+    public List<string>? Genres { get; init; }
+
+    [JsonPropertyName("previewUrl")]
+    public string? PreviewUrl { get; init; }
+
+    [JsonPropertyName("thumbnailUrl")]
+    public string? ThumbnailUrl { get; init; }
+
+    [JsonPropertyName("rank")]
+    public decimal? Rank { get; init; }
+
+    [JsonPropertyName("clip")]
+    public InstagramProviderSoundOption2Clip? Clip { get; init; }
+
+}
+
+public sealed class InstagramProviderSoundOption2Clip : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("durationSec")]
+    [JsonRequired]
+    public decimal DurationSec { get; init; }
+
+    [JsonPropertyName("previewUrl")]
+    [JsonRequired]
+    public string PreviewUrl { get; init; } = default!;
 
 }
 
@@ -22366,6 +23025,40 @@ public sealed class InstagramProviderUpdateProfileRequest : InstagramProviderObj
 
 }
 
+public sealed class InstagramProviderUpdateQueueRequest : InstagramProviderObject
+{
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
+    [JsonPropertyName("timezone")]
+    public string? Timezone { get; init; }
+
+    [JsonPropertyName("slots")]
+    public List<InstagramProviderUpdateQueueRequestSlotsItem>? Slots { get; init; }
+
+    [JsonPropertyName("active")]
+    public bool? Active { get; init; }
+
+    [JsonPropertyName("isDefault")]
+    public bool? IsDefault { get; init; }
+
+}
+
+public sealed class InstagramProviderUpdateQueueRequestSlotsItem : InstagramProviderObject
+{
+    [JsonPropertyName("dayOfWeek")]
+    [JsonRequired]
+    public long DayOfWeek { get; init; }
+
+    [JsonPropertyName("time")]
+    [JsonRequired]
+    public string Time { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderUpdateWebhookRequest : InstagramProviderObject
 {
     [JsonPropertyName("name")]
@@ -24222,6 +24915,182 @@ internal sealed class InstagramProviderCreateMetricReportRequestTimeIncrementUni
             return;
         }
         throw new JsonException("InstagramProviderCreateMetricReportRequestTimeIncrementUnion has no value.");
+    }
+}
+
+[JsonConverter(typeof(InstagramProviderCreatePostJobRequestUnionJsonConverter))]
+public sealed class InstagramProviderCreatePostJobRequestUnion : IInstagramProviderPayload
+{
+    public InstagramProviderPostImportJobRequest? Option1 { get; private init; }
+    public InstagramProviderPostDeleteJobRequest? Option2 { get; private init; }
+    public InstagramProviderQueueReshuffleJobRequest? Option3 { get; private init; }
+    public JsonElement? Unknown { get; private init; }
+
+    internal static InstagramProviderCreatePostJobRequestUnion FromOption1(InstagramProviderPostImportJobRequest value) => new() { Option1 = value };
+    internal static InstagramProviderCreatePostJobRequestUnion FromOption2(InstagramProviderPostDeleteJobRequest value) => new() { Option2 = value };
+    internal static InstagramProviderCreatePostJobRequestUnion FromOption3(InstagramProviderQueueReshuffleJobRequest value) => new() { Option3 = value };
+    internal static InstagramProviderCreatePostJobRequestUnion FromUnknown(JsonElement value) => new() { Unknown = value };
+}
+
+internal sealed class InstagramProviderCreatePostJobRequestUnionJsonConverter : JsonConverter<InstagramProviderCreatePostJobRequestUnion>
+{
+    public override InstagramProviderCreatePostJobRequestUnion Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var document = JsonDocument.ParseValue(ref reader);
+        var evidence = document.RootElement.Clone();
+        if (evidence.ValueKind == JsonValueKind.Object && evidence.TryGetProperty("type", out var discriminator) && discriminator.ValueKind == JsonValueKind.String)
+        {
+            switch (discriminator.GetString())
+            {
+                case "import":
+                    return InstagramProviderCreatePostJobRequestUnion.FromOption1(JsonSerializer.Deserialize<InstagramProviderPostImportJobRequest>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "delete":
+                    return InstagramProviderCreatePostJobRequestUnion.FromOption2(JsonSerializer.Deserialize<InstagramProviderPostDeleteJobRequest>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "queue_reshuffle":
+                    return InstagramProviderCreatePostJobRequestUnion.FromOption3(JsonSerializer.Deserialize<InstagramProviderQueueReshuffleJobRequest>(evidence.GetRawText(), options) ?? throw new JsonException());
+            }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderPostImportJobRequest>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderCreatePostJobRequestUnion.FromOption1(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderPostDeleteJobRequest>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderCreatePostJobRequestUnion.FromOption2(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderQueueReshuffleJobRequest>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderCreatePostJobRequestUnion.FromOption3(value);
+            }
+            catch (JsonException) { }
+        }
+        return InstagramProviderCreatePostJobRequestUnion.FromUnknown(evidence);
+    }
+
+    public override void Write(Utf8JsonWriter writer, InstagramProviderCreatePostJobRequestUnion value, JsonSerializerOptions options)
+    {
+        if (value.Option1 is { } option1)
+        {
+            JsonSerializer.Serialize(writer, option1, options);
+            return;
+        }
+        if (value.Option2 is { } option2)
+        {
+            JsonSerializer.Serialize(writer, option2, options);
+            return;
+        }
+        if (value.Option3 is { } option3)
+        {
+            JsonSerializer.Serialize(writer, option3, options);
+            return;
+        }
+        if (value.Unknown is { } unknown)
+        {
+            unknown.WriteTo(writer);
+            return;
+        }
+        throw new JsonException("InstagramProviderCreatePostJobRequestUnion has no value.");
+    }
+}
+
+[JsonConverter(typeof(InstagramProviderCreatePostJobResponseUnionJsonConverter))]
+public sealed class InstagramProviderCreatePostJobResponseUnion : IInstagramProviderPayload
+{
+    public InstagramProviderPostBulkUploadJob? Option1 { get; private init; }
+    public InstagramProviderPostBulkDeleteJob? Option2 { get; private init; }
+    public InstagramProviderQueueReshuffleJob? Option3 { get; private init; }
+    public JsonElement? Unknown { get; private init; }
+
+    internal static InstagramProviderCreatePostJobResponseUnion FromOption1(InstagramProviderPostBulkUploadJob value) => new() { Option1 = value };
+    internal static InstagramProviderCreatePostJobResponseUnion FromOption2(InstagramProviderPostBulkDeleteJob value) => new() { Option2 = value };
+    internal static InstagramProviderCreatePostJobResponseUnion FromOption3(InstagramProviderQueueReshuffleJob value) => new() { Option3 = value };
+    internal static InstagramProviderCreatePostJobResponseUnion FromUnknown(JsonElement value) => new() { Unknown = value };
+}
+
+internal sealed class InstagramProviderCreatePostJobResponseUnionJsonConverter : JsonConverter<InstagramProviderCreatePostJobResponseUnion>
+{
+    public override InstagramProviderCreatePostJobResponseUnion Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        using var document = JsonDocument.ParseValue(ref reader);
+        var evidence = document.RootElement.Clone();
+        if (evidence.ValueKind == JsonValueKind.Object && evidence.TryGetProperty("type", out var discriminator) && discriminator.ValueKind == JsonValueKind.String)
+        {
+            switch (discriminator.GetString())
+            {
+                case "post_bulk_upload":
+                    return InstagramProviderCreatePostJobResponseUnion.FromOption1(JsonSerializer.Deserialize<InstagramProviderPostBulkUploadJob>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "post_bulk_delete":
+                    return InstagramProviderCreatePostJobResponseUnion.FromOption2(JsonSerializer.Deserialize<InstagramProviderPostBulkDeleteJob>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "queue_reshuffle":
+                    return InstagramProviderCreatePostJobResponseUnion.FromOption3(JsonSerializer.Deserialize<InstagramProviderQueueReshuffleJob>(evidence.GetRawText(), options) ?? throw new JsonException());
+            }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderPostBulkUploadJob>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderCreatePostJobResponseUnion.FromOption1(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderPostBulkDeleteJob>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderCreatePostJobResponseUnion.FromOption2(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderQueueReshuffleJob>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderCreatePostJobResponseUnion.FromOption3(value);
+            }
+            catch (JsonException) { }
+        }
+        return InstagramProviderCreatePostJobResponseUnion.FromUnknown(evidence);
+    }
+
+    public override void Write(Utf8JsonWriter writer, InstagramProviderCreatePostJobResponseUnion value, JsonSerializerOptions options)
+    {
+        if (value.Option1 is { } option1)
+        {
+            JsonSerializer.Serialize(writer, option1, options);
+            return;
+        }
+        if (value.Option2 is { } option2)
+        {
+            JsonSerializer.Serialize(writer, option2, options);
+            return;
+        }
+        if (value.Option3 is { } option3)
+        {
+            JsonSerializer.Serialize(writer, option3, options);
+            return;
+        }
+        if (value.Unknown is { } unknown)
+        {
+            unknown.WriteTo(writer);
+            return;
+        }
+        throw new JsonException("InstagramProviderCreatePostJobResponseUnion has no value.");
     }
 }
 
@@ -27826,11 +28695,13 @@ internal static class InstagramProviderResponseRegistry
             ["createOAuthApp"] = new(typeof(InstagramProviderOAuthApp), typeof(InstagramProviderOAuthApp)),
             ["createOAuthAppCheck"] = new(typeof(InstagramProviderOAuthApp), typeof(InstagramProviderOAuthApp)),
             ["createPost"] = new(typeof(InstagramProviderPost), typeof(InstagramProviderPost)),
+            ["createPostJob"] = new(typeof(InstagramProviderCreatePostJobResponseUnion), typeof(InstagramProviderCreatePostJobResponseUnion)),
             ["createPostPlatformDeletion"] = new(typeof(InstagramProviderPostUnpublishJob), typeof(InstagramProviderPostUnpublishJob)),
             ["createPostRetry"] = new(typeof(InstagramProviderPublishJob), typeof(InstagramProviderPublishJob)),
             ["createPostReview"] = new(typeof(InstagramProviderPost), typeof(InstagramProviderPost)),
             ["createPostWindow"] = new(typeof(InstagramProviderCreatePostWindowResponseUnion), typeof(InstagramProviderCreatePostWindowResponseUnion)),
             ["createProfile"] = new(typeof(InstagramProviderProfile), typeof(InstagramProviderProfile)),
+            ["createQueue"] = new(typeof(InstagramProviderQueue), typeof(InstagramProviderQueue)),
             ["createThreadControlChange"] = new(typeof(InstagramProviderThreadControlChange), typeof(InstagramProviderThreadControlChange)),
             ["createTypingIndicator"] = new(typeof(InstagramProviderTypingIndicator), typeof(InstagramProviderTypingIndicator)),
             ["createWebhook"] = new(typeof(InstagramProviderCreatedWebhook), typeof(InstagramProviderCreatedWebhook)),
@@ -27847,7 +28718,10 @@ internal static class InstagramProviderResponseRegistry
             ["deleteMessageReaction"] = new(typeof(InstagramProviderDeletedMessageReaction), typeof(InstagramProviderDeletedMessageReaction)),
             ["deleteOAuthApp"] = new(typeof(InstagramProviderDeleteOAuthAppResponse), typeof(InstagramProviderDeleteOAuthAppResponse)),
             ["deletePost"] = new(typeof(InstagramProviderDeletedResource), typeof(InstagramProviderDeletedResource)),
+            ["deletePostRecycling"] = new(typeof(InstagramProviderPost), typeof(InstagramProviderPost)),
             ["deletePostWindow"] = new(typeof(InstagramProviderPostWindow), typeof(InstagramProviderPostWindow)),
+            ["deleteQueue"] = new(typeof(InstagramProviderQueueDeleteJob), typeof(InstagramProviderQueueDeleteJob)),
+            ["deleteQueues"] = new(typeof(InstagramProviderQueueDeleteAllJob), typeof(InstagramProviderQueueDeleteAllJob)),
             ["deleteWebhook"] = new(typeof(InstagramProviderDeletedResource), typeof(InstagramProviderDeletedResource)),
             ["getAccount"] = new(typeof(InstagramProviderAccount), typeof(InstagramProviderAccount)),
             ["getAccountCapabilities"] = new(typeof(InstagramProviderAccountCapabilities), typeof(InstagramProviderAccountCapabilities)),
@@ -27873,6 +28747,7 @@ internal static class InstagramProviderResponseRegistry
             ["getMessageAttachment"] = new(typeof(InstagramProviderMessageAttachment), typeof(InstagramProviderMessageAttachment)),
             ["getMessagingProfile"] = new(typeof(InstagramProviderMessagingProfile), typeof(InstagramProviderMessagingProfile)),
             ["getMetricsCatalog"] = new(typeof(InstagramProviderGetMetricsCatalogResponse), typeof(InstagramProviderMetricEntity)),
+            ["getNextQueueSlot"] = new(typeof(InstagramProviderNextQueueSlot), typeof(InstagramProviderNextQueueSlot)),
             ["getOAuthApp"] = new(typeof(InstagramProviderOAuthApp), typeof(InstagramProviderOAuthApp)),
             ["getPost"] = new(typeof(InstagramProviderPost), typeof(InstagramProviderPost)),
             ["getPostMetrics"] = new(typeof(InstagramProviderGetPostMetricsResponse), typeof(InstagramProviderGetPostMetricsItemUnion)),
@@ -27880,10 +28755,12 @@ internal static class InstagramProviderResponseRegistry
             ["getProfile"] = new(typeof(InstagramProviderProfile), typeof(InstagramProviderProfile)),
             ["getProfileLookup"] = new(typeof(InstagramProviderProfileLookup), typeof(InstagramProviderProfileLookup)),
             ["getPublishingLimits"] = new(typeof(InstagramProviderPublishingLimits), typeof(InstagramProviderPublishingLimits)),
+            ["getQueue"] = new(typeof(InstagramProviderQueue), typeof(InstagramProviderQueue)),
             ["getSound"] = new(typeof(InstagramProviderSound), typeof(InstagramProviderSound)),
             ["getWebhook"] = new(typeof(InstagramProviderWebhook), typeof(InstagramProviderWebhook)),
             ["getWebhookCredentials"] = new(typeof(InstagramProviderWebhookCredentials), typeof(InstagramProviderWebhookCredentials)),
             ["getWebhookSubscription"] = new(typeof(InstagramProviderWebhookSubscription), typeof(InstagramProviderWebhookSubscription)),
+            ["hidePost"] = new(typeof(InstagramProviderHiddenPost), typeof(InstagramProviderHiddenPost)),
             ["likePost"] = new(typeof(InstagramProviderPostLike), typeof(InstagramProviderPostLike)),
             ["listAccountHealth"] = new(typeof(InstagramProviderListAccountHealthResponse), typeof(InstagramProviderAccountHealth)),
             ["listAccountMentions"] = new(typeof(InstagramProviderListAccountMentionsResponse), typeof(InstagramProviderAccountMention)),
@@ -27907,6 +28784,8 @@ internal static class InstagramProviderResponseRegistry
             ["listPostWindows"] = new(typeof(InstagramProviderListPostWindowsResponse), typeof(InstagramProviderPostWindow)),
             ["listPosts"] = new(typeof(InstagramProviderListPostsResponse), typeof(InstagramProviderPost)),
             ["listProfiles"] = new(typeof(InstagramProviderListProfilesResponse), typeof(InstagramProviderListedProfile)),
+            ["listQueueSlots"] = new(typeof(InstagramProviderQueueSlotPreview), typeof(InstagramProviderQueueSlotPreview)),
+            ["listQueues"] = new(typeof(InstagramProviderListQueuesResponse), typeof(InstagramProviderQueue)),
             ["listSounds"] = new(typeof(InstagramProviderListSoundsResponse), typeof(InstagramProviderSound)),
             ["listTeamWebhookDeliveries"] = new(typeof(InstagramProviderListTeamWebhookDeliveriesResponse), typeof(InstagramProviderTeamWebhookDelivery)),
             ["listWebhookDeliveries"] = new(typeof(InstagramProviderListWebhookDeliveriesResponse), typeof(InstagramProviderListWebhookDeliveriesItem)),
@@ -27931,7 +28810,9 @@ internal static class InstagramProviderResponseRegistry
             ["updateOAuthApp"] = new(typeof(InstagramProviderOAuthApp), typeof(InstagramProviderOAuthApp)),
             ["updatePost"] = new(typeof(InstagramProviderPost), typeof(InstagramProviderPost)),
             ["updatePostCommentSettings"] = new(typeof(InstagramProviderPostCommentSettings), typeof(InstagramProviderPostCommentSettings)),
+            ["updatePostRecycling"] = new(typeof(InstagramProviderPost), typeof(InstagramProviderPost)),
             ["updateProfile"] = new(typeof(InstagramProviderProfile), typeof(InstagramProviderProfile)),
+            ["updateQueue"] = new(typeof(InstagramProviderQueue), typeof(InstagramProviderQueue)),
             ["updateWebhook"] = new(typeof(InstagramProviderWebhook), typeof(InstagramProviderWebhook)),
             ["updateWorkspaceInboxSync"] = new(typeof(InstagramProviderWorkspaceInboxSync), typeof(InstagramProviderWorkspaceInboxSync)),
             ["validateMedia"] = new(typeof(InstagramProviderMediaValidation), typeof(InstagramProviderMediaValidation)),

@@ -72,6 +72,7 @@ public sealed class AdminConversationCoordinator(
             .AsNoTracking()
             .Where(x => x.TenantId == tenantId &&
                         x.ConversationId == conversation.Id &&
+                        x.ProviderDeletedAt == null &&
                         x.Direction == "inbound")
             .OrderByDescending(x => x.ConversationRevision)
             .ThenByDescending(x => x.OccurredAt)
@@ -93,11 +94,9 @@ public sealed class AdminConversationCoordinator(
             cancellationToken);
 
         db = await contexts.GetDbContextAsync();
-        conversation = await db.Conversations.SingleAsync(
-            x => x.Id == conversationId && x.TenantId == tenantId,
-            cancellationToken);
+        await db.Entry(conversation).ReloadAsync(cancellationToken);
 
-        if (conversation.ProviderStandby || conversation.Revision != revision ||
+        if (db.Entry(conversation).State == EntityState.Detached || conversation.ProviderStandby || conversation.Revision != revision ||
             !string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
         {
             return new(commandIdentity, "stale", null, revision, Sent: false);
