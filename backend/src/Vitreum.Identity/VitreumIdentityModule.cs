@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore;
@@ -58,6 +59,20 @@ public sealed class VitreumIdentityModule : AbpModule
             {
                 db.Database.CloseConnection();
             }
+        }
+
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var bootstrapUserIdValue = configuration["Identity:PlatformOwnerBootstrapUserId"];
+        if (!string.IsNullOrWhiteSpace(bootstrapUserIdValue))
+        {
+            if (!Guid.TryParse(bootstrapUserIdValue, out var bootstrapUserId))
+            {
+                throw new InvalidOperationException(
+                    "Identity:PlatformOwnerBootstrapUserId must be a valid VitreumUser GUID.");
+            }
+
+            var identity = scope.ServiceProvider.GetRequiredService<VitreumIdentityService>();
+            identity.EnsurePlatformOwnerBootstrapAsync(bootstrapUserId).GetAwaiter().GetResult();
         }
     }
 }

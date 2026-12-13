@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -121,7 +122,99 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
         Assert.NotEqual(first.TenantId, other.TenantId);
     }
 
+    [Fact]
+    public async Task PlatformOwnerCapabilityPersistsAcrossReloginAndOwnerEndpointsReauthorizeServerSide()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var requestSession = GetRequiredService<VitreumRequestSession>();
+        var ownerSubject = $"google-owner-{Guid.NewGuid():N}";
+        var owner = await identity.GetOrCreateExternalUserAsync(
+            "google",
+            ownerSubject,
+            "owner@example.test",
+            true,
+            "Owner User",
+            cancellationToken);
+        var ordinary = await identity.CreateUserAsync(cancellationToken);
 
+        Assert.NotEqual(owner.TenantId, ordinary.TenantId);
+        Assert.True(await identity.EnsurePlatformOwnerBootstrapAsync(owner.UserId, cancellationToken));
+        Assert.True(await identity.HasCapabilityAsync(
+            owner.UserId,
+            VitreumCapability.PlatformOwner,
+            cancellationToken));
+        Assert.False(await identity.EnsurePlatformOwnerBootstrapAsync(ordinary.UserId, cancellationToken));
+
+        var ownerSession = await identity.StartSessionAsync(owner.UserId, cancellationToken);
+        var ordinarySession = await identity.StartSessionAsync(ordinary.UserId, cancellationToken);
+
+        var currentUserController = new VitreumCurrentUserController(identity, requestSession);
+        var ownerHttp = new DefaultHttpContext();
+        ownerHttp.Request.Headers.Cookie = $"{VitreumSessionCookie.Name}={ownerSession:N}";
+        currentUserController.ControllerContext = new ControllerContext { HttpContext = ownerHttp };
+
+        var currentOwner = await currentUserController.GetCurrentUser(cancellationToken);
+        Assert.True(currentOwner.Authenticated);
+        Assert.Equal(owner.UserId, currentOwner.UserId);
+        Assert.Equal(owner.TenantId, currentOwner.TenantId);
+        Assert.Equal("Owner User", currentOwner.DisplayName);
+        Assert.Equal("owner@example.test", currentOwner.Email);
+        Assert.True(currentOwner.PlatformOwner);
+        Assert.Equal("no-store", ownerHttp.Response.Headers.CacheControl.ToString());
+
+        var serializedCurrentUser = JsonSerializer.Serialize(currentOwner);
+        Assert.DoesNotContain(ownerSubject, serializedCurrentUser, StringComparison.Ordinal);
+        Assert.DoesNotContain("subject", serializedCurrentUser, StringComparison.OrdinalIgnoreCase);
+
+        var ownerApi = new VitreumOwnerIdentityController(identity, requestSession);
+        ownerApi.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+        Assert.IsType<UnauthorizedResult>(await ownerApi.GrantPlatformOwner(ordinary.UserId, cancellationToken));
+        Assert.False(await identity.HasCapabilityAsync(
+            ordinary.UserId,
+            VitreumCapability.PlatformOwner,
+            cancellationToken));
+
+        var ordinaryHttp = new DefaultHttpContext();
+        ordinaryHttp.Request.Headers.Cookie = $"{VitreumSessionCookie.Name}={ordinarySession:N}";
+        ownerApi.ControllerContext = new ControllerContext { HttpContext = ordinaryHttp };
+        Assert.IsType<ForbidResult>(await ownerApi.GrantPlatformOwner(ordinary.UserId, cancellationToken));
+        Assert.False(await identity.HasCapabilityAsync(
+            ordinary.UserId,
+            VitreumCapability.PlatformOwner,
+            cancellationToken));
+
+        ownerApi.ControllerContext = new ControllerContext { HttpContext = ownerHttp };
+        Assert.IsType<NoContentResult>(await ownerApi.GrantPlatformOwner(ordinary.UserId, cancellationToken));
+        Assert.True(await identity.HasCapabilityAsync(
+            ordinary.UserId,
+            VitreumCapability.PlatformOwner,
+            cancellationToken));
+
+        await identity.EndSessionAsync(ownerSession, cancellationToken);
+        var replacementOwnerSession = await identity.StartSessionAsync(owner.UserId, cancellationToken);
+        var reloginHttp = new DefaultHttpContext();
+        reloginHttp.Request.Headers.Cookie = $"{VitreumSessionCookie.Name}={replacementOwnerSession:N}";
+        currentUserController.ControllerContext = new ControllerContext { HttpContext = reloginHttp };
+        var currentOwnerAfterRelogin = await currentUserController.GetCurrentUser(cancellationToken);
+        Assert.True(currentOwnerAfterRelogin.PlatformOwner);
+        Assert.Equal(owner.UserId, currentOwnerAfterRelogin.UserId);
+
+        ownerApi.ControllerContext = new ControllerContext { HttpContext = reloginHttp };
+        Assert.IsType<NoContentResult>(await ownerApi.RevokePlatformOwner(ordinary.UserId, cancellationToken));
+        Assert.False(await identity.HasCapabilityAsync(
+            ordinary.UserId,
+            VitreumCapability.PlatformOwner,
+            cancellationToken));
+
+        var lastOwnerError = await Assert.ThrowsAsync<BusinessException>(() =>
+            ownerApi.RevokePlatformOwner(owner.UserId, cancellationToken));
+        Assert.Equal("identity.last_platform_owner_required", lastOwnerError.Code);
+        Assert.True(await identity.HasCapabilityAsync(
+            owner.UserId,
+            VitreumCapability.PlatformOwner,
+            cancellationToken));
+    }
 
     [Fact]
     public async Task SessionControllerAuthenticatesCredentialsAndCreatesADurableProductSession()
@@ -206,5 +299,10 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
 
         var count = Assert.IsType<long>(await command.ExecuteScalarAsync(cancellationToken));
         Assert.Equal(1L, count);
+
+        command.CommandText =
+            """SELECT COUNT(*) FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261213182000_AddPlatformOwnerCapabilities'""";
+        var capabilityMigrationCount = Assert.IsType<long>(await command.ExecuteScalarAsync(cancellationToken));
+        Assert.Equal(1L, capabilityMigrationCount);
     }
 }

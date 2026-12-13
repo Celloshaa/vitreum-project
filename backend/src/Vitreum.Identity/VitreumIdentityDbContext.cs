@@ -19,6 +19,10 @@ public sealed class VitreumIdentityDbContext : AbpDbContext<VitreumIdentityDbCon
 
     internal DbSet<ExternalIdentity> ExternalIdentities => Set<ExternalIdentity>();
 
+    internal DbSet<UserCapabilityGrant> CapabilityGrants => Set<UserCapabilityGrant>();
+
+    internal DbSet<UserCapabilityAudit> CapabilityAudits => Set<UserCapabilityAudit>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -66,6 +70,53 @@ public sealed class VitreumIdentityDbContext : AbpDbContext<VitreumIdentityDbCon
                 .WithMany()
                 .HasForeignKey(session => session.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserCapabilityGrant>(entity =>
+        {
+            entity.ToTable("VitreumUserCapabilityGrants");
+            entity.ConfigureByConvention();
+            entity.HasKey(grant => grant.Id);
+            entity.Property(grant => grant.UserId).IsRequired();
+            entity.Property(grant => grant.Capability).HasConversion<string>().HasMaxLength(64).IsRequired();
+            entity.Property(grant => grant.GrantedAt).IsRequired();
+            entity.Property(grant => grant.GrantSource).HasMaxLength(128).IsRequired();
+            entity.HasIndex(grant => new { grant.UserId, grant.Capability }).IsUnique();
+            entity
+                .HasOne<VitreumUser>()
+                .WithMany()
+                .HasForeignKey(grant => grant.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity
+                .HasOne<VitreumUser>()
+                .WithMany()
+                .HasForeignKey(grant => grant.GrantedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<UserCapabilityAudit>(entity =>
+        {
+            entity.ToTable("VitreumUserCapabilityAudits");
+            entity.ConfigureByConvention();
+            entity.HasKey(audit => audit.Id);
+            entity.Property(audit => audit.UserId).IsRequired();
+            entity.Property(audit => audit.Capability).HasConversion<string>().HasMaxLength(64).IsRequired();
+            entity.Property(audit => audit.Action).HasMaxLength(32).IsRequired();
+            entity.Property(audit => audit.OccurredAt).IsRequired();
+            entity.Property(audit => audit.Source).HasMaxLength(128).IsRequired();
+            entity.HasIndex(audit => audit.UserId);
+            entity.HasIndex(audit => audit.OccurredAt);
+            entity.HasIndex(audit => new { audit.UserId, audit.Capability, audit.OccurredAt });
+            entity
+                .HasOne<VitreumUser>()
+                .WithMany()
+                .HasForeignKey(audit => audit.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity
+                .HasOne<VitreumUser>()
+                .WithMany()
+                .HasForeignKey(audit => audit.ActorUserId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

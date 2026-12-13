@@ -237,4 +237,217 @@ public class VitreumIdentityService : ITransientDependency
             await db.SaveChangesAsync(cancellationToken);
         }
     }
+
+    [UnitOfWork]
+    public virtual async Task<VitreumCurrentUser> GetCurrentUserAsync(
+        VitreumPrincipal? principal,
+        CancellationToken cancellationToken = default)
+    {
+        if (principal is null)
+        {
+            return new VitreumCurrentUser(false, null, null, null, null, false);
+        }
+
+        var db = await _dbContextProvider.GetDbContextAsync();
+        using (_tenantFilter.Disable())
+        {
+            var user = await db.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(candidate => candidate.Id == principal.UserId, cancellationToken);
+            if (user is null)
+            {
+                return new VitreumCurrentUser(false, null, null, null, null, false);
+            }
+
+            var profile = await db.ExternalIdentities
+                .AsNoTracking()
+                .Where(identity => identity.UserId == user.Id && identity.Provider == "google")
+                .Select(identity => new { identity.DisplayName, identity.Email })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var platformOwner = await db.CapabilityGrants
+                .AsNoTracking()
+                .AnyAsync(
+                    grant => grant.UserId == user.Id && grant.Capability == VitreumCapability.PlatformOwner,
+                    cancellationToken);
+
+            return new VitreumCurrentUser(
+                true,
+                user.Id,
+                user.TenantId,
+                profile?.DisplayName,
+                profile?.Email,
+                platformOwner);
+        }
+    }
+
+    [UnitOfWork]
+    public virtual async Task<bool> HasCapabilityAsync(
+        Guid userId,
+        VitreumCapability capability,
+        CancellationToken cancellationToken = default)
+    {
+        var db = await _dbContextProvider.GetDbContextAsync();
+        return await db.CapabilityGrants
+            .AsNoTracking()
+            .AnyAsync(
+                grant => grant.UserId == userId && grant.Capability == capability,
+                cancellationToken);
+    }
+
+    [UnitOfWork]
+    public virtual async Task<bool> GrantCapabilityAsync(
+        Guid actorUserId,
+        Guid targetUserId,
+        VitreumCapability capability,
+        CancellationToken cancellationToken = default)
+    {
+        await RequirePlatformOwnerAsync(actorUserId, cancellationToken);
+        return await GrantCapabilityCoreAsync(
+            targetUserId,
+            capability,
+            actorUserId,
+            "owner-api",
+            cancellationToken);
+    }
+
+    [UnitOfWork]
+    public virtual async Task<bool> RevokeCapabilityAsync(
+        Guid actorUserId,
+        Guid targetUserId,
+        VitreumCapability capability,
+        CancellationToken cancellationToken = default)
+    {
+        await RequirePlatformOwnerAsync(actorUserId, cancellationToken);
+        var db = await _dbContextProvider.GetDbContextAsync();
+        var grant = await db.CapabilityGrants
+            .FirstOrDefaultAsync(
+                candidate => candidate.UserId == targetUserId && candidate.Capability == capability,
+                cancellationToken);
+        if (grant is null)
+        {
+            return false;
+        }
+
+        if (capability == VitreumCapability.PlatformOwner)
+        {
+            var ownerCount = await db.CapabilityGrants
+                .AsNoTracking()
+                .CountAsync(
+                    candidate => candidate.Capability == VitreumCapability.PlatformOwner,
+                    cancellationToken);
+            if (ownerCount <= 1)
+            {
+                throw new BusinessException("identity.last_platform_owner_required");
+            }
+        }
+
+        db.CapabilityGrants.Remove(grant);
+        db.CapabilityAudits.Add(new UserCapabilityAudit(
+            _guidGenerator.Create(),
+            targetUserId,
+            capability,
+            "revoked",
+            DateTimeOffset.UtcNow,
+            actorUserId,
+            "owner-api"));
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    [UnitOfWork]
+    public virtual async Task<bool> EnsurePlatformOwnerBootstrapAsync(
+        Guid targetUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var db = await _dbContextProvider.GetDbContextAsync();
+        using (_tenantFilter.Disable())
+        {
+            var hasOwner = await db.CapabilityGrants
+                .AsNoTracking()
+                .AnyAsync(
+                    grant => grant.Capability == VitreumCapability.PlatformOwner,
+                    cancellationToken);
+            if (hasOwner)
+            {
+                return false;
+            }
+
+            var capabilityWasPreviouslyManaged = await db.CapabilityAudits
+                .AsNoTracking()
+                .AnyAsync(
+                    audit => audit.Capability == VitreumCapability.PlatformOwner,
+                    cancellationToken);
+            if (capabilityWasPreviouslyManaged)
+            {
+                return false;
+            }
+
+            return await GrantCapabilityCoreAsync(
+                targetUserId,
+                VitreumCapability.PlatformOwner,
+                null,
+                "bootstrap-config",
+                cancellationToken);
+        }
+    }
+
+    private async Task RequirePlatformOwnerAsync(
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        if (!await HasCapabilityAsync(userId, VitreumCapability.PlatformOwner, cancellationToken))
+        {
+            throw new BusinessException("identity.platform_owner_required");
+        }
+    }
+
+    private async Task<bool> GrantCapabilityCoreAsync(
+        Guid targetUserId,
+        VitreumCapability capability,
+        Guid? actorUserId,
+        string source,
+        CancellationToken cancellationToken)
+    {
+        var db = await _dbContextProvider.GetDbContextAsync();
+        using (_tenantFilter.Disable())
+        {
+            var targetExists = await db.Users
+                .AsNoTracking()
+                .AnyAsync(user => user.Id == targetUserId, cancellationToken);
+            if (!targetExists)
+            {
+                throw new BusinessException("identity.user_not_found");
+            }
+
+            var alreadyGranted = await db.CapabilityGrants
+                .AsNoTracking()
+                .AnyAsync(
+                    grant => grant.UserId == targetUserId && grant.Capability == capability,
+                    cancellationToken);
+            if (alreadyGranted)
+            {
+                return false;
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            db.CapabilityGrants.Add(new UserCapabilityGrant(
+                _guidGenerator.Create(),
+                targetUserId,
+                capability,
+                now,
+                actorUserId,
+                source));
+            db.CapabilityAudits.Add(new UserCapabilityAudit(
+                _guidGenerator.Create(),
+                targetUserId,
+                capability,
+                "granted",
+                now,
+                actorUserId,
+                source));
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+    }
 }
