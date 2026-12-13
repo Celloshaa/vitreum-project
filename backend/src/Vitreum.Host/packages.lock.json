@@ -1036,6 +1036,7 @@
         "dependencies": {
           "Microsoft.Agents.AI": "[1.29.0, )",
           "Vitreum.AI": "[1.0.0, )",
+          "Vitreum.Knowledge": "[1.0.0, )",
           "Vitreum.Social": "[1.0.0, )",
           "Volo.Abp.AspNetCore.Mvc": "[10.7.1, )",
           "Volo.Abp.EntityFrameworkCore.PostgreSql": "[10.7.1, )"
@@ -1056,6 +1057,13 @@
           "Google.Apis.Auth": "[1.79.0, )",
           "Microsoft.Bcl.Cryptography": "[10.0.16, )",
           "Volo.Abp.AspNetCore.Mvc": "[10.7.1, )",
+          "Volo.Abp.EntityFrameworkCore.PostgreSql": "[10.7.1, )"
+        }
+      },
+      "vitreum.knowledge": {
+        "type": "Project",
+        "dependencies": {
+          "Vitreum.AI": "[1.0.0, )",
           "Volo.Abp.EntityFrameworkCore.PostgreSql": "[10.7.1, )"
         }
       },
