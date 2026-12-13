@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Vitreum.Knowledge</AssemblyName>
+    <RootNamespace>Vitreum.Knowledge</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.EntityFrameworkCore.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Vitreum.AI/Vitreum.AI.csproj" />
+  </ItemGroup>
+</Project>

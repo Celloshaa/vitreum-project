@@ -5,6 +5,7 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
 using Volo.Abp.Modularity;
 using Vitreum.AI;
+using Vitreum.Knowledge;
 using Vitreum.Social;
 
 namespace Vitreum.Admin;
@@ -12,6 +13,7 @@ namespace Vitreum.Admin;
 [DependsOn(
     typeof(AbpEntityFrameworkCorePostgreSqlModule),
     typeof(VitreumAiModule),
+    typeof(VitreumKnowledgeModule),
     typeof(VitreumSocialModule))]
 public sealed class VitreumAdminModule : AbpModule
 {

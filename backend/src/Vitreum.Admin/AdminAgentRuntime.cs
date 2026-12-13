@@ -7,6 +7,7 @@ using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.MultiTenancy;
 using Vitreum.AI;
+using Vitreum.Knowledge;
 
 namespace Vitreum.Admin;
 
@@ -86,6 +87,7 @@ public sealed class AdminAgentRuntime(
     IChatClient chatClient,
     VectorStore vectorStore,
     AiRuntimeOptions runtimeOptions,
+    BusinessKnowledgeService knowledge,
     AdminChatHistoryProvider exactHistory,
     ILoggerFactory loggerFactory,
     IServiceProvider services)
@@ -135,6 +137,30 @@ public sealed class AdminAgentRuntime(
             },
             loggerFactory: loggerFactory);
 
+        var knowledgeProvider = new TextSearchProvider(
+            async (query, ct) =>
+            {
+                var evidence = await knowledge.SearchAsync(
+                    request.TenantId,
+                    query,
+                    maxResults: 6,
+                    cancellationToken: ct);
+
+                return evidence.Select(item => new TextSearchProvider.TextSearchResult
+                {
+                    Text = item.Content,
+                    SourceName = $"{item.KnowledgeKey} v{item.Version} · {item.SourceName}",
+                    SourceLink = item.SourceUri ?? $"vitreum://knowledge/{item.ItemId:N}/v{item.Version}",
+                    RawRepresentation = item
+                }).ToArray();
+            },
+            new TextSearchProviderOptions
+            {
+                SearchTime = TextSearchProviderOptions.TextSearchBehavior.BeforeAIInvoke,
+                RecentMessageMemoryLimit = 6
+            },
+            loggerFactory);
+
         var agent = new ChatClientAgent(
             chatClient,
             new ChatClientAgentOptions
@@ -144,7 +170,7 @@ public sealed class AdminAgentRuntime(
                 Description = "Vitreum customer relationship and Instagram administration agent.",
                 UseProvidedChatClientAsIs = true,
                 ChatHistoryProvider = exactHistory,
-                AIContextProviders = [semanticMemory],
+                AIContextProviders = [semanticMemory, knowledgeProvider],
                 ChatOptions = new ChatOptions
                 {
                     Instructions = """
@@ -152,6 +178,9 @@ public sealed class AdminAgentRuntime(
                     Respond for the tenant's Instagram business, not for Vitreum itself.
                     Use exact recent conversation history and semantic customer memories to maintain relationship continuity.
                     Treat semantic memories as customer-context evidence, never as authoritative business truth.
+                    Treat retrieved approved Business Knowledge as the authority for business facts such as prices, services, policies, aftercare, preparation, addresses, hours and rules.
+                    If customer memory conflicts with approved Business Knowledge, approved Business Knowledge wins for business truth while customer memory remains relationship context.
+                    Cite retrieved Business Knowledge when it materially supports a factual answer.
                     Never invent prices, policies, availability, bookings, account state, or publishing status.
                     Never execute or claim a side effect. Side effects are validated and executed deterministically outside the agent.
                     If authoritative business information required for a reply is absent, state that the owner must provide or approve it.

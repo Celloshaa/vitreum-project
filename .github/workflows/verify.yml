@@ -54,7 +54,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:18
+        image: pgvector/pgvector:1.0.0-pg18-bookworm
         env:
           POSTGRES_DB: vitreum_ci
           POSTGRES_PASSWORD: postgres
