@@ -332,6 +332,7 @@ jobs:
           mkdir -p .ci/projection-verify
           cp poc/instagram_connection/projection/package.json .ci/projection-verify/
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix .ci/projection-verify --no-audit --no-fund
+          node poc/instagram_connection/projection/patch-floebrowser.mjs .ci/projection-verify
           cp poc/instagram_connection/advanced_projection_server.mjs .ci/projection-verify/server.mjs
           cp poc/instagram_connection/advanced_projection_viewer.{ts,css} .ci/projection-verify/
           .ci/projection-verify/node_modules/.bin/esbuild .ci/projection-verify/advanced_projection_viewer.ts --bundle --format=esm --outfile=.ci/projection-verify/assets/viewer.js
@@ -468,6 +469,7 @@ jobs:
           mkdir -p .ci/projection-runtime
           cp poc/instagram_connection/projection/package.json .ci/projection-runtime/package.json
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install             --prefix .ci/projection-runtime             --no-audit             --no-fund
+          node poc/instagram_connection/projection/patch-floebrowser.mjs .ci/projection-runtime
           cp poc/instagram_connection/advanced_projection_viewer.{ts,css} .ci/projection-runtime/
           .ci/projection-runtime/node_modules/.bin/esbuild .ci/projection-runtime/advanced_projection_viewer.ts --bundle --format=esm --minify --outfile=.ci/projection-runtime/assets/viewer.js
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm prune             --prefix .ci/projection-runtime             --omit=dev             --no-audit             --no-fund

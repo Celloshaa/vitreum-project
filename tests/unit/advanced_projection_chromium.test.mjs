@@ -71,7 +71,11 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await source.goto(`http://127.0.0.1:${sitePort}`);
   const sourceCdp = await source.context().newCDPSession(source);
   const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
-  await sourceCdp.detach();
+  let navigationType;
+  await sourceCdp.send("Page.enable");
+  sourceCdp.on("Page.frameNavigated", ({ frame, type }) => {
+    if (!frame.parentId) navigationType = type;
+  });
 
   const transient = createServer();
   transient.listen(0, "127.0.0.1");
@@ -146,18 +150,20 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await tap(dom.locator("#eye"));
   await source.waitForFunction(() => document.querySelector("#password").type === "text", {}, { timeout: 8000 });
   await dom.locator('#password[type="text"]').waitFor({ timeout: 8000 });
+  await eventually(async () => (await projectedPassword.inputValue()) === probeValue);
   await tap(dom.locator("#eye"));
   await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
+  assert.notEqual(await projectedPassword.inputValue(), probeValue);
   t.diagnostic(`Upstream plaintext marker observed after input and eye toggle: ${leaked}`);
 
   await tap(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   await viewer.getByRole("button", { name: "Back", exact: true }).click();
   try {
-    await source.waitForURL(url => url.pathname === "/", { timeout: 8000 });
+    await source.waitForURL(url => url.pathname === "/", { timeout: 8000, waitUntil: "commit" });
     await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
   } finally {
-    t.diagnostic(`Back command sent: ${backCommand !== undefined}; reply: ${backReply ?? "none"}; source back at home: ${new URL(source.url()).pathname === "/"}`);
+    t.diagnostic(`Back command sent: ${backCommand !== undefined}; reply: ${backReply ?? "none"}; source back at home: ${new URL(source.url()).pathname === "/"}; navigation type: ${navigationType ?? "none"}`);
   }
   assert.equal(leaked, false, "Password reveal introduced plaintext into the FloeBrowser source-to-viewer stream");
 });
