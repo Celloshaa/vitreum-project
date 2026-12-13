@@ -318,6 +318,18 @@ jobs:
             tests/unit/test_zernio_connection_hardening.py \
             tests/unit/test_community_browser.py
 
+      - name: Verify Advanced browser surface relay
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci/projection-verify
+          cp poc/instagram_connection/projection/package.json .ci/projection-verify/
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix .ci/projection-verify --omit=dev --no-audit --no-fund
+          export VITREUM_TEST_PROJECTION_ROOT="$PWD/.ci/projection-verify"
+          export VITREUM_TEST_CHROME="$(command -v google-chrome)"
+          node --test tests/unit/advanced_projection_surface.test.mjs tests/unit/advanced_projection_chromium.test.mjs
+
       - name: Zernio verification
         if: ${{ inputs.scope == 'zernio' }}
         env:
@@ -453,6 +465,7 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm prune             --prefix .ci/projection-runtime             --omit=dev             --no-audit             --no-fund
           mkdir -p artifacts/runtime/projection/assets artifacts/runtime/node/bin artifacts/runtime/node/lib
           cp poc/instagram_connection/advanced_projection_server.mjs artifacts/runtime/projection/server.mjs
+          cp poc/instagram_connection/advanced_projection_surface.mjs artifacts/runtime/projection/
           cp .ci/projection-runtime/assets/viewer.js artifacts/runtime/projection/assets/viewer.js
           cp .ci/projection-runtime/assets/viewer.css artifacts/runtime/projection/assets/viewer.css
           cp .ci/projection-runtime/package.json artifacts/runtime/projection/package.json
@@ -529,7 +542,7 @@ jobs:
               "frontend": "static-spa",
               "postgresql": "15-portable-debian12-pgvector-1.0.0",
               "advanced_browser_bridge": "packaged-source-preprovisioned-python-runtime",
-              "advanced_browser_projection": "floebrowser-0.1.27-node26-semantic-dom",
+              "advanced_browser_projection": "chromium-compositor-node26",
           }
           pathlib.Path("artifacts/manifest.json").write_text(
               json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n",
@@ -542,6 +555,7 @@ jobs:
           test -x artifacts/runtime/node/bin/node
           test -f artifacts/runtime/node/lib/libatomic.so.1
           test -f artifacts/runtime/projection/server.mjs
+          test -f artifacts/runtime/projection/advanced_projection_surface.mjs
           test -f artifacts/runtime/projection/assets/viewer.js
           test -f artifacts/runtime/projection/assets/viewer.css
           test -f artifacts/runtime/projection/package-lock.json

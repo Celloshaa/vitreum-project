@@ -1,5 +1,5 @@
 import { Chip } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 
 import {
@@ -63,6 +63,19 @@ export default function AdvancedPage() {
   const stopViewer = useStopAdvancedViewer();
 
   const viewerActive = Boolean(viewer.data?.viewerActive);
+  const viewerContainer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const container = viewerContainer.current;
+    if (!viewerActive || !viewport || !container) return;
+    const resize = () => { container.style.height = `${Math.round(viewport.height)}px`; };
+    resize();
+    viewport.addEventListener("resize", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      container.style.removeProperty("height");
+    };
+  }, [viewerActive]);
   const projectionPath = viewer.data?.projectionPath ?? null;
   const state = viewer.data?.state;
   const chip = viewerChip(state);
@@ -127,7 +140,7 @@ export default function AdvancedPage() {
 
   if (viewerActive) {
     return (
-      <div className="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-black text-white">
+      <div ref={viewerContainer} className="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-black text-white">
         <div className="flex min-h-12 shrink-0 items-center justify-between border-b border-white/10 bg-black/95 px-4 py-2.5">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">Instagram</p>
