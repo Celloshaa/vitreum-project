@@ -240,8 +240,10 @@ Admin, Community, and Content projects are created only when their behavior is m
 
 Current delivery model:
 
-- `dev` -> development -> `https://vitreum-dev.7x0.ir`;
-- `main` -> production -> `https://vitreum.7x0.ir`;
+- `dev` -> Development/Test -> current endpoint `https://vitreum-dev.7x0.ir`;
+- `main` -> Production source; the Production public domain is not assigned yet and will be different from the current `7x0.ir` test space;
+- all Vitreum `7x0.ir` hostnames are Development/Test infrastructure only, not permanent Production identity;
+- public base URLs, OAuth origins/callbacks and provider/domain verification are environment/provider configuration, not permanent hard-coded product values;
 - no staging environment.
 
 All new product work starts on `dev`. Production promotion happens only after the development candidate is healthy.

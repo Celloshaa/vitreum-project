@@ -859,8 +859,10 @@ success تنها journey نیست. design باید حداقل این حالت‌
 
 - `dev` = Development integration branch؛
 - `main` = Production source branch؛
-- Development: `https://vitreum-dev.7x0.ir`؛
-- Production: `https://vitreum.7x0.ir`؛
+- Development/Test endpoint فعلی: `https://vitreum-dev.7x0.ir`؛
+- کل دامنه/hostnameهای Vitreum زیر `7x0.ir` فعلاً فقط برای Development/Test هستند و هویت یا دامنهٔ Production محصول محسوب نمی‌شوند؛
+- دامنهٔ Production هنوز تعیین نشده و هنگام Production با دامنهٔ دیگری جایگزین می‌شود؛
+- public base URL، OAuth origin/callback، homepage/privacy/terms و domain verification باید environment/provider configuration باشند و نباید به‌عنوان مقدار دائمی محصول hard-code شوند؛
 - staging environment نداریم.
 
 ## 17.2 Writable state separation

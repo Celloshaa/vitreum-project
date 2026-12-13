@@ -22,8 +22,10 @@ Follow `VITREUM_PROJECT_REFERENCE.md` §23 and every completeness lens it names.
 
 ## Branch roles
 
-- `dev` is the shared Development coordination and integration branch. Development target: `https://vitreum-dev.7x0.ir`.
-- `main` is accepted Production source. Production target: `https://vitreum.7x0.ir`.
+- `dev` is the shared Development coordination and integration branch. The current Development/Test endpoint is `https://vitreum-dev.7x0.ir`.
+- `main` is accepted Production source. The Production public domain is not assigned yet and will use a different domain when Production is launched.
+- The entire `7x0.ir` domain space used by Vitreum is Development/Test infrastructure only. `https://vitreum.7x0.ir` must not be treated as the permanent or canonical Production product origin.
+- Public base URLs, OAuth origins/callbacks, homepage/privacy/terms URLs and domain-verification settings are environment/provider configuration. They must not be hard-coded as permanent product values; Production must provide its own domain-specific configuration.
 - There is no staging environment. Development and Production keep separate writable runtime state.
 - Normal independent implementation work does not happen directly on `dev`; it uses a task branch from `dev`. Direct `dev` changes are limited to explicit integration, repository-governance/coordination work, or an owner-directed exception.
 - Production hotfix work is exceptional and requires explicit owner authorization; it uses a hotfix branch from `main`.

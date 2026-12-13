@@ -4,7 +4,8 @@ This directory defines the target-side activation contract for the isolated Deve
 
 ## Environment
 
-- public hostname: `https://vitreum-dev.7x0.ir`
+- current public Development/Test hostname: `https://vitreum-dev.7x0.ir`
+- `7x0.ir` is test/development infrastructure only; it is not the Production product domain. Production will use a different domain supplied through environment/provider configuration.
 - source branch: `dev`
 - Development state root: `/var/lib/developer/runtime/vitreum-development`
 - public origin port: `8790`
@@ -32,7 +33,7 @@ The deployment target does not restore, compile, typecheck, test, build, package
 
 The artifact does not contain plaintext provider/account secrets. Runtime secrets are read from the existing owner-authorized credential sources. Development PostgreSQL data, product sessions, browser profiles, event state, bridge/webhook secrets, and logs live under the Development state root and therefore remain separate from Production state.
 
-Google Sign-In uses one owner-authorized provider credential bundle, not per-release or state-root plaintext copies. The canonical Development source is `/var/lib/developer/repositories/vitreum/private/credentials/google.oauth-web.json`, registered in Developer credential storage as `google.vitreum_oauth_web`; it must remain owner-only (`0600`) and must never enter the repository artifact. Override the path only with `VITREUM_GOOGLE_OAUTH_CREDENTIAL_FILE` when moving the same credential contract to another authorized host. `run-stack.sh` requires `web.client_id` and `web.client_secret` from that bundle and binds `GoogleAuth__PublicOrigin` to `https://vitreum-dev.7x0.ir`. The Google web OAuth client must authorize origin `https://vitreum-dev.7x0.ir` and callback `https://vitreum-dev.7x0.ir/api/auth/google/callback`.
+Google Sign-In uses one owner-authorized provider credential bundle, not per-release or state-root plaintext copies. The canonical Development source is `/var/lib/developer/repositories/vitreum/private/credentials/google.oauth-web.json`, registered in Developer credential storage as `google.vitreum_oauth_web`; it must remain owner-only (`0600`) and must never enter the repository artifact. Override the path only with `VITREUM_GOOGLE_OAUTH_CREDENTIAL_FILE` when moving the same credential contract to another authorized host. In this Development/Test environment, `run-stack.sh` currently binds `GoogleAuth__PublicOrigin` to `https://vitreum-dev.7x0.ir`, and the Development Google OAuth client authorizes that origin and callback `https://vitreum-dev.7x0.ir/api/auth/google/callback`. These are environment-specific Development values, not permanent product constants. Production must supply its own future domain, public origin, OAuth origin/callback and related public URLs through environment/provider configuration.
 
 ## Activation
 

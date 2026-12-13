@@ -14,16 +14,16 @@ No second active source repository, staging repository, or added recovery/encryp
 ### `dev` — Development
 
 - permanent Development integration branch;
-- source for `https://vitreum-dev.7x0.ir`;
+- source for the current Development/Test endpoint `https://vitreum-dev.7x0.ir`;
 - normal feature/fix work integrates here first;
 - Development qualification happens from this branch/artifact.
 
 ### `main` — Production
 
 - permanent Production source branch;
-- source for `https://vitreum.7x0.ir`;
+- Production public domain is not assigned yet and will use a different domain from the current `7x0.ir` test space;
 - receives only Development-accepted work promoted from `dev`;
-- Production build/deployment follows accepted `main`.
+- Production build/deployment follows accepted `main` with its own environment-specific public-origin configuration.
 
 There is no staging environment.
 
@@ -49,9 +49,10 @@ Development and Production must not share writable application state, customer s
 
 The same Zernio provider account/API credential may be reused when necessary, but:
 
-- Development public base is exactly `https://vitreum-dev.7x0.ir`;
-- Production public base is exactly `https://vitreum.7x0.ir`;
-- webhook names/URLs differ by environment;
+- the current Development/Test public base is `https://vitreum-dev.7x0.ir`;
+- `7x0.ir` is test/development infrastructure only and must never be treated as permanent Production product identity;
+- Production must supply its own future public base/domain through environment/provider configuration rather than inheriting a `7x0.ir` value;
+- webhook names/URLs, OAuth origins/callbacks, homepage/privacy/terms URLs and domain-verification settings differ by environment;
 - cross-environment public-base configuration fails startup;
 - Development test customer/account state is not Production state.
 

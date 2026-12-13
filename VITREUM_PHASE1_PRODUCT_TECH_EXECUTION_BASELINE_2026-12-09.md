@@ -37,8 +37,9 @@ No historical model/provider/tool name becomes a requirement merely because it a
 
 - dev — permanent Development coordination/integration branch.
 - main — permanent Production source branch.
-- Development URL: https://vitreum-dev.7x0.ir
-- Production URL: https://vitreum.7x0.ir
+- Current Development/Test URL: https://vitreum-dev.7x0.ir
+- `7x0.ir` is Development/Test infrastructure only; it is not the permanent Production product domain.
+- Production public domain is not assigned yet and will be different from the current test domain space; public/OAuth/provider URLs must be supplied by environment/provider configuration.
 - There is no staging environment.
 
 ### 1.2 Worker isolation
