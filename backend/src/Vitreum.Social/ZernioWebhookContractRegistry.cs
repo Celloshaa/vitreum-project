@@ -38,7 +38,7 @@ internal static class ZernioWebhookContractRegistry
             ["message.sent"] = Map<MessageSentDelivery, SocialMessageLifecycleEto>((d, c, _) =>
                 Message(c, d.Message.ConversationId, d.Message.PlatformMessageId, SocialMessageChange.Sent, d.Message.SentAt)),
             ["message.edited"] = Map<MessageEditedDelivery, SocialMessageLifecycleEto>((d, c, _) =>
-                Message(c, d.Message.ConversationId, d.Message.PlatformMessageId, SocialMessageChange.Edited, d.EditedAt)),
+                Message(c, d.Message.ConversationId, d.Message.PlatformMessageId, SocialMessageChange.Edited, d.EditedAt, d.Message.Text)),
             ["message.deleted"] = Map<MessageDeletedDelivery, SocialMessageLifecycleEto>((d, c, _) =>
                 Message(c, d.Message.ConversationId, d.Message.PlatformMessageId, SocialMessageChange.Deleted, d.DeletedAt)),
             ["message.read"] = Map<MessageDeliveryStatusDelivery, SocialMessageLifecycleEto>((d, c, _) =>
@@ -130,8 +130,8 @@ internal static class ZernioWebhookContractRegistry
         Map<ExternalPostDelivery, SocialPublishingEventEto>((d, c, _) => new(c, Required(d.Post.Id), null, change));
 
     private static SocialMessageLifecycleEto Message(
-        SocialEventContext context, string conversationId, string messageId, SocialMessageChange change, DateTimeOffset occurredAt) =>
-        new(context, Required(conversationId), Required(messageId), change, occurredAt.ToUniversalTime());
+        SocialEventContext context, string conversationId, string messageId, SocialMessageChange change, DateTimeOffset occurredAt, string? editedText = null) =>
+        new(context, Required(conversationId), Required(messageId), change, occurredAt.ToUniversalTime(), editedText);
 
     private static string Required(string value) =>
         string.IsNullOrWhiteSpace(value) ? throw new JsonException() : value;

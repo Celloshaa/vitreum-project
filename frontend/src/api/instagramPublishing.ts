@@ -8,7 +8,7 @@ export const instagramPublishingKey = ["admin", "instagram", "posts"] as const;
 
 export function listInstagramPosts(cursor?: string) {
   return requireData(
-    api.GET("/api/admin/instagram/posts", { params: { query: { cursor } } }),
+    api.GET("/api/admin/instagram/posts", { params: { query: cursor === undefined ? {} : { cursor } } }),
     "The server did not return Instagram posts."
   );
 }

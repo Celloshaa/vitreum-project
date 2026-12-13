@@ -16537,7 +16537,7 @@
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
-          "entryPoint": "CreatePublishingQueue"
+          "entryPoint": "CreatePublishingQueueCommand"
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
@@ -17801,7 +17801,7 @@
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
-          "entryPoint": "DeletePublishingQueue"
+          "entryPoint": "DeletePublishingQueueCommand"
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
@@ -20505,7 +20505,7 @@
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
-          "entryPoint": "PublishingQueue"
+          "entryPoint": "PublishingQueueDetails"
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
@@ -30394,7 +30394,7 @@
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
-          "entryPoint": "UpdatePublishingQueue"
+          "entryPoint": "UpdatePublishingQueueCommand"
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",

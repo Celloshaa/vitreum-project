@@ -55,12 +55,12 @@ export default function InstagramPublishingPage() {
       setFeedback("Choose when the post should publish.");
       return;
     }
-    const post: InstagramPublishRequest["post"] = {
+    const post: NonNullable<InstagramPublishRequest["post"]> = {
       text: String(fields.get("text") ?? ""),
       kind,
       media,
-      scheduledFor: mode === "schedule" ? new Date(schedule).toISOString() : undefined,
-      options: mode === "draft" ? { isDraft: true } : undefined
+      ...(mode === "schedule" ? { scheduledFor: new Date(schedule).toISOString() } : {}),
+      ...(mode === "draft" ? { options: { isDraft: true } } : {})
     };
     const intent = JSON.stringify(post);
     const requestId = attempt?.intent === intent ? attempt.requestId : crypto.randomUUID();

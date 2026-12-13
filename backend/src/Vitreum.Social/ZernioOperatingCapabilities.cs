@@ -24,13 +24,13 @@ internal sealed partial class ZernioOperatingPort
         HidePostFromPublishingHistory c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/hide", "hidePost", null),
         SetPostRecycling c => (HttpMethod.Patch, $"/posts/{Escape(c.PostId)}/recycling", "updatePostRecycling", RecyclingBody(c.Settings)),
         StopPostRecycling c => (HttpMethod.Delete, $"/posts/{Escape(c.PostId)}/recycling", "deletePostRecycling", null),
-        CreatePublishingQueue c => (HttpMethod.Post, QueuePath(profileId), "createQueue", new
+        CreatePublishingQueueCommand c => (HttpMethod.Post, QueuePath(profileId), "createQueue", new
         {
             c.Settings.Name, timezone = c.Settings.TimeZone, slots = c.Settings.Slots.Select(QueueSlot),
             c.Settings.Description, c.Settings.Active
         }),
-        UpdatePublishingQueue c => (HttpMethod.Patch, QueuePath(profileId, c.QueueId), "updateQueue", QueuePatch(c.Changes)),
-        DeletePublishingQueue c => (HttpMethod.Delete, QueuePath(profileId, c.QueueId), "deleteQueue", null),
+        UpdatePublishingQueueCommand c => (HttpMethod.Patch, QueuePath(profileId, c.QueueId), "updateQueue", QueuePatch(c.Changes)),
+        DeletePublishingQueueCommand c => (HttpMethod.Delete, QueuePath(profileId, c.QueueId), "deleteQueue", null),
         DeleteAllPublishingQueues => (HttpMethod.Delete, QueuePath(profileId), "deleteQueues", null),
         RescheduleQueuedPosts c => (HttpMethod.Post, "/post-jobs", "createPostJob", new { type = "queue_reshuffle", profileId, c.QueueId }),
         RespondToCollaborationInvite c => (HttpMethod.Post, $"/accounts/{Escape(accountId)}/collaboration-invites/{Escape(c.MediaId)}/responses",
@@ -147,7 +147,7 @@ internal sealed partial class ZernioOperatingPort
         Posts c => ($"/posts", "listPosts"),
         ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
         PublishingQueues => (QueuePath(profileId), "listQueues"),
-        PublishingQueue c => (QueuePath(profileId, c.QueueId), "getQueue"),
+        PublishingQueueDetails c => (QueuePath(profileId, c.QueueId), "getQueue"),
         PublishingQueueSlots c => ($"{QueuePath(profileId, c.QueueId)}/slots", "listQueueSlots"),
         NextPublishingQueueSlot c => ($"{QueuePath(profileId, c.QueueId)}/slots/next", "getNextQueueSlot"),
         Conversations c => ($"/conversations", "listConversations"),
@@ -225,7 +225,7 @@ internal sealed partial class ZernioOperatingPort
             : response;
 
     private static string? ResourceId(JsonElement value) =>
-        Read(value, "id") ?? Read(value, "jobId") ?? Read(value, "uploadId") ?? Read(value, "windowId");
+        Read(value, "id") ?? Read(value, "jobId") ?? Read(value, "uploadId") ?? Read(value, "windowId") ?? Read(value, "messageId");
 
     private static Dictionary<string, JsonElement> UpdateBody(string accountId, string profileId, InstagramPost post) => JsonSerializer.SerializeToElement(PostBody(accountId,profileId,post),ZernioV2Client.JsonOptions)
         .EnumerateObject().Where(x => x.Name != "profileId").ToDictionary(x => x.Name,x => x.Value.Clone());

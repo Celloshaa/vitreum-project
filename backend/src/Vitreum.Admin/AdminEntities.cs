@@ -147,6 +147,14 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    internal void InvalidatePendingAiForContentChange()
+    {
+        Revision++;
+        PendingAiRevision = null;
+        NextAiAttemptAt = null;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public DateTimeOffset? ProviderControlChangedAt { get; private set; }
     public bool ProviderStandby { get; private set; }
 
@@ -216,6 +224,25 @@ internal sealed class AdminMessage : Entity<Guid>, IMultiTenant
     public string Text { get; private set; } = string.Empty;
     public DateTimeOffset OccurredAt { get; private set; }
     public string Source { get; private set; } = string.Empty;
+    public DateTimeOffset? ProviderContentChangedAt { get; private set; }
+    public DateTimeOffset? ProviderDeletedAt { get; private set; }
+    public DateTimeOffset? ProviderReadAt { get; private set; }
+
+    internal bool ApplyProviderContentChange(string? text, DateTimeOffset at, bool deleted)
+    {
+        if (at < OccurredAt || ProviderDeletedAt is not null || !deleted && ProviderContentChangedAt >= at)
+            return false;
+        ProviderContentChangedAt = at;
+        ProviderDeletedAt = deleted ? at : null;
+        Text = deleted ? string.Empty : text ?? string.Empty;
+        return true;
+    }
+
+    internal void RecordProviderRead(DateTimeOffset at)
+    {
+        if (Direction == "outbound" && at >= OccurredAt && (ProviderReadAt is null || ProviderReadAt < at))
+            ProviderReadAt = at;
+    }
 }
 
 internal sealed class RelationshipFact : Entity<Guid>, IMultiTenant
