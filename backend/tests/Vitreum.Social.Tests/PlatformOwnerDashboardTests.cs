@@ -132,7 +132,7 @@ public sealed class PlatformOwnerDashboardTests : AbpIntegratedTest<DashboardRea
         ownerHttp.Request.Headers.Cookie = $"{VitreumSessionCookie.Name}={ownerSession:N}";
         controller.ControllerContext = new ControllerContext { HttpContext = ownerHttp };
         var overviewResult = await controller.GetOverview(cancellationToken);
-        var overview = Assert.IsType<PlatformOwnerOverviewResponse>(Assert.IsType<OkObjectResult>(overviewResult.Result).Value);
+        var overview = Assert.IsType<PlatformOwnerOverviewResponse>(overviewResult.Value);
         Assert.Contains(overview.Instagram.Accounts, account => account.TenantId == target.TenantId && account.Connected);
         Assert.Contains(overview.Attention, item => item.TenantId == target.TenantId && item.CustomerId == customerId && item.Kind == "ai_retry");
         Assert.Equal(0, browserProbe.StatusCalls);
