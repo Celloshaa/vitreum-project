@@ -3,6 +3,59 @@ using Xunit;
 namespace Vitreum.Social.Tests;
 public sealed class InstagramCapabilityMappingTests
 {
+    [Fact]
+    public void EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse()
+    {
+        InstagramRead[] reads =
+        [
+            new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(),
+            new AccountRelationship("person"), new AccountMention("mention", "comment"), new AccountMentions(),
+            new AccountProfileLookup("user"), new MessagingProfile(), new WebhookSubscription(),
+            new MediaUploadLink("link"), new PublishingLimits(), new DailyUsage(),
+            new AccountSounds(), new AccountSound("sound"), new CollaborationInvites(), new PostCollaborators("post"),
+            new HashtagPosts("tag"), new Post("post"), new Posts(), new ExternalPosts(),
+            new Conversations(), new FindConversations("person"), new Conversation("thread"), new Messages("thread"),
+            new FindMessages("text", DateTimeOffset.UnixEpoch), new Attachment("thread", "message", 0),
+            new CommentedPosts(), new Comments("post"), new Mentions(), new MetricCatalog(),
+            new AccountMetrics(), new PostMetrics(), new Insights(), new InboxMetrics(),
+            new PostWindow("window"), new PostWindows(), new Job("job")
+        ];
+        var post = new InstagramPost("caption", InstagramPostKind.Feed, [new("https://media.example/photo.jpg", "image/jpeg")]);
+        InstagramCommand[] commands =
+        [
+            new CheckAccountHealth(), new RepairWebhookSubscription(), new UpdateAccountSettings(new()),
+            new UpdateMessagingProfileSettings(new()), new CreateMediaUploadLink(), new SetPostCommentSettings("post", true),
+            new ValidateMedia("https://media.example/photo.jpg"), new BeginUpload("photo.jpg", "image/jpeg"),
+            new CompleteUpload("upload"), new PrepareMedia("https://media.example/photo.jpg"), new ValidatePost(post),
+            new CreatePost(post), new UpdatePost("post", post), new ReviewPost("post", true),
+            new RespondToCollaborationInvite("media", true), new DeletePost("post"), new RetryPost("post"),
+            new DeletePlatformPost("post"), new SyncExternalPosts(), new SetConversationStatus("thread", "archived"),
+            new MarkRead("thread"), new Typing("thread"), new ThreadControl("thread", "take"),
+            new SendMessage("thread", "Hello"), new ReplyToMessageRequest("person", "Hello"),
+            new EditMessage("thread", "message", "Edited"), new DeleteMessage("thread", "message"),
+            new React("thread", "message", "❤️"), new RemoveReaction("thread", "message"),
+            new Comment("post", "Comment"), new ReplyComment("account:post:comment", "Reply"),
+            new PrivateReply("account:post:comment", "Reply"), new ModerateComment("account:post:comment", Hidden: true),
+            new DeleteComment("account:post:comment"), new LikePost("post"), new UnlikePost("post"),
+            new SyncMentions(), new ReplyMention("mention", "Reply"), new CreatePostWindow(),
+            new DeletePostWindow("window"), new MetricReport("ad", new(2026, 1, 1), new(2026, 1, 2), "instagram")
+        ];
+
+        AssertAllRequestTypesCovered(reads, commands);
+        foreach (var read in reads)
+            Assert.NotNull(InstagramProviderResponseRegistry.ResponseType(ZernioOperatingPort.MapRead("account", read).Operation));
+        foreach (var command in commands)
+            Assert.NotNull(InstagramProviderResponseRegistry.ResponseType(ZernioOperatingPort.Map("account", "profile", command).Operation));
+    }
+
+    private static void AssertAllRequestTypesCovered(InstagramRead[] reads, InstagramCommand[] commands)
+    {
+        var requests = typeof(InstagramRead).Assembly.GetTypes().Where(type => !type.IsAbstract &&
+            (type.IsSubclassOf(typeof(InstagramRead)) || type.IsSubclassOf(typeof(InstagramCommand))));
+        var examples = reads.Select(x => x.GetType()).Concat(commands.Select(x => x.GetType()));
+        Assert.Equal(requests.OrderBy(t => t.Name), examples.OrderBy(t => t.Name));
+    }
+
     public static IEnumerable<object[]> Writes()
     {
         yield return [new ValidateMedia("https://example.test/a"), "/media/validations", "url"];
@@ -90,5 +143,67 @@ public sealed class InstagramCapabilityMappingTests
         Assert.Equal("deletePostWindow", delete.Operation);
         Assert.Equal("/metrics/post-windows/window-1", delete.Path);
         Assert.Null(delete.Body);
+    }
+
+    [Fact]
+    public void ReelPublishesTypedOptionsAndKeepsBoundDestination()
+    {
+        var post = new InstagramPost("caption", InstagramPostKind.Reel,
+            [new("https://media.example/reel.mp4", "video/mp4")],
+            Options: new(ShareReelToFeed: false, FirstComment: "More details",
+                TrialGraduation: InstagramTrialGraduation.Performance,
+                CatalogAudio: new("track", 75, 20), CoverImageUrl: "https://media.example/cover.jpg",
+                IsAiGenerated: true, CommentsEnabled: false, IsDraft: true));
+
+        var mapped = ZernioOperatingPort.Map("bound-account", "bound-profile", new CreatePost(post));
+        var body = JsonSerializer.SerializeToElement(mapped.Body, ZernioV2Client.JsonOptions);
+        Assert.False(body.GetProperty("publishNow").GetBoolean());
+        Assert.True(body.GetProperty("isDraft").GetBoolean());
+        var destination = body.GetProperty("platforms")[0];
+        Assert.Equal("bound-account", destination.GetProperty("accountId").GetString());
+        var options = destination.GetProperty("platformOptions");
+        Assert.False(options.GetProperty("shareToFeed").GetBoolean());
+        Assert.False(options.GetProperty("commentsEnabled").GetBoolean());
+        Assert.Equal("SS_PERFORMANCE", options.GetProperty("trialParams").GetProperty("graduationStrategy").GetString());
+        Assert.Equal(75, options.GetProperty("audioConfiguration").GetProperty("audioVolume").GetInt32());
+        Assert.Equal("https://media.example/cover.jpg", options.GetProperty("thumbnailUrl").GetString());
+        Assert.True(options.GetProperty("isAiGenerated").GetBoolean());
+    }
+
+    [Fact]
+    public void RichInstagramMessagesSeparateConversationAndRequestAddressing()
+    {
+        var send = new SendMessage("conversation", "", ReplyTo: "legacy-quote",
+            Options: new(Cards: [new("Card", Buttons: [new(InstagramMessageButtonType.Postback, "Choose", Payload: "choice")])],
+                HumanAgent: true));
+        var mapped = ZernioOperatingPort.Map("account", "profile", send);
+        var body = JsonSerializer.SerializeToElement(mapped.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal("conversation", body.GetProperty("conversationId").GetString());
+        Assert.False(body.TryGetProperty("accountId", out _));
+        Assert.False(body.TryGetProperty("replyTo", out _));
+        Assert.Equal("HUMAN_AGENT", body.GetProperty("messageTag").GetString());
+        var template = body.GetProperty("template");
+        Assert.Equal("generic", template.GetProperty("type").GetString());
+        Assert.Equal("choice", template.GetProperty("elements")[0].GetProperty("buttons")[0].GetProperty("payload").GetString());
+
+        var request = new ReplyToMessageRequest("person-id", "Hi");
+        var requestBody = JsonSerializer.SerializeToElement(
+            ZernioOperatingPort.Map("account", "profile", request).Body, ZernioV2Client.JsonOptions);
+        Assert.Equal("account", requestBody.GetProperty("accountId").GetString());
+        Assert.Equal("person-id", requestBody.GetProperty("platformConversationId").GetString());
+        Assert.False(requestBody.TryGetProperty("conversationId", out _));
+    }
+
+    [Fact]
+    public void PrivateReplySupportsQuickRepliesAndRejectsAnIncompatibleButton()
+    {
+        var replies = new InstagramInteractiveMessage(QuickReplies: [new("Yes", "confirm")]);
+        var mapped = ZernioOperatingPort.Map("a", "p", new PrivateReply("a:post:comment", "Reply", replies));
+        var body = JsonSerializer.SerializeToElement(mapped.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal("confirm", body.GetProperty("quickReplies")[0].GetProperty("payload").GetString());
+        var mixed = replies with { Buttons = [new(InstagramMessageButtonType.Postback, "No", Payload: "decline")] };
+        var error = Assert.Throws<SocialProviderException>(() =>
+            ZernioOperatingPort.Map("a", "p", new PrivateReply("a:post:comment", "Reply", mixed)));
+        Assert.True(error.Details?.RefusedBeforeExecution == true);
     }
 }

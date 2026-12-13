@@ -28,6 +28,7 @@ public sealed class ZernioWebhookController : AbpControllerBase
             SocialWebhookDisposition.InvalidSignature => Unauthorized(),
             SocialWebhookDisposition.InvalidPayload => BadRequest(result),
             SocialWebhookDisposition.ConflictingDuplicate => Conflict(result),
+            SocialWebhookDisposition.Quarantined => Accepted(result),
             _ => Ok(result)
         };
     }

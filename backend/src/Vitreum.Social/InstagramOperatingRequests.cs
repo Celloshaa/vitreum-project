@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Vitreum.Social;
 public abstract record InstagramRead;
 public abstract record InstagramCommand;
@@ -14,6 +16,12 @@ public sealed record WebhookSubscription() : InstagramRead;
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
 public sealed record PublishingLimits() : InstagramRead;
 public sealed record DailyUsage() : InstagramRead;
+public enum InstagramSoundKind { Music, OriginalSound }
+public sealed record AccountSounds(InstagramSoundKind Kind = InstagramSoundKind.Music, string? Search = null) : InstagramRead;
+public sealed record AccountSound(string SoundId) : InstagramRead;
+public sealed record CollaborationInvites() : InstagramRead;
+public sealed record PostCollaborators(string PlatformPostId) : InstagramRead;
+public sealed record HashtagPosts(string Hashtag) : InstagramRead;
 public sealed record Post(string PostId) : InstagramRead;
 public sealed record Posts() : InstagramRead;
 public sealed record ExternalPosts() : InstagramRead;
@@ -47,6 +55,8 @@ public sealed record PrepareMedia(string Url, InstagramPostKind Kind = Instagram
 public sealed record ValidatePost(InstagramPost Post) : InstagramCommand;
 public sealed record CreatePost(InstagramPost Post) : InstagramCommand;
 public sealed record UpdatePost(string PostId, InstagramPost Post) : InstagramCommand;
+public sealed record ReviewPost(string PostId, bool Approve, string? Comment = null) : InstagramCommand;
+public sealed record RespondToCollaborationInvite(string MediaId, bool Accept) : InstagramCommand;
 public sealed record DeletePost(string PostId) : InstagramCommand;
 public sealed record RetryPost(string PostId) : InstagramCommand;
 public sealed record DeletePlatformPost(string PostId) : InstagramCommand;
@@ -55,14 +65,18 @@ public sealed record SetConversationStatus(string ConversationId, string Status)
 public sealed record MarkRead(string ConversationId) : InstagramCommand;
 public sealed record Typing(string ConversationId) : InstagramCommand;
 public sealed record ThreadControl(string ConversationId, string Action, string? TargetAppId = null) : InstagramCommand;
-public sealed record SendMessage(string ConversationId, string Text, string? AttachmentUrl = null, string? AttachmentType = null, string? ReplyTo = null) : InstagramCommand;
+public sealed record SendMessage(string ConversationId, string Text, string? AttachmentUrl = null, string? AttachmentType = null, string? ReplyTo = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramMessageOptions? Options = null) : InstagramCommand;
+public sealed record ReplyToMessageRequest(string PlatformConversationId, string Text, string? AttachmentUrl = null,
+    string? AttachmentType = null, InstagramMessageOptions? Options = null) : InstagramCommand;
 public sealed record EditMessage(string ConversationId, string MessageId, string Text) : InstagramCommand;
 public sealed record DeleteMessage(string ConversationId, string MessageId) : InstagramCommand;
 public sealed record React(string ConversationId, string MessageId, string Emoji) : InstagramCommand;
 public sealed record RemoveReaction(string ConversationId, string MessageId) : InstagramCommand;
 public sealed record Comment(string PostId, string Text) : InstagramCommand;
 public sealed record ReplyComment(string CommentId, string Text) : InstagramCommand;
-public sealed record PrivateReply(string CommentId, string Text) : InstagramCommand;
+public sealed record PrivateReply(string CommentId, string Text,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramInteractiveMessage? Interactive = null) : InstagramCommand;
 public sealed record ModerateComment(string CommentId, bool? Hidden = null, bool? Liked = null, bool? Pinned = null, bool? BanAuthor = null) : InstagramCommand;
 public sealed record DeleteComment(string CommentId) : InstagramCommand;
 public sealed record LikePost(string PostId) : InstagramCommand;

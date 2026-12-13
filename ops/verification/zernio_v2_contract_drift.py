@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -22,6 +23,7 @@ from urllib.parse import urlparse
 DEFAULT_MANIFEST = Path(
     "research/p1-04-4-zernio-instagram-v2/instagram_v2_operation_manifest.json"
 )
+INVENTORY_ROOT = DEFAULT_MANIFEST.parent
 
 
 def parse_args() -> argparse.Namespace:
@@ -29,6 +31,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--timeout", type=float, default=20.0)
+    parser.add_argument("--instagram-inventory", action="store_true")
     return parser.parse_args()
 
 
@@ -78,6 +81,86 @@ def live_operations(spec: dict[str, Any]) -> tuple[dict[str, tuple[str, str]], l
                 continue
             operations[operation_id] = (method.upper(), path)
     return operations, sorted(set(duplicates))
+
+
+def request_fingerprint(spec: dict[str, Any], operation: dict[str, Any]) -> str:
+    """Include referenced request schemas without expanding recursive definitions."""
+    roots = {key: operation[key] for key in ("parameters", "requestBody") if key in operation}
+    definitions: dict[str, Any] = {}
+
+    def collect(value: Any) -> None:
+        if isinstance(value, dict):
+            reference = value.get("$ref")
+            if isinstance(reference, str) and reference.startswith("#/") and reference not in definitions:
+                target: Any = spec
+                for part in reference[2:].split("/"):
+                    target = target[part.replace("~1", "/").replace("~0", "~")]
+                definitions[reference] = target
+                collect(target)
+            for child in value.values():
+                collect(child)
+        if isinstance(value, list):
+            for child in value:
+                collect(child)
+
+    collect(roots)
+    request = json.dumps([roots, definitions], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(request.encode()).hexdigest()
+
+
+def subscription_events(spec: dict[str, Any], path: str) -> set[str]:
+    schema = spec["paths"][path]["post"]["requestBody"]["content"]["application/json"]["schema"]
+    return set(schema["properties"]["events"]["items"]["enum"])
+
+
+def verify_instagram_inventory(v2: dict[str, Any], timeout: float) -> dict[str, Any]:
+    matrix = load_json(INVENTORY_ROOT / "instagram_customer_capability_matrix.json")
+    webhooks = load_json(INVENTORY_ROOT / "instagram_v2_webhook_event_manifest.json")
+    _, v1 = fetch_openapi(webhooks["v1OpenApi"], timeout)
+    live_v1 = subscription_events(v1, "/v1/webhooks/settings")
+    live_v2 = subscription_events(v2, "/webhooks")
+    catalog = set(v1["webhooks"]) | set(v2["webhooks"]) | live_v1 | live_v2
+    expected_events = {row["event"]: row for row in webhooks["events"]}
+    registry_path = Path("backend/src/Vitreum.Social/ZernioWebhookContractRegistry.cs")
+    registry = set(re.findall(r'\["([a-z_.]+)"\]\s*=', registry_path.read_text()))
+    expected_typed = {name for name, row in expected_events.items() if row["classification"] == "typed"}
+    operations: dict[str, tuple[str, str, dict[str, Any]]] = {}
+    for path, methods in v2["paths"].items():
+        for method, operation in methods.items():
+            if isinstance(operation, dict) and "operationId" in operation:
+                operations[operation["operationId"]] = (method.upper(), path, operation)
+    expected_operations = {row["operationId"]: row for row in matrix["operations"]}
+    direct_instagram = {
+        key for key, (_, path, operation) in operations.items()
+        if re.search("instagram", f'{path} {operation.get("summary", "")} {operation.get("description", "")}', re.I)
+    }
+
+    changed = []
+    for key in expected_operations.keys() & operations.keys():
+        method, path, operation = operations[key]
+        row = expected_operations[key]
+        if (row["method"], row["path"], row["requestSha256"]) != (method, path, request_fingerprint(v2, operation)):
+            changed.append(key)
+
+    issues = {
+        "unreviewedOperations": sorted(direct_instagram - expected_operations.keys()),
+        "missingOperations": sorted(expected_operations.keys() - operations.keys()),
+        "changedRequests": sorted(changed),
+        "unreviewedWebhookEvents": sorted(catalog - expected_events.keys()),
+        "removedWebhookEvents": sorted(expected_events.keys() - catalog),
+        "v1SubscriptionDrift": sorted(live_v1 ^ {key for key, row in expected_events.items() if row["v1Subscription"]}),
+        "v2SubscriptionDrift": sorted(live_v2 ^ {key for key, row in expected_events.items() if row["v2Subscription"]}),
+        "registryDrift": sorted(registry ^ expected_typed),
+        "typedEventsOutsideV1Subscription": sorted(registry - live_v1),
+    }
+    return {
+        "blocking": any(issues.values()) or len(matrix["operations"]) != len(expected_operations)
+        or len(webhooks["events"]) != len(expected_events),
+        "operations": len(expected_operations),
+        "webhookCatalog": len(catalog),
+        "typedWebhookEvents": len(registry),
+        "drift": issues,
+    }
 
 
 def verify(manifest: dict[str, Any], raw: bytes, spec: dict[str, Any]) -> dict[str, Any]:
@@ -209,6 +292,12 @@ def main() -> int:
             raise ValueError("operation manifest openapi.url is required")
         raw, spec = fetch_openapi(openapi["url"], args.timeout)
         report = verify(manifest, raw, spec)
+        if args.instagram_inventory:
+            inventory = verify_instagram_inventory(spec, args.timeout)
+            report["instagramInventory"] = inventory
+            if inventory["blocking"]:
+                report["status"] = "contract_drift"
+                report["blocking"] = True
     except (OSError, ValueError, json.JSONDecodeError, urllib.error.URLError) as exc:
         report = {
             "status": "error",
