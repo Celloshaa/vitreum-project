@@ -19,8 +19,8 @@
     },
     {
       "capability_id": "scout_public_acquisition",
-      "state": "PARTIAL",
-      "exercised": false,
+      "state": "BLOCKED",
+      "exercised": true,
       "credential_ids": [
         "instagram.vitreum_1",
         "instagram.vitreum_2",
@@ -28,10 +28,11 @@
       ],
       "evidence_refs": [
         "repo://VITREUM_COMMUNITY_REAL_PUBLIC_EVIDENCE_V1.json",
+        "repo://fixtures/growth_coach/P0_SCOUT_LIVE_READ_RECEIPT_2026-12-13.json",
         "owner://2026-12-13/account-role-override"
       ],
-      "blocker": "Current-turn live public acquisition has not yet been exercised through the selected Scout path.",
-      "notes": "Existing real public evidence is reusable, but P0 still needs a current live/read-only acquisition smoke before this capability becomes exercised."
+      "blocker": "Current live instagrapi Scout is not accepted: repository-pinned 3.0.14 has stale qe/sync password-key bootstrap; ephemeral 3.2.5 fixes that endpoint but fresh auth returns ClientNeedsUpgradeError, while unauthenticated topsearch/hashtag search returns HTTP 404.",
+      "notes": "Historical real public evidence remains valid evidence of prior acquisition, but it is not current live acceptance. Qualify a working single acquisition implementation/version/profile before Growth Coach depends on live trend inputs."
     },
     {
       "capability_id": "zernio_first_party_live_acceptance",

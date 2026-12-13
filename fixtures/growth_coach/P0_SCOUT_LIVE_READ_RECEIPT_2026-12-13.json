@@ -1,0 +1,55 @@
+{
+  "schema_version": "growth-coach-p0-scout-live-read-receipt-v1",
+  "observed_on": "2026-12-13",
+  "account_role": {
+    "credential_id": "instagram.vitreum_1",
+    "role": "disposable Scout acceptance account",
+    "owner_authorized": true
+  },
+  "attempts": [
+    {
+      "client_version": "3.0.14",
+      "operation": "fresh authenticated login",
+      "result": "BLOCKED_CLIENT_COMPATIBILITY",
+      "exception_class": "TypeError",
+      "sanitized_reason": "Password encryption bootstrap expected ig-set-password-encryption-key-id from qe/sync, but the response omitted the header and the client attempted int(None).",
+      "reached_discovery_reads": false
+    },
+    {
+      "client_version": "3.2.5",
+      "operation": "fresh authenticated login",
+      "result": "BLOCKED_PROVIDER_OR_CLIENT_COMPATIBILITY",
+      "exception_class": "ClientNeedsUpgradeError",
+      "sanitized_reason": "Instagram reported that the app version is out of date after the password-key bootstrap moved to launcher/sync.",
+      "reached_discovery_reads": false
+    },
+    {
+      "client_version": "3.2.5",
+      "operation": "unauthenticated Persian public topsearch + hashtag search",
+      "query_class": "Persian local-market term",
+      "result": "BLOCKED_PUBLIC_ENDPOINT",
+      "exception_class": "ClientNotFoundError",
+      "sanitized_reason": "Both public topsearch and hashtag search returned HTTP 404 from the current web topsearch endpoint.",
+      "reached_discovery_reads": true,
+      "returned_usable_evidence": false
+    }
+  ],
+  "upstream_compatibility_evidence": {
+    "observed_fix": "instagrapi 3.2.3 changed password-key fetching from qe/sync to launcher/sync because qe/sync stopped returning key headers; ephemeral 3.2.5 was verified to use launcher/sync.",
+    "repository_pin": "instagrapi==3.0.14",
+    "repository_pin_status": "STALE_FOR_FRESH_LOGIN",
+    "production_dependency_changed": false
+  },
+  "verdict": {
+    "current_live_scout_route": "BLOCKED",
+    "historical_public_fixture_still_valid": true,
+    "historical_fixture_is_current_live_acceptance": false,
+    "required_next_step": "Qualify a currently working single public Instagram acquisition implementation/version/profile before Growth Coach may depend on live trend inputs."
+  },
+  "safety": {
+    "social_writes": 0,
+    "fallback_accounts_tried": 0,
+    "credential_values_persisted": false,
+    "credential_values_logged": false
+  }
+}

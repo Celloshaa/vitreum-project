@@ -68,8 +68,8 @@ def test_runtime_readiness_keeps_credentials_and_execution_separate() -> None:
     assert qa.exercised is False
 
     scout = runtime["scout_public_acquisition"]
-    assert scout.state.value == "PARTIAL"
-    assert scout.exercised is False
+    assert scout.state.value == "BLOCKED"
+    assert scout.exercised is True
     assert scout.blocker
 
     workers_ai = runtime["cloudflare_workers_ai_semantic_runtime"]
