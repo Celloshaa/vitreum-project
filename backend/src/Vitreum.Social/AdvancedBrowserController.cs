@@ -12,13 +12,16 @@ public sealed class AdvancedBrowserController : AbpControllerBase
 {
     private readonly IAdvancedBrowserService _advanced;
     private readonly VitreumRequestSession _requestSession;
+    private readonly AdvancedProjectionLease _projectionLease;
 
     public AdvancedBrowserController(
         IAdvancedBrowserService advanced,
-        VitreumRequestSession requestSession)
+        VitreumRequestSession requestSession,
+        AdvancedProjectionLease projectionLease)
     {
         _advanced = advanced;
         _requestSession = requestSession;
+        _projectionLease = projectionLease;
     }
 
     [HttpGet("status")]
@@ -32,7 +35,13 @@ public sealed class AdvancedBrowserController : AbpControllerBase
         }
 
         Response.Headers.CacheControl = "no-store";
-        return await _advanced.GetStatusAsync(principal.Value, cancellationToken);
+        var status = await _advanced.GetStatusAsync(principal.Value, cancellationToken);
+        if (status.ProjectionPath is { } path &&
+            !_projectionLease.Authorize(principal.Value, VitreumRequestSession.ReadSessionId(Request)!.Value, path))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+        return status;
     }
 
     [HttpPost("start")]
@@ -46,7 +55,13 @@ public sealed class AdvancedBrowserController : AbpControllerBase
         }
 
         Response.Headers.CacheControl = "no-store";
-        return await _advanced.StartAsync(principal.Value, cancellationToken);
+        var sessionId = VitreumRequestSession.ReadSessionId(Request)!.Value;
+        var status = await _advanced.StartAsync(principal.Value, cancellationToken);
+        if (status.ProjectionPath is { } path && !_projectionLease.Bind(principal.Value, sessionId, path))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+        return status;
     }
 
     [HttpPost("stop")]
@@ -60,54 +75,30 @@ public sealed class AdvancedBrowserController : AbpControllerBase
         }
 
         Response.Headers.CacheControl = "no-store";
-        return await _advanced.StopAsync(principal.Value, cancellationToken);
-    }
-
-    [HttpGet("frame")]
-    public async Task<IActionResult> GetFrame(CancellationToken cancellationToken)
-    {
-        var principal = await ResolvePrincipalAsync(cancellationToken);
-        if (principal is null)
+        var sessionId = VitreumRequestSession.ReadSessionId(Request)!.Value;
+        if (!_projectionLease.CanStop(principal.Value, sessionId))
         {
-            return Unauthorized();
+            return StatusCode(StatusCodes.Status403Forbidden);
         }
-
-        var frame = await _advanced.GetFrameAsync(principal.Value, cancellationToken);
-        Response.Headers.CacheControl = "no-store";
-        return File(frame, "image/jpeg");
+        var status = await _advanced.StopAsync(principal.Value, cancellationToken);
+        _projectionLease.Revoke(principal.Value, sessionId);
+        return status;
     }
 
-    [HttpGet("stream")]
+    [HttpGet("projection-access")]
     [ApiExplorerSettings(IgnoreApi = true)]
-    public async Task<IActionResult> Stream(CancellationToken cancellationToken)
+    public async Task<IActionResult> AuthorizeProjection(CancellationToken cancellationToken)
     {
+        Response.Headers.CacheControl = "no-store";
         var principal = await ResolvePrincipalAsync(cancellationToken);
-        if (principal is null)
+        if (principal is null || VitreumRequestSession.ReadSessionId(Request) is not Guid sessionId)
         {
             return Unauthorized();
         }
 
-        Response.StatusCode = 200;
-        Response.ContentType = "multipart/x-mixed-replace; boundary=frame";
-        Response.Headers.CacheControl = "no-store";
-        Response.Headers["X-Accel-Buffering"] = "no";
-        await _advanced.StreamFramesAsync(principal.Value, Response.Body, cancellationToken);
-        return new EmptyResult();
-    }
-
-    [HttpPost("input")]
-    public async Task<ActionResult<AdvancedViewerStatus>> Input(
-        [FromBody] AdvancedViewerInput input,
-        CancellationToken cancellationToken)
-    {
-        var principal = await ResolvePrincipalAsync(cancellationToken);
-        if (principal is null)
-        {
-            return Unauthorized();
-        }
-
-        Response.Headers.CacheControl = "no-store";
-        return await _advanced.SendInputAsync(principal.Value, input, cancellationToken);
+        return _projectionLease.Authorize(principal.Value, sessionId, Request.Headers["X-Vitreum-Projection-Path"].ToString())
+            ? NoContent()
+            : StatusCode(StatusCodes.Status403Forbidden);
     }
 
     private async Task<VitreumPrincipal?> ResolvePrincipalAsync(

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
@@ -9,7 +10,7 @@ import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Protocol, Sequence
+from typing import BinaryIO, Protocol, Sequence
 
 from .profile_store import PortableProfileStore, ProfileArtifactError
 
@@ -231,6 +232,7 @@ class _ActiveRuntime:
     request: ChromeLaunchRequest
     handle: object
     started_at: str
+    profile_lock: BinaryIO | None
 
 
 class ChromeController:
@@ -279,8 +281,23 @@ class ChromeController:
             return int(sock.getsockname()[1])
 
     def _reap(self) -> None:
-        if self._active is not None and not self.backend.is_alive(self._active.handle):
-            self._active = None
+        active = self._active
+        if active is not None and not self.backend.is_alive(active.handle):
+            try:
+                self.backend.stop(active.handle)
+                if self.profile_store is not None and self.profile_store.exists(active.request.profile_id):
+                    profile = active.request.user_data_dir
+                    if profile.exists():
+                        recovered = profile.with_name(f"{profile.name}.interrupted-{os.urandom(8).hex()}")
+                        profile.rename(recovered)
+                elif self.profile_store is not None:
+                    self.profile_store.checkpoint(active.request.profile_id, active.request.user_data_dir)
+            except (OSError, ProfileArtifactError) as exc:
+                raise BrowserControlError("Interrupted Chrome profile could not be recovered") from exc
+            finally:
+                self._active = None
+                if active.profile_lock is not None:
+                    active.profile_lock.close()
 
     def state(self) -> BrowserState | None:
         self._reap()
@@ -315,31 +332,34 @@ class ChromeController:
             self.stop()
 
         profile_dir = self.profile_dir(safe)
-        should_restore = self.profile_store is not None and (
-            not profile_dir.exists() or not any(profile_dir.iterdir())
-        )
-        profile_dir.mkdir(parents=True, exist_ok=True)
-        if should_restore and self.profile_store is not None:
-            try:
-                self.profile_store.restore(safe, profile_dir)
-            except ProfileArtifactError as exc:
-                raise BrowserControlError(f"failed to restore Chrome profile {safe!r}") from exc
-        request = ChromeLaunchRequest(
-            profile_id=safe,
-            user_data_dir=profile_dir,
-            debugging_port=self._free_loopback_port(),
-            proxy=proxy,
-            start_url=start_url,
-        )
+        profile_lock = None
         try:
+            if self.profile_store is not None:
+                lock_path = self.profile_store.artifacts_root / f"{safe}.profile.lock"
+                descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+                profile_lock = os.fdopen(descriptor, "r+b")
+                fcntl.flock(profile_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if not profile_dir.exists() or not any(profile_dir.iterdir()):
+                    self.profile_store.restore(safe, profile_dir)
+            profile_dir.mkdir(parents=True, exist_ok=True)
+            request = ChromeLaunchRequest(
+                profile_id=safe,
+                user_data_dir=profile_dir,
+                debugging_port=self._free_loopback_port(),
+                proxy=proxy,
+                start_url=start_url,
+            )
             handle = self.backend.start(request)
         except Exception as exc:
-            raise BrowserControlError(f"failed to start Chrome profile {safe!r}") from exc
+            if profile_lock is not None:
+                profile_lock.close()
+            raise BrowserControlError(f"failed to activate Chrome profile {safe!r}") from exc
 
         self._active = _ActiveRuntime(
             request=request,
             handle=handle,
             started_at=datetime.now(timezone.utc).isoformat(),
+            profile_lock=profile_lock,
         )
         state = self.state()
         if state is None:
@@ -378,3 +398,5 @@ class ChromeController:
                     ) from exc
         finally:
             self._active = None
+            if active.profile_lock is not None:
+                active.profile_lock.close()

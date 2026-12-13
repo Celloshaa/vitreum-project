@@ -19,9 +19,20 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
     internal DbSet<RelationshipFact> RelationshipFacts => Set<RelationshipFact>();
     internal DbSet<AdminFollowUp> FollowUps => Set<AdminFollowUp>();
 
+    internal DbSet<AdminSocialActivity> SocialActivities => Set<AdminSocialActivity>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<AdminSocialActivity>(entity =>
+        {
+            entity.ToTable("VitreumAdminSocialActivities");
+            entity.ConfigureByConvention();
+            entity.Property(x => x.TenantId).IsRequired();
+            entity.HasIndex(x => new { x.TenantId, x.DeliveryId }).IsUnique();
+            entity.HasIndex(x => new { x.TenantId, x.CustomerId, x.OccurredAt });
+        });
 
         modelBuilder.Entity<AdminCustomer>(entity =>
         {

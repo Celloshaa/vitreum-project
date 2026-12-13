@@ -42,7 +42,34 @@ public sealed class SocialOperatingPlaneTests
         Assert.NotEqual(SocialOutboundCommand.Key(tenant,"publish:1"), SocialOutboundCommand.Key(Guid.NewGuid(),"publish:1"));
     }
     [Fact]
-    public void EventAllowlistHasExactlyThirtyEntries() => Assert.Equal(30, ZernioWebhookIngress.SupportedEvents.Count);
+    public void RegistryUsesTypedCanonicalContractsAndClassifiesProviderFields()
+    {
+        var entries = ZernioWebhookContractRegistry.Events;
+        Assert.Equal(29, entries.Count);
+        Assert.DoesNotContain("account.reconnected", entries.Keys);
+        Assert.All(entries.Values, entry =>
+        {
+            Assert.True(entry.DeliveryType.IsSubclassOf(typeof(ZernioWebhookDelivery)));
+            Assert.All(entry.EventType.GetProperties(), property =>
+                Assert.DoesNotContain(property.PropertyType, new[] { typeof(object), typeof(System.Text.Json.JsonElement), typeof(System.Text.Json.JsonDocument) }));
+        });
+
+        var contracts = typeof(ZernioWebhookDelivery).Assembly.GetTypes()
+            .Where(type => type == typeof(ZernioWebhookDelivery) ||
+                type.GetProperties().Any(property =>
+                    Attribute.IsDefined(property, typeof(WebhookFieldAttribute))));
+        foreach (var contract in contracts)
+        {
+            Assert.All(contract.GetProperties(), property =>
+            {
+                var policy = Assert.Single(property.GetCustomAttributes(typeof(WebhookFieldAttribute), true));
+                if (Assert.IsType<WebhookFieldAttribute>(policy).Purpose == WebhookFieldPurpose.Drop)
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(((WebhookFieldAttribute)policy).Reason));
+                }
+            });
+        }
+    }
 
     [Fact]
     public void ConfigurationParsesDefaultAndTenantOverrides()
@@ -69,29 +96,6 @@ public sealed class SocialOperatingPlaneTests
         budget.Acquire(null,1,now.AddSeconds(31));
     }
 
-    [Theory]
-    [InlineData("{\"historical\":true}")]
-    [InlineData("{\"origin\":\"history\"}")]
-    public void HistoricalMarkersAreNeverActionable(string payload)
-    {
-        var item = new SocialInboundEvent(Guid.NewGuid(),Guid.NewGuid(),"zernio","event","social.account.connected","account",null,null,null,null,DateTimeOffset.UtcNow,DateTimeOffset.UtcNow,"sha",payload);
-        new ZernioEventNormalizer().Normalize(item);
-        Assert.True(item.Historical); Assert.False(item.Actionable);
-    }
-    [Fact]
-    public void InvalidMessageShapeFailsNormalization()
-    {
-        var item = new SocialInboundEvent(Guid.NewGuid(),Guid.NewGuid(),"zernio","event","social.message.received","account",null,null,null,null,DateTimeOffset.UtcNow,DateTimeOffset.UtcNow,"sha","{\"message\":{}}");
-        Assert.Throws<System.Text.Json.JsonException>(() => new ZernioEventNormalizer().Normalize(item));
-    }
-    [Fact]
-    public void SuccessfulNormalizationClearsPriorRetryMetadata()
-    {
-        var item = new SocialInboundEvent(Guid.NewGuid(),Guid.NewGuid(),"zernio","event","social.account.connected","account",null,null,null,null,DateTimeOffset.UtcNow,DateTimeOffset.UtcNow,"sha","{}");
-        item.ProcessingErrorCode = "normalization_failed"; item.NextAttemptAt = DateTimeOffset.UtcNow.AddMinutes(1);
-        item.Normalize(null,null,null,null,false,false);
-        Assert.Equal("processed",item.ProcessingState); Assert.Null(item.ProcessingErrorCode); Assert.Null(item.NextAttemptAt);
-    }
     [Fact]
     public void ApplicationServicesDependOnlyOnNeutralProviderContracts()
     {

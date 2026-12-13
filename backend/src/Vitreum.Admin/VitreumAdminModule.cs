@@ -22,7 +22,6 @@ public sealed class VitreumAdminModule : AbpModule
         var services = context.Services;
 
         services.AddAbpDbContext<VitreumAdminDbContext>();
-        services.AddTransient<ISocialInboundConsumer, AdminSocialInboundConsumer>();
         services.AddTransient<AdminAgentRuntime>();
         services.AddTransient<RelationshipMemoryService>();
         services.AddTransient<AdminConversationCoordinator>();

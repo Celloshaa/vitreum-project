@@ -18,23 +18,6 @@ body {
   inset: 0;
 }
 
-#projection-status {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: #fff;
-  color: #6b7280;
-  font-size: 14px;
-  text-align: center;
-  pointer-events: none;
-}
-
-#projection-status[hidden] {
-  display: none;
-}
-
 .floe-input-surface {
   -webkit-tap-highlight-color: transparent;
 }

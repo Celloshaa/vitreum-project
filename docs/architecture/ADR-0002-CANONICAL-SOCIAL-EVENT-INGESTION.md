@@ -77,6 +77,14 @@ Framework/runtime evidence reviewed on 2026-12-13:
 - PostgreSQL `LISTEN/NOTIFY` provides asynchronous wake-up, while committed database rows remain the durable authority.
 - PostgreSQL `FOR UPDATE SKIP LOCKED` is appropriate for queue-like multi-consumer claiming.
 
+Provider contract findings during implementation:
+
+- The existing ingress and the Vitreum Zernio integration standard use the v1 signed webhook envelope. Zernio publishes a distinct v2 webhook envelope. The REST client version does not identify which webhook envelope a subscription delivers.
+- Zernio documents reconnect as `account.connected` with `account.reconnected` on the account object. The standalone `account.reconnected` name in the legacy ingress allowlist and research manifest has no entry in either provider webhook OpenAPI document.
+- Aggregate publishing deliveries such as `post.published` carry the target account IDs in `post.platforms[]` and can cover multiple accounts. The existing receipt and dedupe contract identifies one delivery and one tenant/account binding. Resolve a unique Instagram binding before dispatch. A delivery that spans several Vitreum tenant/account bindings is ambiguous under the accepted receipt model and must fail closed. Cross-binding dispatch requires an explicit ADR decision.
+
+Sources: [Zernio v1 OpenAPI](https://zernio.com/openapi.json), [Zernio v2 OpenAPI](https://zernio.com/openapi-v2.json), [account.connected](https://docs.zernio.com/webhooks/accounts/account-connected), [post.published](https://docs.zernio.com/webhooks/social/post-published).
+
 ## 3. Boundary model
 
 The flow is:

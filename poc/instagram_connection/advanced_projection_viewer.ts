@@ -87,8 +87,7 @@ class SocketProjectionConnection {
 }
 
 const root = document.querySelector<HTMLElement>("#projection");
-const status = document.querySelector<HTMLElement>("#projection-status");
-if (!root || !status) {
+if (!root) {
   throw new Error("projection mount is missing");
 }
 
@@ -97,19 +96,7 @@ const socketURL = new URL(`${basePath}/socket`, window.location.origin);
 socketURL.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 
 const connection = new SocketProjectionConnection(socketURL.toString()) as unknown as ProjectionConnection;
-const view = new DOMBrowserView(root, connection, {
-  onStatus: (value) => {
-    const name = typeof value === "string" ? value : "live";
-    document.body.dataset.projectionStatus = name;
-    if (name === "live" || name === "refreshing") {
-      status.hidden = true;
-    }
-  },
-  onNotice: () => {
-    status.textContent = "Instagram is updating…";
-    status.hidden = false;
-  },
-});
+const view = new DOMBrowserView(root, connection);
 
 view.setViewportMode("responsive");
 

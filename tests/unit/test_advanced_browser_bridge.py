@@ -126,7 +126,7 @@ class FakeCdp:
         return {
             "instagramUserId": "private-instagram-pk",
             "username": self.authenticated_username,
-            "metaUserId": "provider-namespace-is-independent",
+            "metaUserId": "platform-expected",
         }
 
     def clear_instagram_auth(self) -> None:
@@ -250,16 +250,16 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         restarted_manager = AdvancedBrowserViewerManager(
             restarted_runtime,
             route_factory=object,
-            cdp_factory=lambda _port: FakeCdp(login_form=True),
+            cdp_factory=lambda _port: FakeCdp(session=True, authenticated_username="expected_account"),
             projection_gateway=restarted_projection,
         )
 
-        restored = restarted_manager.status("tenant-a", "platform-expected")
+        restored = restarted_manager.start("tenant-a", "expected_account", "platform-expected")
         self.assertEqual("authenticated", restored["state"])
         self.assertFalse(restored["viewerActive"])
         self.assertTrue(restored["profileStored"])
-        self.assertEqual(0, len(restarted_runtime.session.activations))
-        self.assertEqual([], restarted_projection.start_calls)
+        self.assertEqual(1, len(restarted_runtime.session.activations))
+        self.assertEqual(1, len(restarted_projection.start_calls))
 
         changed_account = restarted_manager.status("tenant-a", "platform-other")
         self.assertEqual("not_started", changed_account["state"])

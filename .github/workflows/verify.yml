@@ -447,8 +447,6 @@ jobs:
           mkdir -p .ci/projection-runtime
           cp poc/instagram_connection/projection/package.json .ci/projection-runtime/package.json
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install             --prefix .ci/projection-runtime             --no-audit             --no-fund
-          cp poc/instagram_connection/projection/patch_floebrowser.mjs .ci/projection-runtime/patch_floebrowser.mjs
-          node .ci/projection-runtime/patch_floebrowser.mjs
           cp poc/instagram_connection/advanced_projection_viewer.ts .ci/projection-runtime/viewer.ts
           cp poc/instagram_connection/advanced_projection_viewer.css .ci/projection-runtime/advanced_projection_viewer.css
           .ci/projection-runtime/node_modules/.bin/esbuild             .ci/projection-runtime/viewer.ts             --bundle             --format=esm             --minify             --outfile=.ci/projection-runtime/assets/viewer.js

@@ -1,21 +1,20 @@
 using Microsoft.EntityFrameworkCore;
+using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EventBus.Distributed;
+using Volo.Abp.Threading;
 using Vitreum.Social;
 
 namespace Vitreum.Admin;
 
 internal sealed class AdminSocialInboundConsumer(
-    IDbContextProvider<VitreumAdminDbContext> contexts) : ISocialInboundConsumer
+    IDbContextProvider<VitreumAdminDbContext> contexts,
+    ICancellationTokenProvider cancellationTokens)
+    : IDistributedEventHandler<SocialMessageReceivedEto>, ITransientDependency
 {
-    public async Task ConsumeAsync(
-        SocialInboundEnvelope item,
-        CancellationToken cancellationToken = default)
+    public async Task HandleEventAsync(SocialMessageReceivedEto item)
     {
-        if (item.ConversationId is null || item.SenderId is null)
-        {
-            return;
-        }
-
+        var cancellationToken = cancellationTokens.Token;
         var db = await contexts.GetDbContextAsync();
 
         var customer = await db.Customers.SingleOrDefaultAsync(

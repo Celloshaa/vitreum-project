@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -7,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 
 namespace Vitreum.Social;
@@ -27,10 +27,6 @@ public sealed record SocialInboundEventReceipt(
     Guid TenantId,
     string EventType,
     string ProviderAccountId,
-    string? ConversationId,
-    string? ProviderMessageId,
-    string? SenderId,
-    string? Text,
     DateTimeOffset ObservedAt,
     DateTimeOffset ReceivedAt,
     string PayloadSha256);
@@ -65,19 +61,22 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
     private readonly IDataFilter<IMultiTenant> _tenantFilter;
     private readonly ICurrentTenant _currentTenant;
     private readonly IUnitOfWorkManager _unitOfWorkManager;
+    private readonly ICorrelationIdProvider _correlation;
 
     public ZernioWebhookIngress(
         ZernioWebhookContract contract,
         IDbContextProvider<VitreumSocialDbContext> dbContextProvider,
         IDataFilter<IMultiTenant> tenantFilter,
         ICurrentTenant currentTenant,
-        IUnitOfWorkManager unitOfWorkManager)
+        IUnitOfWorkManager unitOfWorkManager,
+        ICorrelationIdProvider correlation)
     {
         _contract = contract;
         _dbContextProvider = dbContextProvider;
         _tenantFilter = tenantFilter;
         _currentTenant = currentTenant;
         _unitOfWorkManager = unitOfWorkManager;
+        _correlation = correlation;
     }
 
     public async Task<SocialWebhookResult> AcceptAsync(
@@ -90,10 +89,10 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             return new SocialWebhookResult(SocialWebhookDisposition.InvalidSignature, null);
         }
 
-        ParsedIncomingMessage? parsed;
+        WebhookEnvelope? parsed;
         try
         {
-            parsed = ParseIncomingMessage(rawBody);
+            parsed = ReadEnvelope(rawBody);
         }
         catch (JsonException)
         {
@@ -113,7 +112,7 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             binding = await db.InstagramAccounts
                 .AsNoTracking()
                 .SingleOrDefaultAsync(
-                    account => account.ProviderAccountId == parsed.AccountId && account.Connected,
+                    account => account.ProviderAccountId == parsed.AccountId,
                     cancellationToken);
             await lookupUow.CompleteAsync(cancellationToken);
         }
@@ -124,7 +123,7 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         }
 
         var payloadSha256 = Convert.ToHexStringLower(SHA256.HashData(rawBody.Span));
-        var payloadJson = Encoding.UTF8.GetString(rawBody.Span);
+        var payloadBody = rawBody.ToArray();
         var receivedAt = DateTimeOffset.UtcNow;
         var ingressId = Guid.NewGuid();
 
@@ -136,14 +135,19 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             var inserted = await db.Database.ExecuteSqlInterpolatedAsync($$"""
                 INSERT INTO "VitreumSocialInboundEvents"
                     ("Id", "TenantId", "Provider", "ProviderEventId", "EventType",
-                     "ProviderAccountId", "ConversationId", "ProviderMessageId", "SenderId",
-                     "Text", "ObservedAt", "ReceivedAt", "PayloadSha256", "PayloadJson")
+                     "ProviderAccountId", "ObservedAt", "ReceivedAt", "PayloadSha256", "PayloadBody",
+                     "AccountBindingId", "CorrelationId")
                 VALUES
                     ({{ingressId}}, {{tenantId}}, {{ProviderName}}, {{parsed.EventId}}, {{parsed.EventType}},
-                     {{parsed.AccountId}}, {{parsed.ConversationId}}, {{parsed.ProviderMessageId}}, {{parsed.SenderId}},
-                     {{parsed.Text}}, {{parsed.ObservedAt}}, {{receivedAt}}, {{payloadSha256}}, CAST({{payloadJson}} AS jsonb))
+                     {{parsed.AccountId}}, {{parsed.ObservedAt}}, {{receivedAt}}, {{payloadSha256}}, {{payloadBody}},
+                     {{binding.Id}}, {{_correlation.Get()}})
                 ON CONFLICT ("Provider", "ProviderEventId") DO NOTHING
                 """, cancellationToken);
+
+            if (inserted == 1)
+            {
+                await db.Database.ExecuteSqlRawAsync(SocialInboundWorker.NotifySql, cancellationToken);
+            }
 
             SocialInboundEvent persisted;
             using (_tenantFilter.Disable())
@@ -199,52 +203,24 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             CryptographicOperations.FixedTimeEquals(actual, expected);
     }
 
-    private static ParsedIncomingMessage? ParseIncomingMessage(ReadOnlyMemory<byte> rawBody)
+    private static WebhookEnvelope? ReadEnvelope(ReadOnlyMemory<byte> rawBody)
     {
         using var document = JsonDocument.Parse(rawBody);
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new JsonException("Object required.");
 
         var providerEventType = ReadRequiredString(root, "event");
-        if (!SupportedEvents.Contains(providerEventType)) return null;
+        if (!ZernioWebhookContractRegistry.Events.TryGetValue(providerEventType, out var contract)) return null;
         var eventId = ReadRequiredString(root, "id");
-        var accountId = ReadAccountId(root);
-        return new ParsedIncomingMessage(eventId, accountId, null, null, null, null, DateTimeOffset.UtcNow, "social." + providerEventType);
+        var accountId = ReadAccountId(root, contract.DeliveryType);
+        if (accountId is null) return null;
+        var observedAt = root.TryGetProperty("timestamp", out var timestamp) &&
+            timestamp.ValueKind == JsonValueKind.String &&
+            timestamp.TryGetDateTimeOffset(out var observed)
+                ? observed.ToUniversalTime()
+                : DateTimeOffset.UtcNow;
+        return new WebhookEnvelope(eventId, accountId, observedAt, "social." + providerEventType);
     }
-
-    internal static readonly HashSet<string> SupportedEvents = new(StringComparer.Ordinal)
-    {
-        "account.connected",
-        "account.disconnected",
-        "account.reconnected",
-        "account.restricted",
-        "account.recovered",
-        "message.received",
-        "message.sent",
-        "message.edited",
-        "message.deleted",
-        "message.read",
-        "reaction.received",
-        "referral.received",
-        "comment.received",
-        "mention.received",
-        "conversation.started",
-        "conversation.control_changed",
-        "post.scheduled",
-        "post.pending_approval",
-        "post.published",
-        "post.partial",
-        "post.failed",
-        "post.cancelled",
-        "post.platform.published",
-        "post.platform.failed",
-        "post.platform.deleted",
-        "post.external.created",
-        "post.external.updated",
-        "post.external.deleted",
-        "post.tracking_completed",
-        "analytics.synced"
-    };
 
     private static SocialInboundEventReceipt ToReceipt(SocialInboundEvent item)
     {
@@ -254,49 +230,43 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             item.TenantId!.Value,
             item.EventType,
             item.ProviderAccountId,
-            item.ConversationId,
-            item.ProviderMessageId,
-            item.SenderId,
-            item.Text,
             item.ObservedAt,
             item.ReceivedAt,
             item.PayloadSha256);
     }
 
-    private static string ReadAccountId(JsonElement root)
+    private static string? ReadAccountId(JsonElement root, Type deliveryType)
     {
-        if (root.TryGetProperty("account", out var account) && account.ValueKind == JsonValueKind.Object)
+        if (deliveryType == typeof(PostDelivery))
         {
-            var nested = ReadString(account, "accountId") ?? ReadString(account, "id");
-            if (!string.IsNullOrWhiteSpace(nested))
+            if (!root.TryGetProperty("post", out var post) || post.ValueKind != JsonValueKind.Object ||
+                !post.TryGetProperty("platforms", out var targets) || targets.ValueKind != JsonValueKind.Array)
             {
-                return nested;
+                throw new JsonException();
             }
+
+            var instagramTargets = targets.EnumerateArray()
+                .Where(target => target.ValueKind == JsonValueKind.Object && ReadString(target, "platform") == "instagram")
+                .Select(target => ReadString(target, "accountId"))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            return instagramTargets.Length == 1 ? instagramTargets[0] : null;
         }
 
-        return ReadRequiredString(root, "accountId");
-    }
-
-    private static string? ReadNestedString(JsonElement element, string objectName, string propertyName)
-    {
-        return element.TryGetProperty(objectName, out var nested) && nested.ValueKind == JsonValueKind.Object
-            ? ReadString(nested, propertyName)
-            : null;
-    }
-
-    private static string? ReadOptionalString(JsonElement element, string name)
-    {
-        if (!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        var routingField = deliveryType == typeof(PostTrackingCompletedDelivery) ? "post" : "account";
+        if (!root.TryGetProperty(routingField, out var account) || account.ValueKind != JsonValueKind.Object)
         {
-            return null;
+            throw new JsonException();
         }
+        if (ReadString(account, "platform") != "instagram") return null;
 
-        if (value.ValueKind != JsonValueKind.String)
+        var providerId = ReadString(account, "accountId");
+        var alias = routingField == "account" ? ReadString(account, "id") : null;
+        if (providerId is not null && alias is not null && !string.Equals(providerId, alias, StringComparison.Ordinal))
         {
-            throw new JsonException($"{name} is invalid");
+            throw new JsonException();
         }
-
-        return value.GetString();
+        return providerId ?? alias ?? throw new JsonException();
     }
 
     private static string ReadRequiredString(JsonElement element, string name)
@@ -315,13 +285,9 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         return string.IsNullOrWhiteSpace(text) ? null : text;
     }
 
-    private sealed record ParsedIncomingMessage(
+    private sealed record WebhookEnvelope(
         string EventId,
         string AccountId,
-        string? ConversationId,
-        string? ProviderMessageId,
-        string? SenderId,
-        string? Text,
         DateTimeOffset ObservedAt,
         string EventType);
 }

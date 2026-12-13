@@ -1,80 +1,140 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EventBus.Distributed;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Threading;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
-using System.Text.Json;
+
 namespace Vitreum.Social;
 
-internal interface ISocialEventNormalizer
-{
-    void Normalize(SocialInboundEvent item);
-}
-
-internal sealed class SocialInboundProcessor(IDbContextProvider<VitreumSocialDbContext> contexts, IDataFilter<IMultiTenant> filter, IUnitOfWorkManager units, ISocialEventNormalizer normalizer, IEnumerable<ISocialInboundConsumer> consumers)
+internal sealed class SocialInboundProcessor(
+    IDbContextProvider<VitreumSocialDbContext> contexts,
+    IDataFilter<IMultiTenant> filter,
+    ICurrentTenant currentTenant,
+    IUnitOfWorkManager units,
+    ICorrelationIdProvider correlation,
+    ICancellationTokenProvider cancellationTokens,
+    IDistributedEventBus events)
 {
     internal async Task<bool> ProcessOneAsync(CancellationToken ct)
+    {
+        Guid? receiptId = null;
+        var attempt = 0;
+        try
+        {
+            using var uow = units.Begin(requiresNew: true, isTransactional: true);
+            var db = await contexts.GetDbContextAsync();
+            List<SocialInboundEvent> claimed;
+            using (filter.Disable())
+            {
+                claimed = await db.InboundEvents.FromSqlRaw("""
+                    SELECT * FROM "VitreumSocialInboundEvents"
+                    WHERE "ProcessingState" = 'pending' AND ("NextAttemptAt" IS NULL OR "NextAttemptAt" <= now())
+                    ORDER BY "ReceivedAt" LIMIT 1 FOR UPDATE SKIP LOCKED
+                    """).ToListAsync(ct);
+            }
+            if (claimed.Count == 0)
+            {
+                await uow.CompleteAsync(ct);
+                return false;
+            }
+
+            var item = claimed[0];
+            receiptId = item.Id;
+            attempt = ++item.ProcessingAttempts;
+            item.LastAttemptAt = DateTimeOffset.UtcNow;
+            using var correlationScope = correlation.Change(item.CorrelationId);
+            using var tenantScope = currentTenant.Change(item.TenantId);
+            using var cancellationScope = cancellationTokens.Use(ct);
+
+            var eventName = item.EventType.StartsWith("social.", StringComparison.Ordinal)
+                ? item.EventType["social.".Length..]
+                : item.EventType;
+            if (!ZernioWebhookContractRegistry.Events.TryGetValue(eventName, out var contract))
+            {
+                item.Fail("provider_contract", "unsupported_provider_event");
+            }
+            else if (item.TenantId is not Guid tenantId || item.AccountBindingId is not Guid accountBindingId)
+            {
+                item.Fail("tenant_binding", "account_binding_unresolved");
+            }
+            else
+            {
+                try
+                {
+                    await contract.Dispatch(events, item, new SocialEventContext(
+                        tenantId, accountBindingId, item.ProviderEventId, item.ObservedAt));
+                    item.MarkProcessed();
+                }
+                catch (JsonException)
+                {
+                    item.Fail("provider_contract", "provider_schema_drift");
+                }
+            }
+
+            await uow.CompleteAsync(ct);
+            return true;
+        }
+        catch (Exception) when (receiptId.HasValue && !ct.IsCancellationRequested)
+        {
+            // The failed dispatch has left the transaction. Record backoff only if
+            // another worker has not committed a newer attempt in the meantime.
+            await RecordRetryAsync(receiptId.Value, attempt, ct);
+            return true;
+        }
+    }
+
+    private async Task RecordRetryAsync(Guid receiptId, int attempt, CancellationToken ct)
     {
         using var disabled = filter.Disable();
         using var uow = units.Begin(requiresNew: true, isTransactional: true);
         var db = await contexts.GetDbContextAsync();
-        // Transaction lock is released on process death; uncommitted processing is retried.
-        var rows = await db.InboundEvents.FromSqlRaw("""
-            SELECT * FROM "VitreumSocialInboundEvents" WHERE "ProcessingState" = 'pending' AND ("NextAttemptAt" IS NULL OR "NextAttemptAt" <= now())
-            ORDER BY "ReceivedAt" LIMIT 1 FOR UPDATE SKIP LOCKED
-            """).ToListAsync(ct);
-        if (rows.Count == 0) { await uow.CompleteAsync(ct); return false; }
-        var item = rows[0];
-        item.ProcessingAttempts++;
-        item.LastAttemptAt = DateTimeOffset.UtcNow;
-        try
+        var now = DateTimeOffset.UtcNow;
+        var state = attempt >= 5 ? "failed" : "pending";
+        DateTimeOffset? next = state == "pending" ? now.AddSeconds(Math.Pow(2, attempt) * 5) : null;
+        var previousAttempt = attempt - 1;
+        var changed = await db.InboundEvents
+            .Where(item => item.Id == receiptId &&
+                item.ProcessingState == "pending" && item.ProcessingAttempts == previousAttempt)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(item => item.ProcessingAttempts, attempt)
+                .SetProperty(item => item.LastAttemptAt, (DateTimeOffset?)now)
+                .SetProperty(item => item.ProcessingState, state)
+                .SetProperty(item => item.ProcessingErrorCode, "processing_failed")
+                .SetProperty(item => item.ProcessingErrorStage, "dispatch")
+                .SetProperty(item => item.NextAttemptAt, next), ct);
+        if (changed > 0 && next.HasValue)
         {
-            normalizer.Normalize(item);
-
-            if (item.TenantId is { } tenantId)
-            {
-                var envelope = new SocialInboundEnvelope(
-                    tenantId,
-                    item.Provider,
-                    item.ProviderEventId,
-                    item.EventType,
-                    item.ProviderAccountId,
-                    item.ConversationId,
-                    item.ProviderMessageId,
-                    item.SenderId,
-                    item.Text,
-                    item.ObservedAt,
-                    item.Historical,
-                    item.Actionable,
-                    item.PayloadSha256,
-                    item.PayloadJson);
-
-                foreach (var consumer in consumers)
-                {
-                    await consumer.ConsumeAsync(envelope, ct);
-                }
-            }
+            await db.Database.ExecuteSqlRawAsync(SocialInboundWorker.NotifySql, ct);
         }
-        catch (JsonException)
-        {
-            item.ProcessingState = "failed"; item.ProcessingErrorCode = "invalid_event_shape";
-        }
-        catch (Exception) when (!ct.IsCancellationRequested)
-        {
-            item.ProcessingState = item.ProcessingAttempts >= 5 ? "failed" : "pending";
-            item.ProcessingErrorCode = "processing_failed";
-            item.NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(Math.Pow(2, item.ProcessingAttempts) * 5);
-        }
-        await db.SaveChangesAsync(ct);
         await uow.CompleteAsync(ct);
-        return true;
+    }
+
+    internal async Task<DateTimeOffset?> GetNextRetryAsync(CancellationToken ct)
+    {
+        using var disabled = filter.Disable();
+        using var uow = units.Begin(requiresNew: true, isTransactional: false);
+        var db = await contexts.GetDbContextAsync();
+        var now = DateTimeOffset.UtcNow;
+        var deadline = await db.InboundEvents
+            .Where(item => item.ProcessingState == "pending" && item.NextAttemptAt > now)
+            .MinAsync(item => item.NextAttemptAt, ct);
+        await uow.CompleteAsync(ct);
+        return deadline;
     }
 }
 internal sealed class SocialInboundWorker(IServiceScopeFactory scopes, ILogger<SocialInboundWorker> logger) : BackgroundService
 {
+    private const string Channel = "vitreum_social_receipts";
+    internal const string NotifySql = "NOTIFY " + Channel;
+
     private static readonly Action<ILogger, Exception?> LogProcessingFailed =
         LoggerMessage.Define(
             LogLevel.Error,
@@ -87,12 +147,51 @@ internal sealed class SocialInboundWorker(IServiceScopeFactory scopes, ILogger<S
         {
             try
             {
-                using var scope = scopes.CreateScope();
-                if (await scope.ServiceProvider.GetRequiredService<SocialInboundProcessor>().ProcessOneAsync(stoppingToken)) continue;
+                await ListenAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
-            catch (Exception exception) { LogProcessingFailed(logger, exception); }
-            await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+            catch (Exception exception)
+            {
+                LogProcessingFailed(logger, exception);
+                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            }
+        }
+    }
+
+    private async Task ListenAsync(CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var resolver = scope.ServiceProvider.GetRequiredService<IConnectionStringResolver>();
+        await using var listener = new NpgsqlConnection(await resolver.ResolveAsync());
+        await listener.OpenAsync(ct);
+        await using (var subscribe = new NpgsqlCommand("LISTEN " + Channel, listener))
+        {
+            await subscribe.ExecuteNonQueryAsync(ct);
+        }
+
+        var processor = scope.ServiceProvider.GetRequiredService<SocialInboundProcessor>();
+        while (!ct.IsCancellationRequested)
+        {
+            // Read the next deadline before claiming work so it cannot pass unnoticed
+            // between an empty claim and the deadline query.
+            var deadline = await processor.GetNextRetryAsync(ct);
+            if (await processor.ProcessOneAsync(ct))
+            {
+                while (await processor.ProcessOneAsync(ct)) { }
+                continue;
+            }
+
+            if (deadline is null)
+            {
+                await listener.WaitAsync(ct);
+                continue;
+            }
+
+            var remaining = deadline.Value - DateTimeOffset.UtcNow;
+            if (remaining.TotalMilliseconds >= 1)
+            {
+                await listener.WaitAsync(remaining, ct);
+            }
         }
     }
 }

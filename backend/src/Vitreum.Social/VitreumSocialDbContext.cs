@@ -54,14 +54,10 @@ public sealed class VitreumSocialDbContext : AbpDbContext<VitreumSocialDbContext
             entity.Property(item => item.ProviderEventId).HasMaxLength(256).IsRequired();
             entity.Property(item => item.EventType).HasMaxLength(128).IsRequired();
             entity.Property(item => item.ProviderAccountId).HasMaxLength(128).IsRequired();
-            entity.Property(item => item.ConversationId).HasMaxLength(256);
-            entity.Property(item => item.ProviderMessageId).HasMaxLength(256);
-            entity.Property(item => item.SenderId).HasMaxLength(256);
-            entity.Property(item => item.Text);
             entity.Property(item => item.ObservedAt).IsRequired();
             entity.Property(item => item.ReceivedAt).IsRequired();
             entity.Property(item => item.PayloadSha256).HasMaxLength(64).IsRequired();
-            entity.Property(item => item.PayloadJson).HasColumnType("jsonb").IsRequired();
+            entity.Property(item => item.PayloadBody).HasColumnType("bytea");
             entity.HasIndex(item => new { item.Provider, item.ProviderEventId }).IsUnique();
             entity.HasIndex(item => item.TenantId);
         });

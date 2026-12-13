@@ -2,10 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   getAdvancedViewerStatus,
-  sendAdvancedViewerInput,
   startAdvancedViewer,
-  stopAdvancedViewer,
-  type AdvancedViewerInput
+  stopAdvancedViewer
 } from "./advanced";
 import {
   completeInstagramConnect,
@@ -116,17 +114,6 @@ export function useStopAdvancedViewer() {
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: advancedViewerStatusQueryKey });
-    }
-  });
-}
-
-export function useAdvancedViewerInput() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: { id: "advanced-viewer-input" },
-    mutationFn: (input: AdvancedViewerInput) => sendAdvancedViewerInput(input),
-    onSuccess: (status) => {
-      queryClient.setQueryData(advancedViewerStatusQueryKey, status);
     }
   });
 }

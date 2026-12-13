@@ -1,10 +1,5 @@
-import type { components } from "./generated/schema";
-
 import { api } from "./client";
 import { requireData } from "./requireData";
-
-export type AdvancedViewerInput =
-  components["schemas"]["Vitreum.Social.AdvancedViewerInput"];
 
 export function getAdvancedViewerStatus() {
   return requireData(
@@ -25,15 +20,4 @@ export function stopAdvancedViewer() {
     api.POST("/api/social/advanced/viewer/stop"),
     "The server returned an empty Advanced viewer stop result."
   );
-}
-
-export function sendAdvancedViewerInput(input: AdvancedViewerInput) {
-  return requireData(
-    api.POST("/api/social/advanced/viewer/input", { body: input }),
-    "The server returned an empty Advanced viewer input result."
-  );
-}
-
-export function advancedViewerStreamUrl() {
-  return "/api/social/advanced/viewer/stream";
 }

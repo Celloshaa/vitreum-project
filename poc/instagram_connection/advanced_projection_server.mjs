@@ -59,6 +59,22 @@ function sessionForPath(pathname) {
   return token ? sessions.get(token) ?? null : null;
 }
 
+async function authorizeViewer(req, path) {
+  try {
+    const response = await fetch("http://127.0.0.1:5055/api/social/advanced/viewer/projection-access", {
+      headers: {
+        Cookie: req.headers.cookie ?? "",
+        "X-Vitreum-Projection-Path": path,
+      },
+      redirect: "error",
+      signal: AbortSignal.timeout(3000),
+    });
+    return response.status === 204;
+  } catch {
+    return false;
+  }
+}
+
 function publicHeaders(contentType) {
   return {
     "Content-Type": contentType,
@@ -157,17 +173,19 @@ async function startSession(debuggingPort, targetId) {
   const page = await choosePage(browser, targetId);
   const token = crypto.randomBytes(32).toString("base64url");
   const projectionPath = `/advanced-projection/${token}`;
+  let session;
   const projection = await BrowserProjection.attach(page, {
-    authorize: () => true,
+    authorize: () => session?.viewerAuthorized === true && !session.closing,
     resourceURL: (id) => `${projectionPath}/resource/${encodeURIComponent(id)}`,
   });
 
-  const session = {
+  session = {
     token,
     projectionPath,
     projection,
     browser,
     clients: new Set(),
+    viewerAuthorized: false,
     closing: false,
   };
   sessions.set(token, session);
@@ -196,7 +214,6 @@ function serveViewerDocument(res) {
 </head>
 <body>
 <div id="projection" aria-label="Instagram"></div>
-<div id="projection-status" role="status" aria-live="polite">Opening Instagram…</div>
 <script type="module" src="/advanced-projection/assets/viewer.js"></script>
 </body>
 </html>`);
@@ -254,6 +271,10 @@ async function requestHandler(req, res) {
     return;
   }
 
+  if (!await authorizeViewer(req, url.pathname)) {
+    sendJson(res, 403, { code: "unauthorized" });
+    return;
+  }
   if (url.pathname === session.projectionPath || url.pathname === `${session.projectionPath}/`) {
     serveViewerDocument(res);
     return;
@@ -298,7 +319,7 @@ server.on("upgrade", (req, socket, head) => {
     return;
   }
   const origin = String(req.headers.origin ?? "");
-  if (origin && origin !== publicOrigin) {
+  if (origin !== publicOrigin) {
     socket.destroy();
     return;
   }
@@ -307,16 +328,21 @@ server.on("upgrade", (req, socket, head) => {
   });
 });
 
-wss.on("connection", async (socket, _req, session) => {
+wss.on("connection", async (socket, req, session) => {
   if (!session || session.closing) {
     socket.close(1008, "projection_unavailable");
     return;
   }
-  if (session.clients.size > 0) {
+  if (!await authorizeViewer(req, session.projectionPath) || session.closing) {
+    socket.close(1008, "unauthorized");
+    return;
+  }
+  if (session.viewerAuthorized) {
     socket.close(1008, "viewer_in_use");
     return;
   }
 
+  session.viewerAuthorized = true;
   let controller;
   try {
     controller = await session.projection.connect((message) => {
@@ -325,11 +351,24 @@ wss.on("connection", async (socket, _req, session) => {
       }
     });
   } catch {
+    session.viewerAuthorized = false;
     socket.close(1011, "projection_unavailable");
     return;
   }
 
+  if (socket.readyState !== WebSocket.OPEN || session.closing) {
+    session.viewerAuthorized = false;
+    await controller.close().catch(() => {});
+    return;
+  }
+
   const client = { socket, controller };
+  const revalidate = setInterval(async () => {
+    if (!await authorizeViewer(req, session.projectionPath)) {
+      session.viewerAuthorized = false;
+      socket.close(1008, "unauthorized");
+    }
+  }, 5000);
   session.clients.add(client);
 
   socket.on("message", (data, isBinary) => {
@@ -348,6 +387,8 @@ wss.on("connection", async (socket, _req, session) => {
   });
 
   socket.once("close", () => {
+    clearInterval(revalidate);
+    session.viewerAuthorized = false;
     session.clients.delete(client);
     void controller.close().catch(() => {});
   });

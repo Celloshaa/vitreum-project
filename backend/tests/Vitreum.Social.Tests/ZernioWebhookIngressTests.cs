@@ -6,8 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp;
 using Volo.Abp.Autofac;
 using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EventBus.Distributed;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Testing;
+using Volo.Abp.Tracing;
 using Volo.Abp.Uow;
 using Vitreum.Identity;
 using Xunit;
@@ -41,8 +43,6 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         Assert.Equal("evt-1", firstEvent.ProviderEventId);
         Assert.Equal("social.message.received", firstEvent.EventType);
         Assert.Equal(principal.AccountId, firstEvent.ProviderAccountId);
-        // Ingress receipts deliberately precede background normalization.
-        Assert.Null(firstEvent.ConversationId);
         Assert.Equal(64, firstEvent.PayloadSha256.Length);
 
         using var scope = ServiceProvider.CreateScope();
@@ -59,7 +59,8 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
             var persisted = Assert.Single(await db.InboundEvents.AsNoTracking().ToListAsync(cancellationToken));
             Assert.Equal(firstEvent.IngressId, persisted.Id);
             Assert.Equal(firstEvent.PayloadSha256, persisted.PayloadSha256);
-            Assert.Contains("\"evt-1\"", persisted.PayloadJson);
+            Assert.Equal(payload, persisted.PayloadBody);
+            Assert.NotNull(persisted.AccountBindingId);
             await uow.CompleteAsync(cancellationToken);
         }
     }
@@ -159,16 +160,12 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
     }
 
 
-    [Theory]
-    [InlineData("account.restricted", false)]
-    [InlineData("message.received", false)]
-    [InlineData("message.received", true)]
-    public async Task DurableProcessorNormalizesOnce(string eventType, bool historical)
+    [Fact]
+    public async Task DurableProcessorNormalizesOnce()
     {
         var ct = TestContext.Current.CancellationToken;
         var account = await CreateConnectedAccountAsync(ct);
-        var payload = BuildMessageEvent(Guid.NewGuid().ToString(),account.AccountId,"hello",eventType);
-        if (historical) payload = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(payload).Replace("\"event\":", "\"historical\":true,\"event\":"));
+        var payload = BuildMessageEvent(Guid.NewGuid().ToString(), account.AccountId, "hello");
         var accepted = await GetRequiredService<IZernioWebhookIngress>().AcceptAsync(payload,Sign(payload),ct);
         Assert.Equal(SocialWebhookDisposition.Accepted,accepted.Disposition);
         using var scope = ServiceProvider.CreateScope();
@@ -180,8 +177,7 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
             var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
             var item = await db.InboundEvents.AsNoTracking().SingleAsync(x => x.Id == accepted.Event!.IngressId,ct);
             Assert.Equal("processed",item.ProcessingState); Assert.Equal(1,item.ProcessingAttempts);
-            Assert.Equal(historical,item.Historical);
-            Assert.Equal(eventType == "message.received" && !historical,item.Actionable);
+            Assert.Null(item.PayloadBody);
             Assert.Contains("20261210130000_SocialCommandRecovery",await db.Database.GetAppliedMigrationsAsync(ct));
             await uow.CompleteAsync(ct);
         }
@@ -205,10 +201,56 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
     }
 
     [Fact]
+    public async Task CommittedReceiptNotifiesAndDispatchesWithIngressCorrelation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var account = await CreateConnectedAccountAsync(ct);
+        var eventId = Guid.NewGuid().ToString();
+        var correlationId = Guid.NewGuid().ToString();
+        var body = BuildMessageEvent(eventId, account.AccountId, "hello");
+        var correlation = GetRequiredService<ICorrelationIdProvider>();
+        var observed = new List<(SocialMessageReceivedEto Message, string? Correlation)>();
+        using var subscription = GetRequiredService<IDistributedEventBus>()
+            .Subscribe<SocialMessageReceivedEto>(message =>
+            {
+                if (message.ProviderEventId == eventId)
+                {
+                    observed.Add((message, correlation.Get()));
+                }
+                return Task.CompletedTask;
+            });
+
+        await using var listener = new Npgsql.NpgsqlConnection(
+            Environment.GetEnvironmentVariable("ConnectionStrings__Default"));
+        await listener.OpenAsync(ct);
+        await using var subscribe = listener.CreateCommand();
+        subscribe.CommandText = "LISTEN vitreum_social_receipts";
+        await subscribe.ExecuteNonQueryAsync(ct);
+
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+        using (correlation.Change(correlationId))
+        {
+            var result = await ingress.AcceptAsync(body, Sign(body), ct);
+            Assert.Equal(SocialWebhookDisposition.Accepted, result.Disposition);
+        }
+        Assert.True(await listener.WaitAsync(TimeSpan.FromSeconds(5), ct));
+
+        using var scope = ServiceProvider.CreateScope();
+        var processor = scope.ServiceProvider.GetRequiredService<SocialInboundProcessor>();
+        while (await processor.ProcessOneAsync(ct)) { }
+
+        var (message, dispatchedCorrelation) = Assert.Single(observed);
+        Assert.Equal(account.TenantId, message.TenantId);
+        Assert.NotNull(message.AccountBindingId);
+        Assert.Equal("ig-message-1", message.ProviderMessageId);
+        Assert.Equal(correlationId, dispatchedCorrelation);
+    }
+
+    [Fact]
     public async Task InvalidPersistedShapeBecomesFailed()
     {
         var ct = TestContext.Current.CancellationToken; var account = await CreateConnectedAccountAsync(ct);
-        var payload = JsonSerializer.SerializeToUtf8Bytes(new { id = Guid.NewGuid().ToString(), @event = "message.received", accountId = account.AccountId });
+        var payload = JsonSerializer.SerializeToUtf8Bytes(new { id = Guid.NewGuid().ToString(), @event = "message.received", account = new { id = account.AccountId, platform = "instagram" }, unknownField = true });
         var receipt = await GetRequiredService<IZernioWebhookIngress>().AcceptAsync(payload,Sign(payload),ct);
         Assert.Equal(SocialWebhookDisposition.Accepted,receipt.Disposition);
         using var scope = ServiceProvider.CreateScope();
@@ -217,7 +259,8 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew:true,isTransactional:false);
         var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
         var item = await db.InboundEvents.AsNoTracking().SingleAsync(x => x.Id == receipt.Event!.IngressId,ct);
-        Assert.Equal("failed",item.ProcessingState); Assert.Equal("invalid_event_shape",item.ProcessingErrorCode);
+        Assert.Equal("failed",item.ProcessingState); Assert.Equal("provider_schema_drift",item.ProcessingErrorCode);
+        Assert.Equal(payload, item.PayloadBody);
         await uow.CompleteAsync(ct);
     }
     private async Task<ConnectedAccount> CreateConnectedAccountAsync(CancellationToken cancellationToken)
@@ -253,8 +296,11 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
             {
                 id = accountId,
                 accountId,
-                platform = "instagram"
+                platform = "instagram",
+                username = "connected-account"
             },
+            timestamp = "2026-11-20T18:00:00+00:00",
+            conversation = new { id = "conv-1", platformConversationId = "sender-1", status = "active" },
             message = new
             {
                 id = "provider-message-1",
@@ -263,6 +309,8 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
                 platformMessageId = "ig-message-1",
                 direction = "incoming",
                 text,
+                attachments = Array.Empty<string>(),
+                isRead = false,
                 sender = new { id = "sender-1" },
                 sentAt = "2026-11-20T18:00:00+00:00"
             }

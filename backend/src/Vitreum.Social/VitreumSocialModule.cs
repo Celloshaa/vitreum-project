@@ -30,7 +30,6 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddTransient<IInstagramOperatingPlane, InstagramOperatingPlane>();
         services.AddHostedService<SocialInboundWorker>();
         services.AddTransient<SocialInboundProcessor>();
-        services.AddSingleton<ISocialEventNormalizer, ZernioEventNormalizer>();
         services.AddAbpDbContext<VitreumSocialDbContext>();
         services.AddSingleton(InstagramConnectionEnvironment.FromConfiguration(configuration));
         services.AddSingleton(ZernioV2Contract.FromConfiguration(configuration));
@@ -55,6 +54,7 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddSingleton<IZernioConnectionAdministration>(serviceProvider =>
             serviceProvider.GetRequiredService<ZernioRestV2Gateway>());
         services.AddTransient<IInstagramConnectionService, InstagramConnectionService>();
+        services.AddSingleton<AdvancedProjectionLease>();
         services.AddTransient<IAdvancedBrowserService, AdvancedBrowserService>();
         services.AddTransient<IZernioWebhookIngress, ZernioWebhookIngress>();
 

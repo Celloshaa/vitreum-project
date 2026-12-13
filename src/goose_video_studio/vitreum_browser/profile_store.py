@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import re
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -10,7 +12,9 @@ from cryptography.fernet import Fernet, InvalidToken
 
 
 _PROFILE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_ARTIFACT_METADATA = ".vitreum-profile-artifact.json"
 _EXCLUDED_NAMES = {
+    _ARTIFACT_METADATA,
     "DevToolsActivePort",
     "SingletonCookie",
     "SingletonLock",
@@ -64,21 +68,10 @@ class PortableProfileStore:
         if supplied is None:
             supplied = os.getenv("VITREUM_BROWSER_PROFILE_KEY", "").strip() or None
 
-        self.key_path = self.artifacts_root / "profile_master.key"
         if supplied is None:
-            if self.key_path.exists():
-                key_bytes = self.key_path.read_bytes().strip()
-            else:
-                key_bytes = Fernet.generate_key()
-                tmp = self.key_path.with_suffix(".tmp")
-                tmp.write_bytes(key_bytes)
-                os.chmod(tmp, 0o600)
-                tmp.replace(self.key_path)
-            os.chmod(self.key_path, 0o600)
-            self.key_mode = "local_key"
-        else:
-            key_bytes = supplied.encode("ascii") if isinstance(supplied, str) else supplied
-            self.key_mode = "external_key"
+            raise ProfileArtifactError("an independently supplied browser profile key is required")
+        key_bytes = supplied.encode("ascii") if isinstance(supplied, str) else supplied
+        self.key_mode = "external_key"
 
         try:
             self._fernet = Fernet(key_bytes)
@@ -117,24 +110,37 @@ class PortableProfileStore:
             compression=zipfile.ZIP_DEFLATED,
             compresslevel=3,
         ) as archive:
-            for path in source_path.rglob("*"):
-                if not path.is_file():
-                    continue
-                relative = path.relative_to(source_path)
-                if not self._should_archive(relative):
-                    continue
-                try:
+            safe_id = self._validate_profile_id(profile_id)
+            archive.writestr(_ARTIFACT_METADATA, json.dumps({"version": 1, "profileId": safe_id}))
+            try:
+                for path in source_path.rglob("*"):
+                    relative = path.relative_to(source_path)
+                    if path.is_symlink() or not path.is_file() or not self._should_archive(relative):
+                        continue
                     archive.write(path, relative.as_posix())
-                except (OSError, PermissionError):
-                    continue
+            except OSError as exc:
+                raise ProfileArtifactError("browser profile could not be read consistently") from exc
 
         sealed = self._fernet.encrypt(buffer.getvalue())
         destination = self.artifact_path(profile_id)
-        tmp = destination.with_suffix(destination.suffix + ".tmp")
-        tmp.write_bytes(sealed)
-        os.chmod(tmp, 0o600)
-        tmp.replace(destination)
-        os.chmod(destination, 0o600)
+        temporary: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=self.artifacts_root, delete=False) as output:
+                temporary = Path(output.name)
+                output.write(sealed)
+                output.flush()
+                os.fsync(output.fileno())
+            temporary.replace(destination)
+            directory = os.open(self.artifacts_root, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        except OSError as exc:
+            raise ProfileArtifactError("browser profile checkpoint could not be committed") from exc
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
         return destination
 
     def restore(self, profile_id: str, destination: str | Path) -> bool:
@@ -148,15 +154,26 @@ class PortableProfileStore:
             raise ProfileArtifactError("stored browser profile could not be decrypted") from exc
 
         destination_path = Path(destination)
-        destination_path.mkdir(parents=True, exist_ok=True)
-        root = destination_path.resolve()
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
         try:
-            with zipfile.ZipFile(io.BytesIO(plain), "r") as archive:
-                for info in archive.infolist():
-                    candidate = (destination_path / info.filename).resolve()
-                    if candidate != root and root not in candidate.parents:
+            with (
+                zipfile.ZipFile(io.BytesIO(plain), "r") as archive,
+                tempfile.TemporaryDirectory(dir=destination_path.parent) as temporary,
+            ):
+                identity = json.loads(archive.read(_ARTIFACT_METADATA))
+                if identity != {"version": 1, "profileId": self._validate_profile_id(profile_id)}:
+                    raise ProfileArtifactError("stored browser profile identity does not match")
+                staging = Path(temporary) / "profile"
+                staging.mkdir(mode=0o700)
+                entries = [info for info in archive.infolist() if info.filename != _ARTIFACT_METADATA]
+                for info in entries:
+                    candidate = (staging / info.filename).resolve()
+                    if staging.resolve() not in candidate.parents:
                         raise ProfileArtifactError("stored browser profile archive is invalid")
-                archive.extractall(destination_path)
-        except zipfile.BadZipFile as exc:
+                archive.extractall(staging, members=entries)
+                if destination_path.exists():
+                    destination_path.rmdir()
+                staging.replace(destination_path)
+        except (KeyError, OSError, ValueError, zipfile.BadZipFile) as exc:
             raise ProfileArtifactError("stored browser profile archive is invalid") from exc
         return True

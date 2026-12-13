@@ -653,16 +653,8 @@ class AdvancedBrowserViewerManager:
             self._stop_locked(active.profile_id, "unavailable")
             raise ViewerError("runtime_unavailable", "Browser runtime is unavailable", status=503) from exc
 
-        if browser_state is None:
-            self._active = None
-            payload = self._status_payload(
-                active.profile_id,
-                active.expected_username,
-                "closed",
-                viewer_active=False,
-            )
-            self._terminal[active.profile_id] = payload
-            return payload
+        if browser_state is None or time.time() - active.started_at >= 15 * 60:
+            return self._stop_locked(active.profile_id, "closed")
 
         url = str(active.cdp.current_url() or "")
         path = url.split("instagram.com", 1)[-1] if "instagram.com" in url else url
@@ -682,7 +674,11 @@ class AdvancedBrowserViewerManager:
         observed_identity = identity_probe() if callable(identity_probe) else None
         if has_session and observed_identity:
             observed_username = str(observed_identity.get("username") or "").strip()
-            if _normalized_username(observed_username) != _normalized_username(active.expected_username):
+            observed_ids = {observed_identity.get("instagramUserId"), observed_identity.get("metaUserId")}
+            if (
+                _normalized_username(observed_username) != _normalized_username(active.expected_username)
+                or active.expected_platform_user_id not in observed_ids
+            ):
                 self._clear_verified_auth(active.profile_id)
                 try:
                     active.cdp.clear_instagram_auth()
@@ -729,19 +725,6 @@ class AdvancedBrowserViewerManager:
                 )
             if self._active is not None:
                 return self._inspect_locked(self._active)
-
-            restored_user_id = self._read_verified_platform_user_id(profile_id)
-            if restored_user_id == expected_platform_user_id:
-                payload = self._status_payload(
-                    profile_id,
-                    expected_username,
-                    "authenticated",
-                    viewer_active=False,
-                )
-                self._terminal[profile_id] = payload
-                return payload
-            if restored_user_id is not None:
-                self._clear_verified_auth(profile_id)
 
             self._terminal.pop(profile_id, None)
             route = self.route_factory()
@@ -817,22 +800,11 @@ class AdvancedBrowserViewerManager:
                         return self._stop_locked(profile_id, "wrong_account")
                 return self._inspect_locked(self._active)
 
-            restored_user_id = self._read_verified_platform_user_id(profile_id)
-            if restored_user_id == expected_platform_user_id:
-                payload = self._status_payload(
-                    profile_id,
-                    "",
-                    "authenticated",
-                    viewer_active=False,
-                )
-                self._terminal[profile_id] = payload
-                return payload
-            if restored_user_id is not None:
-                self._clear_verified_auth(profile_id)
-                self._terminal.pop(profile_id, None)
-
             terminal = self._terminal.get(profile_id)
-            if terminal is not None and terminal.get("state") != "authenticated":
+            if terminal is not None and (
+                terminal.get("state") != "authenticated"
+                or self._read_verified_platform_user_id(profile_id) == expected_platform_user_id
+            ):
                 return terminal
             return self._status_payload(
                 profile_id,
@@ -889,6 +861,10 @@ class AdvancedBrowserViewerManager:
                     except Exception:
                         pass
                 self.runtime.stop()
+            except Exception:
+                if state == "authenticated":
+                    self._clear_verified_auth(profile_id)
+                raise
             finally:
                 self._active = None
         payload = self._status_payload(
