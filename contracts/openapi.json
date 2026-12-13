@@ -437,6 +437,398 @@
         }
       }
     },
+    "/api/owner/dashboard/overview": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.PlatformOwnerOverviewResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.PlatformOwnerOverviewResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.PlatformOwnerOverviewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/dashboard/users": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vitreum.Identity.PlatformOwnerUserSummary"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vitreum.Identity.PlatformOwnerUserSummary"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vitreum.Identity.PlatformOwnerUserSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/dashboard/customers/{tenantId}/{customerId}": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "customerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerCustomer360"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerCustomer360"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerCustomer360"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/dashboard/instagram/accounts": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerInstagramOverview"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerInstagramOverview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerInstagramOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/dashboard/users/{userId}/instagram": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerInstagramLiveStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerInstagramLiveStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerInstagramLiveStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/dashboard/users/{userId}/browser": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerBrowserStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerBrowserStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerBrowserStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/dashboard/ai-usage": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.AI.PlatformOwnerAiUsageSnapshot"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.AI.PlatformOwnerAiUsageSnapshot"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.AI.PlatformOwnerAiUsageSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/dashboard/operations": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.PlatformOwnerOperationsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.PlatformOwnerOperationsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.PlatformOwnerOperationsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/dashboard/audit/capabilities": {
+      "get": {
+        "tags": [
+          "PlatformOwnerDashboard"
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vitreum.Identity.PlatformOwnerCapabilityAuditRow"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vitreum.Identity.PlatformOwnerCapabilityAuditRow"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vitreum.Identity.PlatformOwnerCapabilityAuditRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/status": {
       "get": {
         "tags": [
@@ -658,6 +1050,136 @@
   },
   "components": {
     "schemas": {
+      "Vitreum.AI.AiActorKind": {
+        "enum": [
+          1,
+          2
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Vitreum.AI.AiLedgerStatus": {
+        "enum": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Vitreum.AI.AiModality": {
+        "enum": [
+          1,
+          2,
+          3
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Vitreum.AI.AiUsageAttentionRow": {
+        "type": "object",
+        "properties": {
+          "invocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vitreumUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "actorKind": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiActorKind"
+          },
+          "flow": {
+            "type": "string",
+            "nullable": true
+          },
+          "resourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "logicalModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "correlationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "modality": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiModality"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiLedgerStatus"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerRequestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.AI.AiUsageDimension": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "vitreumUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "actorKind": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiActorKind"
+          },
+          "flow": {
+            "type": "string",
+            "nullable": true
+          },
+          "logicalModel": {
+            "type": "string",
+            "nullable": true
+          },
+          "modality": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiModality"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiUsageTotals"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.AI.AiUsageTotals": {
         "type": "object",
         "properties": {
@@ -724,6 +1246,37 @@
           "providerCost": {
             "type": "number",
             "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.AI.PlatformOwnerAiUsageSnapshot": {
+        "type": "object",
+        "properties": {
+          "fromInclusive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "toExclusive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiUsageTotals"
+          },
+          "dimensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.AI.AiUsageDimension"
+            },
+            "nullable": true
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.AI.AiUsageAttentionRow"
+            },
             "nullable": true
           }
         },
@@ -900,6 +1453,347 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.PlatformOwnerAdminOverview": {
+        "type": "object",
+        "properties": {
+          "tenantCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "customerCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "conversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingAiConversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "processingAiConversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "retryingAiConversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "providerStandbyConversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingFollowUpCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dueFollowUpCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PlatformOwnerConversationSummary": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "providerConversationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "ownership": {
+            "type": "string",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastInboundAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastOutboundAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pendingAiRevision": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "processingAiRevision": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "aiLeaseUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "nextAiAttemptAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "aiAttemptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "providerStandby": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PlatformOwnerCustomer360": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerCustomerProfile"
+          },
+          "conversations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerConversationSummary"
+            },
+            "nullable": true
+          },
+          "followUps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerFollowUpSummary"
+            },
+            "nullable": true
+          },
+          "recentMessages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerMessageSummary"
+            },
+            "nullable": true
+          },
+          "recentSocialActivity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerSocialActivitySummary"
+            },
+            "nullable": true
+          },
+          "activeRelationshipFacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerRelationshipFactSummary"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PlatformOwnerCustomerProfile": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerCustomerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lifecycleState": {
+            "type": "string",
+            "nullable": true
+          },
+          "firstSeenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastInteractionAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextFollowUpAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PlatformOwnerFollowUpSummary": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PlatformOwnerMessageSummary": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "type": "string",
+            "nullable": true
+          },
+          "actor": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "commandIdentity": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerEventId": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerMessageId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PlatformOwnerRelationshipFactSummary": {
+        "type": "object",
+        "properties": {
+          "factKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "factValue": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "confidence": {
+            "type": "number",
+            "format": "double"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "effectiveAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PlatformOwnerSocialActivitySummary": {
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryId": {
+            "type": "string",
+            "nullable": true
+          },
+          "resourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "platformPostId": {
+            "type": "string",
+            "nullable": true
+          },
+          "conversationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Host.CustomerDashboardAccount": {
         "type": "object",
         "properties": {
@@ -992,6 +1886,111 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Host.PlatformOwnerAttentionItem": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "resourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "correlationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "nextActionAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "attemptCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Host.PlatformOwnerOperationsResponse": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Host.PlatformOwnerAttentionItem"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Host.PlatformOwnerOverviewResponse": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/Vitreum.Identity.PlatformOwnerIdentityOverview"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/Vitreum.Admin.PlatformOwnerAdminOverview"
+          },
+          "instagram": {
+            "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerInstagramOverview"
+          },
+          "aiUsage30Days": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiUsageTotals"
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Host.PlatformOwnerAttentionItem"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Host.SystemStatusResponse": {
         "type": "object",
         "properties": {
@@ -1012,6 +2011,91 @@
           "password": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Identity.PlatformOwnerCapabilityAuditRow": {
+        "type": "object",
+        "properties": {
+          "auditId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capability": {
+            "type": "string",
+            "nullable": true
+          },
+          "action": {
+            "type": "string",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Identity.PlatformOwnerIdentityOverview": {
+        "type": "object",
+        "properties": {
+          "userCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "tenantCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "platformOwnerCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Identity.PlatformOwnerUserSummary": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "platformOwner": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -1554,6 +2638,108 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.PlatformOwnerBrowserStatus": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "viewerActive": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "profileStored": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "projectionPath": {
+            "type": "string",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.PlatformOwnerInstagramAccountRow": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "platformUserId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.PlatformOwnerInstagramLiveStatus": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.PlatformOwnerInstagramOverview": {
+        "type": "object",
+        "properties": {
+          "accountCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "connectedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "disconnectedCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.PlatformOwnerInstagramAccountRow"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.SocialInboundEventReceipt": {
         "type": "object",
         "properties": {
@@ -1652,6 +2838,9 @@
     },
     {
       "name": "InstagramPublishing"
+    },
+    {
+      "name": "PlatformOwnerDashboard"
     },
     {
       "name": "SystemStatus"
