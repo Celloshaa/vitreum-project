@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp;
 using Volo.Abp.Autofac;
+using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EventBus.Distributed;
 using Volo.Abp.MultiTenancy;
@@ -118,6 +119,37 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
             Assert.Empty(await db.InboundEvents.AsNoTracking().ToListAsync(cancellationToken));
             await uow.CompleteAsync(cancellationToken);
         }
+    }
+
+    [Fact]
+    public async Task ValidSignedEventWithUnusableAccountShapeIsRetainedWithoutTenantBinding()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedAccountAsync(ct);
+        var body = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            id = Guid.NewGuid().ToString(),
+            @event = "message.received",
+            account = new { platform = "instagram", id = principal.AccountId, accountId = "conflicting-account" }
+        });
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+
+        var result = await ingress.AcceptAsync(body, Sign(body), ct);
+        var replay = await ingress.AcceptAsync(body, Sign(body), ct);
+
+        Assert.Equal(SocialWebhookDisposition.Quarantined, result.Disposition);
+        Assert.Equal(SocialWebhookDisposition.Quarantined, replay.Disposition);
+        Assert.Equal(result.Event!.IngressId, replay.Event!.IngressId);
+        Assert.Null(result.Event.TenantId);
+        using var tenantFilter = GetRequiredService<IDataFilter<IMultiTenant>>().Disable();
+        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
+        var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+        var item = await db.InboundEvents.AsNoTracking().SingleAsync(item => item.Id == result.Event.IngressId, ct);
+        Assert.Null(item.AccountBindingId);
+        Assert.Equal("provider_contract", item.ProcessingErrorStage);
+        Assert.Equal("provider_schema_drift", item.ProcessingErrorCode);
+        Assert.Equal(body, item.PayloadBody);
+        await uow.CompleteAsync(ct);
     }
 
     [Fact]

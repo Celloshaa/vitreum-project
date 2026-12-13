@@ -90,7 +90,7 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             return new SocialWebhookResult(SocialWebhookDisposition.InvalidSignature, null);
         }
 
-        WebhookEnvelope? parsed;
+        WebhookEnvelope parsed;
         try
         {
             parsed = ReadEnvelope(rawBody);
@@ -98,11 +98,6 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         catch (JsonException)
         {
             return new SocialWebhookResult(SocialWebhookDisposition.InvalidPayload, null);
-        }
-
-        if (parsed is null)
-        {
-            return new SocialWebhookResult(SocialWebhookDisposition.Ignored, null);
         }
 
         InstagramAccountBinding? binding;
@@ -119,7 +114,7 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         }
 
         var tenantId = binding?.TenantId;
-        if (tenantId is null && parsed.Supported && parsed.AccountId is not null)
+        if (tenantId is null && parsed.AccountId is not null)
         {
             return new SocialWebhookResult(SocialWebhookDisposition.Ignored, null);
         }
@@ -134,9 +129,8 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         {
             var db = await _dbContextProvider.GetDbContextAsync();
 
-            var error = !parsed.Supported ? "unsupported_provider_event" :
-                tenantId is null ? "account_binding_unresolved" : null;
-            var stage = !parsed.Supported ? "provider_contract" : error is not null ? "tenant_binding" : null;
+            var error = parsed.ContractError ?? (tenantId is null ? "account_binding_unresolved" : null);
+            var stage = parsed.ContractError is not null ? "provider_contract" : error is not null ? "tenant_binding" : null;
             var state = error is null ? "pending" : "failed";
             var inserted = await db.Database.ExecuteSqlInterpolatedAsync($$"""
                 INSERT INTO "VitreumSocialInboundEvents"
@@ -213,7 +207,7 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             CryptographicOperations.FixedTimeEquals(actual, expected);
     }
 
-    private static WebhookEnvelope? ReadEnvelope(ReadOnlyMemory<byte> rawBody)
+    private static WebhookEnvelope ReadEnvelope(ReadOnlyMemory<byte> rawBody)
     {
         using var document = JsonDocument.Parse(rawBody);
         var root = document.RootElement;
@@ -222,15 +216,23 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         var providerEventType = ReadRequiredString(root, "event");
         var supported = ZernioWebhookContractRegistry.Events.TryGetValue(providerEventType, out var contract);
         var eventId = ReadRequiredString(root, "id");
-        var accountId = supported
-            ? ReadAccountId(root, contract!.DeliveryType)
-            : null;
         var observedAt = root.TryGetProperty("timestamp", out var timestamp) &&
             timestamp.ValueKind == JsonValueKind.String &&
             timestamp.TryGetDateTimeOffset(out var observed)
                 ? observed.ToUniversalTime()
                 : DateTimeOffset.UtcNow;
-        return new WebhookEnvelope(eventId, accountId, observedAt, "social." + providerEventType, supported);
+        var eventType = "social." + providerEventType;
+        if (!supported)
+            return new WebhookEnvelope(eventId, null, observedAt, eventType, "unsupported_provider_event");
+
+        try
+        {
+            return new WebhookEnvelope(eventId, ReadAccountId(root, contract!.DeliveryType), observedAt, eventType, null);
+        }
+        catch (JsonException)
+        {
+            return new WebhookEnvelope(eventId, null, observedAt, eventType, "provider_schema_drift");
+        }
     }
 
     private static SocialInboundEventReceipt ToReceipt(SocialInboundEvent item)
@@ -302,5 +304,5 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         string? AccountId,
         DateTimeOffset ObservedAt,
         string EventType,
-        bool Supported);
+        string? ContractError);
 }
