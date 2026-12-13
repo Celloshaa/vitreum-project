@@ -1655,3 +1655,186 @@ internal sealed record WebhookProfile
     public required string? ExternalId { get; init; }
 }
 
+internal sealed record AccountPermissionsChangedDelivery : ZernioWebhookDelivery
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required AccountPermissionsChangedDeliveryAccount Account { get; init; }
+}
+
+internal sealed record AccountPermissionsChangedDeliveryAccount
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string AccountId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string ProfileId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Platform { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Username { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? DisplayName { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string? OauthAppId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string[] MissingScopeAreas { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Reason { get; init; }
+}
+
+internal sealed record PostAuthenticityChangedDelivery : ZernioWebhookDelivery
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required PostAuthenticityChangedDeliveryPost Post { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required PostAuthenticityChangedDeliveryAuthenticity Authenticity { get; init; }
+}
+
+internal sealed record PostAuthenticityChangedDeliveryPost
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Id { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Platform { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string PlatformPostId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string AccountId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string ProfileId { get; init; }
+}
+
+internal sealed record PostAuthenticityChangedDeliveryAuthenticity
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required long Score { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required long PreviousScore { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required double Confidence { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required PostAuthenticityChangedDeliveryAuthenticityReasonsItem[] Reasons { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Version { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required DateTimeOffset ComputedAt { get; init; }
+}
+
+internal sealed record PostAuthenticityChangedDeliveryAuthenticityReasonsItem
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Code { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required double Weight { get; init; }
+}
+
+internal sealed record AccountAdsInitialSyncCompletedDelivery : ZernioWebhookDelivery
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required AccountAdsInitialSyncCompletedDeliveryAccount Account { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required AccountAdsInitialSyncCompletedDeliverySync Sync { get; init; }
+}
+
+internal sealed record AccountAdsInitialSyncCompletedDeliveryAccount
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string AccountId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string ProfileId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Platform { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Username { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? DisplayName { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? PlatformUserId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? ProfilePicture { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? PlatformAdAccountId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string[]? PlatformAdAccountIds { get; init; }
+}
+
+internal sealed record AccountAdsInitialSyncCompletedDeliverySync
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Status { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required long TotalAds { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required long Synced { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required long Failed { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? Error { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? ErrorCode { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? ErrorSubcode { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? ErrorCategory { get; init; }
+}
+
+internal sealed record AccountAdsSyncFailedDelivery : ZernioWebhookDelivery
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required WebhookAdsSyncAccount Account { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required WebhookAdsSyncAdAccount AdAccount { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required AccountAdsSyncFailedDeliverySync Sync { get; init; }
+}
+
+internal sealed record WebhookAdsSyncAccount
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string AccountId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string ProfileId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Platform { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Username { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public string? DisplayName { get; init; }
+}
+
+internal sealed record WebhookAdsSyncAdAccount
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string PlatformAdAccountId { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string? Name { get; init; }
+}
+
+internal sealed record AccountAdsSyncFailedDeliverySync
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required DateTimeOffset LastSuccessfulSyncAt { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required long FailureCount { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string ErrorCategory { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required string Error { get; init; }
+}
+
+internal sealed record AccountAdsSyncRecoveredDelivery : ZernioWebhookDelivery
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required WebhookAdsSyncAccount Account { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required WebhookAdsSyncAdAccount AdAccount { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required AccountAdsSyncRecoveredDeliverySync Sync { get; init; }
+}
+
+internal sealed record AccountAdsSyncRecoveredDeliverySync
+{
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required DateTimeOffset LastSuccessfulSyncAt { get; init; }
+    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    public required DateTimeOffset FailingSince { get; init; }
+}

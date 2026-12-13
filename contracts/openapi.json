@@ -92,66 +92,6 @@
         }
       }
     },
-    "/api/social/advanced/viewer/frame": {
-      "get": {
-        "tags": [
-          "AdvancedBrowser"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
-    "/api/social/advanced/viewer/input": {
-      "post": {
-        "tags": [
-          "AdvancedBrowser"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerInput"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerInput"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/auth/google/start": {
       "get": {
         "tags": [
@@ -498,60 +438,6 @@
         },
         "additionalProperties": false
       },
-      "Vitreum.Social.AdvancedViewerInput": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "nullable": true
-          },
-          "phase": {
-            "type": "string",
-            "nullable": true
-          },
-          "x": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
-          },
-          "y": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
-          },
-          "deltaX": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
-          },
-          "deltaY": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
-          },
-          "button": {
-            "type": "string",
-            "nullable": true
-          },
-          "key": {
-            "type": "string",
-            "nullable": true
-          },
-          "code": {
-            "type": "string",
-            "nullable": true
-          },
-          "text": {
-            "type": "string",
-            "nullable": true
-          },
-          "modifiers": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
       "Vitreum.Social.AdvancedViewerStatus": {
         "type": "object",
         "properties": {
@@ -623,29 +509,14 @@
           },
           "tenantId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true
           },
           "eventType": {
             "type": "string",
             "nullable": true
           },
           "providerAccountId": {
-            "type": "string",
-            "nullable": true
-          },
-          "conversationId": {
-            "type": "string",
-            "nullable": true
-          },
-          "providerMessageId": {
-            "type": "string",
-            "nullable": true
-          },
-          "senderId": {
-            "type": "string",
-            "nullable": true
-          },
-          "text": {
             "type": "string",
             "nullable": true
           },

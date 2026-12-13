@@ -45,7 +45,7 @@ public sealed class SocialOperatingPlaneTests
     public void RegistryUsesTypedCanonicalContractsAndClassifiesProviderFields()
     {
         var entries = ZernioWebhookContractRegistry.Events;
-        Assert.Equal(29, entries.Count);
+        Assert.Equal(35, entries.Count);
         Assert.DoesNotContain("account.reconnected", entries.Keys);
         Assert.All(entries.Values, entry =>
         {

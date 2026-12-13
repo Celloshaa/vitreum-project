@@ -101,7 +101,8 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
 
         var unsupported = BuildMessageEvent("evt-unsupported", principal.AccountId, "hello", eventName: "unsupported.event");
         var unsupportedResult = await ingress.AcceptAsync(unsupported, Sign(unsupported), cancellationToken);
-        Assert.Equal(SocialWebhookDisposition.Ignored, unsupportedResult.Disposition);
+        Assert.Equal(SocialWebhookDisposition.Accepted, unsupportedResult.Disposition);
+        Assert.Null(unsupportedResult.Event!.TenantId);
 
         var unknown = BuildMessageEvent("evt-unknown", $"unknown-{Guid.NewGuid():N}", "hello");
         var unknownResult = await ingress.AcceptAsync(unknown, Sign(unknown), cancellationToken);

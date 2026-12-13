@@ -1,15 +1,20 @@
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Uow;
 namespace Vitreum.Social;
 internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDbContext> contexts, ICurrentTenant tenant,
-    IInstagramProviderOperatingPort provider, SocialCommandExecutor commands) : IInstagramOperatingPlane
+    IInstagramProviderOperatingPort provider, SocialCommandExecutor commands, IUnitOfWorkManager units) : IInstagramOperatingPlane
 {
     private Guid TenantId => tenant.Id ?? throw new InvalidOperationException("Tenant required.");
     private async Task<InstagramAccountBinding> AccountAsync(CancellationToken ct)
     {
-        var db = await contexts.GetDbContextAsync(); var tenantId = TenantId;
-        return await db.InstagramAccounts.SingleAsync(x => x.TenantId == tenantId && x.Connected, ct);
+        using var uow = units.Begin(isTransactional: false);
+        var db = await contexts.GetDbContextAsync();
+        var tenantId = TenantId;
+        var binding = await db.InstagramAccounts.AsNoTracking().SingleAsync(x => x.TenantId == tenantId && x.Connected, ct);
+        await uow.CompleteAsync(ct);
+        return binding;
     }
     public async Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default)
     {

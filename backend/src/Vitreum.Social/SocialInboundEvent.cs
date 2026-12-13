@@ -42,7 +42,7 @@ internal sealed class SocialInboundEvent : Entity<Guid>, IMultiTenant
     public string Provider { get; private set; } = string.Empty;
     public string ProviderEventId { get; private set; } = string.Empty;
     public string EventType { get; private set; } = string.Empty;
-    public string ProviderAccountId { get; private set; } = string.Empty;
+    public string? ProviderAccountId { get; private set; }
     public DateTimeOffset ObservedAt { get; private set; }
     public DateTimeOffset ReceivedAt { get; private set; }
     public string PayloadSha256 { get; private set; } = string.Empty;

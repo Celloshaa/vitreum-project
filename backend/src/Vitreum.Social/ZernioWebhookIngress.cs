@@ -24,9 +24,9 @@ public enum SocialWebhookDisposition
 public sealed record SocialInboundEventReceipt(
     Guid IngressId,
     string ProviderEventId,
-    Guid TenantId,
+    Guid? TenantId,
     string EventType,
-    string ProviderAccountId,
+    string? ProviderAccountId,
     DateTimeOffset ObservedAt,
     DateTimeOffset ReceivedAt,
     string PayloadSha256);
@@ -117,7 +117,8 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             await lookupUow.CompleteAsync(cancellationToken);
         }
 
-        if (binding?.TenantId is not Guid tenantId)
+        var tenantId = binding?.TenantId;
+        if (tenantId is null && parsed.Supported && parsed.AccountId is not null)
         {
             return new SocialWebhookResult(SocialWebhookDisposition.Ignored, null);
         }
@@ -132,19 +133,23 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         {
             var db = await _dbContextProvider.GetDbContextAsync();
 
+            var error = !parsed.Supported ? "unsupported_provider_event" :
+                tenantId is null ? "account_binding_unresolved" : null;
+            var stage = !parsed.Supported ? "provider_contract" : error is not null ? "tenant_binding" : null;
+            var state = error is null ? "pending" : "failed";
             var inserted = await db.Database.ExecuteSqlInterpolatedAsync($$"""
                 INSERT INTO "VitreumSocialInboundEvents"
                     ("Id", "TenantId", "Provider", "ProviderEventId", "EventType",
                      "ProviderAccountId", "ObservedAt", "ReceivedAt", "PayloadSha256", "PayloadBody",
-                     "AccountBindingId", "CorrelationId")
+                     "AccountBindingId", "CorrelationId", "ProcessingState", "ProcessingErrorStage", "ProcessingErrorCode")
                 VALUES
                     ({{ingressId}}, {{tenantId}}, {{ProviderName}}, {{parsed.EventId}}, {{parsed.EventType}},
                      {{parsed.AccountId}}, {{parsed.ObservedAt}}, {{receivedAt}}, {{payloadSha256}}, {{payloadBody}},
-                     {{binding.Id}}, {{_correlation.Get()}})
+                     {{binding?.Id}}, {{_correlation.Get()}}, {{state}}, {{stage}}, {{error}})
                 ON CONFLICT ("Provider", "ProviderEventId") DO NOTHING
                 """, cancellationToken);
 
-            if (inserted == 1)
+            if (inserted == 1 && error is null)
             {
                 await db.Database.ExecuteSqlRawAsync(SocialInboundWorker.NotifySql, cancellationToken);
             }
@@ -210,16 +215,17 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         if (root.ValueKind != JsonValueKind.Object) throw new JsonException("Object required.");
 
         var providerEventType = ReadRequiredString(root, "event");
-        if (!ZernioWebhookContractRegistry.Events.TryGetValue(providerEventType, out var contract)) return null;
+        var supported = ZernioWebhookContractRegistry.Events.TryGetValue(providerEventType, out var contract);
         var eventId = ReadRequiredString(root, "id");
-        var accountId = ReadAccountId(root, contract.DeliveryType);
-        if (accountId is null) return null;
+        var accountId = supported
+            ? ReadAccountId(root, contract!.DeliveryType)
+            : null;
         var observedAt = root.TryGetProperty("timestamp", out var timestamp) &&
             timestamp.ValueKind == JsonValueKind.String &&
             timestamp.TryGetDateTimeOffset(out var observed)
                 ? observed.ToUniversalTime()
                 : DateTimeOffset.UtcNow;
-        return new WebhookEnvelope(eventId, accountId, observedAt, "social." + providerEventType);
+        return new WebhookEnvelope(eventId, accountId, observedAt, "social." + providerEventType, supported);
     }
 
     private static SocialInboundEventReceipt ToReceipt(SocialInboundEvent item)
@@ -227,7 +233,7 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         return new SocialInboundEventReceipt(
             item.Id,
             item.ProviderEventId,
-            item.TenantId!.Value,
+            item.TenantId,
             item.EventType,
             item.ProviderAccountId,
             item.ObservedAt,
@@ -253,7 +259,8 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             return instagramTargets.Length == 1 ? instagramTargets[0] : null;
         }
 
-        var routingField = deliveryType == typeof(PostTrackingCompletedDelivery) ? "post" : "account";
+        var routingField = deliveryType == typeof(PostTrackingCompletedDelivery) ||
+            deliveryType == typeof(PostAuthenticityChangedDelivery) ? "post" : "account";
         if (!root.TryGetProperty(routingField, out var account) || account.ValueKind != JsonValueKind.Object)
         {
             throw new JsonException();
@@ -287,7 +294,8 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
 
     private sealed record WebhookEnvelope(
         string EventId,
-        string AccountId,
+        string? AccountId,
         DateTimeOffset ObservedAt,
-        string EventType);
+        string EventType,
+        bool Supported);
 }

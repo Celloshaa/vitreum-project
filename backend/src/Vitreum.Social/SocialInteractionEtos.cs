@@ -38,10 +38,10 @@ public sealed record SocialAnalyticsEventEto(
 
 public enum SocialMessageChange { Sent, Edited, Deleted, Read }
 public enum SocialConversationChange { Started, ControlChanged }
-public enum SocialAccountChange { Connected, Reconnected, Disconnected, Restricted, Recovered }
+public enum SocialAccountChange { Connected, Reconnected, Disconnected, Restricted, Recovered, PermissionsChanged, AdsInitialSyncCompleted, AdsSyncFailed, AdsSyncRecovered }
 public enum SocialPublishingChange
 {
     Scheduled, PendingApproval, Published, Partial, Failed, Cancelled, PlatformPublished,
     PlatformFailed, PlatformDeleted, ExternalCreated, ExternalUpdated, ExternalDeleted,
-    TrackingCompleted
+    TrackingCompleted, Recycled, AuthenticityChanged
 }

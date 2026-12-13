@@ -16,7 +16,7 @@ public sealed class AdminConversationCoordinator(
     IDbContextProvider<VitreumAdminDbContext> contexts,
     ICurrentTenant currentTenant,
     AdminAgentRuntime agent,
-    IInstagramOperatingPlane instagram)
+    AdminInstagramOperations instagram)
 {
     public async Task<AdminSendResult> DraftAndSendAsync(
         Guid tenantId,
@@ -104,6 +104,7 @@ public sealed class AdminConversationCoordinator(
         }
 
         var providerResult = await instagram.ExecuteAsync(
+            tenantId,
             commandIdentity,
             new SendMessage(conversation.ProviderConversationId, draft.Text),
             cancellationToken);
@@ -179,6 +180,7 @@ public sealed class AdminConversationCoordinator(
         }
 
         var providerResult = await instagram.ExecuteAsync(
+            tenantId,
             commandIdentity,
             new SendMessage(conversation.ProviderConversationId, text),
             cancellationToken);

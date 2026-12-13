@@ -12,6 +12,8 @@ internal sealed class SocialIngressReceipt : Migration
         migrationBuilder.Sql("""
             ALTER TABLE "VitreumSocialInboundEvents"
               ADD COLUMN "AccountBindingId" uuid,
+              ALTER COLUMN "ProviderAccountId" DROP NOT NULL,
+              ALTER COLUMN "TenantId" DROP NOT NULL,
               ADD COLUMN "CorrelationId" text,
               ADD COLUMN "ProcessingErrorStage" text,
               DROP COLUMN "ConversationId",
@@ -40,11 +42,14 @@ internal sealed class SocialIngressReceipt : Migration
     {
         migrationBuilder.Sql("""
             DROP INDEX "IX_SocialInbound_RetryDeadline";
+            DELETE FROM "VitreumSocialInboundEvents" WHERE "TenantId" IS NULL OR "ProviderAccountId" IS NULL;
             UPDATE "VitreumSocialInboundEvents" SET "PayloadBody" = convert_to('{}', 'UTF8')
              WHERE "PayloadBody" IS NULL;
             ALTER TABLE "VitreumSocialInboundEvents" RENAME COLUMN "PayloadBody" TO "PayloadJson";
             ALTER TABLE "VitreumSocialInboundEvents"
               DROP COLUMN "AccountBindingId",
+              ALTER COLUMN "ProviderAccountId" SET NOT NULL,
+              ALTER COLUMN "TenantId" SET NOT NULL,
               DROP COLUMN "CorrelationId",
               DROP COLUMN "ProcessingErrorStage",
               ADD COLUMN "ConversationId" varchar(256),
