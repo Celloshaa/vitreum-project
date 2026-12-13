@@ -1,382 +1,201 @@
-# CODEX HANDOFF — TWO CRITICAL FIXES ONLY
+# CODEX HANDOFF — CLOSE TWO CRITICAL VITREUM GAPS
 
-**Date:** 2026-12-13
-**Target repository:** `vitreum`
-**Target branch:** `dev`
-**Owner directive:** work directly on `dev` for this mission only. This is an explicit owner-directed exception to the normal task-branch rule in `.developer/PROJECT_POLICY.md`. Do not generalize this exception to future work.
+Date: 2026-12-13
+Repository: `vitreum`
+Branch: `dev`
 
-## 0. Mission
+The owner authorizes Codex to work directly on `dev` for this mission.
 
-This handoff has exactly **two** implementation objectives, executed **serially**:
+This handoff has exactly two implementation scopes:
 
-1. **Close the Instagram inbound completeness gap** so Admin is not DM-only on inbound events.
-2. **Fix the Dedicated Vitreum Browser Advanced Second Login end-to-end** so real mobile login/challenge/password/session durability works safely and reliably.
+1. complete the inbound Zernio/Instagram event path into Admin beyond DM;
+2. make Advanced Second Login in the Dedicated Vitreum Browser behave like a normal browser, including real challenge/reCAPTCHA interaction and durable session/profile continuity.
 
-Do **not** start the second objective until the first objective has been implemented cleanly enough that its code path and acceptance are understood.
+Do not expand this mission into unrelated product work.
 
-This is **not** a general audit, architecture redesign, PWA mission, notification mission, WebAssembly investigation, frontend rendering investigation, Growth Coach task, or product UX redesign.
+## 1. Onboard before mutation
 
-Do not create side quests.
+Follow the repository's current authority, especially:
 
----
+- `VITREUM_PROJECT_REFERENCE.md` §23;
+- `.developer/PROJECT_POLICY.md` and effective GitRules;
+- `HANDOFF_CURRENT.md`;
+- current Shrimp state;
+- relevant browser ADR/architecture;
+- current source, tests, Git state, CI/deployment evidence.
 
-# 1. Mandatory authority and onboarding order
+Docs are not enough. Build the mental model from current source/tests/configuration before changing code.
 
-Before meaningful mutation, follow the current repository onboarding authority, especially `VITREUM_PROJECT_REFERENCE.md` section **23 — Onboarding protocol**.
+### Shrimp
 
-Read/use in this order:
+Use the canonical project Shrimp authority.
 
-1. `VITREUM_PROJECT_REFERENCE.md`
-2. `.developer/PROJECT_POLICY.md` plus effective Developer GitRules
-3. `HANDOFF_CURRENT.md`
-4. live Shrimp task state/dependencies/acceptance
-5. relevant architecture/ADR documents
-6. current Git status/diff, current source/tests/configuration, hosted CI/artifact evidence, live Development evidence
-7. external provider research only where required to close one of these two fixes
+Create and own two dedicated execution tasks for these two scopes if exact current equivalents do not already exist. If equivalent tasks already exist, reuse/update them instead of duplicating them.
 
-Docs/prompts alone are not onboarding. Inspect the actual source, tests, configuration, runtime boundaries and delivery path before editing.
+Keep the two tasks explicit through implementation, verification and completion. Do not create a separate private planner/task system.
 
-Important current-path corrections:
+## 2. Delivery discipline
 
-- A historical draft referenced `WORKER_PROMPT.md` at repository root. It does **not** currently exist there. Do not depend on a nonexistent file.
-- Historical browser docs mention Shrimp IDs for P1-02.11/P1-02.13. At handoff creation, the historical P1-02.11 UUID could not be resolved in the current Shrimp provider. Query live Shrimp **by task name** and reuse/update the canonical matching task. Do not create a duplicate task or a second planning system merely because an old UUID is stale.
+Use the repository's efficient continuous-delivery policy.
 
-Shrimp remains the task-state authority. This handoff is execution context, not a replacement task tracker.
+During implementation:
 
----
+- inspect and implement a coherent batch before broad verification;
+- local work is source inspection/editing, Git operations and cheap sanitation such as `git diff --check`;
+- executable verification belongs in hosted CI when the repository provides it;
+- use only the smallest invalidated hosted gate when new evidence is actually needed;
+- do not rerun already-green gates that the new diff did not invalidate;
+- after a failure, fix the proven cause and rerun only the affected gate/downstream evidence;
+- do not take full verification after every small edit.
 
-# 2. Branch / Git / scope rules for this mission
+For the final candidate:
 
-The owner explicitly authorizes Codex to work directly on `dev` for these two fixes.
+1. freeze the exact `dev` SHA;
+2. run one final full hosted Verify Vitreum;
+3. build the canonical artifact once from that accepted SHA;
+4. deploy that same artifact to Development;
+5. run one live acceptance pass for the behaviors that CI cannot prove.
 
-Therefore:
+Do not rebuild or retest source on the target. Do not touch `main` or Production.
 
-- stay on `dev`;
-- do not create a task branch for this mission;
-- do not touch `main`;
-- do not create a PR merely to satisfy the normal worker-branch pattern;
-- do not rewrite/rebase unrelated history;
-- do not force-push;
-- preserve unrelated dirty/untracked work;
-- stage and commit only files belonging to these two fixes plus directly required authority/test/delivery updates;
-- never discard, reset, stash, clean, overwrite or silently absorb unrelated user/model work.
-
-Snapshot at handoff creation, for orientation only — re-check live Git because it may change:
-
-- `dev` and `origin/dev` were both at `aba7e49e58cc24ca58d3212e84695bb310f070db`;
-- unrelated local WIP existed in:
-  - `.developer/planner/tasks.json`
-  - `backend/src/Vitreum.Admin/AdminInstagramOperations.cs`
-
-If these still exist, preserve them. Do not stage them accidentally unless current live evidence shows they have since become intentional accepted work.
+Preserve unrelated dirty/untracked work.
 
 ---
 
-# 3. Non-goals — do not broaden scope
+# TASK A — COMPLETE INBOUND INSTAGRAM EVENTS INTO ADMIN
 
-Explicitly out of scope for this mission:
+## What is already implemented
 
-- PWA conversion;
-- push-notification provider selection/implementation;
-- React rendering architecture rewrite;
-- WebAssembly exploration;
-- general frontend performance optimization;
-- general architecture audit;
-- broad refactors unrelated to these two fixes;
-- Growth Coach;
-- content/product redesign;
-- new AI model/provider work;
-- new Instagram transport/client/SDK parallel to the existing Social operating plane;
-- CAPTCHA automation/solving/bypass;
-- anti-detect/fingerprint spoofing/evasion;
-- social writes during the browser-login task.
+Do not reimplement the Zernio REST client or outbound Instagram operations.
 
-If you notice another issue, record it briefly as a remaining risk only if material. Do not implement it unless it is required to make one of the two named fixes correct.
+Current Social ingress already accepts Zernio event families including messages, reactions, referrals, comments, mentions, conversation events, account events, publishing lifecycle and analytics events.
 
----
+The missing part is downstream event interpretation.
 
-# 4. Global implementation rule: one canonical path, no hidden fallback architecture
-
-Within the touched subsystems, remove accidental duplicate/parallel/fallback execution paths where they create ambiguity.
-
-This does **not** mean Vitreum cannot have two legitimate account connection mechanisms:
-
-- official/background account connection through Zernio;
-- Advanced Second Login through the Dedicated Vitreum Browser.
-
-Those are two intentional product capabilities and are not duplicate architecture.
-
-What is forbidden in this mission is introducing or retaining two competing ways to perform the **same** internal responsibility, such as:
-
-- two webhook ingress pipelines for the same Zernio event;
-- two normalizers with overlapping truth;
-- two browser runtimes for the same Advanced session;
-- two profile artifact authorities;
-- two projection transports kept as silent fallback paths after one is chosen;
-- a second Instagram client beside the existing Social operating plane;
-- a second deployment path.
-
-If a current chosen implementation is fundamentally incapable of satisfying acceptance, replace/supersede it explicitly and update the relevant ADR. Do not retain an ambiguous fallback maze.
-
----
-
-# 5. FIX 1 — COMPLETE INBOUND INSTAGRAM ADMIN PIPELINE
-
-## 5.1 Confirmed current source gap
-
-Current source at handoff creation proves:
-
-`backend/src/Vitreum.Social/ZernioWebhookIngress.cs` already accepts a broad event set including:
-
-- account connected/disconnected/reconnected/restricted/recovered;
-- message received/sent/edited/deleted/read;
-- reaction received;
-- referral received;
-- comment received;
-- mention received;
-- conversation started/control changed;
-- publishing lifecycle events;
-- external post lifecycle events;
-- analytics synced.
-
-But current:
+Current source shows:
 
 `backend/src/Vitreum.Social/ZernioEventNormalizer.cs`
 
-fully schema-validates and marks actionable inbound only for:
+fully validates and marks actionable inbound only for `social.message.received`.
 
-`social.message.received`
+Current:
 
-The code currently special-cases message fields and computes inbound only when:
+`backend/src/Vitreum.Admin/AdminSocialInboundConsumer.cs`
 
-- event type is `social.message.received`;
-- direction is `incoming`;
-- platform is `instagram`.
+requires normalized `ConversationId` and `SenderId`; otherwise it returns without creating/updating the Admin customer/conversation path.
 
-There is currently no backend test coverage containing `comment.received`.
+So the gap is not "missing Zernio endpoints".
 
-Therefore the existing raw ingress is broader than the normalized/actionable Admin path.
+The gap is:
 
-This is a real completeness bug. Do not call Admin Instagram-complete while this remains true.
+> raw webhook event received and stored -> correct typed internal event -> correct Admin/customer/activity state
 
-## 5.2 Required architecture
+That translation is complete for DM, but not complete for the other supported Instagram interaction events.
 
-Do **not** build another webhook receiver or another Admin ingress.
+## Required result
 
-Keep one canonical flow:
+Keep the existing canonical path:
 
-`Zernio webhook -> ZernioWebhookIngress -> durable SocialInboundEvent -> ZernioEventNormalizer -> ISocialInboundConsumer -> Admin consumer/state/memory`
+`Zernio webhook -> durable SocialInboundEvent -> ZernioEventNormalizer -> SocialInboundEnvelope -> existing consumers/Admin`
 
-Extend/harden this path.
+Do not add a second webhook ingress, second Instagram client or parallel event pipeline.
 
-Raw event durability/dedupe/retry already exists and should be reused.
+Audit the currently supported Zernio event types and give each one an intentional normalized meaning.
 
-## 5.3 Required bounded completeness pass
+At minimum, make the customer-interaction families that Zernio supports usable by Admin where provider data supports it:
 
-Review the exact current Zernio supported event contract and classify every supported inbound event family intentionally.
+- DM/message events;
+- comment events;
+- mention events;
+- reaction events;
+- referral events;
+- relevant conversation/control events.
 
-Completeness does **not** mean every event becomes an AI reply trigger.
+Do not force account, publishing or analytics lifecycle events into chat memory. Route them to their correct deterministic state/activity semantics.
 
-Completeness means each supported event has an explicit normalized meaning and consumer/actionability policy instead of silently falling through a message-shaped parser.
+### Provider contract
 
-At minimum distinguish:
+Do not guess JSON fields.
 
-### Customer interaction / relationship events
+For comment/mention/reaction/referral payloads, derive the typed mapping from current authoritative provider evidence: generated contracts/OpenAPI/provider docs/current captured fixture or a safe Development webhook sample when needed.
 
-- `message.received`
-- `comment.received`
-- `mention.received`
-- `reaction.received`
-- `referral.received`
-- relevant conversation-start/control events
+The raw JSON being stored is not sufficient Definition of Done.
 
-These must be connected to the correct customer/account/conversation/activity relationship model where provider evidence supports it.
+### Event-driven invariant
 
-### Message lifecycle events
+Instagram/Zernio interaction ingestion must stay event/webhook driven.
 
-- sent
-- edited
-- deleted
-- read
-- reaction lifecycle as applicable
+Do not introduce periodic polling of Zernio or Instagram APIs to discover comments, mentions, DMs or other interactions.
 
-These must reconcile existing message/activity state rather than create duplicate customer conversations.
+Event-triggered reconciliation/retry/startup recovery is acceptable when required for durability; it must not become periodic provider polling.
 
-### Publishing lifecycle events
+The current Social worker may use its internal durable database dequeue/retry mechanism. Do not turn redesign of that local work queue into a third task unless it is proven to break correctness.
 
-- scheduled
-- pending approval
-- published
-- partial
-- failed
-- cancelled
-- platform published/failed/deleted
-- external post created/updated/deleted
-- tracking completed
+### Acceptance
 
-These belong to publishing/activity/status truth. Do not force them into customer semantic memory.
+Prove focused cases for distinct behavior, not redundant permutations:
 
-### Account / analytics lifecycle
+- DM remains correct;
+- comment received maps to the correct tenant/account/actor/resource and reaches the intended Admin relationship/activity path;
+- mention received does the same;
+- reaction/referral are handled according to their real provider contract;
+- lifecycle events that should not invoke AI remain deterministic;
+- retries/replays do not duplicate customer/conversation/activity state;
+- malformed required payload fails clearly;
+- tenant isolation holds.
 
-- account connection/restriction/recovery
-- analytics synced
-
-These belong to account/health/metrics truth, not customer chat memory.
-
-## 5.4 Provider schema rule
-
-Do not invent payload property names.
-
-For `comment.received`, `mention.received`, reaction/referral and other non-message events, obtain field shapes from authoritative evidence in this order:
-
-1. current generated Zernio/provider contracts in the repo;
-2. current OpenAPI/provider docs/source;
-3. existing captured QA fixtures/evidence;
-4. if still necessary, a safe owner-authorized real Development webhook sample.
-
-The fix is not complete merely because raw JSON is preserved. Required event families must have typed/validated normalized semantics based on real evidence.
-
-If live Instagram activity is required solely to generate an event sample, stay within owner-authorized QA rules and do not perform unrelated writes. Never fabricate a “passed” live acceptance from mocks.
-
-## 5.5 Data/security rules
-
-For customer interaction events, preserve as applicable:
-
-- tenant/account identity;
-- provider event id;
-- provider resource/message/comment/mention ids;
-- actor/customer identity;
-- conversation/thread linkage where the provider actually supplies it;
-- referenced post/media/comment linkage;
-- text/content where permitted;
-- observed/provider timestamp;
-- history/replay/live origin;
-- actionability;
-- raw payload provenance/hash for audit/replay.
-
-Do not store secrets.
-
-Do not auto-promote arbitrary Instagram text into global Business Knowledge.
-
-Do not duplicate Admin customers/conversations on event retry/replay.
-
-## 5.6 Admin behavior requirement
-
-After the fix, Admin must be able to intentionally process the Instagram interaction surface supported by Zernio, including inbound comments and mentions, instead of being effectively DM-only.
-
-AI actionability remains deterministic:
-
-- event classification/tenant/ownership/idempotency first;
-- only eligible customer-facing events enter AI;
-- lifecycle/account/publishing events update deterministic state/activity;
-- human ownership and revision/stale guards remain authoritative.
-
-Do not put provider-side action execution inside the AI agent.
-
-## 5.7 Tests required for Fix 1
-
-Add focused regression coverage for the current supported event contract, including at least:
-
-- valid incoming Instagram DM;
-- historical/replayed DM is not incorrectly actioned;
-- comment received normalized with correct actor/resource/linkage;
-- mention received normalized with correct actor/resource/linkage;
-- reaction/referral behavior according to provider contract;
-- lifecycle events classified non-AI where appropriate;
-- malformed required payload fails/retries deterministically;
-- retry/replay does not duplicate customer/conversation/message/activity;
-- tenant isolation;
-- unknown/unsupported event fails or is handled explicitly according to current ingress contract — no silent message-shaped interpretation.
-
-Do not write dozens of redundant tests for equivalent branches. Cover distinct contracts/failure modes.
-
-## 5.8 Definition of Done for Fix 1
-
-Fix 1 is done only when:
-
-- all currently supported Zernio event families are intentionally classified;
-- comment/mention are no longer silently non-actionable because of a DM-only normalizer;
-- customer-relevant events enter the same canonical Admin relationship pipeline;
-- non-customer lifecycle events go to their correct deterministic state/activity path;
-- payload fields come from evidence, not guesses;
-- retry/replay and tenant isolation are proven;
-- focused hosted verification is green when required;
-- no second ingress/normalizer/provider path has been introduced.
-
-Only then continue to Fix 2.
+Do not declare Instagram inbound complete while supported interaction events are still only raw events that Admin cannot understand.
 
 ---
 
-# 6. FIX 2 — DEDICATED VITREUM BROWSER ADVANCED SECOND LOGIN
+# TASK B — MAKE ADVANCED SECOND LOGIN A NORMAL BROWSER EXPERIENCE
 
-## 6.1 Product boundary
+## Product requirement
 
-This work belongs to Advanced Browser/Auth/Platform, not Growth Coach.
+The projected browser seen by the user must behave as naturally as the real website in a normal browser.
 
-Preserve the accepted dedicated-browser decision:
+The source Vitreum-owned Chrome page is the authority.
 
-- Vitreum owns the browser runtime lifecycle;
-- one logical active browser runtime slot in Phase 1;
-- one durable profile identity per Instagram account/customer;
-- normal Chromium-compatible behavior;
-- source Chrome/profile/proxy/CDP lifecycle remains authoritative;
-- no anti-detect/evasion/CAPTCHA bypass;
-- customer authenticates on the real Instagram/Meta site;
-- official Zernio connection and Advanced Second Login remain two legitimate separate product capabilities.
+Vitreum must not change Instagram/Meta page behavior merely to make projection easier.
 
-Do not replace the Dedicated Vitreum Browser with Developer Browser.
+The user should not need to understand that the page is being projected.
 
-## 6.2 Required authority/source read before mutation
+Inside the projected page there should be no Vitreum-specific cursor, duplicated site control, artificial input semantics, full-page status cover or other presentation layer that changes how the original website behaves.
 
-At minimum inspect current versions of:
+Normal browser/page behavior must work:
 
-- `VITREUM_BROWSER_CONTROL_ARCHITECTURE_2026-12-01.md`
-- `docs/architecture/ADR-0001-DEDICATED-VITREUM-BROWSER.md`
-- `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md`
-- relevant P1-02 sections of `VITREUM_PHASE1_PRODUCT_TECH_EXECUTION_BASELINE_2026-12-09.md`
-- `HANDOFF_CURRENT.md`, but treat old operational lines as historical when live evidence differs
-- current Shrimp tasks matching P1-02.11 and P1-02.13 by **name**, not stale UUID assumptions
+- tap/click/pointer;
+- focus/blur;
+- text input and mobile IME;
+- Backspace/Delete/Enter/paste;
+- page and nested scrolling;
+- same-origin and cross-origin iframes;
+- modal/popup behavior used by the site;
+- password eye reveal/hide;
+- navigation and refresh;
+- mobile viewport/keyboard resize;
+- browser back/forward semantics as required by the product surface;
+- naturally occurring Meta/Google challenge/reCAPTCHA.
 
-And inspect actual code/tests/configuration, including at least:
+No CAPTCHA automation, bypass or solving. The human owner solves the original challenge manually.
 
-- `poc/instagram_connection/advanced_projection_server.mjs`
-- `poc/instagram_connection/advanced_projection_viewer.ts`
-- `poc/instagram_connection/advanced_projection_viewer.css`
-- `poc/instagram_connection/projection/package.json`
-- `poc/instagram_connection/projection/patch_floebrowser.mjs`
-- `poc/instagram_connection/advanced_browser_bridge.py`
-- `src/goose_video_studio/vitreum_browser/controller.py`
-- `src/goose_video_studio/vitreum_browser/runtime.py`
-- `src/goose_video_studio/vitreum_browser/profile_store.py`
-- `src/goose_video_studio/vitreum_browser/session.py`
-- `ops/development/run-stack.sh`
-- `tests/unit/test_advanced_browser_bridge.py`
-- `tests/unit/test_vitreum_browser_control.py`
-- `tests/unit/test_vitreum_browser_profile_store.py`
-- current backend/frontend routes controlling `/advanced`, viewer start/status/stop and authenticated product session.
+## Real incident to reproduce
 
-## 6.3 Real incident to reproduce
+On Android, the owner reached a Meta/Google reCAPTCHA screen inside Advanced Second Login and became effectively stuck.
 
-Owner observed this on Android in the deployed Advanced projection:
+The projected experience did not behave like a normal browser: the owner could not naturally progress/navigate through the challenge flow.
 
-- Meta/Google reCAPTCHA explanatory page appeared;
-- the challenge/widget was not usable and login was effectively stuck;
-- password was masked initially;
-- tapping Instagram's eye/reveal control did not make the actual typed password visible in the mirrored viewer; it remained bullets/dots.
+Also, Instagram's password eye toggle did not produce normal website behavior: the viewer continued to show bullets even when the real field should be revealed.
 
-Treat both as real acceptance blockers.
+Treat these as real live acceptance blockers.
 
-Do not close them with unit mocks only.
+## Current source findings to validate/fix
 
-## 6.4 Confirmed current source findings
-
-At handoff creation, source confirms all of the following:
-
-### Password projection patch
+### FloeBrowser password patch
 
 `poc/instagram_connection/projection/patch_floebrowser.mjs`
 
-rewrites FloeBrowser:
+currently patches FloeBrowser from:
 
 `maskInputOptions: { password: true }`
 
@@ -384,420 +203,114 @@ to:
 
 `maskInputOptions: { password: false }`
 
-This is security-sensitive and must not remain the final design merely to make eye-reveal work.
+Do not keep a host-side plaintext projection patch merely to emulate the eye button.
+
+The final behavior must be both source-faithful and secret-safe.
+
+Passwords, OTPs, recovery codes and challenge answers must never be persisted or logged by Vitreum.
+
+### Projection presentation
+
+`advanced_projection_viewer.ts` uses FloeBrowser `DOMBrowserView`.
+
+It also has a Vitreum projection-status layer; CSS can cover the projected page while status is shown.
+
+Review all Vitreum-added viewer behavior and remove anything that unnecessarily changes or obscures the source page.
+
+The target is not a Vitreum reimplementation of Instagram UI. It is the original browser experience faithfully presented and controlled.
 
 ### Projection authorization
 
-`advanced_projection_server.mjs` attaches FloeBrowser with:
+`advanced_projection_server.mjs` currently attaches FloeBrowser with:
 
 `authorize: () => true`
 
-The server also uses a random URL token, but URL unguessability alone is not sufficient product-session authorization.
+A random path token alone is not sufficient product authorization.
 
-### Unexpected browser exit
+Bind the viewer lease to the authenticated Vitreum tenant/user/profile/session, allow only the authorized viewer, expire/revoke it correctly, and protect HTTP/WebSocket/resource access without exposing credentials.
 
-`ChromeController._reap()` currently clears `_active` when the browser is dead but does not checkpoint the profile.
+### FloeBrowser is not sacred
 
-Controlled `stop()` does checkpoint.
+First determine whether the observed reCAPTCHA/password/navigation failures are:
 
-### Existing portable profile foundation
+- Vitreum adapter/configuration bugs;
+- a pinned FloeBrowser issue that can be fixed cleanly;
+- an inherent limitation of semantic DOM projection for this kind of cross-origin browser flow.
 
-`PortableProfileStore` already:
+If FloeBrowser can provide truly normal source behavior without unsafe patches, keep it.
 
-- archives the Chrome profile after stop/quiescence;
-- excludes known transient locks/caches;
-- encrypts the artifact with Fernet;
-- writes through a temporary file then replaces the local artifact atomically;
-- validates decryption/archive traversal during restore.
+If it cannot, do not keep stacking compatibility hacks.
 
-Do not rewrite this from scratch.
+Replace only the presentation/projection layer with one canonical source-faithful interactive transport while preserving the existing:
 
-However, when no external key is supplied it may keep `profile_master.key` under the same local `artifacts_root`, and the current development profile/artifact roots can share the same host/disk failure domain. That is not production-grade cross-host durability.
+- Dedicated Vitreum Browser;
+- same Chrome target;
+- same profile;
+- same network route;
+- same browser/session ownership.
 
-## 6.5 Password / secret interaction contract
+Do not keep two presentation implementations as runtime fallback paths.
+
+If the accepted projection architecture changes materially, update the governing ADR explicitly.
+
+## Durable session/profile requirement
+
+Do not rewrite the existing browser/profile subsystem from scratch.
+
+Reuse and harden the existing `PortableProfileStore`, controller/runtime/session model.
+
+Current known issues include:
+
+- controlled `stop()` checkpoints the profile;
+- unexpected browser death in `ChromeController._reap()` currently just drops active state;
+- local live profile and local encrypted artifact can share one machine/disk failure domain;
+- local key mode can place the key beside the artifact.
 
 Required end state:
 
-- customer still interacts with the **real Instagram password field**, not a Vitreum credential form;
-- source Chrome -> viewer projection must not expose persisted/logged plaintext password;
-- password, OTP, recovery code and challenge response must not appear in logs, telemetry, database, audit payload, support artifacts, screenshots/debug dumps or broadcasts to another viewer;
-- user input may exist only ephemerally where necessary to transmit it to source Chrome;
-- if Instagram changes the input type from `password` to `text` after the real eye toggle, the authorized viewer may display its own locally entered value for that same viewer/session only;
-- local secret shadow state must be erased on disconnect, reload, revoke, logout, viewer replacement and close;
-- never solve this by permanently disabling password masking in the host recorder stream.
+- successful authentication is not considered durable until a consistent encrypted checkpoint is committed;
+- artifact storage survives loss/replacement of the active server/disk;
+- encryption key authority is independent of artifact storage;
+- last-known-good/version/integrity are preserved;
+- wrong tenant/profile/key/corrupt artifact fails closed;
+- Customer and internal Scout profiles remain separate;
+- one profile cannot be writable in two active runtimes;
+- restore onto a clean compatible target/path is proven without password re-entry;
+- exact Instagram identity is verified after restore.
 
-If FloeBrowser cannot satisfy this contract safely, do not keep the insecure patch as a fallback.
+Do not perform social writes for this browser acceptance.
 
-## 6.6 reCAPTCHA / challenge requirement
+## Browser live acceptance
 
-Never automate, bypass or solve CAPTCHA/challenges.
+Unit tests alone are insufficient.
 
-The requirement is that the real account owner can manually complete the original challenge inside the same Vitreum-owned browser session.
+After hosted verification/build/deploy, prove the deployed Development experience on real mobile behavior.
 
-Prove, using the real source browser and real presentation path:
+Use the normal product route and the real Dedicated Vitreum Browser.
 
-- cross-origin challenge iframe is visible;
-- checkbox/widget receives touch/click;
-- focus is correct;
-- iframe resize/DOM mutation sync works;
-- challenge modal/images, when naturally presented, are usable;
-- page and nested/iframe scrolling work;
-- keyboard works if the challenge needs it;
-- completion reaches the source browser;
-- subsequent navigation does not break the viewer/session.
+A naturally occurring challenge may be completed manually by the owner; do not artificially provoke one.
 
-Do not deliberately trigger suspicious Meta behavior simply to force a challenge.
-
-If a challenge appears naturally, owner/manual interaction is the solver.
-
-## 6.7 Projection architecture decision rule
-
-Current architecture prefers a semantic projection attached to the existing Vitreum-owned Chromium target for login/challenge/recovery.
-
-Do a bounded root-cause determination:
-
-- our adapter bug;
-- pinned FloeBrowser version/usage bug;
-- safely fixable upstream/fork issue;
-- fundamental limitation of semantic projection for hostile/complex cross-origin challenge UI.
-
-If it is fixable within the same architecture, fix it cleanly.
-
-If the semantic projection is fundamentally unable to present real challenge/recovery interaction faithfully, replace/supersede the **presentation transport for login/challenge/recovery** with one source-faithful interactive presentation.
-
-But preserve:
-
-- the same Vitreum-owned Chromium target;
-- the same profile identity;
-- the same route/proxy ownership;
-- the same CDP/browser lifecycle authority;
-- the one logical active runtime slot.
-
-Do not keep semantic projection plus a second hidden fallback transport. Choose the canonical path.
-
-If this supersedes the current semantic-projection decision, update the relevant ADR/architecture authority explicitly.
-
-## 6.8 Projection access security
-
-Fix the product-session binding, not just token entropy.
-
-Required properties:
-
-- projection lease binds to authenticated Vitreum product session;
-- tenant/user/profile/account identity binding;
-- authorization on initial HTML/resource access and WebSocket;
-- origin validation;
-- one authorized viewer per lease;
-- bounded expiry;
-- immediate revoke on authenticated success, close, error, profile switch or explicit stop;
-- replay resistance;
-- no credential in query string;
-- no sensitive value in URL/referrer/history/logs;
-- no-store/no-cache/referrer-safe response policy for sensitive projection surfaces;
-- unauthorized/second viewer fails closed.
-
-Review/remove the effective trust implied by `authorize: () => true`.
-
-## 6.9 Mobile interaction acceptance
-
-Real mobile behavior matters.
-
-At minimum prove the distinct interaction classes that can break login:
-
-- tap/click/pointer down/up;
-- normal page scroll;
-- nested/iframe scroll;
-- text input;
-- IME/mobile keyboard;
-- Backspace/Delete;
-- Enter;
-- paste;
-- focus/blur;
-- password eye reveal/hide;
-- checkbox/radio;
-- buttons;
-- native select if encountered;
-- popup/modal;
-- same-origin iframe;
-- cross-origin iframe;
-- reCAPTCHA/challenge iframe when naturally presented;
-- navigation;
-- refresh;
-- responsive viewport;
-- keyboard open/close;
-- relevant viewport/orientation resize.
-
-Do not claim these passed solely from mocks.
-
-If physical Android owner interaction is required for the final manual challenge proof, deploy the verified candidate, stop at the exact safe manual step, and ask the owner to perform/confirm that step. Do not simulate owner proof.
-
-## 6.10 Browser/profile identity
-
-Each Instagram account must map to exactly one durable Vitreum profile identity.
-
-Never merge CUSTOMER and VITREUM_INTERNAL_SCOUT profiles.
-
-Profile metadata must be traceable to:
-
-- owner type;
-- tenant/customer id;
-- stable Instagram/Meta account identity when known;
-- expected username/display identity;
-- internal profile id;
-- artifact version;
-- last verified account identity;
-- last successful login;
-- last durable checkpoint;
-- browser/runtime version;
-- session health;
-- current challenge/re-auth state.
-
-Never store Instagram password/OTP/recovery answers in this metadata.
-
-Proxy secrets are not profile business metadata.
-
-## 6.11 Durable profile storage / disaster recovery
-
-Reuse `PortableProfileStore`; extend it.
-
-A successful login must not be considered durably stored until a consistent encrypted profile artifact is committed to storage independent of the live server/disk failure domain.
-
-Required:
-
-- live Chrome user-data-dir may remain local runtime state;
-- canonical portable encrypted artifact must be off-host/off-disk relative to the active runtime failure domain;
-- encryption key must be in an independent secret authority, not stored only beside the artifact;
-- use existing Vitreum storage/secrets authority if suitable;
-- do not introduce a new vendor just because it is convenient;
-- atomic/versioned upload;
-- artifact version/integrity hash;
-- last-known-good retention;
-- failed/corrupt/incomplete checkpoint must not replace last-known-good;
-- strict tenant/profile isolation;
-- wrong tenant/profile restore fails closed;
-- compatible browser/runtime version metadata;
-- clear same-major/upgrade/downgrade compatibility policy;
-- no silent destructive profile migration.
-
-## 6.12 Checkpoint lifecycle
-
-Correct the lifecycle beyond controlled `stop()`.
-
-At minimum define/implement:
-
-- successful authentication -> consistent durable checkpoint before declaring fully stored;
-- controlled viewer close when profile state may have changed;
-- controlled runtime stop;
-- profile switch;
-- clean service shutdown;
-- normal automated Advanced session completion when state may have changed;
-- unexpected process death -> recover from last-known-good durable artifact;
-- server/disk loss -> restore from durable artifact on compatible clean target.
-
-Never snapshot an actively mutating Chrome profile unsafely. If consistency requires stopping/quiescing Chrome before artifact capture, do that explicitly.
-
-## 6.13 Cross-host / clean-target restore acceptance
-
-P1-02.13-style proof is required before claiming server/disk-independent persistence.
-
-Prove:
-
-On source target:
-
-1. real owner-authorized Instagram login;
-2. exact account identity verification;
-3. durable encrypted checkpoint;
-4. artifact version/hash recorded.
-
-On a clean compatible target/path:
-
-1. no existing local profile directory;
-2. artifact retrieved from durable store;
-3. encryption key retrieved independently from secret authority;
-4. profile materialized;
-5. Chrome launched through the allowed route;
-6. Instagram opened;
-7. exact authenticated account identity verified;
-8. no password re-entry;
-9. no social write.
-
-If no genuinely independent clean target is available, do not fake this with a same-directory restart and do not mark cross-host acceptance done.
-
-## 6.14 Profile concurrency
-
-A profile must never be writable-active in two browser runtimes at once.
-
-Profile lease/lock must be:
-
-- server-side;
-- tenant/profile bound;
-- crash recoverable;
-- stale-lease aware;
-- observable;
-- released/revoked safely during profile switch/recovery.
-
-No active/active profile corruption across hosts.
-
-## 6.15 Session state model
-
-Keep infrastructure/session failure distinct from provider invalidation.
-
-Use the existing typed model or a single equivalent model covering states such as:
-
-- AUTHENTICATED
-- REAUTH_REQUIRED
-- CHALLENGE_REQUIRED
-- WRONG_ACCOUNT
-- SESSION_INVALIDATED
-- RESTRICTED
-- PROFILE_RESTORE_FAILED
-- ROUTE_UNAVAILABLE
-
-Do not report a Meta-revoked cookie/password-change/suspicious-login challenge as “Vitreum persistence failed”.
-
-## 6.16 Browser task safety
-
-During this fix:
-
-- no LIKE;
-- no COMMENT;
-- no FOLLOW;
-- no DM;
-- no POST;
-- no artificial challenge generation;
-- no repeated CAPTCHA retries;
-- no CAPTCHA solver;
-- no anti-detect/evasion.
-
-Browser acceptance is login/challenge/profile/session/read-only identity only.
-
-Customer and Scout must remain isolated in profile/session/authorization/artifact/audit state even if they share a network adapter implementation.
-
-Psiphon is not to be reintroduced merely because old historical handoff text mentions it. Follow current live network authority.
+Do not mark the browser task complete until the projected login/challenge experience is behaviorally equivalent to a normal browser for the required flow and the authenticated profile survives the required restart/clean-target restore evidence.
 
 ---
 
-# 7. Execution order and verification discipline
+# FINAL REPORT
 
-## 7.1 Serial implementation order
-
-1. Onboard fully.
-2. Fix **Inbound Instagram Admin completeness**.
-3. Reconcile its focused tests/source.
-4. Then fix **Advanced Second Login browser**.
-5. Do not start PWA/WebAssembly/notification/frontend-architecture work.
-
-## 7.2 No build/test spam
-
-Follow repository efficient continuous delivery:
-
-- inspect/edit first;
-- local work is limited to source inspection, Git operations and cheap non-executable sanitation such as `git diff --check`;
-- do not run repository builds/tests locally when GitHub-hosted verification exists;
-- do not build after every edit;
-- do not repeatedly run broad CI suites.
-
-During implementation:
-
-- use the smallest hosted gate only when it provides new evidence needed to continue safely;
-- do not rerun green gates that the current change did not invalidate;
-- after a failure, fix only the proven cause and rerun only the affected hosted scope;
-- if no intermediate hosted gate is needed, finish the coherent implementation before dispatching one.
-
-Final delivery:
-
-1. finalize both fixes;
-2. freeze exact `dev` SHA;
-3. run exactly one final full hosted `Verify Vitreum` for that SHA;
-4. build canonical artifact once from that accepted SHA;
-5. deploy/promote **that same artifact** to Development;
-6. do not rebuild/test/package on the target;
-7. run one live acceptance pass covering the two fixes;
-8. record exact run/job/artifact/SHA/live evidence.
-
-No “one more full run just to be safe”.
-
-## 7.3 Development deployment
-
-The owner explicitly wants Codex to finish through Development deployment for these two fixes.
-
-Deployment must still obey repository delivery authority:
-
-- verified exact SHA;
-- canonical hosted artifact;
-- target updater/activation path;
-- same artifact promoted;
-- environment-correct health check;
-- no parallel deployment script/path;
-- no Production change;
-- no `main` change.
-
----
-
-# 8. Required final evidence/report
-
-Do not say “fixed” without evidence.
-
-At the end report exactly:
-
-## Fix 1
+For each Shrimp task report:
 
 - root cause;
-- normalized event architecture after fix;
-- provider payload evidence used for comment/mention/etc.;
-- supported event classification table;
 - files changed;
-- regression tests added/changed;
-- hosted gate evidence;
-- live/replay evidence;
-- remaining provider limitations, if any.
-
-## Fix 2
-
-- root cause of reCAPTCHA/challenge failure;
-- root cause of password eye/reveal mismatch;
-- final presentation architecture;
-- whether FloeBrowser stayed, was safely fixed/forked/upgraded, or was superseded;
-- projection authorization/security changes;
-- secret-handling proof;
-- profile identity model;
-- durable storage design;
-- encryption-key separation;
-- checkpoint/recovery semantics;
-- cross-host/clean-target restore evidence;
-- Chrome compatibility policy;
-- profile concurrency/lease behavior;
-- automated-test evidence;
+- architecture decision;
+- tests/evidence actually run;
 - hosted CI run IDs;
-- exact commit SHA;
-- artifact ID/digest;
+- exact final SHA;
+- canonical artifact ID/digest;
 - Development deployment evidence;
-- real mobile/manual acceptance evidence;
-- Shrimp task status;
-- remaining risks.
+- live acceptance evidence;
+- remaining risk/blocker, if any.
 
----
+For Task A explicitly state which Zernio inbound event families are now normalized and where they land.
 
-# 9. Definition of Done for the whole mission
+For Task B explicitly state whether FloeBrowser remained or was replaced, why, and what proves normal-browser behavior.
 
-This mission is done only when both are true.
-
-### Inbound Instagram
-
-Admin is no longer effectively DM-only on inbound Zernio events. Supported interaction events are intentionally normalized/classified and routed to the correct existing Admin/customer/activity/publishing/account state, with comment/mention covered by evidence and regression tests.
-
-### Advanced Second Login
-
-A real owner can use the deployed Vitreum Advanced browser on mobile to authenticate on real Instagram, manually complete a naturally occurring challenge/reCAPTCHA when presented, use password reveal correctly without server-side plaintext leakage, preserve the exact account session in a durable isolated profile, close/restart safely, and restore the encrypted profile on a clean compatible target without password re-entry.
-
-Do not declare complete while either statement is false.
-
----
-
-# 10. First instruction to Codex after opening the repository
-
-Read this file, then perform the mandatory §23 onboarding against **current** source/Shrimp/Git/CI/runtime before making changes.
-
-Do not copy this document's snapshot values over live evidence.
-
-Work only on the two fixes above, in order, directly on `dev` under this owner-authorized exception, preserve unrelated work, and finish through exact-SHA hosted verification, canonical Development deployment, and real acceptance evidence.
+Do not report a finding as solved without evidence.
