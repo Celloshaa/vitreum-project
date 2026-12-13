@@ -28,9 +28,11 @@ This means:
 - Phase 1 uses **one managed active browser runtime slot**; customer profiles are switched into that slot instead of keeping one running browser per customer;
 - each customer has one durable browser profile containing normal browser-managed cookies, local storage, IndexedDB and session state;
 - inactive customer profiles consume durable storage but do not require continuously running browser processes;
-- the Flame/local route is bound only to the active Advanced runtime; host traffic remains native;
+- the configured local route is bound only to the active Advanced runtime; host traffic remains native;
 - no host-global proxy is allowed;
 - no parallel browser pool, per-customer always-on browser fleet or second product browser runtime is required in Phase 1.
+
+For the owner-approved Development Xray route, set `VITREUM_ADVANCED_SOCKS5_PORT=10808` in the Development service environment before activation. Chromium uses that loopback listener for the lifetime of the Advanced session. An unavailable configured listener blocks activation and loss of the listener closes the viewer on the next status check. The existing managed Flame route remains the default for environments without a selected external listener.
 
 ## Browser normality and account-safety principles
 

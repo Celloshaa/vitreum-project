@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import socket
 from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import urlsplit
@@ -16,6 +17,38 @@ class RouteAdapter(Protocol):
     def stop(self) -> None: ...
 
     def is_alive(self) -> bool: ...
+
+
+class LoopbackSocks5Route:
+    """Use a supervisor-owned SOCKS5 listener for one Chromium session."""
+
+    def __init__(self, port: int) -> None:
+        if not 1 <= port <= 65535:
+            raise ValueError("Invalid SOCKS5 listener port")
+        self._port = port
+        self._active = False
+
+    def _available(self) -> bool:
+        try:
+            with socket.create_connection(("127.0.0.1", self._port), timeout=1) as listener:
+                # SOCKS5 greeting with no authentication, as required by Chromium.
+                listener.sendall(b"\x05\x01\x00")
+                with listener.makefile("rb") as response:
+                    return response.read(2) == b"\x05\x00"
+        except OSError:
+            return False
+
+    def start(self) -> str:
+        if not self._available():
+            raise BrowserControlError("Required loopback SOCKS5 listener is unavailable")
+        self._active = True
+        return f"socks5://127.0.0.1:{self._port}"
+
+    def stop(self) -> None:
+        self._active = False
+
+    def is_alive(self) -> bool:
+        return self._active and self._available()
 
 
 @dataclass(frozen=True)

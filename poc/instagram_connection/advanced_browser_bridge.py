@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from flame_route_runtime import FlameRouteAdapter
 from vitreum.browser import VitreumBrowserRuntime
+from vitreum.browser.session import LoopbackSocks5Route
 
 
 INSTAGRAM_URL = "https://www.instagram.com/"
@@ -739,6 +740,13 @@ def _manager_instance() -> AdvancedBrowserViewerManager:
     )
     route_id = os.getenv("VITREUM_ADVANCED_ROUTE_ID", "flame_trial_premium").strip()
     route_port = int(os.getenv("VITREUM_ADVANCED_ROUTE_PORT", "1807"))
+    socks5_port = os.getenv("VITREUM_ADVANCED_SOCKS5_PORT")
+
+    def route_factory() -> FlameRouteAdapter | LoopbackSocks5Route:
+        if socks5_port is not None:
+            return LoopbackSocks5Route(int(socks5_port))
+        return FlameRouteAdapter(route_id=route_id, listen_port=route_port)
+
     projection_base_url = os.getenv(
         "VITREUM_PROJECTION_BASE_URL",
         "http://127.0.0.1:1812",
@@ -746,7 +754,7 @@ def _manager_instance() -> AdvancedBrowserViewerManager:
     projection_gateway = ProjectionGateway(projection_base_url, _bridge_secret())
     _manager = AdvancedBrowserViewerManager(
         runtime,
-        route_factory=lambda: FlameRouteAdapter(route_id=route_id, listen_port=route_port),
+        route_factory=route_factory,
         projection_gateway=projection_gateway,
     )
     return _manager
