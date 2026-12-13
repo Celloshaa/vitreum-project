@@ -106,8 +106,10 @@ The integration priority is binding:
 1. use/qualify the current upstream FloeBrowser release with `DOMBrowserView`;
 2. fix Vitreum adapter/configuration defects;
 3. if a concrete upstream defect remains, maintain the smallest FloeBrowser fork/patch that fixes it while preserving the DOM architecture;
-4. only after evidence that FloeBrowser cannot satisfy a requirement may another live DOM/native-interaction projection implementation be evaluated;
-5. if no equivalent library can satisfy the proven requirement, Vitreum may implement the missing DOM projection capability itself rather than degrading to raster screen streaming.
+4. this ADR does **not** authorize an agent to replace FloeBrowser. If the steps above produce reproducible evidence that FloeBrowser cannot satisfy a required invariant, stop and return that evidence to the owner;
+5. only an explicit owner architecture decision may authorize evaluation of another live DOM/native-interaction projection implementation, and only an explicit owner decision after that may authorize Vitreum to implement an equivalent DOM projection itself.
+
+The presentation class is therefore frozen independently of implementation difficulty: no agent may degrade Advanced Second Login into full-page pixels, screenshot/video/screencast/canvas/VNC-style presentation as a workaround.
 
 Official FloeBrowser documentation reviewed for this decision states that the browser surface is DOM-based rather than screen capture, supports source scrolling, native text focus/carets/IME, navigation, same-origin and cross-origin iframe DOM/input/navigation, and user-operable DOM-based CAPTCHA widgets. Site admission and image-challenge compatibility remain provider/site qualification concerns and must never be bypassed.
 

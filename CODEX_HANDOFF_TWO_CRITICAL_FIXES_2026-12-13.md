@@ -305,10 +305,10 @@ Required implementation order:
 1. Restore the prior `DOMBrowserView` architecture and qualify the current upstream FloeBrowser release with the Vitreum-owned existing Chromium target.
 2. Fix Vitreum adapter/configuration/integration defects first.
 3. If a concrete upstream FloeBrowser defect remains, implement the smallest maintainable FloeBrowser patch/fork required for that proven defect and keep the DOM architecture.
-4. Only if a defect is proven impossible to solve in FloeBrowser after the above evidence may an alternative be considered; that alternative must be in the same architectural class: live DOM/native-interaction projection with no full-page raster/cast UX.
-5. Only if no suitable DOM-projection library can satisfy the proven requirement may Vitreum implement the missing DOM projection capability itself. That is preferable to degrading the product into a screenshot/cast remote desktop.
+4. If a defect is still proven impossible to solve in FloeBrowser after the above evidence, **stop Task B and return the exact evidence to the owner**. Codex is not authorized to replace FloeBrowser on its own.
+5. A same-class alternative live DOM/native-interaction projection library may be evaluated only after an explicit owner architecture decision. A Vitreum-owned DOM projection implementation may be considered only after a further explicit owner decision that no suitable library can satisfy the proven requirement.
 
-Do not skip levels in this hierarchy. Do not infer a fundamental limitation from one failing site flow or from the old `0.1.27` pin.
+Do not skip levels in this hierarchy. Do not infer a fundamental limitation from one failing site flow or from the old `0.1.27` pin. No implementation difficulty, deadline, test failure, provider challenge, or network-route issue authorizes raster/cast fallback or unilateral presentation redesign.
 
 #### Password reveal contract
 
@@ -407,6 +407,6 @@ For each Shrimp task report:
 
 For Task A explicitly state which Zernio inbound event families are now normalized and where they land.
 
-For Task B explicitly state whether FloeBrowser remained or was replaced, why, and what proves normal-browser behavior.
+For Task B explicitly state how FloeBrowser `DOMBrowserView` was restored/updated/fixed, which exact upstream or narrow fork version is used, and what live evidence proves the previous natural DOM-like browser experience. Do not report a replacement unless the repository contains a newer explicit owner architecture decision authorizing that replacement.
 
 Do not report a finding as solved without evidence.

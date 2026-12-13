@@ -404,7 +404,7 @@ Provider رسمی فعلی: **Zernio**.
 
 **[INVARIANT]** Zernio product brain نیست.
 
-**[INVARIANT]** Vitreum نباید تمام Zernio API را mirror کند. capability inventory می‌تواند کامل باشد، اما wiring باید consumer-backed باشد.
+**[INVARIANT]** Vitreum نباید کورکورانه تمام Zernio API را mirror کند؛ مرز implementation، surface مرتبط با Instagram/Vitreum است. اما داخل این مرز، classification/catalog/schema به‌تنهایی implementation محسوب نمی‌شود: هر operation مرتبط و مفید برای Vitreum باید در surface مناسب customer یا Owner/Operator واقعاً `implemented_consumable` باشد، یا همان operation با دلیل و provider evidence به‌صورت صریح توسط owner exclude شود. Agent حق ندارد `optional`، `provider_operator` یا `catalog_only` را مترادف «لازم نیست پیاده شود» بگیرد یا exclusion را خودش معادل completeness approve کند.
 
 **[REQUIRED] Existing-connection recovery / reconciliation:**
 - اگر provider connection معتبر از قبل در Zernio وجود دارد ولی canonical binding محلی Vitreum گم/قدیمی/جابجا شده است، Vitreum باید بتواند همان connection را بدون ساخت duplicate provider state دوباره adopt/reconcile کند؛
@@ -436,12 +436,14 @@ Provider رسمی فعلی: **Zernio**.
 
 **[REQUIRED]** login دوم / recovery:
 - در اولین activation یا فقط وقتی Instagram واقعاً re-auth/recovery لازم دارد، Vitreum یک handoff کوتاه‌مدت از real `instagram.com` داخل همان durable customer profile نشان می‌دهد؛
-- Phase 1 این handoff را فقط برای mobile view و به‌صورت full-screen/near-edge-to-edge با **semantic DOM projection پیوسته/event-driven از همان tab واقعی Instagram** و interaction طبیعی touch/keyboard ارائه می‌دهد؛ whole-page screenshot/MJPEG/video/WebRTC یا remote-desktop transport مسیر نهایی customer UX نیست؛
+- Phase 1 این handoff را فقط برای mobile view و به‌صورت full-screen/near-edge-to-edge با **همان معماری قبلی FloeBrowser `DOMBrowserView`: live semantic DOM projection پیوسته/event-driven از همان tab واقعی Instagram** و interaction طبیعی touch/keyboard ارائه می‌دهد؛ این presentation architecture برای Advanced Second Login قفل است. whole-page screenshot/MJPEG/video/WebRTC/CDP screencast/full-page canvas/VNC یا هر remote-desktop/raster transport برای browser surface ممنوع است، حتی به‌عنوان fallback؛
 - کاربر credential/challenge را مستقیماً در Instagram وارد می‌کند؛
 - Vitreum username/password/OTP form جعلی نمی‌سازد و credential/challenge را در state/log خود ذخیره نمی‌کند؛
 - exact expected Instagram identity بعد از login verify می‌شود؛
 - بعد از login موفق viewer بسته و runtime interactive آزاد می‌شود، اما profile/session durable باقی می‌ماند؛ routine product use نباید دوباره login بخواهد مگر Instagram واقعاً re-authentication لازم کند؛
-- routine restart/profile switch/server replacement نباید به‌تنهایی login را از بین ببرد؛ cross-host restore باید با همان portable profile artifact قابل اثبات باشد.
+- routine restart/profile switch/server replacement نباید به‌تنهایی login را از بین ببرد؛ cross-host restore باید با همان portable profile artifact قابل اثبات باشد؛
+- سه لایهٔ **Dedicated Vitreum Browser runtime**، **network route** و **presentation/projection** مستقل‌اند: Xray/Psiphon/Flame یا هر route بعدی فقط network adapter موقت/قابل‌تعویض است و نه بخشی از browser identity است نه presentation؛ تغییر یا خرابی route حق تغییر FloeBrowser/DOM projection را ایجاد نمی‌کند؛
+- هیچ Agent/Codex حق ندارد FloeBrowser را صرفاً به‌خاطر defect، deadline یا integration difficulty جایگزین کند. ترتیب مجاز: current upstream FloeBrowser + `DOMBrowserView` → fix integration/config → smallest maintainable FloeBrowser patch/fork. اگر بعد از evidence هنوز invariant حل نشد، Agent باید stop کند و تصمیم معماری بعدی را از owner بگیرد؛ ابزار هم‌کلاس یا implementation دستی فقط با owner decision صریح مجاز است.
 
 ## 6.4 چرا دو plane داریم؟
 
@@ -791,7 +793,7 @@ success تنها journey نیست. design باید حداقل این حالت‌
 
 **[REQUIRED]** desktop browser می‌تواند برای توسعه/اپراتوری rendering داشته باشد، اما نباید requirement، layout target یا UX compromise جدیدی به Phase 1 تحمیل کند.
 
-**[DECIDED — 2026-12-07]** UX نهایی Phase 1 برای second login یک **mobile-only full-screen/near-edge-to-edge real-Instagram handoff** روی همان dedicated Vitreum Browser/profile است. visual transport باید continuous/event-driven باشد و حس remote-desktop/debug UI ندهد. viewer فقط برای first auth یا re-auth/recovery واقعی باز می‌شود؛ بعد از authentication موفق، Advanced به‌عنوان Active دیده می‌شود و routine use login UI ندارد. resource model همان یک logical active runtime slot است و customerهای inactive فقط profile artifact durable دارند، نه browser process دائمی.
+**[DECIDED — 2026-12-13 OWNER REAFFIRMATION]** UX نهایی Phase 1 برای second login یک **mobile-only full-screen/near-edge-to-edge real-Instagram handoff** روی همان Dedicated Vitreum Browser/profile و با **FloeBrowser `DOMBrowserView` live DOM projection** است. کاربر باید همان حس طبیعی implementation قبلی را داشته باشد و متوجه remote/cast layer نشود. whole-page screenshot/MJPEG/video/WebRTC/CDP screencast/full-page canvas/VNC یا هر raster/remote-desktop browser surface ممنوع است و حتی runtime fallback هم نیست. viewer فقط برای first auth یا re-auth/recovery واقعی باز می‌شود؛ بعد از authentication موفق، Advanced به‌عنوان Active دیده می‌شود و routine use login UI ندارد. resource model همان یک logical active runtime slot است و customerهای inactive فقط profile artifact durable دارند، نه browser process دائمی. هر replacement از FloeBrowser—حتی با ابزار هم‌کلاس—نیازمند evidence و تصمیم معماری صریح owner است.
 
 ---
 

@@ -1,8 +1,20 @@
 # HANDOFF_CURRENT — Vitreum
 
-Date: 2026-12-09
+Date: 2026-12-13
 Branch: `dev`
 Status: **P1-02.12 ACCEPTED — P1-02.11 DEPLOYED / CURRENT / MOBILE TOUCH FIXED; TEMP PSIPHON US ACTIVE**
+
+## Architecture override — 2026-12-13
+
+This section supersedes any older contradictory browser-presentation wording later in this Handoff.
+
+- **Dedicated Vitreum Browser runtime**, **network route**, and **presentation/projection** are three independent layers. Do not merge their responsibilities.
+- Xray, Psiphon, Flame or any later route is only a replaceable network adapter for the active browser session. It is not part of Vitreum Browser identity/profile/session semantics and is not part of the user-facing presentation architecture.
+- Advanced Second Login presentation is frozen to the previous FloeBrowser `DOMBrowserView` live DOM experience. The source is the real Vitreum-owned Chromium tab; the user-facing surface is a live inert DOM projection with input returned to that source.
+- Full-page screenshot, MJPEG, video, WebRTC screen stream, CDP screencast, full-page canvas, VNC/remote-desktop or any rasterized browser-surface presentation is prohibited as final behavior **and prohibited as a runtime fallback**.
+- Repair order is binding: current upstream FloeBrowser + `DOMBrowserView` -> Vitreum integration/config fix -> smallest maintainable FloeBrowser patch/fork. If this still cannot satisfy a required invariant with reproducible evidence, the Agent stops and asks the owner. Tool replacement or Vitreum-owned equivalent DOM-projection implementation requires a new explicit owner architecture decision.
+- Current official FloeBrowser authority is `@floegence/floebrowser` `0.1.28`, Node `>=26`, with the rrweb family pinned to `2.1.7`; host/viewer versions must match. Do not independently upgrade rrweb components.
+- Zernio/Instagram completeness is not satisfied by catalog/schema coverage. Every owner-relevant Instagram operation must be implemented-consumable in its product/operator surface or explicitly excluded by the owner with concrete reason/provider evidence; an Agent may propose but may not self-approve exclusions.
 
 ## Latest live override — 2026-12-05
 
