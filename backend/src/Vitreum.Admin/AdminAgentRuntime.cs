@@ -36,13 +36,11 @@ internal sealed record AdminAgentScope(
         $"conversation:{ProviderConversationId}";
 }
 
-internal sealed class AdminChatHistoryProvider(
+public sealed class AdminChatHistoryProvider(
     IDbContextProvider<VitreumAdminDbContext> contexts,
     IDataFilter<IMultiTenant> filter) : ChatHistoryProvider
 {
     private const int RecentMessageLimit = 32;
-
-    public override string StateKey => "vitreum.admin.exact-history";
 
     protected override async ValueTask<IEnumerable<ChatMessage>> ProvideChatHistoryAsync(
         InvokingContext context,
