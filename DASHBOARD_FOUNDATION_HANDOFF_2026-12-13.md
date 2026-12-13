@@ -6,15 +6,18 @@ Status: reviewed and ready for implementation in a new chat. No Dashboard implem
 
 - Repository: `vitreum`
 - Canonical Shrimp task: `78b91601-da3b-46a0-b21a-dca266b2e2e4`
-- Task name: `Dashboard Foundation — customer home and owner-aware overview`
+- Task name: `Dashboard & Owner Console — central AI usage foundation`
 - Branch: `task/78b91601-da3b-46a0-b21a-dca266b2e2e4-dashboard`
 - Branch base at creation: `dev@17c3587e167f31129dc90358f7cd4015f247305f`
+- Shrimp continuity note: this task ID was created in the preparation workspace, but a later branch-owned workspace could not resolve that record. Do not create a duplicate task merely to repair tool-store visibility; reconcile the canonical Shrimp store at implementation start and preserve this branch/task identity.
 - Historical research copied unchanged for provenance:
   `research/owner-console/VITREUM_OWNER_CONSOLE_IMPLEMENTATION_READINESS_2026-12-13.md`
 - Historical research source commit:
   `419f2132255062c1e10a0def063ab7f3398d983c`
 
-The historical Owner Console document is evidence and prior research, not current implementation authority. This handoff is the reviewed execution contract for the Dashboard Foundation task.
+The historical Owner Console document is evidence and prior research, not current implementation authority. This handoff is the reviewed execution contract for the Dashboard/Owner Console workstream.
+
+`docs/architecture/ADR-0003-CENTRAL-AI-METERING-AND-CACHE.md` is binding for all AI usage, token measurement, provider evidence, pricing authority and AI cache behavior. Dashboard/Owner Console consumes that single shared AI authority; it must never create a private usage meter.
 
 ## 1. First action in the implementation chat
 
@@ -62,25 +65,36 @@ The historical statements below are stale:
 - Admin has no public Dashboard read surface;
 - AI has runtime/provider configuration but no authoritative AI usage/cost ledger.
 
-### Explicitly defer from Dashboard Foundation
+### Owner Console scope correction
 
-Do not implement these from the historical Owner Console proposal:
+The earlier preparation over-applied the no-placeholder rule. The correct rule is:
 
-- generic `PlatformAccessGrant` / arbitrary capability strings;
-- owner role-management UI;
-- `OwnerOperationRun`;
-- `OwnerOperationStep`;
-- generic `OwnerIncident`;
-- generic operation/run correlation database;
-- Internal Scout registry / Scout Pool UI;
-- Growth Coach cards or runtime controls;
-- AI token/cost/price-profile UI;
-- billing/pricing;
-- broad multi-page Owner Console;
-- a Dashboard database or Dashboard bounded context;
-- placeholder pages/cards for any of the above.
+> build the stable owner/customer control-plane structure now; activate each view with real authoritative data only; never fabricate unavailable domain state.
 
-They do not have current authoritative consumers.
+The same application must support both the normal customer experience and the additive Platform Owner experience.
+
+Current Owner Console scope includes, where backed by real current data/contracts:
+
+- Overview / attention;
+- Users and Customer 360;
+- connected Instagram/account health;
+- Admin/customer/conversation/follow-up activity;
+- AI Usage from the single `Vitreum.AI` ledger defined by ADR-0003;
+- real Social/Browser/Scout operational state that exists after latest-dev reconciliation;
+- real operation/activity trace and failures needed to answer what happened and why;
+- System/Audit information already supported by current platform authorities.
+
+Do not create fake Coach substeps, fake Scout instances, fake incidents, fake costs or placeholder cards merely to fill navigation.
+
+Still defer only what has no real current consumer or owner decision, including:
+
+- billing/customer charging;
+- owner price-rate UI until the owner defines actual pricing rules;
+- speculative Coach internals not represented by current runtime contracts;
+- any generic framework whose only purpose is hypothetical future use;
+- a Dashboard database or Dashboard bounded context.
+
+Navigation may be structured for the intended Owner Console, but a page with no real data/actions should not be shipped as an empty placeholder.
 
 ## 3. Current module ownership — do not blur it
 
@@ -91,29 +105,31 @@ Dashboard is a composition/read experience, not a new domain.
 - `Vitreum.Admin`: customers, conversations, messages, relationship facts, follow-ups and social activity/attention.
 - frontend: composes stable read models from those domains.
 - Advanced Browser remains owned by current Social/Browser work; this task must not redesign it.
-- AI usage/accounting is not a Dashboard authority until a real ledger exists.
+- `Vitreum.AI` is the single AI usage/accounting authority. This task implements the missing shared ledger from ADR-0003; Dashboard/Owner Console only reads that authority.
 
 No cross-domain "DashboardStore" or duplicated aggregate persistence.
 
-## 4. PlatformOwner — deliberately minimal
+## 4. PlatformOwner — same identity, persistent server capability
 
-Current product requirement has one Platform Owner/operator.
+Platform Owner is the same Google-authenticated `VitreumUser`, not a separate login or app.
 
-Do not create a grant table or generic permission subsystem for a single current owner.
+Authorization must be attached server-side to stable `VitreumUser.Id` and persist independently of email/provider-subject presentation.
 
-Use one server-authoritative configured stable `VitreumUser.Id`, following existing .NET configuration conventions, e.g. an Identity option such as `PlatformOwnerUserId`.
+Implement the smallest durable capability model that satisfies the real requirement now. A narrow grant model with a closed capability such as `PlatformOwner` is preferred over hard-coding one user UUID in deployment configuration and over importing a large generic role-management stack.
 
 Requirements:
 
-- parse/validate as the stable Vitreum user UUID;
-- compare only on the server against the authenticated `VitreumPrincipal.UserId`;
+- stable `VitreumUser.Id` is the subject of the grant;
+- capability values are a closed typed contract, not arbitrary user-provided strings;
 - never authorize by email;
-- never authorize by Google subject;
+- never authorize directly by Google subject;
 - never expose Google subject to frontend;
-- frontend `platformOwner` is display/navigation information only; every owner API rechecks server-side authorization;
-- missing/invalid owner configuration fails closed for owner surfaces, not for ordinary user login.
+- every owner API rechecks server-side capability;
+- ordinary ProductSession remains the only login/session mechanism;
+- granting/revoking PlatformOwner is auditable and cannot be performed by a normal tenant user;
+- no separate owner credential store or owner session.
 
-Do not add persistence now. If the product later gains multiple owners/operators or roles, that is the real consumer that can justify a grant/role model.
+Do not build a full role-management product merely for this capability. Expand roles/capabilities only when real operator roles exist.
 
 ## 5. Current-user projection
 
@@ -314,24 +330,53 @@ Potential currently-supported facts include:
 
 Only expose fields with a precise current query definition and a UI consumer.
 
-Do not create a generic activity/run/incident framework.
+### AI Usage — first-class Owner Console surface
+
+Implement the shared metering authority in `Vitreum.AI` according to ADR-0003 as part of this workstream, because the Dashboard/Owner Console has a real current consumer for it and RAG/Admin already use the shared AI path.
+
+Requirements:
+
+- one `AiUsageLedger` in `Vitreum.AI`;
+- one central meter around shared chat/embedding/transcription abstractions;
+- VST-v1 internal token counts for text/embeddings;
+- exact physical units for audio and future non-text modalities;
+- explicit user/tenant/system/flow attribution;
+- Cloudflare as provider adapter #1;
+- provider-reported usage stored on the same ledger row when available;
+- no provider usage requirement for internal accounting;
+- no cost values until a real owner-defined rate profile exists;
+- cache hit/provider-cache evidence stored in the same ledger;
+- normal user reads only own/tenant-authorized usage;
+- Platform Owner can aggregate by user, tenant, flow, logical model and provider.
+
+The Owner Console must label Vitreum-measured values and provider-reported values separately rather than forcing one to equal the other.
+
+### Operations / attention trace
+
+Do not invent fake run/substep/incident data. However, real operations and failures already have current consumers: Social ingress, AI invocation, Admin activity and Browser/session work.
+
+The owner experience must expose the real trace/status already available from those authorities and may add the smallest shared correlation/read projection required to answer "what happened, for whom, where did it fail?". Do not build a speculative workflow engine or duplicate domain state merely to populate this view.
 
 ## 9. Owner experience — same app, additive only
 
-A Platform Owner sees the normal customer dashboard plus an owner-only section/navigation entry.
+A Platform Owner sees the normal customer dashboard plus the owner control-plane navigation in the same application.
 
-Phase-1 owner overview is intentionally compact.
+The Owner Console should be structurally complete enough for the real current operator use cases, while each screen is populated only from real authorities.
 
-Use local authoritative database facts for cross-tenant summaries wherever possible, such as:
+Initial real surfaces include:
 
-- total users;
-- total tenants represented by users;
-- connected Instagram binding count;
-- Admin local attention counts that can be computed without provider fan-out.
+- Overview / attention;
+- Users / Customer 360;
+- Instagram account/connection health;
+- Admin/customer activity and follow-ups;
+- AI Usage from ADR-0003;
+- real Browser/Scout operational status supported by the reconciled latest source;
+- real operation/failure trace;
+- System/Audit information supported by current platform data.
 
-Do not run one live Zernio health/metrics call per tenant on owner Home.
+Use local authoritative database facts for cross-tenant summaries wherever possible, such as total users, tenants, connected accounts, Admin attention and AI ledger aggregates.
 
-If the owner drills into one specific account later, a targeted provider read is acceptable through Social.
+Do not run one live Zernio or AI-provider call per tenant merely to render owner Home. Provider reads belong to targeted drill-down or bounded current-account summaries.
 
 Each domain owns its owner-safe read endpoint. Do not create a cross-domain owner database just to render cards.
 
@@ -368,36 +413,56 @@ UI quality requirements:
 
 At implementation acceptance, inspect real rendered desktop and mobile screenshots, not only unit tests.
 
-## 11. Three implementation batches on this one task branch
+## 11. Four implementation batches on this one task branch
 
-### Batch A — Identity/current user
+### Batch A — Identity/current user / PlatformOwner
 
-- server-configured single PlatformOwner user id;
+- minimal durable typed PlatformOwner capability tied to `VitreumUser.Id`;
 - server authorization helper;
 - richer current-user projection;
 - frontend session/current-user query;
 - owner navigation gating;
 - focused Identity/API tests.
 
-### Batch B — real domain read models
+### Batch B — central AI metering and cache
+
+Implement ADR-0003 in `Vitreum.AI` before building AI Usage UI:
+
+- central `AiUsageLedger` lifecycle;
+- explicit attribution context;
+- VST-v1 via pinned Microsoft tokenizer;
+- Cloudflare provider-usage adapter;
+- embedding and transcription metering;
+- opt-in exact chat cache + exact embedding cache using the MEAI cache abstractions and one Postgres-backed `IDistributedCache` if hosted verification confirms compatibility;
+- provider prefix-cache evidence where Cloudflare reports it;
+- usage read APIs for tenant/user and PlatformOwner aggregates;
+- focused metering/cache tests.
+
+Do not add Redis, 9Router, OmniRouter, LiteLLM or another AI gateway for this batch.
+
+### Batch C — real domain read models / owner observability
 
 - Social provider-neutral Dashboard overview;
 - Development evidence for selected metric keys;
 - request-budget/freshness behavior;
 - Admin local attention/activity summary;
-- compact owner-safe local aggregate reads;
+- Users/Customer 360 owner-safe reads;
+- real Browser/Scout/system/audit reads supported by latest reconciled source;
+- smallest evidence-backed operation/failure read projection needed by Owner Console;
 - focused backend/API tests.
 
 Do not touch Advanced Browser implementation internals.
 
-### Batch C — Dashboard UX
+### Batch D — Dashboard / Owner Console UX
 
 - refactor existing DashboardPage;
 - disconnected state;
 - connected account/attention/performance/activity state;
-- additive owner section;
+- normal-user own AI Usage view where product policy exposes it;
+- Platform Owner Overview, Users/Customer 360, AI Usage, Attention/Operations and real System/Audit/Scout surfaces supported by actual data;
 - responsive/mobile polish;
 - loading/error/partial states;
+- no empty/fake placeholder pages;
 - focused frontend tests and rendered visual acceptance.
 
 ## 12. Parallel-work safety
@@ -445,12 +510,31 @@ This worker must not:
 ### Identity
 
 - unauthenticated current-user request fails/returns correct unauthenticated contract;
-- ordinary authenticated user => `platformOwner=false`;
-- configured stable owner user id => `platformOwner=true`;
-- wrong/missing/invalid owner configuration never grants access;
+- ordinary authenticated user without capability => `platformOwner=false`;
+- user with durable `PlatformOwner` capability => `platformOwner=true`;
+- capability survives ordinary session re-login because it belongs to the stable Vitreum user;
 - email/Google subject cannot grant owner access;
+- normal tenant user cannot grant/revoke owner capability;
 - owner endpoint direct HTTP access is denied for normal user;
 - Google subject is absent from response.
+
+### AI metering/cache
+
+- VST-v1 has deterministic Persian, English, mixed-language and tool-schema fixture counts;
+- the same canonical text has the same VST-v1 count regardless of Cloudflare/future provider route;
+- chat, embedding and transcription all create one ledger lifecycle through the central meter;
+- paid provider dispatch does not occur before durable `PENDING` accounting intent;
+- Cloudflare usage is normalized into provider-evidence fields when present;
+- a provider fixture with no usage response still has complete Vitreum internal measurement;
+- provider token counts never overwrite VST-v1 counts;
+- transcription records exact audio duration;
+- missing final ledger update leaves `PENDING_RECONCILIATION` rather than losing the invocation;
+- user/tenant/system attribution is explicit and does not leak across concurrent requests;
+- exact embedding cache avoids a provider call and records the hit in the same ledger;
+- only explicitly cache-safe chat requests use exact response cache;
+- tool/live-state/Admin conversation requests bypass response cache by default;
+- provider prefix-cache evidence and Vitreum cache hits remain distinguishable;
+- no raw prompt/response content is persisted merely for usage accounting.
 
 ### Social
 
@@ -486,12 +570,18 @@ This worker must not:
 This task is ready for review when:
 
 - the logged-in Home is a useful real Dashboard rather than a connection card;
-- disconnected and connected states are deliberately designed;
+- disconnected and connected customer states are deliberately designed;
 - connected account identity/health/selected metrics/activity are real and resource-bounded;
-- current Platform Owner can use the same app with server-authorized additive overview;
-- no speculative Owner Console subsystems were created;
+- Platform Owner uses the same product identity/session with durable server-side capability and a useful owner control plane;
+- AI Usage is backed by the single central `Vitreum.AI` ledger from ADR-0003;
+- all current chat/embedding/transcription usage is metered centrally before/after provider dispatch;
+- Vitreum internal usage remains available even when provider usage is absent;
+- Cloudflare provider usage/cache evidence is shown separately where available;
+- exact embedding/cache optimizations are centralized and do not change conversational/live-state correctness;
+- real Users/Customer 360, Attention/Operations, Social/Admin and supported System/Audit/Scout data are exposed without fake state;
+- no fake Coach substeps, fake incidents, fake costs or empty placeholder pages exist;
 - module boundaries remain intact;
-- no Dashboard database/bounded context exists;
+- no Dashboard database/bounded context or second AI meter exists;
 - no fake numbers/placeholders exist;
 - the task branch has focused evidence and one final hosted exact-SHA verification;
 - Shrimp task contains the final SHA/evidence/remaining risks.
