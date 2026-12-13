@@ -1,77 +1,146 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
-import { ChromiumSurface } from "../../poc/instagram_connection/advanced_projection_surface.mjs";
 
-const runtimeRequire = createRequire(resolve(process.env.VITREUM_TEST_PROJECTION_ROOT, "package.json"));
-const { chromium } = runtimeRequire("playwright");
+const runtime = resolve(process.env.VITREUM_TEST_PROJECTION_ROOT);
+const { chromium } = createRequire(join(runtime, "package.json"))("playwright");
+const executablePath = process.env.VITREUM_TEST_CHROME;
+const bridgeSecret = "fixture-bridge-secret";
 
-async function site(html) {
-  const server = createServer((_, response) => {
-    response.writeHead(200, { "Content-Type": "text/html" });
-    response.end(html);
-  });
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
-  return { url: `http://127.0.0.1:${server.address().port}`, shutdown: () => server.close() };
+async function listen(t, handler, port = 0) {
+  const server = createServer(handler);
+  server.listen(port, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  return server.address().port;
 }
 
-test("Chromium renders its password eye and handles a cross-origin frame through the relayed surface", { timeout: 30000 }, async t => {
-  const child = await site(`<!doctype html><meta name="viewport" content="width=device-width">
-    <button id="inside" onclick="this.textContent='Activated'">Frame action</button>`);
-  t.after(child.shutdown);
-  const main = await site(`<!doctype html><meta name="viewport" content="width=device-width">
-    <input id="password" type="password" aria-label="Password">
-    <button id="eye" onclick="password.type=password.type==='password'?'text':'password'">Show</button>
-    <div><iframe title="Embedded origin" src="${child.url}"></iframe></div>`);
-  t.after(main.shutdown);
-  const browser = await chromium.launch({ executablePath: process.env.VITREUM_TEST_CHROME, headless: true });
+async function eventually(fn) {
+  for (let attempt = 0; attempt < 90; attempt++) {
+    const result = await fn().catch(() => undefined);
+    if (result) return result;
+    await delay(100);
+  }
+  throw new Error("fixture did not become ready");
+}
+
+async function stopChild(child) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exited = once(child, "exit");
+  child.kill();
+  await exited;
+}
+
+function html(response, body) {
+  response.writeHead(200, { "Content-Type": "text/html" });
+  response.end(`<!doctype html><meta name="viewport" content="width=device-width">${body}`);
+}
+
+test("FloeBrowser projects real DOM, binds input to the authorized Chromium target, and protects the password stream", { timeout: 85000 }, async t => {
+  await listen(t, (request, response) => {
+    response.writeHead(request.headers.cookie === "fixture=authorized" ? 204 : 403).end();
+  }, 5055);
+  const embeddedPort = await listen(t, (request, response) => html(response,
+    request.url === "/next" ? '<button id="next" onclick="this.textContent=\'Activated\'">Frame action</button>' :
+      '<a id="frame-link" href="/next">Frame navigation</a>'));
+  const sitePort = await listen(t, (request, response) => html(response, request.url === "/next" ? "<h1>Next page</h1>" : `
+    <h1>Source website</h1>
+    <input id="password" type="password" aria-label="Password" autocomplete="off">
+    <button id="eye" onclick="password.type=password.type==='password'?'text':'password'; password.dispatchEvent(new Event('input',{bubbles:true}))">Eye</button>
+    <a id="next-page" href="/next">Next page</a>
+    <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0"></iframe>`));
+
+  const profile = await mkdtemp(join(tmpdir(), "vitreum-projection-chrome-"));
+  const sourceProcess = spawn(executablePath, ["--headless", "--no-sandbox", `--user-data-dir=${profile}`,
+    "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
+  t.after(async () => {
+    await stopChild(sourceProcess);
+    await rm(profile, { recursive: true, force: true });
+  });
+  const debuggingPort = Number((await eventually(() => readFile(join(profile, "DevToolsActivePort"), "utf8"))).split("\n")[0]);
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
   t.after(() => browser.close());
-  const page = await browser.newPage();
-  await page.goto(main.url);
-  const frames = [];
-  let firstPaint;
-  const painted = new Promise(resolve => { firstPaint = resolve; });
-  const surface = new ChromiumSurface({
-    readyState: 1,
-    bufferedAmount: 0,
-    send(message) {
-      if (Buffer.isBuffer(message)) {
-        frames.push(message);
-        firstPaint();
-      }
-    },
-    close(_, reason) { assert.fail(reason); },
-  }, [page]);
-  t.after(() => surface.close());
-  surface.select();
-  await surface.work;
-  await painted;
-  assert.equal(frames[0].subarray(4).readUInt16BE(0), 0xffd8);
+  const source = browser.contexts()[0].pages()[0];
+  await source.goto(`http://127.0.0.1:${sitePort}`);
+  const sourceCdp = await source.context().newCDPSession(source);
+  const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
+  await sourceCdp.detach();
+
+  const transient = createServer();
+  transient.listen(0, "127.0.0.1");
+  await once(transient, "listening");
+  const port = transient.address().port;
+  await new Promise(resolve => transient.close(resolve));
+  const origin = `http://127.0.0.1:${port}`;
+  const relay = spawn(process.execPath, [join(runtime, "server.mjs")], {
+    env: { ...process.env, VITREUM_PROJECTION_PORT: String(port), VITREUM_PUBLIC_ORIGIN: origin,
+      VITREUM_PROJECTION_ASSET_ROOT: join(runtime, "assets"), VITREUM_BROWSER_BRIDGE_SECRET: bridgeSecret },
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  t.after(() => stopChild(relay));
+  await eventually(async () => (await fetch(`${origin}/health`)).ok);
+  const start = await fetch(`${origin}/internal/start`, { method: "POST",
+    headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
+    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId }) });
+  assert.equal(start.status, 200);
+  const { projectionPath } = await start.json();
+  assert.equal((await fetch(origin + projectionPath)).status, 403);
+
+  const viewerBrowser = await chromium.launch({ executablePath });
+  t.after(() => viewerBrowser.close());
+  const context = await viewerBrowser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await context.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
+  const viewer = await context.newPage();
+  const probeValue = "fixture-only-password";
+  let leaked = false;
+  let receivedDOM = false;
+  viewer.on("websocket", socket => socket.on("framereceived", ({ payload }) => {
+    if (typeof payload !== "string") return;
+    receivedDOM ||= payload.includes("Source website");
+    leaked ||= payload.includes(probeValue);
+  }));
+  assert.equal((await viewer.goto(origin + projectionPath)).status(), 200);
+  const dom = viewer.frameLocator("#projection iframe").first();
+  await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
+  assert.equal(receivedDOM, true);
 
   async function tap(locator) {
     const box = await locator.boundingBox();
     assert.ok(box);
-    const position = { generation: surface.generation, kind: "pointer", touch: true, id: 1,
-      x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    surface.receive({ ...position, phase: "down" });
-    surface.receive({ ...position, phase: "up" });
-    await surface.work;
+    await viewer.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   }
 
-  const password = page.getByLabel("Password");
-  await tap(password);
-  surface.receive({ kind: "text", generation: surface.generation, text: "harmless fixture" });
-  await surface.work;
-  assert.equal(await password.inputValue(), "harmless fixture");
-  assert.equal(await password.getAttribute("type"), "password");
-  await tap(page.getByRole("button", { name: "Show" }));
-  assert.equal(await password.getAttribute("type"), "text");
-  await tap(page.getByRole("button", { name: "Show" }));
-  assert.equal(await password.getAttribute("type"), "password");
+  const frame = dom.frameLocator('iframe[title="Embedded origin"]');
+  const link = frame.getByText("Frame navigation");
+  await link.waitFor({ timeout: 12000 });
+  await tap(link);
+  const frameAction = frame.locator("#next");
+  await frameAction.waitFor({ timeout: 12000 });
+  await tap(frameAction);
+  await frame.getByText("Activated", { exact: true }).waitFor({ timeout: 8000 });
+  assert.equal(await source.frameLocator('iframe[title="Embedded origin"]').locator("#next").textContent(), "Activated");
 
-  const frameButton = page.frameLocator('iframe[title="Embedded origin"]').locator("#inside");
-  await tap(frameButton);
-  assert.equal(await frameButton.textContent(), "Activated");
+  const projectedPassword = dom.locator("#password");
+  await tap(projectedPassword);
+  await viewer.keyboard.type(probeValue);
+  await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
+  assert.equal(await projectedPassword.getAttribute("type"), "password");
+  await tap(dom.locator("#eye"));
+  await source.waitForFunction(() => document.querySelector("#password").type === "text", {}, { timeout: 8000 });
+  await dom.locator('#password[type="text"]').waitFor({ timeout: 8000 });
+  await tap(dom.locator("#eye"));
+  await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
+
+  await tap(dom.locator("#next-page"));
+  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  await viewer.getByRole("button", { name: "Back", exact: true }).click();
+  await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
+  assert.equal(leaked, false, "Password reveal introduced plaintext into the FloeBrowser source-to-viewer stream");
 });

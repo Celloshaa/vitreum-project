@@ -2,10 +2,10 @@ import crypto from "node:crypto";
 import http from "node:http";
 import { URL } from "node:url";
 
+import { BrowserSession } from "@floegence/floebrowser";
+import { MAX_COMMAND_BYTES } from "@floegence/floebrowser/protocol";
 import { chromium } from "playwright";
-import { WebSocketServer } from "ws";
-
-import { ChromiumSurface } from "./advanced_projection_surface.mjs";
+import { WebSocket, WebSocketServer } from "ws";
 
 const host = (process.env.VITREUM_PROJECTION_HOST ?? "127.0.0.1").trim();
 const port = Number.parseInt(process.env.VITREUM_PROJECTION_PORT ?? "1812", 10);
@@ -27,7 +27,8 @@ if (!assetRoot) {
 }
 
 const sessions = new Map();
-const wss = new WebSocketServer({ noServer: true, maxPayload: 128 * 1024 });
+const viewerProtocol = "vitreum-floebrowser-0.1.28";
+const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_COMMAND_BYTES });
 
 function sendJson(res, status, value) {
   const body = Buffer.from(JSON.stringify(value));
@@ -90,7 +91,9 @@ function publicHeaders(contentType) {
       "script-src 'self'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' blob: data:",
+      "font-src 'self' blob: data:",
       "connect-src 'self' wss:",
+      "frame-src 'self' blob: data:",
       "frame-ancestors 'self'",
       "base-uri 'none'",
       "form-action 'none'",
@@ -133,8 +136,7 @@ async function closeSession(session) {
   sessions.delete(session.token);
 
   session.socket?.close(1000, "projection_closed");
-  await session.surface?.close().catch(() => {});
-  for (const detach of session.watchers.values()) detach();
+  await session.projection.close().catch(() => {});
   // Closing this attached Playwright connection leaves the runtime-owned Chrome alive.
   await session.browser.close().catch(() => {});
 }
@@ -155,46 +157,18 @@ async function startSession(debuggingPort, targetId) {
   }
 
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
-  let page;
+  const token = crypto.randomBytes(32).toString("base64url");
+  const session = { token, projectionPath: `/advanced-projection/${token}`, browser, closing: false };
   try {
-    page = await choosePage(browser, targetId);
+    const page = await choosePage(browser, targetId);
+    session.projection = await BrowserSession.attach(page, {
+      authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
+      resourceURL: (id, tab) => `${session.projectionPath}/resource/${encodeURIComponent(tab)}/${encodeURIComponent(id)}`,
+    });
   } catch (error) {
     await browser.close().catch(() => {});
     throw error;
   }
-  const token = crypto.randomBytes(32).toString("base64url");
-  const session = {
-    token,
-    projectionPath: `/advanced-projection/${token}`,
-    browser,
-    pages: [],
-    watchers: new Map(),
-    closing: false,
-  };
-  function watch(source) {
-    session.pages.push(source);
-    const popupOpened = (popup) => {
-      if (!session.closing && !popup.isClosed()) watch(popup);
-    };
-    const pageClosed = () => {
-      const index = session.pages.indexOf(source);
-      if (index >= 0) session.pages.splice(index, 1);
-      session.watchers.get(source)?.();
-      session.watchers.delete(source);
-      session.surface?.select();
-    };
-    source.on("popup", popupOpened);
-    const keepDialogOpen = () => {};
-    source.on("dialog", keepDialogOpen);
-    source.once("close", pageClosed);
-    session.watchers.set(source, () => {
-      source.off("popup", popupOpened);
-      source.off("close", pageClosed);
-      source.off("dialog", keepDialogOpen);
-    });
-    session.surface?.select();
-  }
-  watch(page);
   sessions.set(token, session);
   return session;
 }
@@ -225,11 +199,7 @@ function serveViewerDocument(res) {
   <button type="button" data-action="forward" aria-label="Forward">→</button>
   <button type="button" data-action="reload" aria-label="Refresh">↻</button>
 </div>
-<main id="projection">
-  <canvas aria-label="Instagram website" tabindex="0"></canvas>
-  <textarea id="keyboard" aria-label="Browser keyboard input" tabindex="-1"
-    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
-</main>
+<main id="projection" aria-label="Instagram"></main>
 <script type="module" src="/advanced-projection/assets/viewer.js"></script>
 </body>
 </html>`);
@@ -255,9 +225,8 @@ async function requestHandler(req, res) {
       const session = await startSession(Number(body.debuggingPort), String(body.targetId ?? ""));
       sendJson(res, 200, { projectionPath: session.projectionPath });
     } catch (error) {
-      const code = error instanceof Error ? error.message : "projection_unavailable";
-      const status = code === "projection_busy" ? 409 : 503;
-      sendJson(res, status, { code });
+      const busy = error instanceof Error && error.message === "projection_busy";
+      sendJson(res, busy ? 409 : 503, { code: busy ? "projection_busy" : "projection_unavailable" });
     }
     return;
   }
@@ -296,6 +265,24 @@ async function requestHandler(req, res) {
     return;
   }
 
+  const prefix = `${session.projectionPath}/resource/`;
+  if (req.method === "GET" && url.pathname.startsWith(prefix)) {
+    const parts = url.pathname.slice(prefix.length).split("/");
+    if (parts.length === 2) {
+      const [tab, id] = parts.map(decodeURIComponent);
+      const resource = await session.controller?.readResource(tab, id);
+      if (resource && !session.closing) {
+        res.writeHead(200, {
+          ...publicHeaders(resource.type),
+          "Content-Security-Policy": "default-src 'none'; sandbox",
+          "Content-Length": resource.body.length,
+        });
+        res.end(resource.body);
+        return;
+      }
+    }
+  }
+
   sendJson(res, 404, { code: "not_found" });
 }
 
@@ -314,7 +301,7 @@ server.on("upgrade", (req, socket, head) => {
     return;
   }
   const origin = String(req.headers.origin ?? "");
-  if (origin !== publicOrigin) {
+  if (origin !== publicOrigin || req.headers["sec-websocket-protocol"] !== viewerProtocol) {
     socket.destroy();
     return;
   }
@@ -329,42 +316,59 @@ server.on("upgrade", (req, socket, head) => {
   }).catch(() => socket.destroy());
 });
 
-wss.on("connection", (socket, req, session) => {
+wss.on("connection", async (socket, req, session) => {
   if (session.closing || session.socket) {
     socket.close(1008, "viewer_in_use");
     return;
   }
-  const surface = new ChromiumSurface(socket, session.pages);
   session.socket = socket;
-  session.surface = surface;
-  surface.select();
-
-  const revalidate = setInterval(async () => {
-    if (!await authorizeViewer(req, session.projectionPath)) {
-      socket.close(1008, "unauthorized");
-      void surface.close();
-    }
-  }, 5000);
+  let connection;
+  let opening;
+  const pending = [];
   socket.on("message", (data, isBinary) => {
-    if (isBinary || session.closing) {
+    if (isBinary || session.closing || pending.length >= 16) {
       socket.close(1003, "invalid_message");
       return;
     }
     try {
-      surface.receive(JSON.parse(data.toString("utf8")));
+      const message = JSON.parse(data.toString("utf8"));
+      if (connection) void connection.receive(message).catch(() => socket.close(1011, "projection_error"));
+      else pending.push(message);
     } catch {
       socket.close(1003, "invalid_message");
     }
   });
-  socket.once("close", () => {
+
+  const revalidate = setInterval(async () => {
+    if (!await authorizeViewer(req, session.projectionPath)) {
+      socket.close(1008, "unauthorized");
+    }
+  }, 5000);
+  socket.once("close", async () => {
     clearInterval(revalidate);
-    void surface.close().finally(() => {
-      if (session.surface === surface) {
-        session.socket = undefined;
-        session.surface = undefined;
-      }
-    });
+    pending.length = 0;
+    session.controller = undefined;
+    const granted = await opening?.catch(() => undefined);
+    await granted?.close().catch(() => {});
+    session.socket = undefined;
   });
+
+  try {
+    opening = session.projection.connect(message => {
+      if (socket.readyState !== WebSocket.OPEN) return;
+      if (socket.bufferedAmount > 16 * 1024 * 1024) socket.close(1013, "viewer_too_slow");
+      else socket.send(JSON.stringify(message));
+    }, { media: false, audio: false, restoreClosedTabs: false });
+
+    connection = await opening;
+    if (session.closing || socket.readyState !== WebSocket.OPEN) return;
+    session.controller = connection;
+    for (const message of pending.splice(0)) {
+      void connection.receive(message).catch(() => socket.close(1011, "projection_error"));
+    }
+  } catch {
+    socket.close(1011, "projection_unavailable");
+  }
 });
 
 async function shutdown() {
