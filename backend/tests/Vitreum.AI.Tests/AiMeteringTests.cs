@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -35,6 +36,10 @@ public sealed class AiTestModule : AbpModule
 
 public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
 {
+    private static readonly float[] TestEmbeddingVector = [1f, 2f];
+    private static readonly Embedding<float>[] TestEmbeddings = [new Embedding<float>(TestEmbeddingVector.AsMemory())];
+    private static readonly string[] SameEmbeddingInput = ["same embedding"];
+
     protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
     {
         options.UseAutofac();
@@ -202,7 +207,7 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
         {
             Interlocked.Increment(ref providerCalls);
             return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
-                new[] { new Embedding<float>(new float[] { 1f, 2f }.AsMemory()) })
+                TestEmbeddings)
             {
                 Usage = new UsageDetails { InputTokenCount = 4, TotalTokenCount = 4 }
             });
@@ -214,8 +219,8 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
         using (accessor.Begin(VitreumAiExecutionContext.System(
                    tenantId, flow, AiLogicalModels.EmbeddingPrimary, cachePolicy: AiCachePolicy.Exact)))
         {
-            await metered.GenerateAsync(new[] { "same embedding" }, cancellationToken: cancellationToken);
-            await metered.GenerateAsync(new[] { "same embedding" }, cancellationToken: cancellationToken);
+            await metered.GenerateAsync(SameEmbeddingInput, cancellationToken: cancellationToken);
+            await metered.GenerateAsync(SameEmbeddingInput, cancellationToken: cancellationToken);
         }
 
         Assert.Equal(1, providerCalls);
@@ -404,7 +409,7 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
         public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages,
             ChatOptions? options = null,
-            CancellationToken cancellationToken = default)
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             await Task.CompletedTask;
             yield break;
