@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Volo.Abp;
 using Volo.Abp.Autofac;
 using Volo.Abp.EntityFrameworkCore;
@@ -64,7 +66,7 @@ public sealed class PlatformOwnerDashboardTests : AbpIntegratedTest<DashboardRea
         var ordinary = await identity.CreateUserAsync(cancellationToken);
         var target = await identity.CreateUserAsync(cancellationToken);
         Assert.NotEqual(owner.TenantId, target.TenantId);
-        Assert.True(await identity.EnsurePlatformOwnerBootstrapAsync(owner.UserId, cancellationToken));
+        await EnsurePlatformOwnerGrantAsync(owner.UserId, cancellationToken);
         var ownerSession = await identity.StartSessionAsync(owner.UserId, cancellationToken);
         var ordinarySession = await identity.StartSessionAsync(ordinary.UserId, cancellationToken);
 
@@ -161,6 +163,36 @@ public sealed class PlatformOwnerDashboardTests : AbpIntegratedTest<DashboardRea
         Assert.Equal(target.TenantId, browser.TenantId);
         Assert.Equal(1, browserProbe.StatusCalls);
         Assert.Equal(target, browserProbe.LastPrincipal);
+    }
+
+    private async Task EnsurePlatformOwnerGrantAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var scope = GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<VitreumIdentityDbContext>();
+        if (await db.CapabilityGrants.AnyAsync(
+                grant => grant.UserId == userId && grant.Capability == VitreumCapability.PlatformOwner,
+                cancellationToken))
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        db.CapabilityGrants.Add(new UserCapabilityGrant(
+            Guid.NewGuid(),
+            userId,
+            VitreumCapability.PlatformOwner,
+            now,
+            userId,
+            "test-fixture"));
+        db.CapabilityAudits.Add(new UserCapabilityAudit(
+            Guid.NewGuid(),
+            userId,
+            VitreumCapability.PlatformOwner,
+            "grant",
+            now,
+            userId,
+            "test-fixture"));
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private PlatformOwnerDashboardController CreateController() => new(

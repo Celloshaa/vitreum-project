@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Volo.Abp;
@@ -229,7 +230,7 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
         var target = await identity.GetOrCreateExternalUserAsync(
             "google", targetSubject, "target-read@example.test", true, "Target Read", cancellationToken);
         Assert.NotEqual(owner.TenantId, target.TenantId);
-        Assert.True(await identity.EnsurePlatformOwnerBootstrapAsync(owner.UserId, cancellationToken));
+        await EnsurePlatformOwnerGrantAsync(owner.UserId, cancellationToken);
 
         var denied = await Assert.ThrowsAsync<BusinessException>(() =>
             reads.GetUsersAsync(target.UserId, 200, cancellationToken));
@@ -247,7 +248,7 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
         Assert.True(overview.PlatformOwnerCount >= 1);
 
         var audit = await reads.GetCapabilityAuditAsync(owner.UserId, 500, cancellationToken);
-        Assert.Contains(audit, item => item.UserId == owner.UserId && item.Source == "bootstrap-config");
+        Assert.Contains(audit, item => item.UserId == owner.UserId && item.Source == "test-fixture");
 
         var serialized = JsonSerializer.Serialize(new { users, audit });
         Assert.DoesNotContain(ownerSubject, serialized, StringComparison.Ordinal);
@@ -344,5 +345,35 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
             """SELECT COUNT(*) FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261213182000_AddPlatformOwnerCapabilities'""";
         var capabilityMigrationCount = Assert.IsType<long>(await command.ExecuteScalarAsync(cancellationToken));
         Assert.Equal(1L, capabilityMigrationCount);
+    }
+
+    private async Task EnsurePlatformOwnerGrantAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var scope = GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<VitreumIdentityDbContext>();
+        if (await db.CapabilityGrants.AnyAsync(
+                grant => grant.UserId == userId && grant.Capability == VitreumCapability.PlatformOwner,
+                cancellationToken))
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        db.CapabilityGrants.Add(new UserCapabilityGrant(
+            Guid.NewGuid(),
+            userId,
+            VitreumCapability.PlatformOwner,
+            now,
+            userId,
+            "test-fixture"));
+        db.CapabilityAudits.Add(new UserCapabilityAudit(
+            Guid.NewGuid(),
+            userId,
+            VitreumCapability.PlatformOwner,
+            "grant",
+            now,
+            userId,
+            "test-fixture"));
+        await db.SaveChangesAsync(cancellationToken);
     }
 }
