@@ -1,0 +1,87 @@
+{
+  "schema_version": "growth-coach-p0-fixture-manifest-v1",
+  "fixtures": [
+    {
+      "fixture_id": "BT_FIXTURE_001",
+      "state": "BLOCKED",
+      "source_refs": [],
+      "evidence_refs": [
+        "repo://VITREUM_GROWTH_COACH_E2E_REQUIREMENTS_2026-12-11.md#BT_FIXTURE_001",
+        "shrimp://05676ff2-4337-42e4-a588-b9fd001a7dc7"
+      ],
+      "blocker": "Product-owned approved/versioned Business Truth is not yet materialized.",
+      "notes": "Synthetic customer profiles are not accepted as approved Business Truth."
+    },
+    {
+      "fixture_id": "PUBLIC_EVIDENCE_FIXTURE_001",
+      "state": "MATERIALIZED",
+      "source_refs": [
+        "VITREUM_COMMUNITY_REAL_PUBLIC_EVIDENCE_V1.json"
+      ],
+      "evidence_refs": [
+        "repo://VITREUM_COMMUNITY_REAL_PUBLIC_EVIDENCE_V1.json"
+      ],
+      "notes": "Canonical P0 reference to existing real public evidence; harness validates stable IDs, observed timestamps and provenance."
+    },
+    {
+      "fixture_id": "FIRST_PARTY_FIXTURE_001",
+      "state": "BLOCKED",
+      "source_refs": [],
+      "evidence_refs": [
+        "repo://VITREUM_GROWTH_COACH_E2E_REQUIREMENTS_2026-12-11.md#FIRST_PARTY_FIXTURE_001",
+        "shrimp://dbd55266-3568-422e-a054-2115d15bb6f1"
+      ],
+      "blocker": "P1-04.6 remains in progress; representative accepted live first-party reads are not yet complete.",
+      "notes": "Deployment/integration health is not promoted to live-read proof."
+    },
+    {
+      "fixture_id": "CONTENT_ASSET_FIXTURE_001",
+      "state": "PARTIAL",
+      "source_refs": [
+        "src/goose_video_studio/media",
+        "src/goose_video_studio/vitreum_story/core.py",
+        "tests/unit/test_t7_editing.py"
+      ],
+      "evidence_refs": [
+        "repo://src/goose_video_studio/media",
+        "repo://src/goose_video_studio/vitreum_story/core.py",
+        "repo://tests/unit/test_t7_editing.py"
+      ],
+      "blocker": "Historical media/edit/render components exist, but no canonical authorized intent-to-package fixture has been materialized.",
+      "notes": "P2 will prove or block the real Content handoff."
+    },
+    {
+      "fixture_id": "RELATIONSHIP_FIXTURE_001",
+      "state": "MATERIALIZED",
+      "source_refs": [
+        "VITREUM_COMMUNITY_REAL_PUBLIC_EVIDENCE_V1.json"
+      ],
+      "evidence_refs": [
+        "repo://VITREUM_COMMUNITY_REAL_PUBLIC_EVIDENCE_V1.json#customer_states"
+      ],
+      "notes": "Canonical P0 reference to existing component-equivalent relationship/cooldown state."
+    },
+    {
+      "fixture_id": "OUTCOME_FIXTURE_001",
+      "state": "BLOCKED",
+      "source_refs": [],
+      "evidence_refs": [
+        "repo://VITREUM_GROWTH_COACH_E2E_REQUIREMENTS_2026-12-11.md#OUTCOME_FIXTURE_001",
+        "shrimp://d64bba2f-6ec0-40f5-aebc-5b5fb3ff00c6"
+      ],
+      "blocker": "Product OutcomeEvidence/Measure lineage is not yet materialized.",
+      "notes": "Engagement metrics must not be substituted for business outcomes."
+    },
+    {
+      "fixture_id": "AI_FIXTURE_001",
+      "state": "MATERIALIZED",
+      "source_refs": [
+        "VITREUM_GROWTH_COACH_GOLDEN_CASES_V1.json"
+      ],
+      "evidence_refs": [
+        "repo://VITREUM_GROWTH_COACH_GOLDEN_CASES_V1.json"
+      ],
+      "notes": "Existing golden semantic benchmark; synthetic strategy labels are not production-lift evidence."
+    }
+  ]
+}

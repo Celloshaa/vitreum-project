@@ -1,0 +1,87 @@
+{
+  "schema_version": "growth-coach-p0-runtime-readiness-v1",
+  "observed_on": "2026-12-13",
+  "records": [
+    {
+      "capability_id": "instagram_qa_credentials",
+      "state": "AVAILABLE",
+      "exercised": false,
+      "credential_ids": [
+        "instagram.vitreum_1",
+        "instagram.vitreum_2",
+        "instagram.vitreum_customer"
+      ],
+      "evidence_refs": [
+        "repo://INSTAGRAM_TEST_ACCOUNT_INVENTORY.md",
+        "developer://credential-inventory/2026-12-13"
+      ],
+      "notes": "Owner explicitly authorizes all three disposable QA identities for any test role in this feasibility phase."
+    },
+    {
+      "capability_id": "scout_public_acquisition",
+      "state": "PARTIAL",
+      "exercised": false,
+      "credential_ids": [
+        "instagram.vitreum_1",
+        "instagram.vitreum_2",
+        "instagram.vitreum_customer"
+      ],
+      "evidence_refs": [
+        "repo://VITREUM_COMMUNITY_REAL_PUBLIC_EVIDENCE_V1.json",
+        "owner://2026-12-13/account-role-override"
+      ],
+      "blocker": "Current-turn live public acquisition has not yet been exercised through the selected Scout path.",
+      "notes": "Existing real public evidence is reusable, but P0 still needs a current live/read-only acquisition smoke before this capability becomes exercised."
+    },
+    {
+      "capability_id": "zernio_first_party_live_acceptance",
+      "state": "PARTIAL",
+      "exercised": false,
+      "credential_ids": [
+        "zernio.api_key"
+      ],
+      "task_id": "dbd55266-3568-422e-a054-2115d15bb6f1",
+      "evidence_refs": [
+        "shrimp://dbd55266-3568-422e-a054-2115d15bb6f1",
+        "repo://backend/src/Vitreum.Social"
+      ],
+      "blocker": "P1-04.6 remains in progress; full representative accepted live first-party read evidence is incomplete.",
+      "notes": "Healthy deployment/source evidence is not promoted to LIVE_READ_ONLY."
+    },
+    {
+      "capability_id": "business_truth_product_state",
+      "state": "BLOCKED",
+      "exercised": false,
+      "task_id": "05676ff2-4337-42e4-a588-b9fd001a7dc7",
+      "evidence_refs": [
+        "repo://VITREUM_GROWTH_COACH_E2E_REQUIREMENTS_2026-12-11.md#BT_FIXTURE_001"
+      ],
+      "blocker": "Approved/versioned product-owned Business Truth is not materialized yet.",
+      "notes": "Synthetic fixture profiles are not substituted for customer truth."
+    },
+    {
+      "capability_id": "cloudflare_workers_ai_semantic_runtime",
+      "state": "AVAILABLE",
+      "exercised": false,
+      "credential_ids": [
+        "cloudflare.owner",
+        "workers_ai.backup"
+      ],
+      "evidence_refs": [
+        "developer://credential-inventory/2026-12-13",
+        "repo://VITREUM_GROWTH_COACH_GOLDEN_CASES_V1.json"
+      ],
+      "notes": "Two Cloudflare credential identities are registered. A bounded Workers AI smoke may be run for independent semantic realism; this is not a production provider decision."
+    },
+    {
+      "capability_id": "shared_rag_future",
+      "state": "PARTIAL",
+      "exercised": false,
+      "evidence_refs": [
+        "owner://2026-12-13/shared-rag-context"
+      ],
+      "blocker": "Shared RAG is being implemented by the Admin specialist and is intentionally not a P0 dependency.",
+      "notes": "Coach may consume the shared RAG later; P0 does not implement or wait for it."
+    }
+  ]
+}
