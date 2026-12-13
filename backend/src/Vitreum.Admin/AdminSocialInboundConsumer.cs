@@ -70,6 +70,7 @@ internal sealed class AdminSocialInboundConsumer(
 
         if (item.Actionable &&
             !item.Historical &&
+            !conversation.ProviderStandby &&
             string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
         {
             conversation.ScheduleAi(revision, DateTimeOffset.UtcNow);

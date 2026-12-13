@@ -110,6 +110,11 @@ internal static class ZernioWebhookContractRegistry
                 throw new JsonException();
             }
 
+            if (delivery.Test == true)
+            {
+                return Task.CompletedTask;
+            }
+
             var canonical = map(delivery, context with { GeneratedAt = delivery.Timestamp.ToUniversalTime() }, receipt);
             return bus.PublishAsync(canonical);
         });

@@ -43,7 +43,7 @@ public sealed class AdminConversationCoordinator(
                 Sent: false);
         }
 
-        if (!string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
+        if (conversation.ProviderStandby || !string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
         {
             return new(
                 $"admin.ai.reply:{conversationId:N}:r{revision}",
@@ -97,7 +97,7 @@ public sealed class AdminConversationCoordinator(
             x => x.Id == conversationId && x.TenantId == tenantId,
             cancellationToken);
 
-        if (conversation.Revision != revision ||
+        if (conversation.ProviderStandby || conversation.Revision != revision ||
             !string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
         {
             return new(commandIdentity, "stale", null, revision, Sent: false);

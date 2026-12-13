@@ -147,6 +147,22 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    public DateTimeOffset? ProviderControlChangedAt { get; private set; }
+    public bool ProviderStandby { get; private set; }
+
+    internal void SetProviderControl(bool standby, DateTimeOffset changedAt)
+    {
+        if (ProviderControlChangedAt >= changedAt) return;
+
+        ProviderControlChangedAt = changedAt;
+        ProviderStandby = standby;
+        if (standby)
+        {
+            PendingAiRevision = null;
+            NextAiAttemptAt = null;
+        }
+    }
+
     internal void SetOwnership(string ownership)
     {
         Ownership = ownership;

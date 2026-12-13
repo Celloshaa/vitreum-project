@@ -23,3 +23,22 @@ def test_portable_profile_excludes_chromium_runtime_caches_but_keeps_session_dat
         assert not PortableProfileStore._should_archive(path), path
     for path in preserved:
         assert PortableProfileStore._should_archive(path), path
+
+
+def test_profile_artifact_cannot_be_restored_under_another_identity(tmp_path: Path) -> None:
+    import pytest
+    from cryptography.fernet import Fernet
+
+    from goose_video_studio.vitreum_browser.profile_store import ProfileArtifactError
+
+    store = PortableProfileStore(tmp_path / "artifacts", key=Fernet.generate_key())
+    source = tmp_path / "profile"
+    source.mkdir()
+    (source / "Preferences").write_text("{}", encoding="utf-8")
+    artifact = store.checkpoint("tenant-a", source)
+    store.artifact_path("scout-a").write_bytes(artifact.read_bytes())
+
+    restore = tmp_path / "restored-scout"
+    with pytest.raises(ProfileArtifactError, match="identity"):
+        store.restore("scout-a", restore)
+    assert not restore.exists()

@@ -69,6 +69,7 @@ internal sealed class AdminAiWorker(
                 FROM "VitreumAdminConversations"
                 WHERE "PendingAiRevision" IS NOT NULL
                   AND "Ownership" = 'ai'
+                  AND NOT "ProviderStandby"
                   AND ("NextAiAttemptAt" IS NULL OR "NextAiAttemptAt" <= {now})
                   AND ("AiLeaseUntil" IS NULL OR "AiLeaseUntil" <= {now})
                 ORDER BY COALESCE("NextAiAttemptAt", "UpdatedAt"), "UpdatedAt"

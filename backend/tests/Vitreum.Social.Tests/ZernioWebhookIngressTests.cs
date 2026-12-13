@@ -248,6 +248,95 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
     }
 
     [Fact]
+    public async Task CurrentEngagementAndLifecycleDeliveriesDispatchTypedEvents()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var account = await CreateConnectedAccountAsync(ct);
+        var bus = GetRequiredService<IDistributedEventBus>();
+        var comments = new List<SocialCommentReceivedEto>();
+        var mentions = new List<SocialMentionReceivedEto>();
+        var reactions = new List<SocialReactionReceivedEto>();
+        var referrals = new List<SocialReferralReceivedEto>();
+        var controls = new List<SocialConversationEventEto>();
+        var accounts = new List<SocialAccountEventEto>();
+        using var comment = Listen(comments);
+        using var mention = Listen(mentions);
+        using var reaction = Listen(reactions);
+        using var referral = Listen(referrals);
+        using var control = Listen(controls);
+        using var lifecycle = Listen(accounts);
+
+        const string at = "2026-12-13T10:00:00Z";
+        var author = new { id = "actor-ig" };
+        var conversation = new { id = "inbox-1", platformConversationId = "actor-ig", status = "active" };
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+        await Send("comment.received", new
+        {
+            comment = new { id = "comment-1", postId = (string?)null, platformPostId = "post-1",
+                platform = "instagram", text = "comment", author, createdAt = at, isReply = false, parentCommentId = (string?)null },
+            post = new { id = (string?)null, platformPostId = "post-1", content = (string?)null,
+                imageUrl = (string?)null, permalink = (string?)null }
+        });
+        await Send("mention.received", new
+        {
+            mention = new { id = "mention-1", platform = "instagram", type = "caption",
+                mediaId = "post-2", postId = (string?)null, commentId = (string?)null,
+                content = "mention", permalink = (string?)null, authorUrn = (string?)null,
+                authorName = (string?)null, authorUsername = "creator", authorPicture = (string?)null,
+                organizationalEntity = "owned-instagram", publishedAt = at }
+        });
+        await Send("reaction.received", new
+        {
+            reaction = new { emoji = "♥", action = "removed", platformMessageId = "msg-1", sender = author, reactedAt = at },
+            conversation
+        });
+        await Send("referral.received", new
+        {
+            referral = new { @ref = "campaign", source = "IGME-SOURCE-LINK" }, sender = author, conversation
+        });
+        await Send("conversation.control_changed", new
+        {
+            conversation = new { id = "actor-ig", platform = "instagram", platformConversationId = "actor-ig",
+                participantId = "actor-ig", participantName = "Customer", status = "active" },
+            control = new { owner = "other", previousOwner = "app" }, changedAt = at
+        });
+
+        await Send("account.connected", new { }, new
+        {
+            accountId = account.AccountId, profileId = "provider-profile",
+            platform = "instagram", username = "owned", reconnected = true
+        });
+
+        using var contextScope = ServiceProvider.CreateScope();
+        var processor = contextScope.ServiceProvider.GetRequiredService<SocialInboundProcessor>();
+        while (await processor.ProcessOneAsync(ct)) { }
+
+        var commentEvent = Assert.Single(comments);
+        Assert.Equal(account.TenantId, commentEvent.Context.TenantId);
+        Assert.Equal("actor-ig", commentEvent.ActorId);
+        Assert.Equal("post-1", commentEvent.PlatformPostId);
+        Assert.Null(Assert.Single(mentions).ActorId);
+        Assert.True(Assert.Single(reactions).Removed);
+        Assert.Equal("campaign", Assert.Single(referrals).Reference);
+        Assert.Equal("other", Assert.Single(controls).ControlOwner);
+        Assert.Equal(SocialAccountChange.Reconnected, Assert.Single(accounts).Change);
+
+        IDisposable Listen<T>(List<T> events) where T : class =>
+            bus.Subscribe<T>(item => { events.Add(item); return Task.CompletedTask; });
+
+        async Task Send(string eventName, object data, object? providerAccount = null)
+        {
+            var json = JsonSerializer.SerializeToNode(data)!.AsObject();
+            json["id"] = Guid.NewGuid().ToString();
+            json["event"] = eventName;
+            json["timestamp"] = at;
+            json["account"] = JsonSerializer.SerializeToNode(providerAccount ?? new { id = account.AccountId, platform = "instagram", username = "owned" });
+            var body = JsonSerializer.SerializeToUtf8Bytes(json);
+            Assert.Equal(SocialWebhookDisposition.Accepted, (await ingress.AcceptAsync(body, Sign(body), ct)).Disposition);
+        }
+    }
+
+    [Fact]
     public async Task InvalidPersistedShapeBecomesFailed()
     {
         var ct = TestContext.Current.CancellationToken; var account = await CreateConnectedAccountAsync(ct);

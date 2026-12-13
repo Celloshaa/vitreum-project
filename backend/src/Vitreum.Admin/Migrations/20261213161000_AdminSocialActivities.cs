@@ -8,6 +8,9 @@ namespace Vitreum.Admin.Migrations;
 internal sealed class AdminSocialActivities : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
+        ALTER TABLE "VitreumAdminConversations"
+            ADD COLUMN "ProviderStandby" boolean NOT NULL DEFAULT false,
+            ADD COLUMN "ProviderControlChangedAt" timestamptz NULL;
         CREATE TABLE "VitreumAdminSocialActivities" (
             "Id" uuid PRIMARY KEY,
             "TenantId" uuid NOT NULL,
@@ -29,5 +32,9 @@ internal sealed class AdminSocialActivities : Migration
         """);
 
     protected override void Down(MigrationBuilder migrationBuilder) =>
-        migrationBuilder.DropTable("VitreumAdminSocialActivities");
+        migrationBuilder.Sql("""
+            DROP TABLE "VitreumAdminSocialActivities";
+            ALTER TABLE "VitreumAdminConversations"
+                DROP COLUMN "ProviderStandby", DROP COLUMN "ProviderControlChangedAt";
+            """);
 }

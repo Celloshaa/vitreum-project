@@ -75,9 +75,26 @@ internal sealed class AdminSocialActivityHandler(
 
     public async Task HandleEventAsync(SocialConversationEventEto item)
     {
-        if (item.Change != SocialConversationChange.Started || string.IsNullOrWhiteSpace(item.ActorId)) return;
+        var actorId = item.ActorId ?? item.PlatformConversationId;
         var db = await contexts.GetDbContextAsync();
-        await TouchCustomerAsync(db, item.Context.TenantId, item.ActorId, item.ChangedAt, cancellation.Token);
+        var ct = cancellation.Token;
+        if (item.Change == SocialConversationChange.Started)
+        {
+            await TouchCustomerAsync(db, item.Context.TenantId, actorId, item.ChangedAt, ct);
+            return;
+        }
+
+        var conversations = await (
+            from conversation in db.Conversations
+            join customer in db.Customers on conversation.CustomerId equals customer.Id
+            where conversation.TenantId == item.Context.TenantId &&
+                customer.TenantId == item.Context.TenantId &&
+                customer.Provider == "zernio" && customer.ProviderCustomerId == actorId
+            select conversation).ToListAsync(ct);
+        foreach (var conversation in conversations)
+        {
+            conversation.SetProviderControl(item.ControlOwner != "app", item.ChangedAt);
+        }
     }
 
     private async Task RecordAsync(
