@@ -14,7 +14,9 @@
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Vitreum.AI/Vitreum.AI.csproj" />
     <ProjectReference Include="../Vitreum.Admin/Vitreum.Admin.csproj" />
+    <ProjectReference Include="../Vitreum.Identity/Vitreum.Identity.csproj" />
     <ProjectReference Include="../Vitreum.Social/Vitreum.Social.csproj" />
   </ItemGroup>
 </Project>

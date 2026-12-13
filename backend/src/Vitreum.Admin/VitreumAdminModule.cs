@@ -25,6 +25,7 @@ public sealed class VitreumAdminModule : AbpModule
         services.AddTransient<AdminInstagramOperations>();
         services.AddTransient<AdminAgentRuntime>();
         services.AddTransient<RelationshipMemoryService>();
+        services.AddTransient<CustomerAdminDashboardReadService>();
         services.AddTransient<AdminConversationCoordinator>();
         services.AddHostedService<AdminAiWorker>();
 
