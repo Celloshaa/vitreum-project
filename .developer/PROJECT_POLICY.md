@@ -7,18 +7,16 @@ This file defines Vitreum workflow and decision authority. Injected GitRules def
 - `VITREUM_PROJECT_REFERENCE.md` is the authority for product intent and product semantics.
 - This policy plus the injected GitRules are the authority for repository workflow.
 - Shrimp is the single shared authority for task scope, dependencies, status, acceptance criteria and execution progress. Do not create a second task tracker or parallel plan authority.
-- `HANDOFF_CURRENT.md` records implementation continuity and exact resumption context; it is not allowed to override current Shrimp state, Git state, hosted CI evidence or live runtime evidence.
-- Relevant ADRs and architecture locks govern architecture decisions within their scope.
-- Current Git/source, hosted CI/artifact and live runtime evidence govern claims about what is actually implemented, built or deployed.
-- Explicit owner decisions override prior project decisions within their scope and must be reflected in the appropriate authority when they materially change it.
+- `HANDOFF_CURRENT.md` records continuity/resumption context but never overrides current Shrimp, Git, hosted CI/artifact or live runtime evidence.
+- Relevant ADRs/architecture locks govern their scoped architecture decisions.
+- Current Git/source, hosted CI/artifact and live runtime evidence govern implementation/build/deployment claims.
+- Explicit owner decisions override prior project decisions in scope and must be reflected in the appropriate authority when material.
 - Never expose credential values in chat, ordinary logs, screenshots, client errors or public artifacts.
 - Credentials and encrypted credential bundles are server-only inputs at their existing paths or in Developer Vault. Never stage or commit their values; repository visibility is public by owner decision.
 
 ## Mandatory onboarding before work
 
-Before meaningful mutation, each coordinator/worker must self-onboard from current source, tests, configuration, Shrimp/task flow, Git and delivery evidence; docs/prompts alone are insufficient. Reconcile product intent, source-of-truth ownership, actual code/data/control flow, dependencies, quality/security/failure paths, OPEN vs DECIDED semantics and acceptance gates. Reuse valid existing implementation/evidence before researching or reimplementing. Record external provider/verification/approval blockers separately from source completion; they do not justify repeated source rework.
-
-Follow `VITREUM_PROJECT_REFERENCE.md` §23 and every completeness lens it names. Docs/prompt-only onboarding or assuming docs match code is prohibited.
+Before meaningful mutation, each coordinator/worker must onboard from current source, tests, configuration, Shrimp, Git and delivery evidence, following `VITREUM_PROJECT_REFERENCE.md` §23. Docs/prompts alone are insufficient. Reconcile product intent, source-of-truth ownership, actual code/data/control flow, dependencies, quality/security/failure paths, OPEN vs DECIDED semantics and acceptance gates. Reuse valid existing implementation/evidence. Track external provider/verification/approval blockers separately from source completion; they do not justify repeated source rework.
 
 ## Branch roles
 
@@ -68,4 +66,4 @@ Follow `VITREUM_PROJECT_REFERENCE.md` §23 and every completeness lens it names.
 
 ## Scope boundary
 
-Developer provides generic Git/Workspace isolation, one live owner per branch, GitRules enforcement, credentialed publication and hosted-tool access. Vitreum-specific product meaning, Shrimp task structure, integration choices, review expectations and Development/Production decisions remain repository/owner authority.
+Developer owns Workspace/Git isolation, one live branch owner, GitRules, credentialed publication and hosted-tool access. Vitreum product meaning, Shrimp structure, integration/review and Development/Production decisions remain repository/owner authority.
