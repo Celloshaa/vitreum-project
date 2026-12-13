@@ -285,12 +285,7 @@ class ChromeController:
         if active is not None and not self.backend.is_alive(active.handle):
             try:
                 self.backend.stop(active.handle)
-                if self.profile_store is not None and self.profile_store.exists(active.request.profile_id):
-                    profile = active.request.user_data_dir
-                    if profile.exists():
-                        recovered = profile.with_name(f"{profile.name}.interrupted-{os.urandom(8).hex()}")
-                        profile.rename(recovered)
-                elif self.profile_store is not None:
+                if self.profile_store is not None and not self.profile_store.exists(active.request.profile_id):
                     self.profile_store.checkpoint(active.request.profile_id, active.request.user_data_dir)
             except (OSError, ProfileArtifactError) as exc:
                 raise BrowserControlError("Interrupted Chrome profile could not be recovered") from exc
@@ -339,8 +334,7 @@ class ChromeController:
                 descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
                 profile_lock = os.fdopen(descriptor, "r+b")
                 fcntl.flock(profile_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                if not profile_dir.exists() or not any(profile_dir.iterdir()):
-                    self.profile_store.restore(safe, profile_dir)
+                self.profile_store.restore(safe, profile_dir, replace_existing=True)
             profile_dir.mkdir(parents=True, exist_ok=True)
             request = ChromeLaunchRequest(
                 profile_id=safe,

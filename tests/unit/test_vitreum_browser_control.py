@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+import pytest
 from cryptography.fernet import Fernet
 
 
@@ -269,6 +270,36 @@ def test_controller_restores_portable_profile_on_clean_target_and_checkpoints_on
         clean_restore / "Default" / "Local Storage" / "leveldb" / "marker.log"
     ).read_text(encoding="utf-8") == "after-migration"
     assert controller.state() is None
+
+def test_workers_exclude_other_writers_and_restore_the_latest_checkpoint(tmp_path: Path) -> None:
+    key = Fernet.generate_key()
+    shared = tmp_path / "shared"
+    first_backend = FakeBackend()
+    first = ChromeController(tmp_path / "worker-a", first_backend, profile_store=PortableProfileStore(shared, key=key))
+    second = ChromeController(tmp_path / "worker-b", FakeBackend(), profile_store=PortableProfileStore(shared, key=key))
+
+    relative_marker = Path("Default") / "Cookies"
+    first_marker = first.activate("tenant-a").user_data_dir / relative_marker
+    first_marker.parent.mkdir()
+    first_marker.write_text("first checkpoint", encoding="utf-8")
+    with pytest.raises(BrowserControlError, match="failed to activate"):
+        second.activate("tenant-a")
+    first.stop()
+
+    second_marker = second.activate("tenant-a").user_data_dir / relative_marker
+    assert second_marker.read_text(encoding="utf-8") == "first checkpoint"
+    second_marker.write_text("second checkpoint", encoding="utf-8")
+    second.stop()
+
+    first.activate("tenant-a")
+    assert first_marker.read_text(encoding="utf-8") == "second checkpoint"
+    first_marker.write_text("interrupted state", encoding="utf-8")
+    first_backend.handles[-1].alive = False
+    assert first.state() is None
+    second.activate("tenant-a")
+    assert second_marker.read_text(encoding="utf-8") == "second checkpoint"
+    second.stop()
+
 
 def test_profile_id_cannot_escape_profile_root(tmp_path: Path) -> None:
     controller = ChromeController(tmp_path / "profiles", FakeBackend())

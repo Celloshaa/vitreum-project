@@ -98,6 +98,9 @@ destination or a key reference stored on that mount.
 Transfer the existing encryption key through the approved secrets authority
 when moving existing checkpoints so they remain readable. The local Development
 configuration can still run the product but does not demonstrate worker recovery.
+After acquiring the writer lock, a worker restores the latest encrypted
+checkpoint even if an earlier activation left a local copy. An interrupted
+browser leaves an existing checkpoint intact for recovery.
 
 ## Consequences
 
