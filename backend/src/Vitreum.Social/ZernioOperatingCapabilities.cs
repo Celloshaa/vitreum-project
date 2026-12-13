@@ -81,6 +81,14 @@ internal sealed partial class ZernioOperatingPort
         {
             SendMessage send => send.ConversationId,
             DeleteInboxCopy delete => delete.ConversationId,
+            SetConversationStatus status => status.ConversationId,
+            MarkRead read => read.ConversationId,
+            Typing typing => typing.ConversationId,
+            ThreadControl control => control.ConversationId,
+            EditMessage edit => edit.ConversationId,
+            DeleteMessage delete => delete.ConversationId,
+            React react => react.ConversationId,
+            RemoveReaction reaction => reaction.ConversationId,
             _ => null
         };
         if (thread is not null)
@@ -97,8 +105,13 @@ internal sealed partial class ZernioOperatingPort
         }
         var ownedPost = command switch
         {
+            UpdatePost update => update.PostId,
+            DeletePost delete => delete.PostId,
+            RetryPost retry => retry.PostId,
+            DeletePlatformPost delete => delete.PostId,
             ReviewPost review => review.PostId,
             HidePostFromPublishingHistory hide => hide.PostId,
+            SetPostCommentSettings comments => comments.PostId,
             SetPostRecycling recycling => recycling.PostId,
             StopPostRecycling recycling => recycling.PostId,
             _ => null
@@ -106,11 +119,7 @@ internal sealed partial class ZernioOperatingPort
         if (ownedPost is not null)
         {
             var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(ownedPost)}", "getPost");
-            var resource = ResponseResource(post);
-            if (!resource.TryGetProperty("platforms", out var platforms) || platforms.ValueKind != JsonValueKind.Array ||
-                platforms.GetArrayLength() != 1 || Read(platforms[0], "platform") != "instagram" ||
-                Read(platforms[0], "accountId") != accountId)
-                throw Refused("instagram_post_not_found");
+            RequireOwnedPost(post, accountId);
         }
         var mapped = Map(accountId, profileId, command);
         if (mapped.Body is not null && command is CreatePost)
@@ -175,6 +184,7 @@ internal sealed partial class ZernioOperatingPort
         page.Validate();
         var mapped = MapRead(accountId, profileId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
+        if (request is Posts && !string.IsNullOrEmpty(profileId)) query["profileId"] = profileId;
         if (request is AccountHealth health) { query["profileId"] = profileId; query["status"] = health.Status; query["include"] = health.IncludeSummary ? "summary" : null; }
         if (request is AccountStories stories) { query["type"] = stories.Type; query["includeExpired"] = stories.IncludeExpired ? "true" : null; }
         if (request is AccountRelationship relationship) query["refresh"] = relationship.Refresh ? "true" : null;
@@ -202,7 +212,23 @@ internal sealed partial class ZernioOperatingPort
         var path = mapped.Path + (suffix.Length == 0 ? "" : (mapped.Path.Contains('?') ? "&" : "?") + suffix);
         try
         {
+            var conversationId = request switch
+            {
+                Messages messages => messages.ConversationId,
+                Attachment attachment => attachment.ConversationId,
+                _ => null
+            };
+            if (conversationId is not null)
+            {
+                var conversation = client.Send<JsonElement>(HttpMethod.Get,
+                    $"/conversations/{Escape(conversationId)}", "getConversation");
+                OwnedConversationId(conversation, accountId);
+            }
             var response = client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation);
+            if (request is Conversation)
+                OwnedConversationId(response, accountId);
+            if (request is Post)
+                RequireOwnedPost(response, accountId);
             return ProjectResponse(mapped.Operation, response);
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }

@@ -3,6 +3,25 @@ using Xunit;
 namespace Vitreum.Social.Tests;
 public sealed class InstagramCapabilityMappingTests
 {
+    [Theory]
+    [InlineData("""{"data":{"platforms":[{"platform":"instagram","accountId":"ours"}]}}""", true)]
+    [InlineData("""{"data":{"platforms":[{"platform":"instagram","accountId":"theirs"}]}}""", false)]
+    [InlineData("""{"data":{"platforms":[{"platform":"facebook","accountId":"ours"}]}}""", false)]
+    [InlineData("""{"data":{"platforms":[{"platform":"instagram","accountId":"ours"},{"platform":"facebook","accountId":"theirs"}]}}""", false)]
+    public void PostOperationsRequireAnUnambiguousBoundInstagramAccount(string response, bool owned)
+    {
+        using var document = JsonDocument.Parse(response);
+        if (owned)
+        {
+            ZernioOperatingPort.RequireOwnedPost(document.RootElement, "ours");
+            return;
+        }
+        var error = Assert.Throws<SocialProviderException>(
+            () => ZernioOperatingPort.RequireOwnedPost(document.RootElement, "ours"));
+        Assert.Equal("instagram_post_not_found", error.Code);
+        Assert.True(error.Details?.RefusedBeforeExecution);
+    }
+
     [Fact]
     public void EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse()
     {

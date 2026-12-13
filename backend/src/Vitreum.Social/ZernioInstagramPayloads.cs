@@ -14,6 +14,16 @@ internal sealed partial class ZernioOperatingPort
         return id;
     }
 
+    internal static void RequireOwnedPost(JsonElement response, string accountId)
+    {
+        var item = ResponseResource(response);
+        if (item.ValueKind != JsonValueKind.Object ||
+            !item.TryGetProperty("platforms", out var platforms) ||
+            platforms.ValueKind != JsonValueKind.Array || platforms.GetArrayLength() != 1 ||
+            Read(platforms[0], "platform") != "instagram" || Read(platforms[0], "accountId") != accountId)
+            throw Refused("instagram_post_not_found");
+    }
+
     private static SocialProviderException Refused(string code) =>
         new(code, new(code, RefusedBeforeExecution: true));
 
