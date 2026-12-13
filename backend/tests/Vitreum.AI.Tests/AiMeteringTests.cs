@@ -403,14 +403,14 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
         }
 
         var snapshot = await reads.GetOwnerSnapshotAsync(from, to, 500, cancellationToken);
-        var dimension = Assert.Single(snapshot.Dimensions.Where(item => item.Flow == flow));
+        var dimension = Assert.Single(snapshot.Dimensions, item => item.Flow == flow);
         Assert.Equal(tenantId, dimension.TenantId);
         Assert.Equal(userId, dimension.VitreumUserId);
         Assert.Equal(16L, dimension.Totals.VstTotalUnits);
         Assert.Equal(8L, dimension.Totals.ProviderTotalTokens);
         Assert.Equal(1L, dimension.Totals.CacheMissCount);
 
-        var attention = Assert.Single(snapshot.Attention.Where(item => item.InvocationId == reconciliationId));
+        var attention = Assert.Single(snapshot.Attention, item => item.InvocationId == reconciliationId);
         Assert.Equal(AiLedgerStatus.PendingReconciliation, attention.Status);
         Assert.Equal(reconciliationFlow, attention.Flow);
         Assert.Equal("finalize_failed", attention.FailureCode);
