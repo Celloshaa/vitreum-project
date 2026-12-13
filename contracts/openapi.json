@@ -340,6 +340,74 @@
         }
       }
     },
+    "/api/admin/instagram/posts/daily-usage": {
+      "get": {
+        "tags": [
+          "InstagramPublishing"
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostUsage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostUsage"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostUsage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/posts/publishing-quota": {
+      "get": {
+        "tags": [
+          "InstagramPublishing"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQuota"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQuota"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQuota"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/status": {
       "get": {
         "tags": [
@@ -488,6 +556,32 @@
   },
   "components": {
     "schemas": {
+      "Vitreum.Admin.InstagramPostUsage": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resetsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramPublishReceipt": {
         "type": "object",
         "properties": {
@@ -507,6 +601,27 @@
           },
           "post": {
             "$ref": "#/components/schemas/Vitreum.Social.InstagramPost"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPublishingQuota": {
+        "type": "object",
+        "properties": {
+          "canPostMore": {
+            "type": "boolean"
+          },
+          "used": {
+            "type": "number",
+            "format": "double"
+          },
+          "limit": {
+            "type": "number",
+            "format": "double"
+          },
+          "windowSeconds": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false

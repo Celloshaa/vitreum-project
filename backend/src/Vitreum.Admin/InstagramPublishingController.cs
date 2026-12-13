@@ -7,6 +7,8 @@ namespace Vitreum.Admin;
 
 public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post);
 public sealed record InstagramPublishReceipt(string State);
+public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, long Remaining, DateTimeOffset ResetsAt);
+public sealed record InstagramPublishingQuota(bool CanPostMore, decimal Used, decimal Limit, decimal WindowSeconds);
 
 [ApiController]
 [Route("api/admin/instagram/posts")]
@@ -68,6 +70,55 @@ public sealed class InstagramPublishingController(
         catch (SocialProviderException error) when (error.Details?.RefusedBeforeExecution == true)
         {
             return BadRequest();
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpGet("daily-usage")]
+    public async Task<ActionResult<InstagramPostUsage>> DailyUsage(
+        [FromQuery] DateOnly? date, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new DailyUsage(date), cancellationToken: cancellationToken);
+            if (result.Payload is not InstagramProviderAccountDailyPostUsage usage)
+                return StatusCode(503);
+            return new InstagramPostUsage(usage.Date, usage.Limit, usage.Used, usage.Remaining, usage.ResetsAt);
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpGet("publishing-quota")]
+    public async Task<ActionResult<InstagramPublishingQuota>> PublishingQuota(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new PublishingLimits(), cancellationToken: cancellationToken);
+            if (result.Payload is not InstagramProviderPublishingLimits { Option1: { Platform: "instagram" } quota })
+                return StatusCode(503);
+            return new InstagramPublishingQuota(quota.CanPostMore, quota.QuotaUsage, quota.QuotaTotal, quota.QuotaDurationSeconds);
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
+        {
+            return Conflict();
         }
         catch (SocialProviderException)
         {

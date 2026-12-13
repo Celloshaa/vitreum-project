@@ -14,7 +14,7 @@ public sealed record AccountProfileLookup(string Username) : InstagramRead;
 public sealed record MessagingProfile() : InstagramRead;
 public sealed record WebhookSubscription() : InstagramRead;
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
-public sealed record PublishingLimits(string? MediaType = null) : InstagramRead;
+public sealed record PublishingLimits() : InstagramRead;
 public sealed record DailyUsage(DateOnly? Date = null) : InstagramRead;
 public enum InstagramSoundKind { Music, OriginalSound }
 public sealed record AccountSounds(InstagramSoundKind Kind = InstagramSoundKind.Music, string? Search = null) : InstagramRead;

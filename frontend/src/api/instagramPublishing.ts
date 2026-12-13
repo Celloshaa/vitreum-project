@@ -19,3 +19,17 @@ export function publishInstagramPost(request: InstagramPublishRequest) {
     "The server did not return a publishing receipt."
   );
 }
+
+export function readDailyInstagramUsage(date: string) {
+  return requireData(
+    api.GET("/api/admin/instagram/posts/daily-usage", { params: { query: date ? { date } : {} } }),
+    "The server did not return daily Instagram usage."
+  );
+}
+
+export function readInstagramPublishingQuota() {
+  return requireData(
+    api.GET("/api/admin/instagram/posts/publishing-quota"),
+    "The server did not return the Instagram publishing quota."
+  );
+}

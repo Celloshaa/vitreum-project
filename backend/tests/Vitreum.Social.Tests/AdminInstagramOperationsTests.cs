@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using Volo.Abp;
 using Volo.Abp.Autofac;
 using Volo.Abp.EntityFrameworkCore;
@@ -100,6 +101,42 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var probe = new OperatingPlaneProbe(GetRequiredService<ICurrentTenant>(), principal.TenantId, ct);
+        var controller = new InstagramPublishingController(
+            GetRequiredService<VitreumRequestSession>(),
+            new AdminInstagramOperations(GetRequiredService<ICurrentTenant>(), probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var day = new DateOnly(2026, 12, 14);
+        Assert.IsType<UnauthorizedResult>((await controller.DailyUsage(day, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        using var daily = JsonDocument.Parse("""
+            {"accountId":"provider-only","date":"2026-12-14","limit":25,"used":2,"remaining":23,"resetsAt":"2026-12-15T00:00:00Z"}
+            """);
+        probe.Result = new("getAccountDailyPostUsage",
+            InstagramProviderResponseRegistry.DeserializeResponse("getAccountDailyPostUsage", daily.RootElement));
+        var usage = (await controller.DailyUsage(day, ct)).Value;
+        Assert.Equal(day, Assert.IsType<DailyUsage>(probe.Read).Date);
+        Assert.Equal(new InstagramPostUsage(day, 25, 2, 23, DateTimeOffset.Parse("2026-12-15T00:00:00Z",
+            System.Globalization.CultureInfo.InvariantCulture)), usage);
+
+        using var live = JsonDocument.Parse("""
+            {"platform":"instagram","canPostMore":true,"quotaUsage":2,"quotaTotal":25,"quotaDurationSeconds":86400}
+            """);
+        probe.Result = new("getPublishingLimits",
+            InstagramProviderResponseRegistry.DeserializeResponse("getPublishingLimits", live.RootElement));
+        Assert.Equal(new InstagramPublishingQuota(true, 2, 25, 86400), (await controller.PublishingQuota(ct)).Value);
+        Assert.IsType<PublishingLimits>(probe.Read);
+    }
+
+    [Fact]
     public async Task EditedAndUnsentMessagesMutateOnlyTheMatchingTenantConversation()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -148,7 +185,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     private sealed class OperatingPlaneProbe(ICurrentTenant currentTenant, Guid tenant, CancellationToken cancellation)
         : IInstagramOperatingPlane
     {
-        public InstagramProviderResult Result { get; } = new("test.operation", new TestPayload());
+        public InstagramProviderResult Result { get; set; } = new("test.operation", new TestPayload());
         public InstagramWriteResult Write { get; } = new("resource", "confirmed");
         public InstagramRead? Read { get; private set; }
         public InstagramCommand? Command { get; private set; }
