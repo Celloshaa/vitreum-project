@@ -95,76 +95,71 @@ That translation is complete for DM, but not complete for the other supported In
 
 ## Required result
 
-Keep one existing canonical path and evolve it in place:
+Keep one canonical path and evolve the current implementation in place:
 
-`Zernio webhook -> durable event row -> ZernioEventNormalizer -> SocialEventV1 -> existing consumers/Admin`
+`Zernio webhook -> SocialIngressReceipt -> strict provider DTO -> typed canonical Social ETO -> ABP event bus -> domain handler`
 
-`docs/architecture/ADR-0002-CANONICAL-SOCIAL-EVENT-INGESTION.md` is binding for Task A. Implement its `SocialEventV1` envelope, typed event-family details, forward-compatible provider extensions, routing/identity rules, central processing-error vocabulary and timestamp semantics. Do not invent a competing event schema.
+`docs/architecture/ADR-0002-CANONICAL-SOCIAL-EVENT-INGESTION.md` revision 2 is binding for Task A.
 
-Do not add a second webhook ingress, second Instagram client, second event store or parallel event pipeline.
+Do not invent a competing event schema, consumer framework, queue store, generic metadata bag, fallback parser, or second event pipeline.
 
-Audit the currently supported Zernio event types and give each one an intentional normalized meaning.
+### Non-negotiable implementation consequences
 
-At minimum, make the customer-interaction families that Zernio supports usable by Admin where provider data supports it:
+- Replace the current message-shaped normalizer with strict event-family webhook DTOs.
+- Use `System.Text.Json` strict unmapped-member rejection for the webhook path. An unknown property is `provider_schema_drift`; it is not copied into canonical storage.
+- Do not add `ProviderExtensionsJson`, `UnknownFields`, `DetailsJson` or any raw/generic JSON field to canonical Social contracts.
+- Keep raw provider JSON only inside the Social ingress receipt while pending/failed/schema-drift; clear it after successful processing.
+- Treat every known provider DTO field explicitly as Canonical, TransportOnly, or Drop(reason). No speculative "store for future use" fields.
+- Create one runtime `ZernioWebhookContractRegistry` (or equivalent) as the only supported-event/mapping authority used by ingress, canonicalization and tests.
+- Canonical events are typed .NET ETOs. They must not expose raw JSON, `JsonElement`, `object`, arbitrary dictionaries or extension bags.
+- Replace the custom `ISocialInboundConsumer` fan-out with ABP Event Bus handlers for Social -> Admin/module dispatch.
+- Keep event handlers local-state only. They may persist/schedule later work, but must not call Zernio, AI providers or other long-running external services inside the ingestion transaction.
+- Reuse ABP correlation/error/audit/unit-of-work infrastructure and the existing OpenTelemetry path. Do not create a Social-specific tracing/error framework.
+- Keep PostgreSQL as the single durable receipt/retry authority.
+- Remove the fixed two-second dequeue loop using the existing PostgreSQL/Npgsql stack: LISTEN/NOTIFY wake hint, startup/reconnect recovery drain, `FOR UPDATE SKIP LOCKED` claims, and a one-shot deadline for the earliest future retry.
+- Do not move this queue to ABP Background Jobs; the default ABP job worker itself polls and would duplicate the durable queue/retry authority.
+- Do not introduce Redis, RabbitMQ, Kafka, Hangfire, Quartz or another queue/broker for this task.
+- Instagram/Zernio interaction discovery remains webhook/event-driven. Never poll the provider periodically to discover DMs, comments, mentions or other interactions.
 
-- DM/message events;
-- comment events;
-- mention events;
-- reaction events;
-- referral events;
+### Event semantics
+
+At minimum, implement the supported Instagram interaction families according to the real provider contract:
+
+- messages/DMs;
+- comments;
+- mentions;
+- reactions;
+- referrals;
 - relevant conversation/control events.
 
-Do not force account, publishing or analytics lifecycle events into chat memory. Route them to their correct deterministic state/activity semantics.
+Account, publishing and analytics lifecycle events must also receive intentional typed handling, but they must not be forced into customer chat memory.
 
-### Provider contract and information preservation
+The stable Vitreum account identity is the existing account binding. Zernio account/profile identifiers remain provider routing/provenance, not a replacement business identity.
 
-Do not guess JSON fields. Use current authoritative Zernio docs/contracts plus the existing generated provider model conventions.
+### Focused acceptance
 
-Every documented supported-event field must have exactly one disposition defined by ADR-0002: common canonical field, typed event-family detail, durable replacement for an ephemeral transport value, or provider extension. No documented field may be silently dropped.
-
-Do not keep a permanent full raw payload beside the same canonical semantics. The exact ingress JSON is transient durable evidence while pending/failed; after successful canonicalization, keep the canonical fields/details, unknown-only provider extensions and payload hash, then clear the duplicate ingress body. Failed/unrecognized events retain the ingress body for repair/reprocessing.
-
-### Event-driven invariant, including the internal queue
-
-Instagram/Zernio interaction discovery remains event/webhook driven. Never poll Zernio or Instagram periodically to discover DMs, comments, mentions or other interactions.
-
-Also remove the current fixed two-second internal database dequeue polling as part of Task A; this is not a third product task.
-
-Use the ADR-0002 PostgreSQL design:
-
-- PostgreSQL remains the durable queue/source of truth;
-- a transactionally committed `LISTEN/NOTIFY` wake hint signals new work;
-- after LISTEN startup or reconnect, perform a recovery drain of pending/due rows;
-- continue claiming rows with `FOR UPDATE SKIP LOCKED`;
-- for future `NextAttemptAt`, wait on either a notification or one one-shot deadline to the earliest retry, never a fixed polling interval;
-- drain all due work after each wake;
-- do not introduce Redis, RabbitMQ, Kafka or another queue authority.
-
-Event-triggered enrichment/reconciliation and startup/reconnect recovery reads are allowed; they are not provider polling.
-
-### Acceptance
-
-Prove focused cases for distinct behavior, not redundant permutations:
+Prove distinct properties, not redundant permutations:
 
 - DM remains correct;
-- comment received maps to the correct tenant/account/actor/resource and reaches the intended Admin relationship/activity path;
-- mention received does the same;
-- reaction/referral are handled according to their real provider contract;
-- lifecycle events that should not invoke AI remain deterministic;
-- every documented mapped provider field has exactly one ADR-0002 disposition; no documented field is silently dropped;
-- an injected/fixture unknown provider field survives path-preserving in provider extensions;
-- after successful canonicalization the duplicate full ingress body is cleared while canonical fields/details, unknown extensions and payload hash remain;
-- failed/unrecognized canonicalization retains the exact ingress body plus central error stage/code for repair/reprocessing;
-- retries/replays do not duplicate customer/conversation/activity state;
-- the same provider event id with a different payload hash is surfaced as a conflicting duplicate;
-- malformed required payload fails clearly;
-- tenant/account mismatch fails closed;
-- a committed event wakes the PostgreSQL listener and is processed without waiting for a fixed polling interval;
-- a notification missed while the worker is offline is recovered by the startup/reconnect drain;
-- concurrent workers do not double-process a row because the database claim remains authoritative;
-- a future `NextAttemptAt` wakes through the one-shot deadline without periodic database polling.
+- comment and mention events map to the correct tenant/account/actor/resource and reach the intended Admin relationship/activity state;
+- reaction/referral semantics match the provider and are not converted into synthetic DMs;
+- lifecycle events remain deterministic and do not invoke AI merely because they arrived through the webhook;
+- an unknown JSON property fails strict deserialization as schema drift and emits no canonical event;
+- every strict provider DTO property has an explicit Canonical/TransportOnly/Drop(reason) policy;
+- every supported provider event exists exactly once in the runtime registry;
+- no production consumer outside the Social provider boundary reads raw ingress JSON;
+- canonical ETOs contain no generic/raw JSON or arbitrary metadata bags;
+- successful processing clears the raw body; failed/schema-drift processing keeps repair evidence under the existing owner-approved retention behavior;
+- duplicate delivery is idempotent; same event id with a different payload hash is visible as an integrity conflict;
+- tenant/account ambiguity fails closed;
+- Admin consumes typed ABP ETOs, not provider JSON;
+- correlation remains traceable through the existing ABP/OpenTelemetry path;
+- a committed receipt wakes processing without a fixed polling interval;
+- a missed notification during downtime is recovered by startup/reconnect drain;
+- concurrent workers cannot double-claim work;
+- retry deadlines wake without periodic database polling.
 
-Do not declare Instagram inbound complete while supported interaction events are still only raw events that Admin cannot understand or while the fixed two-second dequeue polling loop remains active.
+Do not declare Task A complete while supported interaction events are still only raw provider rows, while canonical contracts contain an escape-hatch JSON bag, while the custom Social consumer framework remains active, or while fixed-interval dequeue polling remains active.
 
 ---
 

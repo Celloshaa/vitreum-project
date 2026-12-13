@@ -2,25 +2,41 @@
 
 - Status: Accepted
 - Date: 2026-12-13
-- Scope: Vitreum Social inbound/provider events, beginning with Zernio Instagram events
-- Owner decision: one canonical Vitreum event language, no provider polling, no permanent full-raw duplicate after successful normalization, no fixed-interval internal queue polling
+- Revision: 2 — engineering audit for AI-only development
+- Scope: Vitreum Social provider events, beginning with Zernio Instagram
 
-## 1. Context
+This revision supersedes the first 2026-12-13 wording.
 
-Vitreum already has a durable webhook ingress and a PostgreSQL-backed processing queue.
+The first revision correctly established one Vitreum event language and event-driven processing, but two ideas are rejected after deeper review:
 
-Current source proves:
+1. a permanent canonical unknown-field / extension-data bag;
+2. storing every documented provider field merely because it exists.
 
-- `ZernioWebhookIngress` verifies the signed raw body, deduplicates by provider event id and persists before asynchronous processing;
-- `SocialInboundProcessor` claims pending rows with `FOR UPDATE SKIP LOCKED`;
-- `ZernioEventNormalizer` currently provides complete semantic normalization only for `social.message.received`;
-- `AdminSocialInboundConsumer` requires normalized conversation and sender identity, so non-DM interaction events can be durably received yet remain unusable by Admin;
-- `SocialInboundWorker` currently wakes by checking the database every two seconds when idle;
-- generated provider DTO infrastructure already uses `JsonExtensionData` so newly added Zernio fields can be retained until contracts are regenerated.
+Both increase ambiguity and long-term data/code growth. Vitreum instead uses strict provider contracts, explicit field purpose, framework-native module dispatch, data minimization, and schema-drift quarantine.
 
-The problem is therefore not missing Zernio REST endpoints. The missing boundary is the complete, versioned translation from a provider event into Vitreum's own event language.
+## 1. Engineering rules
 
-## 2. Evidence used for this decision
+These rules are binding because Vitreum is developed by AI agents and the architecture must resist accidental layering.
+
+1. One authority per concept.
+2. Provider transport format is not a domain model.
+3. Canonical Social contracts are closed, typed .NET contracts.
+4. No arbitrary metadata bag exists in canonical Social contracts.
+5. Unknown provider structure is a contract-drift failure, not future data to store.
+6. Every known provider field has an explicit purpose: canonical, transport-only, or deliberately dropped with a reason.
+7. "Maybe useful later" is not a persistence purpose.
+8. Existing .NET/ABP/EF Core/PostgreSQL/OpenTelemetry facilities are preferred when their semantics match the requirement.
+9. A framework feature is not used merely because it exists; it must reduce custom infrastructure without weakening correctness or resource efficiency.
+10. Architecture-critical rules are enforced by types/tests/constraints where practical, not only prose.
+
+These rules refine, not replace, the existing project authorities:
+
+- `VITREUM_PROJECT_WORKING_RULES.md`
+- `VITREUM_ARCHITECTURE_LOCK_2026-12-03.md`
+- `VITREUM_OWNER_SECURITY_AND_VISIBILITY_2026-12-03.md`
+- `.developer/PROJECT_POLICY.md`
+
+## 2. Evidence
 
 Repository evidence:
 
@@ -30,10 +46,21 @@ Repository evidence:
 - `backend/src/Vitreum.Social/ZernioEventNormalizer.cs`
 - `backend/src/Vitreum.Admin/AdminSocialInboundConsumer.cs`
 - `backend/src/Vitreum.Social/InstagramProviderPayload.cs`
+- `ops/verification/zernio_v2_contract_drift.py`
 - `research/p1-04-4-zernio-instagram-v2/instagram_v2_webhook_event_manifest.json`
-- `research/p1-04-4-zernio-instagram-v2/FINAL_REPORT.md`
 
-Provider authority reviewed on 2026-12-13:
+Current source shows:
+
+- signed webhook ingress and provider-event dedupe already exist;
+- the database row is already the durable retry authority;
+- `FOR UPDATE SKIP LOCKED` already claims work safely;
+- the current normalizer is effectively message-shaped;
+- `AdminSocialInboundConsumer` only mutates local Admin database state and schedules later AI work; it does not need a custom consumer framework;
+- the current worker sleeps two seconds when idle;
+- generic generated provider REST DTOs currently use `JsonExtensionData`;
+- current Zernio OpenAPI drift verification checks operation identities/paths, not webhook payload-field schemas.
+
+Provider evidence reviewed on 2026-12-13:
 
 - https://docs.zernio.com/webhooks
 - https://docs.zernio.com/webhooks/inbox
@@ -41,407 +68,353 @@ Provider authority reviewed on 2026-12-13:
 - https://docs.zernio.com/webhooks/inbox/comment-received
 - https://docs.zernio.com/mentions/list-inbox-mentions
 
-Relevant provider facts:
+Framework/runtime evidence reviewed on 2026-12-13:
 
-- webhook delivery is signed, at-least-once and may contain duplicates;
-- Zernio says to persist first, answer 2xx quickly, then process in a background worker;
-- `id` is stable across retry/redelivery and is the deduplication key;
-- the top-level envelope includes `event`, `timestamp`, optional `profiles`, optional `test` and optional `truncated`;
-- event payloads evolve and different event families have different resource identifiers;
-- Zernio account ids can change across reconnects, so they are provider routing identifiers, not Vitreum business identity;
-- Instagram comments and mentions are event/webhook driven;
-- Instagram/Facebook attachment URLs may expire and Zernio explicitly says not to persist those URLs as durable identity.
+- ABP Event Bus documentation: modular-monolith module communication should use ABP event bus; the distributed abstraction works in-process by default until an external broker is configured.
+- ABP Background Jobs documentation: the default persistent worker polls its store at fixed intervals.
+- ABP Correlation ID/Audit infrastructure propagates correlation through framework event handling/audit/logging.
+- .NET System.Text.Json supports `JsonUnmappedMemberHandling.Disallow`.
+- PostgreSQL `LISTEN/NOTIFY` provides asynchronous wake-up, while committed database rows remain the durable authority.
+- PostgreSQL `FOR UPDATE SKIP LOCKED` is appropriate for queue-like multi-consumer claiming.
 
-PostgreSQL authority reviewed on 2026-12-13:
+## 3. Boundary model
 
-- LISTEN/NOTIFY is asynchronous inter-process notification;
-- NOTIFY issued in a transaction is delivered only after commit;
-- PostgreSQL recommends a LISTEN-then-initial-state-scan pattern to avoid the listener startup race;
-- `FOR UPDATE SKIP LOCKED` is appropriate for multiple consumers of a queue-like table.
-
-## 3. Decision summary
-
-Vitreum will have one canonical event model: `SocialEventV1`.
-
-Provider JSON is an ingress format, not a second product data model.
-
-The processing lifecycle is:
+The flow is:
 
 ```text
 Zernio webhook
-  -> verify HMAC over exact raw bytes
+  -> verify exact signed body
   -> resolve tenant/account binding
-  -> dedupe on (provider, providerEventId)
-  -> durably persist pending ingress event
+  -> dedupe provider delivery
+  -> persist SocialIngressReceipt (raw body only while pending/failed)
   -> commit
-  -> PostgreSQL wake notification
-  -> return 2xx
-  -> canonicalize into SocialEventV1
-  -> clear successful transient ingress payload
-  -> dispatch typed canonical event to consumers
+  -> PostgreSQL wake hint
+  -> 2xx
+
+worker
+  -> strict provider DTO deserialize
+  -> typed provider-to-canonical mapping
+  -> publish typed canonical Social ETO through ABP event bus
+  -> deterministic module handlers update domain state
+  -> mark receipt processed and clear raw body
 ```
 
-All Admin, AI, Activity, Publishing and future consumers use `SocialEventV1` or typed projections derived from it. They do not parse Zernio JSON directly.
+There is no permanent canonical JSON event blob and no second semantic store.
 
-## 4. Canonical event envelope
+## 4. SocialIngressReceipt is transport state, not business truth
 
-A successfully normalized event has these first-class fields.
+The current `SocialInboundEvent` table/entity should evolve in place into a transport-oriented receipt/queue concept such as `SocialIngressReceipt`.
 
-| Field | Contract |
-| --- | --- |
-| `Id` | Vitreum UUID. Stable internal event identity. |
-| `SchemaVersion` | Canonical Vitreum event schema version. Starts at `1`. |
-| `NormalizerVersion` | Version of the provider-to-Vitreum mapping that produced the row. |
-| `TenantId` | Resolved Vitreum tenant. Never inferred by an AI model. |
-| `Provider` | Provider identifier, currently `zernio`. |
-| `ProviderEventId` | Exact Zernio webhook `id`; unique together with `Provider`. |
-| `ProviderEventType` | Exact provider event name, e.g. `comment.received`. |
-| `Type` | Vitreum canonical type, e.g. `social.comment.received`. |
-| `Area` | Stable domain area such as `account`, `message`, `comment`, `mention`, `conversation`, `publishing`, `analytics`. |
-| `Kind` | Stable semantic class: `customer_inbound`, `outbound_result`, `mutation`, `receipt`, `engagement`, `lifecycle`, `handoff`, or `health`. |
-| `Platform` | Platform when defined, e.g. `instagram`. |
-| `AccountBindingId` | Stable Vitreum `InstagramAccountBinding.Id` when the event maps to one connected account. |
-| `ProviderAccountId` | Zernio account id for provenance/routing. It is not the durable Vitreum identity. |
-| `ProviderProfileId` | Zernio profile id when present/resolved. |
-| `PlatformAccountId` | Stable platform account/user id from the Vitreum account binding when known. |
-| `PrimaryResourceType` | Primary resource class: message/comment/mention/conversation/post/account/etc. |
-| `ProviderResourceId` | Zernio/internal provider resource id when one exists. |
-| `PlatformResourceId` | Platform-native resource id when one exists. |
-| `OccurredAt` | Domain occurrence time from the resource when available; otherwise provider event timestamp. |
-| `OccurredAtSource` | `resource` or `provider_event`, so ordering provenance is explicit. |
-| `ProviderGeneratedAt` | Zernio top-level `timestamp`. |
-| `ReceivedAt` | Time Vitreum received the webhook. |
-| `Origin` | `live_webhook`, `historical_import`, or `recovery_import`. Retry/redelivery is not a new origin; it deduplicates to the same event. |
-| `Test` | Zernio test-event flag. |
-| `Truncated` | Zernio truncation flag. |
-| `Completeness` | `complete`, `provider_truncated`, `provider_unavailable`, or `awaiting_enrichment`. |
-| `DetailsJson` | Versioned event-family detail document containing every documented durable field not already in the common envelope. |
-| `ProviderExtensionsJson` | Only provider fields not yet represented by the typed contract. Must not repeat mapped fields. |
-| `PayloadSha256` | SHA-256 of the exact signed ingress body for integrity/conflict evidence. |
-| `IngressPayloadJson` | Transient exact ingress body while pending/failed. Cleared after successful canonicalization. |
-| `ProcessingState` | `pending`, `processed`, or `failed`. |
-| `ProcessingAttempts` | Number of canonicalization/dispatch attempts. |
-| `LastAttemptAt` | Last processing attempt time. |
-| `NextAttemptAt` | Next retry deadline when retryable. |
-| `ProcessedAt` | Successful terminal processing time. |
-| `ProcessingErrorStage` | Stable stage, if failed. |
-| `ProcessingErrorCode` | Stable machine-readable error code, if failed. |
+It owns only provider-delivery and processing facts:
 
-The physical table may be migrated from the current `VitreumSocialInboundEvents`, but there must be one authoritative event store, not old and new stores in parallel.
-
-## 5. Event-family detail contracts
-
-`DetailsJson` is not arbitrary JSON. It is serialized from a versioned typed record selected by `Type`.
-
-The initial family records are:
-
-- `MessageEventDetailsV1`
-- `CommentEventDetailsV1`
-- `MentionEventDetailsV1`
-- `ReactionEventDetailsV1`
-- `ReferralEventDetailsV1`
-- `ConversationEventDetailsV1`
-- `AccountEventDetailsV1`
-- `PublishingEventDetailsV1`
-- `AnalyticsEventDetailsV1`
-
-For every supported Zernio event, every documented payload field must have exactly one disposition:
-
-1. common canonical envelope field;
-2. typed event-family detail field;
-3. deliberately transient transport value replaced by a durable reference;
-4. `ProviderExtensionsJson` because the provider added a field not yet in the reviewed Vitreum contract.
-
-There is no fifth category named "ignored".
-
-### Message details
-
-Persist the documented durable message/conversation/account context, including:
-
-- Zernio message id;
-- conversation id;
-- platform message id;
-- direction;
-- text/content retention state;
-- sender stable platform id, contact id when supplied, display snapshot and Instagram relationship snapshot when supplied;
-- sent time and read state;
-- attachment descriptors: array index, type, original type, MIME type, unavailable reason and durable resolver coordinates;
-- message metadata such as standby, reply/quote, interactive response, referral and story/share context when supplied;
-- conversation and account context required to interpret the event.
-
-Do not persist Instagram/Facebook signed CDN URLs as durable event facts. Store stable resolver coordinates. If the provider documents an attachment as non-recoverable after URL expiry, promote the asset through the existing Vitreum durable-media authority before clearing the transient ingress payload, subject to the product's content-retention policy.
-
-### Comment details
-
-Persist all documented durable comment context, including:
-
-- platform comment id;
-- optional Zernio post id;
-- platform post id;
-- text;
-- author platform id, username/name snapshot, own-account tri-state and Instagram relationship snapshot when supplied;
-- created time;
-- reply flag and parent comment id;
-- Instagram live-comment flag when supplied;
-- ad context when supplied;
-- stable post context and permalink when supplied;
-- connected account context.
-
-Do not treat an absent optional Instagram author profile as false; it means unknown.
-
-### Mention details
-
-Zernio documents `mention.received` as carrying the same fields as List mentions items. Preserve:
-
-- mention document id;
-- platform;
-- mention type;
-- media id/post id/comment id as applicable;
-- account id and account username;
-- content and content-retention state;
-- author ids/name/username snapshot where the platform supplies them;
-- organizational entity;
-- published and created timestamps;
-- permalink when supplied.
-
-Platform absence is data, not an empty identity. For example, Instagram comment mentions can legitimately omit the commenter identity.
-
-### Reaction details
-
-Preserve the documented reaction action and emoji, referenced message ids, sender identity, conversation/account context and reaction occurrence time.
-
-A reaction is its own engagement event and must not be converted into a synthetic inbound DM.
-
-### Referral details
-
-Preserve the documented referral object, sender, conversation/account context and provider occurrence timestamp.
-
-A referral accompanying a message remains message metadata; only standalone referrals use `social.referral.received`.
-
-### Conversation details
-
-Preserve the provider conversation identity, participant/contact context, account context and control/handoff state. `conversation.started` is lifecycle, not a synthetic message.
-
-### Account, publishing and analytics details
-
-Preserve every documented durable event field in the matching typed family record. These events update deterministic account/publishing/analytics truth. They do not enter customer chat memory merely because they came through the same webhook endpoint.
-
-## 6. Forward compatibility without dirty duplication
-
-Permanent storage of both a complete raw provider document and the same mapped canonical data is rejected as two representations of the same semantics.
-
-Instead:
-
-1. The exact raw body is needed at ingress for HMAC verification and durable asynchronous processing.
-2. While an event is `pending` or `failed`, `IngressPayloadJson` retains the exact JSON so no event is lost when code or provider schema is wrong.
-3. Normalization uses typed provider contracts that follow the existing `InstagramProviderObject.ExtensionData` pattern.
-4. All known documented fields are written into the canonical envelope/details.
-5. Unknown fields are moved, path-preserving, into `ProviderExtensionsJson`.
-6. In the same successful transaction that marks the event processed, `IngressPayloadJson` is cleared.
-7. `PayloadSha256` remains as immutable integrity/conflict evidence.
-8. Failed/unrecognized events keep their ingress payload until they can be reprocessed or intentionally dead-lettered under retention policy.
-
-Product consumers must never branch on `IngressPayloadJson` or `ProviderExtensionsJson`. Extensions are for contract evolution/reprocessing/diagnostics only until promoted into a reviewed canonical field.
-
-This gives forward compatibility without a second business-truth path.
-
-## 7. Tenant and account routing
-
-Tenant/account resolution is deterministic and fail-closed.
-
-- Resolve the current provider account to the existing `InstagramAccountBinding`.
-- Persist `AccountBindingId` as the stable Vitreum reference.
-- Keep Zernio `accountId` and profile ids as provider provenance.
-- When `profiles[].externalId` is present, use it as additional routing evidence and require it to agree with the resolved Vitreum tenant/binding policy.
-- A provider account/profile mismatch, cross-tenant conflict, or ambiguous multi-tenant target is a terminal routing error, not an AI decision.
-- Reconnect may change provider account ids; it must not create a new Vitreum customer/account identity when the underlying bound platform identity is the same and the connection flow has verified it.
-
-## 8. Dedupe and ordering
-
-- Unique provider delivery identity: `(Provider, ProviderEventId)`.
-- A duplicate with the same payload hash is acknowledged and not processed again.
-- The same provider event id with a different hash is a conflicting duplicate and must be surfaced as an integrity error.
-- Resource id is not the event id.
-- `OccurredAt` orders domain events where the provider supplies a resource time.
-- `ProviderGeneratedAt` records when Zernio built the webhook.
-- `ReceivedAt` is transport/operations timing only.
-
-## 9. Truncation and ephemeral data
-
-A webhook with `truncated=true` is never silently marked complete.
-
-- set `Completeness=provider_truncated`;
-- perform a single event-triggered enrichment read when the provider exposes a stable resource read and product policy permits it;
-- this read is not polling;
-- if the full content cannot be recovered, preserve the explicit incomplete state.
-
-Ephemeral signed URLs are transport capabilities, not durable business facts. Persist stable ids/resolver coordinates or a Vitreum-owned durable asset reference instead.
-
-## 10. Central processing errors
-
-All event-processing failures use one error vocabulary.
-
-Stages:
-
-- `signature`
-- `envelope`
-- `tenant_binding`
-- `canonicalize`
-- `enrichment`
-- `dispatch`
-- `consumer`
-
-Each failure records:
-
-- internal event id;
+- internal receipt id;
+- tenant id once deterministically resolved;
+- stable Vitreum account binding id when resolved;
+- provider;
 - provider event id;
-- stage;
-- stable error code;
-- retryable/terminal classification;
-- attempt count/timestamps;
-- sanitized correlation/diagnostic data.
+- exact provider event name;
+- provider account/profile routing identifiers when needed;
+- provider-generated timestamp;
+- Vitreum received timestamp;
+- payload SHA-256;
+- processing state;
+- attempt count;
+- last attempt;
+- next retry deadline;
+- processed timestamp;
+- stable error stage/code;
+- ABP correlation id;
+- exact ingress JSON only while processing is pending/failed/schema-drift.
 
-Never persist credentials, webhook secrets, authorization headers or sensitive exception payloads in error fields.
+A successful receipt does not retain the provider body.
 
-Schema/contract drift must be distinguishable from transient provider/network failure.
+The provider body is inaccessible to Admin/AI/Activity/Publishing domain code. It exists only inside the Social provider boundary.
 
-## 11. Consumer policy
+Retention/deletion duration for failed/quarantined raw receipts is not selected by this ADR because the owner security register requires explicit owner approval for retention periods. Until a retention policy is approved, do not silently add a cleanup period or indefinite-retention promise; preserve current runtime behavior and keep the data outside product-domain access.
 
-Canonicalization describes what happened. It does not let an AI model decide what happened.
+## 5. Strict webhook contracts: no unknown-field storage
 
-Consumers derive behavior from `Type`, `Kind`, event details, tenant policy and ownership.
+Webhook parsing must not reuse an open-ended extension-data contract.
 
-Baseline semantics:
+For the Zernio webhook path:
 
-| Event family | Canonical destination |
-| --- | --- |
-| inbound message | customer relationship/conversation; AI candidate only after standby/history/ownership policy |
-| comment received | customer/engagement relationship and activity; reply policy is downstream |
-| mention received | customer/engagement relationship and activity where actor identity exists; reply policy downstream |
-| reaction received | relationship/activity signal; not a synthetic DM |
-| referral received | relationship/conversation context signal |
-| message mutation/read | reconcile existing message/activity state |
-| conversation lifecycle/control | conversation lifecycle/ownership state |
-| account lifecycle/health | account state/activity |
-| publishing lifecycle | publishing state/activity |
-| analytics synced | analytics state/activity |
+- define internal, event-family-specific provider DTOs;
+- deserialize with `System.Text.Json`;
+- use `JsonUnmappedMemberHandling.Disallow` or equivalent type-level/source-generated configuration;
+- use a source-generated `JsonSerializerContext` where practical;
+- required provider fields are represented as required typed members;
+- open provider enum values remain explicit open string/enum wrappers only where the provider actually defines an extensible enum.
 
-A missing actor on a provider event does not justify inventing one or forcing it into a customer conversation.
+If a webhook contains a property not represented by the reviewed DTO:
 
-## 12. Internal queue wake-up
+```text
+strict deserialize
+  -> JsonException / provider_schema_drift
+  -> receipt remains failed/quarantined with exact ingress evidence
+  -> no canonical event is emitted
+  -> contract is reviewed and consciously revised
+```
 
-Fixed-interval database polling is not the baseline.
+There is no `ProviderExtensionsJson`, `UnknownFields`, arbitrary dictionary, or generic JSON bag in canonical storage.
 
-PostgreSQL remains the durable work authority.
+The existing `InstagramProviderObject.ExtensionData` used by generic generated provider REST models is not authority for webhook canonicalization. Do not propagate that pattern into the webhook domain path. Do not modify unrelated generated REST models unless evidence shows they should also become strict.
+
+## 6. One runtime webhook contract registry
+
+Create one runtime authority, e.g. `ZernioWebhookContractRegistry`.
+
+Ingress, canonicalization and tests use this registry rather than maintaining separate hard-coded event lists.
+
+Each registry entry binds:
+
+- exact provider event name;
+- strict provider DTO type / serializer metadata;
+- canonical ETO type;
+- canonical area/kind;
+- mapper;
+- destination semantics.
+
+The existing research webhook manifest remains research/evidence unless implementation deliberately replaces it with generated documentation from this runtime registry. It must not become a second runtime authority.
+
+Unknown event names fail as unsupported provider contract/drift; they are not accepted into a generic fallback handler.
+
+## 7. Explicit field purpose
+
+Every property on a strict webhook provider DTO must be classified in code as one of:
+
+- **Canonical** — mapped into a typed canonical ETO because a current consumer or reconciliation invariant requires it.
+- **TransportOnly** — required to verify/route/resolve/enrich the event but not persisted in the canonical domain.
+- **Drop(reason)** — intentionally discarded because it has no approved product/operational/audit purpose, duplicates another authoritative value, is ephemeral, or violates data-minimization requirements.
+
+Use a small domain-specific attribute/metadata mechanism plus reflection tests if needed; do not add a third-party mapping framework solely for this.
+
+The classification is documentation and a CI fitness function. It must not become another runtime data store.
+
+Examples:
+
+- signed CDN URL: TransportOnly or Drop after durable asset promotion;
+- provider event id: Canonical processing identity/receipt identity;
+- duplicate display snapshot with no consumer: Drop with reason;
+- comment text used by Admin: Canonical;
+- field with no current consumer: Drop with reason, not "store just in case".
+
+## 8. Canonical Social contracts are typed .NET ETOs
+
+Do not persist `DetailsJson` or a generic `SocialEventV1` JSON document.
+
+Canonical events are typed .NET event-transfer objects. Use a small closed family of contracts, for example:
+
+- `SocialMessageEventEto`
+- `SocialCommentReceivedEto`
+- `SocialMentionReceivedEto`
+- `SocialReactionReceivedEto`
+- `SocialReferralReceivedEto`
+- `SocialConversationEventEto`
+- `SocialAccountEventEto`
+- `SocialPublishingEventEto`
+- `SocialAnalyticsEventEto`
+
+Each ETO contains only typed fields required by current domain behavior/reconciliation.
+
+No canonical ETO may expose:
+
+- `JsonElement`
+- `JsonDocument`
+- `object`
+- arbitrary dictionary/metadata bags
+- raw provider payload
+- provider-specific extension data
+
+Provider identifiers are included only where they are required for identity, reconciliation, idempotency or later provider operations.
+
+The stable Vitreum account identity is `InstagramAccountBinding.Id`; a Zernio account id remains provider routing/provenance and may change after reconnect.
+
+## 9. Use ABP Event Bus for module dispatch
+
+The existing custom `ISocialInboundConsumer` fan-out is not needed as a parallel framework.
+
+After strict canonicalization, publish the typed canonical ETO using ABP's event-bus abstraction.
+
+For the current lean modular monolith:
+
+- use ABP's in-process/default distributed-event-bus behavior for Social -> Admin/module communication;
+- handlers implement ABP event-handler contracts;
+- handlers use ABP unit-of-work semantics;
+- do not add RabbitMQ/Kafka/Redis/Rebus merely for this path;
+- do not add ABP outbox/inbox now because the provider receipt already supplies durable pre-dispatch retry and adding another durable queue would duplicate responsibility.
+
+If Vitreum later genuinely moves this boundary out of process, the existing ABP event-bus abstraction is the migration seam. At that future point, an external bus and ABP outbox/inbox can be evaluated from evidence.
+
+Current event handlers must remain local-state handlers. Do not call Zernio, AI providers, or other long-running external services inside the ingestion transaction. They may record/schedule later work in domain state.
+
+## 10. Use ABP/.NET cross-cutting infrastructure
+
+Do not create a Social-specific tracing/error framework.
+
+Use:
+
+- ABP correlation id as the operation correlation identifier;
+- existing ABP exception/error translation for API-facing failures;
+- ABP audit/entity-change infrastructure where already enabled and appropriate;
+- existing OpenTelemetry tracing;
+- EF Core/Npgsql persistence and transactions;
+- ABP unit of work;
+- existing multi-tenancy/account-binding authority.
+
+The Social receipt may add stable processing error stage/code because that is domain state required for retry/operator diagnosis. It must not invent a second exception shape or generic diagnostics bag.
+
+No raw request/provider body is emitted into OpenTelemetry, normal logs or ABP audit custom properties.
+
+## 11. Queue wake-up: use the existing PostgreSQL stack, not ABP Background Jobs
+
+The durable work authority remains the existing PostgreSQL receipt table.
+
+Do not move this provider-ingress queue into ABP Background Jobs:
+
+- ABP's default persistent background-job worker polls its job store at fixed intervals;
+- moving the same receipt into a second job store would duplicate queue identity/retry state;
+- no current requirement justifies Hangfire/RabbitMQ/Quartz.
+
+Instead use Npgsql/PostgreSQL, already part of the locked stack:
 
 ### New work
 
-Within the same transaction that durably inserts/enqueues a new event, issue a lightweight PostgreSQL `NOTIFY` on a dedicated channel after the row write. PostgreSQL delivers the notification only if the transaction commits.
+In the transaction that inserts a pending receipt, issue a lightweight `NOTIFY` after the row write. PostgreSQL delivers it after commit.
 
-The notification payload is only a wake hint, preferably the internal event id or simply "work available". The event data stays in PostgreSQL.
+The notification is only a wake hint; it is never work authority.
 
-### Worker startup/reconnect
+### Worker lifecycle
 
-A worker:
+The worker:
 
-1. opens a dedicated PostgreSQL connection;
-2. executes and commits `LISTEN`;
-3. immediately drains due rows from the durable table;
-4. then waits for notifications.
+1. opens its dedicated Npgsql listener connection;
+2. issues and commits `LISTEN`;
+3. drains all currently due receipt rows;
+4. waits for notification, nearest retry deadline, or shutdown.
 
-This order follows PostgreSQL's documented startup-race rule.
+On listener reconnect, repeat LISTEN + recovery drain.
 
-If the LISTEN connection drops, reconnect, LISTEN, then recovery-drain again.
+### Claims/retries
 
-### Claiming work
+- keep transactional `FOR UPDATE SKIP LOCKED`;
+- after a wake, drain all due work;
+- future retries use one one-shot wait to the earliest `NextAttemptAt`;
+- no fixed two-second database polling loop remains;
+- no provider polling is introduced.
 
-Continue to claim due rows with transactional `FOR UPDATE SKIP LOCKED`.
+This uses PostgreSQL/Npgsql capabilities already selected by Vitreum and adds no third-party queue authority.
 
-This remains the concurrency authority and keeps multi-instance consumers safe.
+## 12. Idempotency and failure semantics
 
-### Retry deadlines
+Unique delivery identity is `(Provider, ProviderEventId)`.
 
-A retry row may have a future `NextAttemptAt`. Notifications alone cannot guarantee a wake at that future instant.
+- duplicate id + same payload hash: acknowledge, do not process again;
+- duplicate id + different payload hash: integrity conflict;
+- strict JSON/property mismatch: `provider_schema_drift`;
+- unsupported provider event name: `unsupported_provider_event`;
+- account/tenant ambiguity: fail closed;
+- malformed required provider field: contract failure;
+- transient handler/database failure: retry according to receipt retry policy.
 
-Therefore the worker waits for whichever happens first:
+Processing error stages remain a small closed set:
 
-- a PostgreSQL notification;
-- a one-shot delay to the earliest known `NextAttemptAt`;
-- cancellation/shutdown.
+- signature
+- envelope
+- tenant_binding
+- provider_contract
+- canonicalize
+- dispatch
+- consumer
 
-This is a deadline wake-up, not periodic polling.
+Do not create per-event error taxonomies.
 
-After either wake source, drain all currently due work before waiting again.
+## 13. Resource and data-growth rules
 
-There is no fixed 2-second provider or database polling loop.
+The hot path should have bounded work and bounded representations:
 
-### Why no broker
+- one raw provider body while pending/failed;
+- zero raw provider body after success;
+- no permanent canonical JSON blob;
+- one typed in-memory canonical ETO per dispatch;
+- domain tables persist only domain facts that have current consumers;
+- one durable receipt/retry authority;
+- one event-dispatch abstraction;
+- one tracing/correlation path;
+- no broker or cache added for this flow.
 
-No Kafka/RabbitMQ/Redis queue is introduced for this phase.
+Do not persist duplicate provider snapshots merely for hypothetical future AI features.
 
-PostgreSQL already owns durability and locking. LISTEN/NOTIFY adds low-latency wake-up without creating another delivery authority.
+If a later feature needs a field that Vitreum deliberately dropped, that feature changes the reviewed contract going forward. It does not justify speculative retention today.
 
-## 13. Implementation consequences for the current code
+## 14. Machine-enforced anti-entropy checks
 
-Task A must evolve the existing path rather than add another one.
+Task A must add focused hosted tests/architecture fitness functions using the existing test stack; do not add an architecture-test package unless existing facilities are insufficient.
 
-Expected changes are bounded to the current Social event subsystem and consumers:
+At minimum prove:
 
-- replace the partial DM-shaped normalization contract with `SocialEventV1`;
-- evolve/rename `SocialInboundEvent` as needed so the domain model no longer implies every provider event is an inbound message;
-- migrate the single existing event table instead of creating a second parallel event store;
-- make event-family details typed/versioned;
-- use existing generated provider extension-data conventions;
-- clear successful transient ingress payload after canonicalization;
-- retain failed ingress payload for recovery;
-- replace `Actionable` boolean with deterministic downstream policy derived from canonical event semantics;
-- replace ambiguous `ObservedAt` with explicit occurrence/provider-generated/received timestamps;
-- replace the fixed idle delay loop with the PostgreSQL wake-up design above;
-- keep `FOR UPDATE SKIP LOCKED` and durable retry state;
-- update the event manifest to map every supported Zernio event to canonical `Type`, `Area`, `Kind`, detail contract and consumer destination.
+1. strict webhook DTOs reject an unknown property;
+2. every provider DTO property has an explicit Canonical/TransportOnly/Drop(reason) policy;
+3. every supported provider event name is represented exactly once in the runtime registry;
+4. ingress accepts only registry event names;
+5. canonical ETO public properties contain no raw/generic JSON or arbitrary metadata bags;
+6. Admin consumes typed ABP ETOs rather than parsing provider payloads;
+7. no production consumer outside the Social provider boundary reads raw ingress JSON;
+8. successful processing clears the raw provider body;
+9. failed/schema-drift processing preserves the receipt evidence under the existing retention policy;
+10. duplicate delivery is idempotent and hash conflict is visible;
+11. ABP correlation id is retained across ingress processing/handler logging where framework support allows;
+12. committed receipts wake the listener;
+13. missed notifications are recovered by startup/reconnect drain;
+14. concurrent workers cannot double-claim a receipt;
+15. retry deadlines wake without fixed interval polling;
+16. no periodic Zernio/Instagram discovery polling exists.
 
-Do not leave old and new normalizers active together.
+These tests are guardrails for future AI developers, not a second architecture authority.
 
-## 14. Verification contract
+## 15. Explicitly rejected designs
 
-The implementation is not accepted until evidence proves:
+### Permanent unknown-field / extension bag in canonical data
 
-- every currently subscribed/supported Zernio event has one intentional canonical mapping or a deliberate terminal unsupported classification;
-- no documented field is silently dropped;
-- unknown newly introduced fields survive in provider extensions;
-- a successfully normalized event no longer retains a duplicate full ingress payload;
-- a failed normalization retains enough exact ingress evidence to be repaired/reprocessed;
-- provider duplicate/redelivery is idempotent;
-- conflicting duplicate is visible;
-- tenant/account mismatch fails closed;
-- comment/mention/message/reaction/referral fixtures map to the correct typed detail contracts;
-- lifecycle events do not accidentally enter chat memory;
-- notification wake-up processes a committed row promptly;
-- a notification lost during worker downtime is recovered by the startup/reconnect drain;
-- multi-worker claims do not double-process rows;
-- future retry wakes at its deadline without a fixed polling loop;
-- no Zernio/Instagram polling is introduced to discover interactions.
+Rejected. It becomes an unowned shadow schema and invites later code to depend on unreviewed provider structure.
 
-## 15. Rejected alternatives
+### Permanent full raw payload plus typed canonical data
 
-### Permanent full raw JSON plus canonical fields
+Rejected. It duplicates semantics and creates a bypass path.
 
-Rejected as the steady-state model because it creates two overlapping representations and encourages product code to bypass the canonical contract.
+### Persist every documented provider field
 
-Raw JSON remains only transiently for pending/failed processing.
+Rejected. It conflicts with data minimization and produces data/model growth without a current consumer.
 
-### Canonical fields only, dropping unknown provider fields
+### Drop unknown provider fields silently
 
-Rejected because Zernio webhook schemas evolve and future use cases would lose information before Vitreum regenerates its typed contracts.
+Rejected. Strict deserialization must surface schema drift.
 
-### Fixed interval PostgreSQL dequeue polling
+### Generic JSON canonical event store
 
-Rejected because PostgreSQL can wake workers asynchronously while still retaining durable rows and recovery semantics.
+Rejected. Vitreum uses typed .NET contracts and domain tables, not event-sourcing-by-accident.
 
-### Separate message broker
+### Custom Social consumer framework
 
-Rejected for this phase because it adds a second infrastructure/delivery authority without a demonstrated need.
+Rejected where ABP Event Bus already provides module event dispatch.
 
-### Provider polling for comments/messages/mentions
+### ABP Background Jobs for this ingress queue
 
-Rejected. Instagram interaction ingestion remains event/webhook driven.
+Rejected for this use case because the default worker polls and would duplicate the existing durable receipt/retry authority.
+
+### New broker
+
+Rejected until there is a demonstrated cross-process requirement that the ABP in-process event-bus seam cannot satisfy.
+
+### Fixed interval receipt polling
+
+Rejected. Use PostgreSQL/Npgsql wake-up plus recovery drain and deadline waits.
+
+### Provider polling for Instagram interactions
+
+Rejected. Interaction discovery remains webhook/event driven.
+
+## 16. Open owner-policy item
+
+Retention/deletion duration for failed or schema-drift raw provider receipts remains OPEN because the current owner security register requires explicit owner approval for retention periods.
+
+This OPEN item must not block Task A correctness. Task A preserves current retention behavior, prevents domain access to raw payloads, and does not invent a cleanup duration.
