@@ -237,7 +237,7 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
 
         var overview = await reads.GetOverviewAsync(owner.UserId, cancellationToken);
         var users = await reads.GetUsersAsync(owner.UserId, 500, cancellationToken);
-        var targetRow = Assert.Single(users.Where(item => item.UserId == target.UserId));
+        var targetRow = Assert.Single(users, item => item.UserId == target.UserId);
         Assert.Equal(target.TenantId, targetRow.TenantId);
         Assert.Equal("Target Read", targetRow.DisplayName);
         Assert.Equal("target-read@example.test", targetRow.Email);
