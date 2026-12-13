@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Volo.Abp;
 using Volo.Abp.Autofac;
 using Volo.Abp.MultiTenancy;
@@ -63,7 +65,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<SocialTest
         var cancellation = TestContext.Current.CancellationToken;
         var identity = GetRequiredService<VitreumIdentityService>();
         var principal = await identity.CreateUserAsync(cancellation);
-        var session = await identity.StartSessionAsync(principal, cancellation);
+        var session = await identity.StartSessionAsync(principal.UserId, cancellation);
         var tenant = GetRequiredService<ICurrentTenant>();
         var probe = new OperatingPlaneProbe(tenant, principal.TenantId, cancellation);
         var controller = new InstagramPublishingController(
@@ -145,5 +147,3 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<SocialTest
 
     private sealed record TestPayload : IInstagramProviderPayload;
 }
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
