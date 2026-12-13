@@ -13,6 +13,16 @@ This handoff has exactly two implementation scopes:
 
 Do not expand this mission into unrelated product work.
 
+## Architecture freeze for this mission
+
+Task A architecture is already decided by `ADR-0002-CANONICAL-SOCIAL-EVENT-INGESTION.md`. Codex is expected to implement and verify it, not redesign it.
+
+Do not add an abstraction, package, queue, broker, fallback parser, generic metadata store, compatibility layer, or parallel path unless direct source/provider evidence proves the frozen design cannot satisfy a required invariant. If such contradictory evidence appears, stop that part of implementation, record the evidence, and update the governing ADR explicitly before proceeding.
+
+When a custom path is superseded by the accepted framework-native path, remove the superseded production path in the same coherent batch. Do not leave old and new implementations active together.
+
+For Task B, the product contract is frozen: the projected Dedicated Vitreum Browser must behave like the original website in a normal browser. FloeBrowser is only an implementation detail. Keep it only if it satisfies that contract without behavioral hacks; otherwise replace the projection layer with one canonical source-faithful implementation while preserving the same Vitreum-owned Chrome/profile/session/network authority.
+
 ## 1. Onboard before mutation
 
 Follow the repository's current authority, especially:
