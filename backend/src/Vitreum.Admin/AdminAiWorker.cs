@@ -17,6 +17,16 @@ internal sealed class AdminAiWorker(
 {
     private static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan EmptyQueueDelay = TimeSpan.FromMilliseconds(250);
+    private static readonly Action<ILogger, Exception?> LogWorkerLoopFailed =
+        LoggerMessage.Define(
+            LogLevel.Error,
+            new EventId(1, nameof(LogWorkerLoopFailed)),
+            "Admin AI worker loop failed.");
+    private static readonly Action<ILogger, long, Guid, Exception?> LogRevisionFailed =
+        LoggerMessage.Define<long, Guid>(
+            LogLevel.Warning,
+            new EventId(2, nameof(LogRevisionFailed)),
+            "Admin AI revision {Revision} failed for conversation {ConversationId}; retrying the same route.");
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -39,7 +49,7 @@ internal sealed class AdminAiWorker(
             }
             catch (Exception exception)
             {
-                logger.LogError(exception, "Admin AI worker loop failed.");
+                LogWorkerLoopFailed(logger, exception);
                 await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
             }
         }
@@ -54,7 +64,6 @@ internal sealed class AdminAiWorker(
         var now = DateTimeOffset.UtcNow;
 
         var rows = await db.Conversations
-            .IgnoreQueryFilters()
             .FromSqlInterpolated($"""
                 SELECT *
                 FROM "VitreumAdminConversations"
@@ -66,6 +75,7 @@ internal sealed class AdminAiWorker(
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1
                 """)
+            .IgnoreQueryFilters()
             .AsTracking()
             .ToListAsync(cancellationToken);
 
@@ -111,11 +121,11 @@ internal sealed class AdminAiWorker(
         }
         catch (Exception exception)
         {
-            logger.LogWarning(
-                exception,
-                "Admin AI revision {Revision} failed for conversation {ConversationId}; retrying the same route.",
+            LogRevisionFailed(
+                logger,
                 claim.Revision,
-                claim.ConversationId);
+                claim.ConversationId,
+                exception);
 
             await RetryClaimAsync(claim, cancellationToken);
         }

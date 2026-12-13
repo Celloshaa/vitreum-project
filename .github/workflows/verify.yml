@@ -503,6 +503,17 @@ jobs:
               /out/root/usr/lib/postgresql/15/bin/initdb --version
             '
 
+          pgvector_container="$(docker create pgvector/pgvector:1.0.0-pg15-bookworm)"
+          trap 'docker rm -f "$pgvector_container" >/dev/null 2>&1 || true' EXIT
+          mkdir -p             artifacts/postgres/root/usr/lib/postgresql/15/lib             artifacts/postgres/root/usr/share/postgresql/15/extension             .ci/pgvector-extension
+          docker cp             "$pgvector_container:/usr/lib/postgresql/15/lib/vector.so"             artifacts/postgres/root/usr/lib/postgresql/15/lib/vector.so
+          docker cp             "$pgvector_container:/usr/share/postgresql/15/extension/."             .ci/pgvector-extension/
+          cp .ci/pgvector-extension/vector*             artifacts/postgres/root/usr/share/postgresql/15/extension/
+          docker rm "$pgvector_container" >/dev/null
+          trap - EXIT
+          test -f artifacts/postgres/root/usr/lib/postgresql/15/lib/vector.so
+          test -f artifacts/postgres/root/usr/share/postgresql/15/extension/vector.control
+
       - name: Write deployment manifest
         shell: bash
         run: |
@@ -514,7 +525,7 @@ jobs:
               "runtime_contract": 1,
               "backend": "self-contained-linux-x64",
               "frontend": "static-spa",
-              "postgresql": "15-portable-debian12",
+              "postgresql": "15-portable-debian12-pgvector-1.0.0",
               "advanced_browser_bridge": "packaged-source-preprovisioned-python-runtime",
               "advanced_browser_projection": "floebrowser-0.1.27-node26-semantic-dom",
           }
@@ -536,6 +547,8 @@ jobs:
           test -x artifacts/deployment/activate-release.sh
           test -f artifacts/deployment/prune-builds.py
           test -f artifacts/postgres/root/usr/lib/postgresql/15/bin/postgres
+          test -f artifacts/postgres/root/usr/lib/postgresql/15/lib/vector.so
+          test -f artifacts/postgres/root/usr/share/postgresql/15/extension/vector.control
       - name: Pack canonical application archive
         shell: bash
         run: |

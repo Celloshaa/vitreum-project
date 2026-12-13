@@ -12,6 +12,8 @@ PROJECTION_SERVER="$PROJECTION_ROOT/server.mjs"
 PROJECTION_ASSET_ROOT="$PROJECTION_ROOT/assets"
 ZERNIO_KEY_FILE="${VITREUM_ZERNIO_KEY_FILE:-/var/lib/developer/repositories/vitreum/private/credentials/zernio.api_key}"
 GOOGLE_OAUTH_CREDENTIAL_FILE="${VITREUM_GOOGLE_OAUTH_CREDENTIAL_FILE:-/var/lib/developer/repositories/vitreum/private/credentials/google.oauth-web.json}"
+WORKERS_AI_TOKEN_FILE="${VITREUM_WORKERS_AI_TOKEN_FILE:-/var/lib/developer/instance/credentials/workers_ai.backup}"
+WORKERS_AI_CONFIG_FILE="${VITREUM_WORKERS_AI_CONFIG_FILE:-/var/lib/developer/instance/workers-ai.json}"
 BUNDLE_KEY_FILE="${VITREUM_BUNDLE_KEY_FILE:-/var/lib/developer/instance/credentials/instagram.test_bundle.key}"
 ROUTE_BUNDLE_FILE="${VITREUM_ROUTE_BUNDLE_FILE:-/var/lib/developer/repositories/vitreum/poc/instagram_connection/test_credentials/instagram_test_accounts.enc}"
 TLS_CERT="${VITREUM_TLS_CERT:-/var/lib/developer/runtime/vitreum/tls/origin.crt}"
@@ -41,11 +43,14 @@ if ! flock -n 9; then
 fi
 rm -f "$READY_FILE"
 
-for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
+for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$WORKERS_AI_TOKEN_FILE"   "$WORKERS_AI_CONFIG_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
   test -e "$required" || { echo "missing runtime dependency: $required" >&2; exit 66; }
 done
 for required in "$NODE_BIN" "$NODE_LIBRARY_ROOT/libatomic.so.1" "$PROJECTION_SERVER" "$PROJECTION_ASSET_ROOT/viewer.js" "$PROJECTION_ASSET_ROOT/viewer.css"; do
   test -e "$required" || { echo "missing projection runtime dependency: $required" >&2; exit 66; }
+done
+for required in "$PGROOT/usr/lib/postgresql/15/lib/vector.so" "$PGROOT/usr/share/postgresql/15/extension/vector.control"; do
+  test -e "$required" || { echo "missing pgvector runtime dependency: $required" >&2; exit 66; }
 done
 
 export LD_LIBRARY_PATH="$NODE_LIBRARY_ROOT:$PGROOT/usr/lib/x86_64-linux-gnu:$PGROOT/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -138,6 +143,18 @@ if ! "$PGBIN/psql" -h 127.0.0.1 -p 55432 -d postgres -Atqc "select 1 from pg_dat
   "$PGBIN/createdb" -h 127.0.0.1 -p 55432 vitreum_development
 fi
 
+vector_version="$("$PGBIN/psql" \
+  -h 127.0.0.1 \
+  -p 55432 \
+  -d vitreum_development \
+  -v ON_ERROR_STOP=1 \
+  -Atqc "create extension if not exists vector; select extversion from pg_extension where extname='vector';")"
+[[ "$vector_version" == "1.0.0" ]] || {
+  echo "unexpected pgvector version: ${vector_version:-missing}" >&2
+  exit 66
+}
+unset vector_version
+
 if [[ ! -s "$SECRETS_DIR/browser-bridge.secret" ]]; then
   "$PYTHON_BIN" - <<'PY' >"$SECRETS_DIR/browser-bridge.secret"
 import secrets
@@ -205,6 +222,41 @@ for _ in {1..60}; do
   sleep 0.25
 done
 curl --fail --silent --max-time 2 http://127.0.0.1:1811/openapi.json >/dev/null
+
+mapfile -t workers_ai_values < <("$PYTHON_BIN" - "$WORKERS_AI_CONFIG_FILE" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as config_file:
+    config = json.load(config_file)
+
+matches = [
+    item for item in (config.get("backups") or [])
+    if item.get("credential_id") == "workers_ai.backup"
+]
+if len(matches) != 1:
+    raise SystemExit("Workers AI config must contain exactly one workers_ai.backup account")
+
+account_id = str(matches[0].get("account_id") or "").strip()
+if not account_id:
+    raise SystemExit("workers_ai.backup account_id is missing")
+
+print(account_id)
+PY
+)
+[[ ${#workers_ai_values[@]} -eq 1 && -n "${workers_ai_values[0]}" && -s "$WORKERS_AI_TOKEN_FILE" ]] || {
+  echo "invalid workers_ai.backup configuration" >&2
+  exit 66
+}
+export AI__Provider=cloudflare-workers-ai
+export AI__Cloudflare__AccountId="${workers_ai_values[0]}"
+export AI__Cloudflare__ApiToken
+AI__Cloudflare__ApiToken="$(cat "$WORKERS_AI_TOKEN_FILE")"
+export AI__Models__Chat='@cf/qwen/qwen3.8-27b'
+export AI__Models__Embedding='@cf/qwen/qwen3-embedding-0.6b'
+export AI__Models__EmbeddingDimensions=1024
+export AI__Models__Transcription='@cf/openai/whisper-large-v3-turbo'
+unset workers_ai_values
 
 export ConnectionStrings__Default="Host=127.0.0.1;Port=55432;Database=vitreum_development;Username=developer;Maximum Pool Size=$BACKEND_POOL_MAX;Minimum Pool Size=0;Connection Idle Lifetime=60;Connection Pruning Interval=10"
 export GoogleAuth__PublicOrigin="$VITREUM_PUBLIC_ORIGIN"
