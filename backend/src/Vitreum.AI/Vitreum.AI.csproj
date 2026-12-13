@@ -8,6 +8,9 @@
     <PackageReference Include="CommunityToolkit.VectorData.PgVector" />
     <PackageReference Include="Microsoft.Agents.AI" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Postgres" />
+    <PackageReference Include="Microsoft.ML.Tokenizers" />
+    <PackageReference Include="Microsoft.ML.Tokenizers.Data.O200kBase" />
     <PackageReference Include="Volo.Abp.EntityFrameworkCore.PostgreSql" />
   </ItemGroup>
 </Project>

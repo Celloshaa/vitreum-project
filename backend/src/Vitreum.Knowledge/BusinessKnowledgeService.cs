@@ -4,6 +4,7 @@ using Microsoft.Extensions.VectorData;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.MultiTenancy;
+using Vitreum.AI;
 
 namespace Vitreum.Knowledge;
 
@@ -36,7 +37,8 @@ public sealed class BusinessKnowledgeService(
     IDbContextProvider<VitreumKnowledgeDbContext> contexts,
     IDataFilter<IMultiTenant> filter,
     VectorStore vectorStore,
-    IEmbeddingGenerator<string, Embedding<float>> embeddings)
+    IEmbeddingGenerator<string, Embedding<float>> embeddings,
+    VitreumAiExecutionContextAccessor aiExecutionContext)
 {
     private const string CollectionName = "vitreum_business_knowledge";
 
@@ -94,6 +96,13 @@ public sealed class BusinessKnowledgeService(
             await collection.DeleteAsync(active.Id, cancellationToken);
         }
 
+        using var aiScope = aiExecutionContext.Begin(
+            VitreumAiExecutionContext.System(
+                tenantId,
+                "knowledge.embedding.upsert",
+                AiLogicalModels.EmbeddingPrimary,
+                item.Id.ToString("D"),
+                cachePolicy: AiCachePolicy.Exact));
         var embedding = await embeddings.GenerateVectorAsync(content, cancellationToken: cancellationToken);
         await collection.UpsertAsync(
             new KnowledgeVectorRecord
@@ -120,6 +129,12 @@ public sealed class BusinessKnowledgeService(
         var collection = vectorStore.GetCollection<Guid, KnowledgeVectorRecord>(CollectionName);
         await collection.EnsureCollectionExistsAsync(cancellationToken);
 
+        using var aiScope = aiExecutionContext.Begin(
+            VitreumAiExecutionContext.System(
+                tenantId,
+                "knowledge.embedding.search",
+                AiLogicalModels.EmbeddingPrimary,
+                cachePolicy: AiCachePolicy.Exact));
         var queryVector = await embeddings.GenerateVectorAsync(query, cancellationToken: cancellationToken);
         var candidates = new List<(Guid Id, double Score)>();
 

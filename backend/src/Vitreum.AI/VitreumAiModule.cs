@@ -1,9 +1,11 @@
 using CommunityToolkit.VectorData.PgVector;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenAI;
 using System.ClientModel;
+using Volo.Abp;
+using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
 using Volo.Abp.Modularity;
 
@@ -12,12 +14,34 @@ namespace Vitreum.AI;
 [DependsOn(typeof(AbpEntityFrameworkCorePostgreSqlModule))]
 public sealed class VitreumAiModule : AbpModule
 {
+    private const long AiMigrationLockKey = 5_649_545_245_556L;
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         var services = context.Services;
         var configuration = services.GetConfiguration();
+        var connectionString = configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Missing Default connection string.");
+
+        services.AddAbpDbContext<VitreumAiDbContext>();
+        Configure<AbpDbContextOptions>(options => options.UseNpgsql());
+
+        services.AddDistributedPostgresCache(options =>
+        {
+            options.ConnectionString = connectionString;
+            options.SchemaName = "public";
+            options.TableName = "VitreumAiDistributedCache";
+            options.CreateIfNotExists = true;
+            options.UseWAL = false;
+            options.ExpiredItemsDeletionInterval = TimeSpan.FromMinutes(30);
+            options.DefaultSlidingExpiration = TimeSpan.FromDays(7);
+        });
 
         services.AddSingleton(_ => AiRuntimeOptions.From(configuration));
+        services.AddSingleton<VitreumAiExecutionContextAccessor>();
+        services.AddSingleton<AiCacheTraceAccessor>();
+        services.AddSingleton<VstV1Meter>();
+        services.AddSingleton<AiUsageRecorder>();
 
         services.AddSingleton(sp =>
         {
@@ -30,11 +54,22 @@ public sealed class VitreumAiModule : AbpModule
         services.AddSingleton<IChatClient>(sp =>
         {
             var options = sp.GetRequiredService<AiRuntimeOptions>();
-            var client = sp.GetRequiredService<OpenAIClient>()
+            var provider = sp.GetRequiredService<OpenAIClient>()
                 .GetChatClient(options.ChatModel)
                 .AsIChatClient();
+            var cached = new VitreumDistributedCachingChatClient(
+                provider,
+                sp.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(),
+                sp.GetRequiredService<VitreumAiExecutionContextAccessor>(),
+                sp.GetRequiredService<AiCacheTraceAccessor>());
+            var metered = new MeteredChatClient(
+                cached,
+                sp.GetRequiredService<VitreumAiExecutionContextAccessor>(),
+                sp.GetRequiredService<AiCacheTraceAccessor>(),
+                sp.GetRequiredService<VstV1Meter>(),
+                sp.GetRequiredService<AiUsageRecorder>());
 
-            return new ChatClientBuilder(client)
+            return new ChatClientBuilder(metered)
                 .UseFunctionInvocation()
                 .Build();
         });
@@ -42,15 +77,56 @@ public sealed class VitreumAiModule : AbpModule
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp =>
         {
             var options = sp.GetRequiredService<AiRuntimeOptions>();
-            return sp.GetRequiredService<OpenAIClient>()
+            var provider = sp.GetRequiredService<OpenAIClient>()
                 .GetEmbeddingClient(options.EmbeddingModel)
                 .AsIEmbeddingGenerator();
+            var cached = new VitreumDistributedCachingEmbeddingGenerator(
+                provider,
+                sp.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(),
+                sp.GetRequiredService<AiCacheTraceAccessor>(),
+                options.EmbeddingModel);
+            return new MeteredEmbeddingGenerator(
+                cached,
+                options.EmbeddingModel,
+                sp.GetRequiredService<VitreumAiExecutionContextAccessor>(),
+                sp.GetRequiredService<AiCacheTraceAccessor>(),
+                sp.GetRequiredService<VstV1Meter>(),
+                sp.GetRequiredService<AiUsageRecorder>());
         });
-
-        var connectionString = configuration.GetConnectionString("Default")
-            ?? throw new InvalidOperationException("Missing Default connection string.");
 
         services.AddPostgresVectorStore(connectionString);
         services.AddSingleton<IAiTranscriptionService, CloudflareWorkersTranscriptionService>();
+    }
+
+    public override void OnApplicationInitialization(ApplicationInitializationContext context)
+    {
+        using var scope = context.ServiceProvider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<VitreumAiDbContext>();
+        db.Database.OpenConnection();
+        var connection = db.Database.GetDbConnection();
+        using var command = connection.CreateCommand();
+        var lockAcquired = false;
+        try
+        {
+            command.CommandText = $"SELECT pg_advisory_lock({AiMigrationLockKey})";
+            command.ExecuteScalar();
+            lockAcquired = true;
+            db.Database.Migrate();
+        }
+        finally
+        {
+            try
+            {
+                if (lockAcquired)
+                {
+                    command.CommandText = $"SELECT pg_advisory_unlock({AiMigrationLockKey})";
+                    command.ExecuteScalar();
+                }
+            }
+            finally
+            {
+                db.Database.CloseConnection();
+            }
+        }
     }
 }

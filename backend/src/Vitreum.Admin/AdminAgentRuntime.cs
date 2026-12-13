@@ -91,6 +91,7 @@ public sealed class AdminAgentRuntime(
     BusinessKnowledgeService knowledge,
     RelationshipMemoryService relationshipMemory,
     AdminChatHistoryProvider exactHistory,
+    VitreumAiExecutionContextAccessor aiExecutionContext,
     ILoggerFactory loggerFactory,
     IServiceProvider services)
 {
@@ -272,6 +273,14 @@ public sealed class AdminAgentRuntime(
                 request.ConversationId,
                 request.ProviderConversationId,
                 request.ConversationRevision));
+
+        using var aiScope = aiExecutionContext.Begin(
+            VitreumAiExecutionContext.System(
+                request.TenantId,
+                "admin.reply",
+                AiLogicalModels.ChatPrimary,
+                request.ConversationId.ToString("D"),
+                cachePolicy: AiCachePolicy.None));
 
         var response = await agent.RunAsync(
             request.UserMessage,
