@@ -154,9 +154,10 @@ public sealed class CustomerDashboardReadTests : AbpIntegratedTest<DashboardRead
         var customerB = Guid.NewGuid();
         var conversationA = Guid.NewGuid();
 
-        await using (var scope = GetRequiredService<IServiceScopeFactory>().CreateAsyncScope())
+        var unitOfWorkManager = GetRequiredService<IUnitOfWorkManager>();
+        using (var seedUow = unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
         {
-            var contexts = scope.ServiceProvider.GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>();
+            var contexts = GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>();
             var db = await contexts.GetDbContextAsync();
             db.Customers.Add(new AdminCustomer(customerA, tenantA, "zernio", "customer-a", now.AddDays(-2)));
             db.Customers.Add(new AdminCustomer(customerB, tenantB, "zernio", "customer-b", now.AddDays(-2)));
@@ -170,9 +171,15 @@ public sealed class CustomerDashboardReadTests : AbpIntegratedTest<DashboardRead
                 Guid.NewGuid(), tenantA, conversationA, customerA, "provider-message", null, null, 1,
                 "inbound", "customer", "Need help", now.AddMinutes(-5), "webhook"));
             await db.SaveChangesAsync(ct);
+            await seedUow.CompleteAsync(ct);
         }
 
-        var summary = await GetRequiredService<CustomerAdminDashboardReadService>().GetAsync(tenantA, now, ct);
+        CustomerAdminDashboardSummary summary;
+        using (var readUow = unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
+        {
+            summary = await GetRequiredService<CustomerAdminDashboardReadService>().GetAsync(tenantA, now, ct);
+            await readUow.CompleteAsync(ct);
+        }
 
         Assert.Equal(1L, summary.CustomerCount);
         Assert.Equal(1L, summary.ConversationCount);
