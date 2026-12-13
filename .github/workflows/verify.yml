@@ -487,6 +487,8 @@ jobs:
           mkdir -p artifacts/postgres
           docker run --rm \
             -v "$PWD/artifacts/postgres:/out" \
+            -e "RUNNER_UID=$(id -u)" \
+            -e "RUNNER_GID=$(id -g)" \
             debian:12-slim \
             bash -lc '
               set -euo pipefail
@@ -500,6 +502,7 @@ jobs:
               export LD_LIBRARY_PATH="/out/root/usr/lib/x86_64-linux-gnu:/out/root/lib/x86_64-linux-gnu"
               /out/root/usr/lib/postgresql/15/bin/postgres --version
               /out/root/usr/lib/postgresql/15/bin/initdb --version
+              chown -R "$RUNNER_UID:$RUNNER_GID" /out/root
             '
 
           pgvector_container="$(docker create pgvector/pgvector:1.0.0-pg15-bookworm)"
