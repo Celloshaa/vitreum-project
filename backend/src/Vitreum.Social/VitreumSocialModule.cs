@@ -29,6 +29,7 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddTransient<SocialCommandExecutor>();
         services.AddTransient<IInstagramOperatingPlane, InstagramOperatingPlane>();
         services.AddTransient<CustomerInstagramDashboardReadService>();
+        services.AddTransient<PlatformOwnerSocialReadService>();
         services.AddHostedService<SocialInboundWorker>();
         services.AddTransient<SocialInboundProcessor>();
         services.AddAbpDbContext<VitreumSocialDbContext>();

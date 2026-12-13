@@ -217,6 +217,46 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
     }
 
     [Fact]
+    public async Task PlatformOwnerReadModelsDenyOrdinaryUsersAndExposeSafeCrossTenantIdentityEvidence()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var reads = GetRequiredService<PlatformOwnerIdentityReadService>();
+        var ownerSubject = $"google-owner-read-{Guid.NewGuid():N}";
+        var targetSubject = $"google-target-read-{Guid.NewGuid():N}";
+        var owner = await identity.GetOrCreateExternalUserAsync(
+            "google", ownerSubject, "owner-read@example.test", true, "Owner Read", cancellationToken);
+        var target = await identity.GetOrCreateExternalUserAsync(
+            "google", targetSubject, "target-read@example.test", true, "Target Read", cancellationToken);
+        Assert.NotEqual(owner.TenantId, target.TenantId);
+        Assert.True(await identity.EnsurePlatformOwnerBootstrapAsync(owner.UserId, cancellationToken));
+
+        var denied = await Assert.ThrowsAsync<BusinessException>(() =>
+            reads.GetUsersAsync(target.UserId, 200, cancellationToken));
+        Assert.Equal("identity.platform_owner_required", denied.Code);
+
+        var overview = await reads.GetOverviewAsync(owner.UserId, cancellationToken);
+        var users = await reads.GetUsersAsync(owner.UserId, 500, cancellationToken);
+        var targetRow = Assert.Single(users.Where(item => item.UserId == target.UserId));
+        Assert.Equal(target.TenantId, targetRow.TenantId);
+        Assert.Equal("Target Read", targetRow.DisplayName);
+        Assert.Equal("target-read@example.test", targetRow.Email);
+        Assert.False(targetRow.PlatformOwner);
+        Assert.True(overview.UserCount >= 2);
+        Assert.True(overview.TenantCount >= 2);
+        Assert.True(overview.PlatformOwnerCount >= 1);
+
+        var audit = await reads.GetCapabilityAuditAsync(owner.UserId, 500, cancellationToken);
+        Assert.Contains(audit, item => item.UserId == owner.UserId && item.Source == "bootstrap-config");
+
+        var serialized = JsonSerializer.Serialize(new { users, audit });
+        Assert.DoesNotContain(ownerSubject, serialized, StringComparison.Ordinal);
+        Assert.DoesNotContain(targetSubject, serialized, StringComparison.Ordinal);
+        Assert.DoesNotContain("passwordHash", serialized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("subject", serialized, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task SessionControllerAuthenticatesCredentialsAndCreatesADurableProductSession()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

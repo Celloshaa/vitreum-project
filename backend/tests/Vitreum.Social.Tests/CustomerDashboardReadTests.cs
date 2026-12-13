@@ -19,6 +19,8 @@ public sealed class DashboardReadTestModule : AbpModule
     {
         context.Services.Replace(
             ServiceDescriptor.Singleton<IInstagramOperatingPlane, DashboardOperatingPlaneProbe>());
+        context.Services.Replace(
+            ServiceDescriptor.Singleton<IAdvancedBrowserService, DashboardAdvancedBrowserProbe>());
     }
 }
 

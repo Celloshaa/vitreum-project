@@ -19,6 +19,7 @@ public sealed class VitreumIdentityModule : AbpModule
         var configuration = services.GetConfiguration();
 
         services.AddAbpDbContext<VitreumIdentityDbContext>();
+        services.AddTransient<PlatformOwnerIdentityReadService>();
         services.AddSingleton(GoogleAuthContract.FromConfiguration(configuration));
         services.AddHttpClient<IGoogleOidcClient, GoogleOidcClient>(client =>
         {

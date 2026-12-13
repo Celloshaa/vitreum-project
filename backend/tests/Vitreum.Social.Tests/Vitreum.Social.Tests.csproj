@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Vitreum.Admin/Vitreum.Admin.csproj" />
+    <ProjectReference Include="../../src/Vitreum.Host/Vitreum.Host.csproj" />
     <ProjectReference Include="../../src/Vitreum.Social/Vitreum.Social.csproj" />
   </ItemGroup>
 </Project>

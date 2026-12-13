@@ -363,6 +363,60 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
     }
 
     [Fact]
+    public async Task OwnerSnapshotExposesUsageDimensionsAndPendingReconciliationEvidence()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var recorder = GetRequiredService<AiUsageRecorder>();
+        var reads = GetRequiredService<AiUsageReadService>();
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var flow = $"test.owner.dimension.{Guid.NewGuid():N}";
+        var reconciliationFlow = $"test.owner.reconciliation.{Guid.NewGuid():N}";
+        var from = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var to = DateTimeOffset.UtcNow.AddMinutes(5);
+
+        var context = VitreumAiExecutionContext.User(tenantId, userId, flow, AiLogicalModels.ChatPrimary);
+        var invocationId = await recorder.BeginAsync(context, AiModality.Chat, 12, null, cancellationToken);
+        await recorder.CompleteAsync(
+            invocationId,
+            AiExecutionSource.Provider,
+            true,
+            4,
+            new AiProviderUsageEvidence("cloudflare-workers-ai", "provider-chat", "req-owner", 6, 2, 8, 1, null, null, null),
+            new AiCacheObservation(0, 1, "owner-hash"),
+            cancellationToken);
+
+        var reconciliationId = Guid.NewGuid();
+        await using (var scope = GetRequiredService<IServiceScopeFactory>().CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<VitreumAiDbContext>();
+            var reconciliation = new AiUsageLedger(
+                reconciliationId,
+                VitreumAiExecutionContext.System(tenantId, reconciliationFlow, AiLogicalModels.ChatPrimary),
+                AiModality.Chat,
+                3,
+                null,
+                DateTimeOffset.UtcNow);
+            reconciliation.MarkPendingReconciliation("finalize_failed");
+            db.UsageLedger.Add(reconciliation);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        var snapshot = await reads.GetOwnerSnapshotAsync(from, to, 500, cancellationToken);
+        var dimension = Assert.Single(snapshot.Dimensions.Where(item => item.Flow == flow));
+        Assert.Equal(tenantId, dimension.TenantId);
+        Assert.Equal(userId, dimension.VitreumUserId);
+        Assert.Equal(16L, dimension.Totals.VstTotalUnits);
+        Assert.Equal(8L, dimension.Totals.ProviderTotalTokens);
+        Assert.Equal(1L, dimension.Totals.CacheMissCount);
+
+        var attention = Assert.Single(snapshot.Attention.Where(item => item.InvocationId == reconciliationId));
+        Assert.Equal(AiLedgerStatus.PendingReconciliation, attention.Status);
+        Assert.Equal(reconciliationFlow, attention.Flow);
+        Assert.Equal("finalize_failed", attention.FailureCode);
+    }
+
+    [Fact]
     public async Task AiUsageLedgerMigrationIsApplied()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
