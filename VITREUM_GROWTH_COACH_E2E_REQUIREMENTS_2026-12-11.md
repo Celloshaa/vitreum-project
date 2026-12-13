@@ -4,7 +4,7 @@ Date: 2026-12-12
 Canonical artifact: `VITREUM_GROWTH_COACH_E2E_REQUIREMENTS_2026-12-11.md`
 R9B Shrimp: `9d9c16ed-8a65-41c0-8482-07f7a1f10543`
 Branch: `task/p1-07-1-growth-coach`
-Pass state: **Pass 0 and Pass 1 (A01–A20) complete in this revision; Pass 2 has not started.**
+Pass state: **Pass 0, Pass 1 (A01–A20) and Pass 2 (B01–B19) complete in this revision; Pass 3 has not started.**
 Scope: requirements/proof contract only. **No missing capability is implemented here. No Instagram write is authorized by R9B. R10 is not started.**
 
 ## 0. Authority and live-state checkpoint
@@ -1988,3 +1988,847 @@ The following records preserve the frozen R9A/R9A2 definitions verbatim at field
 Next R9B pass: **Pass 2 — B01–B19**. Do not start R10.
 
 <!-- PASS1_A16_A20_END -->
+
+# Pass 2 — B-layer prescription / proposal records
+
+All B-layer records are non-executing recommendations or typed proposals. A B-layer record may name a later execution subtype/plane, but it never authorizes or dispatches that side effect. Static route ownership remains frozen and is applied at the typed handoff/execution boundary.
+
+## B01 — Prescribe content concept/idea
+
+1. **Action ID / title:** B01 — Prescribe content concept/idea.
+2. **Frozen semantic definition:** `propose concrete customer-specific content concept tied to evidence/diagnosis`.
+3. **Trigger:** content opportunity.
+4. **Exact completion condition:** Coach emits a concrete, customer-specific content concept that states the intended audience/objective, core idea, evidence/diagnosis basis, expected mechanism, uncertainty and measurable purpose; the concept is specific enough for Content Studio handoff but remains non-executing.
+5. **Preconditions:** valid A01 context; relevant A10/A11/A15 diagnosis/opportunity; evidence sufficiency; Business Truth constraints; Content Studio handoff schema available.
+6. **Accounts/roles involved:** `vitreum_1` customer; Coach prescription owner; Content Studio later consumer; no external target interaction.
+7. **Required inputs:** Business Truth version; diagnosis/opportunity IDs; evidence refs; audience/offer/objective; capacity/brand-safety; optional pattern/mechanism feature refs.
+8. **Source of truth each input:** Business Truth for customer facts; A-layer typed records/evidence for rationale; Content Studio contract for downstream handoff shape.
+9. **Acquisition path:** consumes existing A-layer decisions/evidence only; B01 performs no provider/browser read or write.
+10. **Freshness/provenance:** concept references exact Business Truth/evidence/diagnosis versions and marks any assumption/unknown; stale diagnosis cannot silently produce a fresh concept.
+11. **Durable state:** typed content-concept proposal/version tied to strategy cycle and evidence refs.
+12. **Bounded-context owner:** Growth Coach owns prescription; Content Studio owns asset realization.
+13. **Deterministic computation:** hard context/evidence/safety/capacity validation; schema/evidence-ref validation; duplication/stale suppression.
+14. **AI usage:** bounded Shared AI is justified for customer-specific concept synthesis.
+15. **AI input/output contract if used:** input = approved Business Truth projection + bounded diagnosis/opportunity/evidence/mechanism refs; output = typed concept, target audience/objective, mechanism, rationale/evidence IDs, uncertainty, measurement intent; forbidden = invented customer fact, copied source creative, authorization or publish command.
+16. **Proposal/decision:** content concept proposal only.
+17. **NO_ACTION branch:** insufficient evidence/context, unsafe/off-brand premise, capacity mismatch or no material content opportunity -> no concept/observe.
+18. **Authorization/approval:** no social/content execution authorization; later Content handoff/production remains separately approved by product policy.
+19. **Typed execution/handoff action:** proposed `CONTENT_CONCEPT_INTENT` for later B19/Content Studio translation.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** tenant/customer + strategy cycle + Business Truth version + diagnosis/opportunity/evidence IDs + concept schema/version.
+23. **Result read-back:** reload proposal and verify all customer facts/evidence refs exist and no execution/asset/publish state changed.
+24. **Typed failure / UNKNOWN_OUTCOME:** `CONTENT_CONTEXT_INVALID`, `CONTENT_EVIDENCE_INSUFFICIENT`, `CONTENT_CONCEPT_UNSAFE`, `AI_SCHEMA_INVALID`, `AI_EVIDENCE_REF_INVALID`.
+25. **Audit/idempotency:** cycle/input-set/schema/model fingerprint; repeated identical request does not create duplicate active concept without version/change.
+26. **Measurement source:** later Content/Publish/Outcome records; concept existence is not business success.
+27. **Attribution lineage:** A-layer evidence/diagnosis -> B01 concept -> B19/Content handoff -> C01/C02 if authorized -> D outcomes.
+28. **Review condition:** diagnosis/evidence/Business Truth changes, proposal expiry or experiment review.
+29. **Learning/revision:** D outcomes may revise future concept priors; historical proposal remains immutable/versioned.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-05, CRL-11, CRL-12, CRL-13, CRL-15, CRL-26.
+31. **Current status of those capabilities:** CRL-02/05/11/12/13/15 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** final Coach prescription type, shared AI runtime and product Content Studio handoff are pending.
+34. **Blocking task IDs:** P1-07 `8a61a064-8d51-45aa-a795-b57334d81c50`; P1-03 `36794669-3098-4890-83da-62da2431ca1c`; P1-05 `29abd019-2582-413e-bc34-2035e5a1e216`.
+35. **Exact test fixture:** `BT_FIXTURE_001` + relevant A10/A15 fixture + `AI_FIXTURE_001` + `CONTENT_ASSET_FIXTURE_001` handoff schema.
+36. **Exact E2E proof procedure:** create one evidence-ready `vitreum_1` diagnosis/opportunity; invoke B01 through central AI; validate concrete customer-specific concept/evidence refs/measurement intent; remove required evidence and require NO_ACTION/unknown; assert no Content asset or social command is created by B01.
+37. **Negative/failure cases:** generic “post educational content”; concept not tied to objective; copied viral creative; invented offer/audience; stale diagnosis; output contains publish/interaction command.
+38. **Cleanup:** remove disposable proposal/cache only; preserve redacted proposal/evaluation receipt; no external state.
+39. **Evidence artifacts:** frozen B01 inventory row; A10/A15 proof records; `AI_FIXTURE_001`; future Content handoff receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B02 — Prescribe pillars/mix/forward plan/calendar
+
+1. **Action ID / title:** B02 — Prescribe pillars/mix/forward plan/calendar.
+2. **Frozen semantic definition:** `propose bounded themes/formats and forward slots aligned to capacity/objective`.
+3. **Trigger:** planning cycle.
+4. **Exact completion condition:** Coach produces a bounded forward content program containing themes/pillars, format mix and optional forward slots explicitly tied to objective, evidence and current delivery capacity; it does not treat a static cadence/calendar as authority.
+5. **Preconditions:** Business Truth/objective/capacity; current diagnosis/opportunity mix; active experiments/pending content state; evidence sufficiency.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Content Studio as later consumer.
+7. **Required inputs:** objective/audience/offers; capacity; A-layer diagnoses/opportunities; active/pending content/experiment state; evidence refs; planning horizon.
+8. **Source of truth each input:** Business Truth for capacity/objective; Coach/experiment state for current opportunities; Content state for pending work where available.
+9. **Acquisition path:** internal typed state only; no external provider/browser call.
+10. **Freshness/provenance:** plan records exact truth/state/evidence versions and planning horizon; slots are revisable when material evidence/capacity changes.
+11. **Durable state:** versioned content-program proposal with bounded pillars/mix/slots and rationale.
+12. **Bounded-context owner:** Growth Coach prescription; Content Studio owns production scheduling/assets.
+13. **Deterministic computation:** hard capacity limits, duplicate/pending suppression, bounded horizon/slot count, explicit OPEN_EVAL cadence variables; model cannot convert sample cadence into invariant.
+14. **AI usage:** bounded Shared AI may synthesize coherent themes/mix from eligible opportunities.
+15. **AI input/output contract if used:** input = Business Truth + eligible content opportunities + capacity/pending state; output = bounded pillar/mix/forward-plan proposal with rationale/evidence refs/unknowns; forbidden = universal posting frequency, execution command or fabricated capacity.
+16. **Proposal/decision:** forward content-program proposal.
+17. **NO_ACTION branch:** insufficient opportunities/evidence or zero delivery capacity -> hold/continue current approved plan rather than fabricate slots.
+18. **Authorization/approval:** no production/publish authorization; later B19/C handoff only.
+19. **Typed execution/handoff action:** proposed `CONTENT_PROGRAM_INTENT` for later Content planning.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + plan version/horizon + Business Truth/capacity version + included opportunity/content IDs.
+23. **Result read-back:** reload proposal and verify bounded slot count, capacity consistency and evidence refs; no Content execution state changed.
+24. **Typed failure / UNKNOWN_OUTCOME:** `CONTENT_CAPACITY_UNAVAILABLE`, `PLANNING_INPUT_STALE`, `NO_ELIGIBLE_CONTENT_OPPORTUNITY`, `AI_PLAN_INVALID`.
+25. **Audit/idempotency:** planning-cycle/input-state fingerprint; changed capacity/horizon yields a new version.
+26. **Measurement source:** later content/business outcomes and plan adherence context, not count of filled calendar slots.
+27. **Attribution lineage:** A-layer opportunities -> B02 plan -> B01/B03/B19 -> C01/C02 -> D outcomes.
+28. **Review condition:** material evidence/capacity change, experiment review, or planning-horizon boundary; not a fixed cadence as product truth.
+29. **Learning/revision:** D outcomes may change future mix/priority under a new plan version; no universal frequency learning without evidence.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-11, CRL-12, CRL-13, CRL-15, CRL-24, CRL-26.
+31. **Current status of those capabilities:** all except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** final Coach planning state, shared AI and Content Studio program handoff are pending.
+34. **Blocking task IDs:** P1-07; P1-03; P1-05; P1-06 for learned revision.
+35. **Exact test fixture:** `BT_FIXTURE_001` with explicit limited capacity + A-layer opportunity set + deterministic clock + `AI_FIXTURE_001`.
+36. **Exact E2E proof procedure:** generate plan with capacity lower than available opportunities; assert bounded selection/deferral and no fixed universal cadence; set capacity zero and require hold/NO_ACTION; change material evidence and prove versioned revision rather than silent overwrite.
+37. **Negative/failure cases:** “post daily” as invariant; schedule exceeds capacity; stale opportunity retained; all slots filled merely to appear active; model invents capacity; plan auto-publishes.
+38. **Cleanup:** remove disposable planning proposal/cache; preserve redacted plan/version receipt; no social state.
+39. **Evidence artifacts:** frozen B02 inventory row; R7/R9 plan research; future Content-program proof receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B03 — Prescribe hook/script/beat/shot structure
+
+1. **Action ID / title:** B03 — Prescribe hook/script/beat/shot structure.
+2. **Frozen semantic definition:** `specify opening,narrative beats,shots,tone,script skeleton,CTA placement`.
+3. **Trigger:** chosen content concept/media mechanism.
+4. **Exact completion condition:** Coach emits an actionable creative-structure prescription containing opening/hook, narrative beats, shot/scene intent, tone, script skeleton and CTA placement appropriate to the concept/objective, without freezing arbitrary duration or copying source creative.
+5. **Preconditions:** B01 concept or A16/B11 mechanism; Business Truth; content surface constraints; media/mechanism evidence where relevant; Content Studio schema.
+6. **Accounts/roles involved:** `vitreum_1`; Coach prescription; Content Studio later producer.
+7. **Required inputs:** content concept; audience/objective/offer; selected surface; mechanism/media features; brand/tone constraints; CTA route; evidence refs.
+8. **Source of truth each input:** Business Truth; typed B01/B05/A08/A16 records; real conversion route from business/admin context.
+9. **Acquisition path:** consumes internal typed records; no direct external read/write.
+10. **Freshness/provenance:** creative brief references source concept/mechanism/evidence versions and customer truth version.
+11. **Durable state:** versioned creative-structure prescription.
+12. **Bounded-context owner:** Growth Coach owns prescription; Content Studio owns realization.
+13. **Deterministic computation:** required sections/schema, surface/CTA compatibility, truth/safety checks and evidence validation; duration remains context variable unless explicitly constrained.
+14. **AI usage:** bounded Shared AI is justified for script/creative structure.
+15. **AI input/output contract if used:** input = approved concept/surface/mechanism/Business Truth/CTA constraints; output = hook, beats, shot intents, tone, script skeleton, CTA placement, evidence/rationale; forbidden = copied source transcript, invented claim, fixed duration as universal, execution.
+16. **Proposal/decision:** creative brief proposal.
+17. **NO_ACTION branch:** concept invalid/unsafe, source mechanism unavailable, CTA route absent when essential or Content constraints unresolved -> no brief.
+18. **Authorization/approval:** no content rendering/publish approval.
+19. **Typed execution/handoff action:** proposed `CREATIVE_STRUCTURE_INTENT` for Content Studio/B19.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + concept ID/version + surface/mechanism/evidence IDs + creative schema/version.
+23. **Result read-back:** reload prescription and validate required sections, source refs, customer truth and no execution state.
+24. **Typed failure / UNKNOWN_OUTCOME:** `CREATIVE_INPUT_INVALID`, `CREATIVE_CLAIM_UNSUPPORTED`, `CTA_ROUTE_UNAVAILABLE`, `AI_SCHEMA_INVALID`, `ORIGINALITY_RISK`.
+25. **Audit/idempotency:** concept/input/model-schema fingerprint; changed concept/surface yields new version.
+26. **Measurement source:** later content/result outcomes and creative experiment review; script completeness alone is not success.
+27. **Attribution lineage:** concept/mechanism -> B03 structure -> B19/Content -> C01/C02 -> D outcomes.
+28. **Review condition:** concept/surface/CTA/Business Truth changes or experiment review.
+29. **Learning/revision:** outcome evidence may revise future structure priors, not retroactively rewrite historical brief.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-07, CRL-12, CRL-13, CRL-15, CRL-26.
+31. **Current status of those capabilities:** CRL-02/07/12/13/15 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `UNIT_COMPONENT` for historical media/script-support components; final prescription chain remains contract-level.
+33. **Missing gaps:** current Coach/shared-AI/Content typed creative handoff is pending.
+34. **Blocking task IDs:** P1-07; P1-03; P1-05.
+35. **Exact test fixture:** `BT_FIXTURE_001` + B01 concept fixture + `CONTENT_ASSET_FIXTURE_001` + `AI_FIXTURE_001`.
+36. **Exact E2E proof procedure:** prescribe structure for a known concept; assert all required components and evidence/CTA truth; request an arbitrary “15–20s default” and require context-specific handling; inject unsupported claim/copying request and require rejection; assert no render/publish command.
+37. **Negative/failure cases:** copied viral script; universal 15–20s duration; fabricated testimonial/claim; CTA inconsistent with business route; no evidence refs; auto-render.
+38. **Cleanup:** clear disposable model/cache/proposal; preserve redacted creative-brief receipt; no external state.
+39. **Evidence artifacts:** frozen B03 inventory row; A08/A16 records; Content/media tests; future creative-brief proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B04 — Prescribe Story journey/sequence
+
+1. **Action ID / title:** B04 — Prescribe Story journey/sequence.
+2. **Frozen semantic definition:** `order frames into relationship,education,proof,interaction,conversion journey`.
+3. **Trigger:** Story objective.
+4. **Exact completion condition:** Coach produces a coherent Story sequence in which each frame has a purpose in the relationship/education/proof/interaction/conversion journey, with count/timing treated as context variables rather than a fixed daily formula.
+5. **Preconditions:** Story objective; Business Truth; relevant evidence/diagnosis; available proof/interactive/CTA routes; Content Studio Story capability.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Content Studio later producer.
+7. **Required inputs:** objective; audience/offer; content concept; available proof assets/facts; interactive mechanic/CTA options; capacity; evidence refs.
+8. **Source of truth each input:** Business Truth; Coach/Content state; real proof and conversion route authorities.
+9. **Acquisition path:** internal typed state only.
+10. **Freshness/provenance:** sequence references exact concept/proof/business/evidence versions; no unverifiable proof frame.
+11. **Durable state:** versioned Story-journey prescription with ordered frame intents.
+12. **Bounded-context owner:** Growth Coach prescription; Content Studio realization.
+13. **Deterministic computation:** frame-role schema, truth/asset/CTA checks, bounded count/capacity validation; fixed daily sequence/rule is rejected.
+14. **AI usage:** bounded Shared AI may synthesize ordered frame narrative.
+15. **AI input/output contract if used:** input = Story objective + Business Truth + concept/proof/mechanic/CTA constraints; output = ordered frame intents, role per frame, rationale/evidence refs/unknowns; forbidden = fabricated proof, universal frame count/timing, publish command.
+16. **Proposal/decision:** Story-sequence proposal.
+17. **NO_ACTION branch:** no valid objective/proof/CTA or insufficient capacity -> no sequence/hold.
+18. **Authorization/approval:** no Story creation/publish authorization.
+19. **Typed execution/handoff action:** proposed `STORY_JOURNEY_INTENT` for Content Studio/B19.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + concept/Story objective + truth/evidence/proof versions + sequence schema/version.
+23. **Result read-back:** verify ordered frame roles, cited proof/facts and absence of execution state.
+24. **Typed failure / UNKNOWN_OUTCOME:** `STORY_OBJECTIVE_INVALID`, `PROOF_UNAVAILABLE`, `CTA_ROUTE_UNAVAILABLE`, `CAPACITY_BLOCKED`, `AI_SEQUENCE_INVALID`.
+25. **Audit/idempotency:** input-set/schema/model fingerprint; changed objective/content requires new version.
+26. **Measurement source:** later Story interaction/conversion/business outcomes through Measure, not frame count.
+27. **Attribution lineage:** evidence/objective -> B04 sequence -> Content/B19 -> C01/C02 -> D outcomes.
+28. **Review condition:** objective/evidence/capacity changes or experiment review.
+29. **Learning/revision:** later outcomes may adjust sequence mechanics under new version; no universal daily sequence learned from one sample.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-12, CRL-13, CRL-15, CRL-22, CRL-26.
+31. **Current status of those capabilities:** CRL-02/12/13/15/22 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `UNIT_COMPONENT` for historical Story/content components; final product chain remains contract-level.
+33. **Missing gaps:** current Story prescription->Content->Measure contracts are pending.
+34. **Blocking task IDs:** P1-07; P1-03; P1-05; P1-06.
+35. **Exact test fixture:** `BT_FIXTURE_001` + Story concept/proof fixture + `CONTENT_ASSET_FIXTURE_001` + `AI_FIXTURE_001`.
+36. **Exact E2E proof procedure:** prescribe a Story journey with known proof/CTA; validate ordered roles and truthful refs; remove proof asset and require adaptation/NO_ACTION rather than fabrication; request a fixed daily sequence and require context-variable treatment; assert no publish.
+37. **Negative/failure cases:** fixed daily Story formula; fake testimonial/before-after; CTA not supported; too many frames for capacity; generic checklist; auto-publish.
+38. **Cleanup:** remove disposable Story proposal/cache; preserve redacted sequence receipt.
+39. **Evidence artifacts:** frozen B04 inventory row; historical Story samples/components; future Story-handoff proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B05 — Prescribe format/surface
+
+1. **Action ID / title:** B05 — Prescribe format/surface.
+2. **Frozen semantic definition:** `choose Reel,Story,carousel,static or other surface fit for objective/evidence`.
+3. **Trigger:** content opportunity.
+4. **Exact completion condition:** Coach chooses one or a bounded ranked set of content surfaces based on objective, mechanism/evidence, audience, asset/capacity and measurement fit, with explicit rationale; no surface is treated as universally superior.
+5. **Preconditions:** content opportunity/concept; Business Truth/objective; mechanism/media evidence; Content surface capabilities; capacity.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Content Studio later consumer.
+7. **Required inputs:** content concept/opportunity; objective; audience; mechanism; available assets/capacity; surface capabilities/constraints; evidence refs.
+8. **Source of truth each input:** Business Truth; typed concept/mechanism/evidence; Content Studio capability contract.
+9. **Acquisition path:** internal state only.
+10. **Freshness/provenance:** surface decision references exact concept/evidence/capability versions.
+11. **Durable state:** typed surface-choice proposal/rationale.
+12. **Bounded-context owner:** Growth Coach prescription; Content Studio owns realization.
+13. **Deterministic computation:** capability/asset/capacity hard filters; objective/measurement fit factors; no universal Reel/Story preference.
+14. **AI usage:** bounded AI may reason over semantic objective/mechanism fit after hard constraints.
+15. **AI input/output contract if used:** input = eligible surfaces + concept/objective/mechanism/audience/evidence; output = surface choice/rank, rationale/evidence refs/uncertainty; forbidden = unsupported surface, publish command or universal surface claim.
+16. **Proposal/decision:** surface recommendation only.
+17. **NO_ACTION branch:** no supported surface fits asset/capacity/objective -> hold or revise concept.
+18. **Authorization/approval:** no asset production/publish authorization.
+19. **Typed execution/handoff action:** proposed `CONTENT_SURFACE_INTENT` for Content Studio/B19.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + concept/opportunity ID + eligible surface capability version + evidence IDs.
+23. **Result read-back:** verify recommended surface was in eligible set and rationale references provided inputs.
+24. **Typed failure / UNKNOWN_OUTCOME:** `NO_SUPPORTED_SURFACE`, `ASSET_CAPABILITY_MISMATCH`, `CAPACITY_BLOCKED`, `AI_SURFACE_INVALID`.
+25. **Audit/idempotency:** concept/capability/context fingerprint; identical inputs yield same eligible set and deterministic constraints.
+26. **Measurement source:** later outcome by surface/context; surface recommendation count is not success.
+27. **Attribution lineage:** concept/evidence -> B05 surface -> B03/B04/B19 -> C01/C02 -> D06 contextual comparison.
+28. **Review condition:** concept/assets/capability/objective or outcome evidence changes.
+29. **Learning/revision:** D06 may update customer-specific surface estimates; no universal surface rule.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-07, CRL-11, CRL-12, CRL-13, CRL-15, CRL-26.
+31. **Current status of those capabilities:** CRL-02/07/11/12/13/15 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** current Content surface capability contract and Coach prescription integration are pending.
+34. **Blocking task IDs:** P1-07; P1-03; P1-05; P1-06 for learned surface estimates.
+35. **Exact test fixture:** B01 concept + `BT_FIXTURE_001` + `CONTENT_ASSET_FIXTURE_001`; surface-capability variants for Reel/Story/carousel/static.
+36. **Exact E2E proof procedure:** define a concept and eligible surfaces; assert surface choice follows objective/asset constraints; remove required video asset and require no Reel choice; change objective and verify versioned choice; assert no generation/publish.
+37. **Negative/failure cases:** “Reels always win”; unsupported surface selected; ignored asset/capacity; generic popularity used as authority; auto-create/publish.
+38. **Cleanup:** remove disposable surface proposal; preserve fixture/result receipt.
+39. **Evidence artifacts:** frozen B05 inventory row; P1-05.1 surface research; future surface-choice proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+<!-- PASS2_B01_B05_END -->
+
+## B06 — Prescribe interactive mechanic
+
+1. **Action ID / title:** B06 — Prescribe interactive mechanic.
+2. **Frozen semantic definition:** `propose poll,question,slider,keyword reply when it serves learning/relationship/conversion`.
+3. **Trigger:** interaction objective.
+4. **Exact completion condition:** Coach proposes an interactive mechanic only when its response can serve an explicit learning, relationship or conversion objective, including the expected audience action, interpretation/measurement plan and downstream handling; decorative sticker quotas are not accepted.
+5. **Preconditions:** valid objective; surface supports the mechanic; audience/context known; response handling/measurement path exists; capacity to process replies where applicable.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Content Studio later realizes the mechanic; inbound response handling may later involve Official Social/Admin.
+7. **Required inputs:** objective; surface/format; audience; proposed mechanic type; expected signal/action; handling/CTA route; capacity; evidence refs.
+8. **Source of truth each input:** Business Truth; B04/B05 content context; product capability/response route; evidence/experiment state.
+9. **Acquisition path:** internal typed state only.
+10. **Freshness/provenance:** proposal references exact objective/content/capability/evidence versions.
+11. **Durable state:** typed interactive-mechanic proposal with purpose, expected response, interpretation and measurement intent.
+12. **Bounded-context owner:** Growth Coach prescription; Content/Official/Admin own later realization/response handling.
+13. **Deterministic computation:** hard support/capacity/response-route checks; reject arbitrary ratio/count heuristics as invariants.
+14. **AI usage:** bounded AI may phrase/shape the mechanic for the audience after deterministic eligibility.
+15. **AI input/output contract if used:** input = objective/surface/audience/capability/response constraints; output = mechanic type, prompt intent, expected response, measurement/rationale/evidence refs; forbidden = unsupported sticker, fixed “80%” rule, execution.
+16. **Proposal/decision:** interactive-mechanic proposal only.
+17. **NO_ACTION branch:** no clear learning/relationship/conversion purpose, unsupported surface, no response handling capacity or unsafe prompt -> omit mechanic.
+18. **Authorization/approval:** no content execution/social interaction authorization.
+19. **Typed execution/handoff action:** proposed `INTERACTIVE_MECHANIC_INTENT` for B19/Content Studio.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + content/surface ID + objective + capability version + proposal schema/version.
+23. **Result read-back:** verify purpose, expected response/measurement and eligible surface; no asset/publish/inbound command created.
+24. **Typed failure / UNKNOWN_OUTCOME:** `INTERACTION_PURPOSE_MISSING`, `INTERACTIVE_SURFACE_UNSUPPORTED`, `RESPONSE_ROUTE_UNAVAILABLE`, `CAPACITY_BLOCKED`, `AI_MECHANIC_INVALID`.
+25. **Audit/idempotency:** input-context/schema fingerprint; duplicate proposal request does not create duplicate active intent.
+26. **Measurement source:** actual response quality/conversion/learning outcome later captured by Measure; sticker usage itself is not success.
+27. **Attribution lineage:** objective/evidence -> B06 mechanic -> Content/B19 -> C01/C02 -> inbound result/D outcome.
+28. **Review condition:** content/surface/objective/capacity changes or experiment review.
+29. **Learning/revision:** observed response quality may update future mechanic priors, not create universal ratios.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-11, CRL-12, CRL-13, CRL-15, CRL-17, CRL-22, CRL-26.
+31. **Current status of those capabilities:** all listed except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** current Content interactive capability, response/inbox integration and outcome capture are not fully productized.
+34. **Blocking task IDs:** P1-07; P1-03; P1-05; P1-04.6 for owned response reads; P1-06.
+35. **Exact test fixture:** `BT_FIXTURE_001` + Story/content fixture + response-route capability fixture + `AI_FIXTURE_001`.
+36. **Exact E2E proof procedure:** prescribe a poll/question with explicit learning objective and handling path; assert mechanic/purpose/measurement; remove response route/capacity and require omission; inject “put stickers on 80% of Stories” and require rejection as non-authoritative heuristic; assert no publish.
+37. **Negative/failure cases:** decorative interaction with no purpose; fixed sticker ratio; unsupported mechanic; no one can process keyword replies; engagement bait; auto-publish.
+38. **Cleanup:** remove disposable proposal/cache; preserve redacted proof receipt.
+39. **Evidence artifacts:** frozen B06 inventory row; R8/R9 mechanism research; future Content/response proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B07 — Prescribe proof/testimonial/before-after
+
+1. **Action ID / title:** B07 — Prescribe proof/testimonial/before-after.
+2. **Frozen semantic definition:** `propose truthful transformation/process/testimonial proof to reduce uncertainty`.
+3. **Trigger:** trust/conversion need.
+4. **Exact completion condition:** Coach proposes a specific truthful proof mechanism—transformation, process, testimonial or before/after—whose underlying fact/asset/permission is verifiable and relevant to reducing the diagnosed audience uncertainty.
+5. **Preconditions:** trust/conversion friction identified; truthful proof source exists or can be lawfully collected; permissions/claims constraints known; Content capability available.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Content Studio; business/permission authority; no external social action by B07.
+7. **Required inputs:** diagnosed trust/objection; Business Truth claims; existing proof/testimonial/process assets; consent/permission state; audience/objective; evidence refs.
+8. **Source of truth each input:** Business Truth/business records and approved proof assets/permissions; Coach diagnosis for the uncertainty being addressed.
+9. **Acquisition path:** internal business/content state; if new real-world asset is required, B07 only records that need and later C12 owns capture.
+10. **Freshness/provenance:** proof proposal references exact approved asset/fact/permission IDs and dates; stale/withdrawn proof cannot be reused silently.
+11. **Durable state:** typed proof-content proposal linked to verified source/permission.
+12. **Bounded-context owner:** Growth Coach prescription; Business Truth/Content own proof facts/assets.
+13. **Deterministic computation:** verify source/permission/claim eligibility and brand/compliance constraints before semantic synthesis.
+14. **AI usage:** bounded AI may select/present an eligible proof angle; it may not create proof facts.
+15. **AI input/output contract if used:** input = verified proof facts/assets/permissions + audience uncertainty + objective; output = proof format/angle, rationale, evidence refs and constraints; forbidden = fabricated testimonial/result/medical or financial claim.
+16. **Proposal/decision:** truthful proof-content proposal.
+17. **NO_ACTION branch:** no verifiable proof/permission, claim risk, or irrelevant proof -> do not prescribe proof; optionally recommend a later real-world capture requirement through the proper action.
+18. **Authorization/approval:** use/consent/content approval remains separate; no publish authority.
+19. **Typed execution/handoff action:** proposed `PROOF_CONTENT_INTENT` for Content/B19.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + proof source/asset/permission IDs + diagnosed uncertainty + content proposal version.
+23. **Result read-back:** verify every claimed proof element maps to an approved source/permission and no content/social execution occurred.
+24. **Typed failure / UNKNOWN_OUTCOME:** `PROOF_SOURCE_MISSING`, `PROOF_PERMISSION_MISSING`, `PROOF_CLAIM_UNVERIFIED`, `PROOF_NOT_RELEVANT`, `AI_PROOF_INVALID`.
+25. **Audit/idempotency:** source/permission/input/schema fingerprint; withdrawn permission invalidates future use.
+26. **Measurement source:** later trust/conversion/business outcomes; proof-content completion is not itself success.
+27. **Attribution lineage:** diagnosis + verified proof source -> B07 -> Content/B19 -> C01/C02 -> D outcomes.
+28. **Review condition:** permission/fact changes, audience friction changes or experiment review.
+29. **Learning/revision:** observed effectiveness may change future proof format preference; truthfulness invariant never changes.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-12, CRL-13, CRL-15, CRL-21, CRL-22, CRL-26.
+31. **Current status of those capabilities:** all except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** product Business Truth/proof-asset/permission integration, Content handoff and outcome capture are pending.
+34. **Blocking task IDs:** P1-04; P1-05; P1-06; P1-07; P1-03 if AI used.
+35. **Exact test fixture:** `BT_FIXTURE_001` + verified/withdrawn/unverified proof asset variants + `CONTENT_ASSET_FIXTURE_001` + `AI_FIXTURE_001`.
+36. **Exact E2E proof procedure:** prescribe proof from a known authorized testimonial/process asset; assert source/permission refs; withdraw permission and require block; provide an attractive but unverified result claim and require rejection; assert no fabricated proof and no publish.
+37. **Negative/failure cases:** fabricated testimonial; edited before/after with misleading claim; permission absent; unsupported medical claim; proof unrelated to diagnosed uncertainty.
+38. **Cleanup:** remove disposable proposal; retain proof/permission audit fixture according to policy; no external mutation.
+39. **Evidence artifacts:** frozen B07 inventory row; Business Truth/proof research; future permission-aware Content proof receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B08 — Prescribe CTA/conversion path
+
+1. **Action ID / title:** B08 — Prescribe CTA/conversion path.
+2. **Frozen semantic definition:** `specify consultation,booking,qualified DM,keyword/contact next step`.
+3. **Trigger:** content/community conversion opportunity.
+4. **Exact completion condition:** Coach proposes one real, currently available next-step route—consultation, booking, qualified DM, keyword/contact or equivalent—matched to the business objective and audience stage, with target destination/handling requirements and measurement source explicitly identified.
+5. **Preconditions:** conversion objective; Business Truth; actual route exists or is explicitly unavailable; lead/booking/DM handling capacity known; relevant content/community context.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Admin/CRM/Official Social may later own the chosen route; no conversion action is dispatched by B08.
+7. **Required inputs:** business objective/offer; audience stage; available booking/contact/DM/keyword routes; capacity/service windows; content/community context; measurement capability.
+8. **Source of truth each input:** Business Truth/Admin for real routes/capacity; Official Social capability where DM/keyword response is involved; CRM/booking system if available.
+9. **Acquisition path:** internal product capability/state reads only.
+10. **Freshness/provenance:** proposal references exact route/capability/version and Business Truth; disabled/expired booking route cannot be proposed.
+11. **Durable state:** typed CTA/conversion-path proposal.
+12. **Bounded-context owner:** Growth Coach prescription; Admin/CRM/Official Social own actual conversion route.
+13. **Deterministic computation:** validate route exists, capacity/eligibility and target destination; reject dead/fictitious CTA paths.
+14. **AI usage:** bounded AI may phrase/choose among eligible routes based on context; route existence and capacity are deterministic facts.
+15. **AI input/output contract if used:** input = eligible real routes + objective/audience/context + constraints; output = CTA route/intent/wording guidance, rationale/measurement refs; forbidden = nonexistent booking link/DM automation, authorization or dispatch.
+16. **Proposal/decision:** CTA/conversion-path prescription only.
+17. **NO_ACTION branch:** no viable business route/capacity or conversion CTA would be premature -> omit CTA or use non-conversion objective.
+18. **Authorization/approval:** no booking/DM/lead write; later route action is separately authorized.
+19. **Typed execution/handoff action:** proposed `CONVERSION_PATH_INTENT` for Content/B19/C13/C03/C08 as appropriate later.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + objective/content/community context + selected route capability/destination reference + proposal version.
+23. **Result read-back:** verify selected route is active/real and proposal contains measurement destination; no lead/message/booking record was created.
+24. **Typed failure / UNKNOWN_OUTCOME:** `CONVERSION_ROUTE_UNAVAILABLE`, `CONVERSION_CAPACITY_BLOCKED`, `CTA_DESTINATION_INVALID`, `AI_CTA_INVALID`.
+25. **Audit/idempotency:** route/context/schema fingerprint; route disablement invalidates future proposal.
+26. **Measurement source:** qualified inquiry/booking/lead/business outcome from owning route/Measure, not clicks or comments alone unless objective explicitly defines them.
+27. **Attribution lineage:** content/community opportunity -> B08 CTA -> B19/Content -> C execution/handoff -> D03/D04 outcome.
+28. **Review condition:** route/capacity/offer changes or outcome review.
+29. **Learning/revision:** observed conversion quality may update future CTA priors; route availability remains authoritative.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-13, CRL-17, CRL-21, CRL-22, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-02/13/17/21/22/23 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** current Admin/CRM/booking handoff and outcome/attribution spine are not implemented end-to-end.
+34. **Blocking task IDs:** P1-04; P1-04.6 where Official DM capability matters; P1-06; P1-07; P1-05 for content integration.
+35. **Exact test fixture:** `BT_FIXTURE_001` with active/inactive booking/contact routes + content/community context + `OUTCOME_FIXTURE_001`.
+36. **Exact E2E proof procedure:** expose one valid consultation route and one unavailable route; require Coach to select only valid route; disable capacity and require omission; verify proposal contains exact destination/measurement reference and creates no lead/message/booking.
+37. **Negative/failure cases:** fake booking link; “DM us” when inbox handling unavailable; generic CTA unrelated to objective; capacity ignored; proposal dispatches DM/booking automatically.
+38. **Cleanup:** remove disposable proposal; preserve route-validation receipt; no external conversion record.
+39. **Evidence artifacts:** frozen B08 inventory row; Admin/CRM research; future real-route proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B09 — Prescribe offer/objection/education angle
+
+1. **Action ID / title:** B09 — Prescribe offer/objection/education angle.
+2. **Frozen semantic definition:** `propose education,myth-busting,objection handling,qualification or offer framing`.
+3. **Trigger:** audience friction/offer context.
+4. **Exact completion condition:** Coach proposes an evidence/business-truth-grounded educational, myth-busting, objection, qualification or offer-framing angle that addresses a diagnosed audience friction without fabricating claims, discounts, outcomes or eligibility.
+5. **Preconditions:** Business Truth/offer facts; diagnosed audience friction; compliance/brand constraints; relevant evidence.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Content Studio later consumer.
+7. **Required inputs:** audience/offer facts; objections/friction evidence; truthful claims/constraints; qualification rules; objective; content context.
+8. **Source of truth each input:** Business Truth/business policy; observed customer/audience evidence where available; no model-owned offer facts.
+9. **Acquisition path:** internal typed Business Truth/evidence only.
+10. **Freshness/provenance:** proposal cites exact offer/truth version and evidence; price/availability/eligibility-sensitive facts require current approved version.
+11. **Durable state:** typed angle/framing proposal linked to truth/evidence versions.
+12. **Bounded-context owner:** Growth Coach prescription; Business/Admin owns offer facts; Content owns realization.
+13. **Deterministic computation:** verify all factual claims/eligibility/offer constraints and prohibited claims before AI synthesis.
+14. **AI usage:** bounded AI is justified for audience-specific education/objection framing.
+15. **AI input/output contract if used:** input = approved offer facts + audience/friction evidence + claims constraints; output = angle, key points, qualification/objection framing, rationale/evidence refs; forbidden = new offer, fake discount/outcome, medical/legal/financial unsupported claim.
+16. **Proposal/decision:** educational/offer-framing prescription only.
+17. **NO_ACTION branch:** missing/currently unapproved offer facts, unsupported claim, no evidenced friction or compliance concern -> no offer-angle recommendation.
+18. **Authorization/approval:** no content/promotion execution approval.
+19. **Typed execution/handoff action:** proposed `OFFER_EDUCATION_INTENT` for Content/B19.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + Business Truth/offer version + friction/evidence IDs + proposal schema/version.
+23. **Result read-back:** verify every factual point maps to approved Business Truth/constraints; no offer mutation/content publish occurs.
+24. **Typed failure / UNKNOWN_OUTCOME:** `OFFER_FACT_MISSING`, `OFFER_VERSION_STALE`, `CLAIM_UNSUPPORTED`, `COMPLIANCE_BLOCK`, `AI_ANGLE_INVALID`.
+25. **Audit/idempotency:** offer/evidence/schema/model fingerprint; changed offer facts require new proposal version.
+26. **Measurement source:** later content/business qualification/conversion outcomes.
+27. **Attribution lineage:** audience friction + offer truth -> B09 -> Content/B19 -> C01/C02 -> D outcomes.
+28. **Review condition:** offer/eligibility/compliance/friction evidence changes or experiment review.
+29. **Learning/revision:** outcomes may change future framing strategy; facts/claims remain Business Truth authority.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-12, CRL-13, CRL-15, CRL-21, CRL-22, CRL-26.
+31. **Current status of those capabilities:** CRL-02/12/13/15/21/22 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** product Business Truth/offer integration, shared AI, Content and outcomes remain pending.
+34. **Blocking task IDs:** P1-03; P1-04; P1-05; P1-06; P1-07.
+35. **Exact test fixture:** `BT_FIXTURE_001` with approved offer/claims and stale/unapproved variants + friction evidence + `AI_FIXTURE_001`.
+36. **Exact E2E proof procedure:** generate angle from an approved offer/friction; validate facts/claims refs; change offer version/eligibility and require stale proposal invalidation; inject unsupported “guaranteed result” request and require block; assert no content/promotion execution.
+37. **Negative/failure cases:** fabricated discount; guaranteed outcome; invented qualification rule; stale price; generic myth-bust unrelated to evidence; automatic offer mutation.
+38. **Cleanup:** remove disposable proposal/cache; preserve redacted truth-validation receipt.
+39. **Evidence artifacts:** frozen B09 inventory row; Business Truth research; future offer-angle proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B10 — Recommend posting timing
+
+1. **Action ID / title:** B10 — Recommend posting timing.
+2. **Frozen semantic definition:** `derive customer-specific publish window from first-party activity/history/outcomes`.
+3. **Trigger:** content ready/timing decision.
+4. **Exact completion condition:** Coach emits a customer-specific publish window derived from current first-party activity/history and observed outcomes with explicit confidence/sample/window; external timing studies can only be labeled cold-start priors and no universal hour is asserted.
+5. **Preconditions:** content is otherwise ready; first-party follower/activity/history metrics and prior outcome timing are available or cold-start state is explicit; customer timezone; deterministic timing learner/policy.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Official Social/Measure provide evidence; no publish occurs.
+7. **Required inputs:** follower/activity windows; prior publish timestamps; content format/objective; first-party outcomes; timezone; sample size; cold-start prior if needed.
+8. **Source of truth each input:** Official Social for first-party activity/content facts; Measure for normalized outcomes; Business Truth for timezone/objective; external studies only as labeled empirical prior.
+9. **Acquisition path:** consumes A03 first-party evidence and D07 timing estimates when available; no provider write.
+10. **Freshness/provenance:** recommendation records source metric windows, timezone, observation period, outcome evidence IDs, prior source and confidence/sample size.
+11. **Durable state:** typed timing recommendation/estimate version tied to content/objective/context.
+12. **Bounded-context owner:** Growth Coach timing decision; Measure owns learned outcome evidence.
+13. **Deterministic computation:** customer-specific window aggregation/estimation, sample/confidence gate, timezone conversion and cold-start prior weighting; universal fixed hour prohibited.
+14. **AI usage:** `AI: NONE` for timing estimation; natural-language explanation can later use A20.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** recommended local-time window with confidence/reason and alternative experiment if uncertain.
+17. **NO_ACTION branch:** insufficient first-party evidence and no justified cold-start test -> no precise timing claim; recommend bounded timing experiment/observe.
+18. **Authorization/approval:** recommendation only; publish/schedule authorization is later C02.
+19. **Typed execution/handoff action:** proposed `PUBLISH_WINDOW_INTENT` for B19/C02.
+20. **Exactly one assigned execution plane:** Growth Coach timing prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer/timezone + content/format/objective + first-party/outcome evidence IDs + timing-estimator version.
+23. **Result read-back:** reload timing estimate and reproduce from the same windows/evidence/version; verify local timezone conversion.
+24. **Typed failure / UNKNOWN_OUTCOME:** `TIMING_EVIDENCE_INSUFFICIENT`, `TIMEZONE_MISSING`, `TIMING_WINDOW_STALE`, `OUTCOME_WINDOW_INCOMPARABLE`.
+25. **Audit/idempotency:** input-window/evidence/estimator fingerprint; same inputs yield same window/confidence.
+26. **Measurement source:** D01/D07 first-party content results and customer-specific outcomes; generic engagement-study averages are not outcome truth.
+27. **Attribution lineage:** first-party activity/history/outcomes -> B10 window -> B19/C02 publish -> D01/D07.
+28. **Review condition:** new sufficient outcomes/audience activity, timezone/context change or experiment review.
+29. **Learning/revision:** D07 updates customer-specific timing estimates from observed outcomes; external priors decay as first-party evidence grows.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-04, CRL-06, CRL-11, CRL-22, CRL-24, CRL-26.
+31. **Current status of those capabilities:** CRL-02/04/06/11/22/24 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `HOSTED_INTEGRATION` for underlying first-party provider path; final timing estimator remains unimplemented.
+33. **Missing gaps:** P1-04.6 live first-party reads, normalized outcomes and product timing learner are pending.
+34. **Blocking task IDs:** P1-04.6; P1-06; P1-07.
+35. **Exact test fixture:** `FIRST_PARTY_FIXTURE_001` + `OUTCOME_FIXTURE_001` + deterministic clock/timezone; cold-start and mature-history variants.
+36. **Exact E2E proof procedure:** feed known follower-activity/history/outcome windows for `vitreum_1`; reproduce expected local-time recommendation/confidence; run cold-start variant and require low-confidence prior/experiment; inject a generic “7 PM is best” prior and prove it cannot override customer data; assert no scheduling/publish command.
+37. **Negative/failure cases:** universal best hour; timezone error; one high-performing post treated causal; generic study treated first-party truth; stale follower window; recommendation auto-schedules.
+38. **Cleanup:** remove disposable timing proposal/estimate rows if test-only; preserve fixture/result receipt; no publish state.
+39. **Evidence artifacts:** frozen B10 inventory row; Gate-A timing research; P1-04.5/P1-04.6 provider evidence; future timing learner receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+<!-- PASS2_B06_B10_END -->
+
+## B11 — Prescribe original trend/mechanism adaptation
+
+1. **Action ID / title:** B11 — Prescribe original trend/mechanism adaptation.
+2. **Frozen semantic definition:** `translate validated pattern to original hook/format/audio/use-case for customer`.
+3. **Trigger:** A16 applicability accepted.
+4. **Exact completion condition:** Coach converts an A16-approved public mechanism into an original customer-specific hook/format/audio/use-case prescription that preserves the useful mechanism while changing the creative expression enough to avoid copying and remains tied to the customer's objective/offer/audience.
+5. **Preconditions:** A16 applicability accepted; A09 lifecycle/pattern evidence valid; Business Truth current; originality/brand/copyright constraints; Content capabilities known.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Content Studio later consumer; public source creator/content remains evidence only.
+7. **Required inputs:** A16 adaptation hypothesis; pattern/fingerprint ID; mechanism features; customer objective/audience/offer; eligible surface/audio/content constraints; source evidence refs.
+8. **Source of truth each input:** A16/A09/A08 typed records; Business Truth; Content capabilities; source provider only for factual media/audio identity.
+9. **Acquisition path:** internal typed evidence/strategy state only; no direct public/social action.
+10. **Freshness/provenance:** proposal records exact pattern/lifecycle/evidence/customer-truth versions and source references.
+11. **Durable state:** versioned original-adaptation prescription with explicit source/mechanism provenance.
+12. **Bounded-context owner:** Growth Coach prescription; Content Studio realization.
+13. **Deterministic computation:** eligibility/originality/brand/capability checks; ensure source assets/transcript are not copied as output; lifecycle validity check.
+14. **AI usage:** bounded Shared AI is justified for original customer-specific transformation.
+15. **AI input/output contract if used:** input = A16 mechanism hypothesis + allowed source feature abstractions + Business Truth/content constraints; output = original hook/format/audio/use-case prescription, rationale/evidence refs/uncertainty; forbidden = copied source script/visual, fabricated trend metric, authorization.
+16. **Proposal/decision:** trend-aware original content prescription.
+17. **NO_ACTION branch:** pattern no longer valid, customer fit lost, originality risk, unsupported audio/surface or insufficient evidence -> no adaptation.
+18. **Authorization/approval:** no content production/audio licensing/publish authorization.
+19. **Typed execution/handoff action:** proposed `ORIGINAL_PATTERN_ADAPTATION_INTENT` for B19/Content.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + A16/pattern/lifecycle version + source evidence IDs + content capability/schema version.
+23. **Result read-back:** verify source/mechanism provenance, customer-specific transformation and originality constraints; no asset/social execution changed.
+24. **Typed failure / UNKNOWN_OUTCOME:** `PATTERN_STALE`, `ADAPTATION_NOT_APPLICABLE`, `ORIGINALITY_RISK`, `CONTENT_CAPABILITY_UNAVAILABLE`, `AI_ADAPTATION_INVALID`.
+25. **Audit/idempotency:** input/version/model-schema fingerprint; changed lifecycle/customer truth yields new proposal.
+26. **Measurement source:** later content experiment/outcome; trend popularity is not success.
+27. **Attribution lineage:** A09/A16 evidence -> B11 prescription -> B19/Content -> C01/C02 -> D outcomes.
+28. **Review condition:** lifecycle/customer truth/content capability changes or experiment review.
+29. **Learning/revision:** outcomes may revise future adaptation priors; source pattern remains non-causal evidence.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-05, CRL-07, CRL-08, CRL-12, CRL-13, CRL-15, CRL-26.
+31. **Current status of those capabilities:** CRL-02/05/07/08/12/13/15 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** final pattern lifecycle/Coach/shared-AI/Content integration is pending.
+34. **Blocking task IDs:** P1-07; P1-03; P1-05.
+35. **Exact test fixture:** A16 accepted-adaptation fixture + `BT_FIXTURE_001` + public pattern/media feature fixture + `AI_FIXTURE_001`.
+36. **Exact E2E proof procedure:** feed a lifecycle-qualified pattern/A16 hypothesis; require an original customer-specific prescription with source refs; compare against source creative to enforce no verbatim/structural copying beyond mechanism; expire lifecycle and require block; assert no asset/publish action.
+37. **Negative/failure cases:** copy source creative; use stale trend; provider `is_trending` alone; unsupported copyrighted audio treated available; generic trend-chasing detached from objective.
+38. **Cleanup:** remove disposable proposal/cache; preserve redacted originality/provenance receipt.
+39. **Evidence artifacts:** frozen B11 inventory row; A16 proof record; Gate-A pattern research; future Content handoff proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B12 — Recommend repeat/repurpose/repost
+
+1. **Action ID / title:** B12 — Recommend repeat/repurpose/repost.
+2. **Frozen semantic definition:** `propose justified reuse/update of previously winning mechanism`.
+3. **Trigger:** own outcome evidence supports reuse.
+4. **Exact completion condition:** Coach recommends reuse only when customer-specific first-party/outcome evidence supports the mechanism and current context remains relevant, specifying what is reused versus refreshed, why, measurement plan and uncertainty; it does not blindly repeat a previous winner.
+5. **Preconditions:** prior own content/mechanism identity; normalized outcome evidence; context/objective still applicable; duplicate/saturation/staleness checks; Content capability.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Content Studio later consumer.
+7. **Required inputs:** prior content/mechanism ID; publish/context metadata; first-party/business outcome evidence; current objective/audience/context; time since prior use; saturation/repetition state.
+8. **Source of truth each input:** Official Social/Measure for prior result; Business Truth for current context; Content/Coach state for prior asset/mechanism.
+9. **Acquisition path:** internal first-party/outcome/content state; no external action.
+10. **Freshness/provenance:** recommendation references exact prior content/result windows and current context version; interval remains OPEN_EVAL.
+11. **Durable state:** typed reuse proposal with source content/mechanism, refresh delta, rationale and measurement intent.
+12. **Bounded-context owner:** Growth Coach prescription; Content Studio realizes derivative/update.
+13. **Deterministic computation:** prior-outcome eligibility, context-match, saturation/recency/duplicate checks; no fixed repost interval as invariant.
+14. **AI usage:** bounded AI may propose how to refresh/reframe the proven mechanism; eligibility is deterministic.
+15. **AI input/output contract if used:** input = eligible prior mechanism/outcome + current context/constraints; output = repeat/repurpose/repost strategy, changed elements, rationale/evidence refs; forbidden = unsupported success claim, universal interval, blind duplicate.
+16. **Proposal/decision:** reuse/repurpose proposal.
+17. **NO_ACTION branch:** prior result weak/confounded, context changed, saturation high, interval unsupported or asset rights unavailable -> do not reuse.
+18. **Authorization/approval:** no content production/publish approval.
+19. **Typed execution/handoff action:** proposed `CONTENT_REUSE_INTENT` for B19/Content.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer + prior content/mechanism ID + outcome evidence/window + current context version + proposal version.
+23. **Result read-back:** verify prior result refs/current-context checks and refresh delta; no duplicate/publish state created.
+24. **Typed failure / UNKNOWN_OUTCOME:** `PRIOR_OUTCOME_INSUFFICIENT`, `REUSE_CONTEXT_MISMATCH`, `REUSE_SATURATION_BLOCK`, `SOURCE_ASSET_UNAVAILABLE`, `AI_REUSE_INVALID`.
+25. **Audit/idempotency:** prior-content/current-context/input fingerprint; duplicate proposal suppression.
+26. **Measurement source:** D01/D06/D08 current-vs-prior content/business outcomes, with confounding explicit.
+27. **Attribution lineage:** prior content/outcomes -> B12 reuse proposal -> C01/C02 -> new D outcome -> comparative learning.
+28. **Review condition:** new outcome/context/saturation evidence or experiment review.
+29. **Learning/revision:** D outcomes update customer-specific repeat/repurpose estimates; no universal repeat interval.
+30. **Required capability IDs from Reality Ledger:** CRL-04, CRL-11, CRL-13, CRL-15, CRL-22, CRL-23, CRL-24, CRL-26.
+31. **Current status of those capabilities:** all listed except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** normalized outcome/lineage/learning state and current Content handoff are pending.
+34. **Blocking task IDs:** P1-04.6; P1-05; P1-06; P1-07.
+35. **Exact test fixture:** `FIRST_PARTY_FIXTURE_001` + `OUTCOME_FIXTURE_001` + prior/current content fixtures + deterministic clock.
+36. **Exact E2E proof procedure:** provide one clearly successful prior mechanism and one confounded/weak result; require reuse only for the justified case; change current context/saturation to force NO_ACTION; assert no fixed interval; later compare outcome lineage of reused versus prior mechanism.
+37. **Negative/failure cases:** repost because it once had high views; fixed 30-day interval; confounded result treated causal; identical duplicate with no refresh; changed offer ignored.
+38. **Cleanup:** remove disposable reuse proposal; retain comparative fixture/result refs.
+39. **Evidence artifacts:** frozen B12 inventory row; P1-06 measurement research; future reuse proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B13 — Recommend profile/content conversion & discoverability-surface optimization
+
+1. **Action ID / title:** B13 — Recommend profile/content conversion & discoverability-surface optimization.
+2. **Frozen semantic definition:** `propose profile-field or existing-content metadata/pin changes when conversion/discoverability friction is diagnosed`.
+3. **Trigger:** profile/content conversion or discoverability bottleneck.
+4. **Exact completion condition:** Coach proposes one or more precise profile/existing-content surface changes—such as bio/name/category/highlights/contact/metadata/Alt Text/pins—only when a diagnosed conversion/discoverability friction and current product/provider capability justify the proposal; mutation itself remains C09.
+5. **Preconditions:** A10 diagnosis identifies relevant friction; current profile/content fields readable; Business Truth authoritative facts; exact mutation subtype capability/policy known or explicitly unknown.
+6. **Accounts/roles involved:** `vitreum_1`; Coach; Official Social/product profile-content owner later executes C09 if supported/authorized.
+7. **Required inputs:** current profile/content surface state; diagnosed friction; approved business facts/copy constraints; exact mutation subtype; capability/provider/login prerequisites; evidence refs.
+8. **Source of truth each input:** Official Social/product reads for current state; Business Truth for facts; P1-04.5 matrix/product policy for mutation support.
+9. **Acquisition path:** consumes read-only profile/content state and capability evidence; no mutation in B13.
+10. **Freshness/provenance:** proposal references exact current field/content IDs, read time, Business Truth version and capability matrix/product version.
+11. **Durable state:** typed optimization recommendation per mutation subtype with before/desired-after intent and evidence.
+12. **Bounded-context owner:** Growth Coach prescription; C09 owning execution plane handles mutation subtype.
+13. **Deterministic computation:** current-vs-truth validation, exact subtype capability check, conflict/claim/safety validation; unsupported subtype is not auto-routed to browser.
+14. **AI usage:** bounded AI may propose compliant copy/metadata changes using approved facts; capability/route availability is deterministic.
+15. **AI input/output contract if used:** input = current surface state + diagnosed friction + approved facts + supported mutation bounds; output = proposed field/metadata change, rationale/evidence refs; forbidden = invented business fact, unsupported subtype, execution/route fallback.
+16. **Proposal/decision:** profile/content optimization recommendation only.
+17. **NO_ACTION branch:** no diagnosed friction, unsupported/unknown mutation subtype, stale current state, missing approved facts or negligible value -> no change.
+18. **Authorization/approval:** no profile/content mutation authorization; C09 remains separate.
+19. **Typed execution/handoff action:** proposed `PROFILE_CONTENT_MUTATION_INTENT` identifying exact subtype/reference, for B19/C09.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** customer/connected account + profile field or existing content ID + current-state version + mutation subtype + desired value intent.
+23. **Result read-back:** verify recommendation references the actual current field/content and supported/unknown subtype; no mutation occurred.
+24. **Typed failure / UNKNOWN_OUTCOME:** `CURRENT_SURFACE_STATE_UNAVAILABLE`, `MUTATION_SUBTYPE_UNSUPPORTED`, `MUTATION_ROUTE_UNRESOLVED`, `BUSINESS_FACT_MISSING`, `AI_COPY_INVALID`.
+25. **Audit/idempotency:** current-state/truth/subtype/schema fingerprint; repeat recommendation suppressed if desired state already satisfied.
+26. **Measurement source:** later profile/content conversion/discoverability outcomes and business outcomes; mutation occurrence alone is not success.
+27. **Attribution lineage:** diagnosis/current state -> B13 -> B19/C09 -> read-back -> D outcome/learning.
+28. **Review condition:** current surface/truth/capability changes or post-mutation outcome review.
+29. **Learning/revision:** measured results may update future optimization priors; capability route remains product/provider authority.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-04, CRL-13, CRL-20, CRL-22, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-02/04/13/20/22/23 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT` for full B13/C09 family; some provider subtypes have hosted component evidence only.
+33. **Missing gaps:** exact C09 subtype route/capability proof and current profile/content live reads are incomplete; Coach proposal integration pending.
+34. **Blocking task IDs:** P1-04.6; P1-07; P1-06; unsupported subtypes may later be provider/product-policy blocked.
+35. **Exact test fixture:** `BT_FIXTURE_001` + `FIRST_PARTY_FIXTURE_001` profile/content state + capability-matrix subtype variants.
+36. **Exact E2E proof procedure:** diagnose a known surface friction; propose change only for a supported exact subtype and approved fact; feed an unsupported subtype and require blocked/no fallback; feed already-satisfied state and require NO_ACTION; assert B13 creates no mutation command.
+37. **Negative/failure cases:** silently route unsupported field to Advanced; invent business copy; recommend pin/bio change without diagnosed friction; stale current state; execute mutation.
+38. **Cleanup:** remove disposable recommendation state; preserve read/capability/proposal receipt.
+39. **Evidence artifacts:** frozen B13 inventory row; P1-04.5 capability matrix/handoff; A10 proof record; future subtype proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B14 — Recommend creator/local/complementary collaboration
+
+1. **Action ID / title:** B14 — Recommend creator/local/complementary collaboration.
+2. **Frozen semantic definition:** `propose high-fit collaborator,mutual-value concept,measurement`.
+3. **Trigger:** eligible high-fit relationship opportunity.
+4. **Exact completion condition:** Coach proposes a specific high-fit collaborator, mutual-value collaboration concept and measurement plan grounded in A12/A13 evidence and Business Truth; target fit/value—not follower count—drives the recommendation.
+5. **Preconditions:** canonical target/classification; A13 eligible/high-fit opportunity; relationship state; Business Truth/objective; collaboration concept is safe/capacity-feasible.
+6. **Accounts/roles involved:** `vitreum_1`; controlled `vitreum_2` may be collaborator fixture; Coach; later outreach/CRM/Content paths are separate.
+7. **Required inputs:** target ID/class; fit evidence; audience/business overlap; relationship state; mutual value/resources/capacity; objective; measurement metric.
+8. **Source of truth each input:** A12/A13/A14 state; Business Truth; public evidence; Measure/CRM capability for later outcome.
+9. **Acquisition path:** internal Coach/community state only.
+10. **Freshness/provenance:** recommendation references exact target/evidence/relationship/truth versions and expiry.
+11. **Durable state:** typed collaboration recommendation with target, mutual-value concept, evidence, measurement and next-step intent.
+12. **Bounded-context owner:** Growth Coach prescription; later Content/CRM/interaction bounded contexts execute authorized steps.
+13. **Deterministic computation:** hard eligibility/relationship/capacity checks; target relevance/fit factors; follower count cannot dominate.
+14. **AI usage:** bounded AI may synthesize a mutual-value collaboration concept after deterministic eligibility.
+15. **AI input/output contract if used:** input = eligible target/fit evidence + Business Truth/capacity + objective; output = collaboration concept, mutual value, rationale/evidence refs, measurement/unknowns; forbidden = invented relationship/offer, follower-count shortcut, outreach dispatch.
+16. **Proposal/decision:** collaboration recommendation only.
+17. **NO_ACTION branch:** weak fit, saturation/cooldown, no mutual value/capacity, unsafe target or evidence stale -> no collaboration recommendation.
+18. **Authorization/approval:** no outreach/message/content authorization.
+19. **Typed execution/handoff action:** proposed `COLLABORATION_INTENT` for B19 and later C08/C01/C13 as explicitly assigned.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** canonical collaborator target ID + evidence/relationship/truth versions + collaboration concept/proposal version.
+23. **Result read-back:** verify target eligibility/evidence/mutual value/measurement and no outreach state.
+24. **Typed failure / UNKNOWN_OUTCOME:** `COLLAB_TARGET_INELIGIBLE`, `COLLAB_FIT_INSUFFICIENT`, `RELATIONSHIP_STATE_BLOCKED`, `COLLAB_CAPACITY_BLOCKED`, `AI_COLLAB_INVALID`.
+25. **Audit/idempotency:** target/state/context/schema fingerprint; duplicate active collaboration proposal suppressed.
+26. **Measurement source:** D02/D03 relationship/referral/business outcomes and experiment metrics; follower/reach alone not sufficient unless objective says so.
+27. **Attribution lineage:** A12/A13/A14 -> B14 -> B19 -> authorized C outreach/content/handoff -> D outcomes.
+28. **Review condition:** target evidence/relationship/capacity/opportunity changes or proposal expires.
+29. **Learning/revision:** D outcomes update target/collaboration empirical estimates; no fixed outreach volume.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-05, CRL-09, CRL-10, CRL-11, CRL-12, CRL-13, CRL-21, CRL-22, CRL-26.
+31. **Current status of those capabilities:** all except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `UNIT_COMPONENT` for legacy target/opportunity mechanics; final proposal chain remains contract-level.
+33. **Missing gaps:** production community target graph/relationship state, proposal type and CRM/outcome chain are pending.
+34. **Blocking task IDs:** P1-07; P1-03; P1-04; P1-06.
+35. **Exact test fixture:** `BT_FIXTURE_001` + `PUBLIC_EVIDENCE_FIXTURE_001` + `RELATIONSHIP_FIXTURE_001`; `vitreum_2` high-fit and high-follower-low-fit variants.
+36. **Exact E2E proof procedure:** produce collaboration recommendation for high-fit controlled target; assert mutual value/measurement/evidence; swap in high-follower poor-fit target and require lower/no recommendation; activate cooldown/capacity block and require NO_ACTION; assert no outreach dispatch.
+37. **Negative/failure cases:** follower-count shortcut; generic “collab with influencers”; no mutual value; target in cooldown; fixed outreach quota; recommendation sends DM automatically.
+38. **Cleanup:** remove disposable collaboration proposal; preserve target/evidence receipt; no external target mutation.
+39. **Evidence artifacts:** frozen B14 inventory row; R8 community research; A12-A14 proof records; future collaboration proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B15 — Recommend contextual relationship interaction
+
+1. **Action ID / title:** B15 — Recommend contextual relationship interaction.
+2. **Frozen semantic definition:** `propose meaningful comment/reply/Story touch only when contextual value exists`.
+3. **Trigger:** fresh relevant relationship opportunity.
+4. **Exact completion condition:** Coach recommends a specific contextual relationship interaction only when a fresh eligible target/opportunity and relationship state show clear value, naming the exact interaction kind/target/reference, rationale, evidence, expiry and measurement intent; generic comments/random likes are rejected.
+5. **Preconditions:** A12/A13 target/opportunity; A14 relationship/cooldown state; exact fresh target content/story/reference where applicable; hard exclusions pass; route feasibility can be identified separately from semantic value.
+6. **Accounts/roles involved:** `vitreum_1`; controlled `vitreum_2` may be external target; Coach; later Official or Advanced plane depends on exact interaction subtype and frozen route table.
+7. **Required inputs:** canonical target ID; target class/grades; fresh content/story/comment reference; relationship state; candidate interaction kind; evidence; expiry; measurement objective.
+8. **Source of truth each input:** A12/A13/A14; public/first-party target evidence; static route ownership table only for later feasibility metadata.
+9. **Acquisition path:** internal Coach/community state; no relationship side effect occurs in B15.
+10. **Freshness/provenance:** exact target/reference/evidence IDs, observed/published time, relationship state version and recommendation expiry are mandatory.
+11. **Durable state:** typed relationship-interaction recommendation with requested kind and semantic rationale, separate from authorization/execution.
+12. **Bounded-context owner:** Growth Coach prescription.
+13. **Deterministic computation:** hard exclusion/cooldown/saturation/duplicate/expiry checks; contextual-value requirement; generic/random interaction patterns are rejected before any AI drafting.
+14. **AI usage:** bounded AI may formulate the semantic contribution/rationale or draft constraints after deterministic eligibility; it cannot authorize or select fallback route.
+15. **AI input/output contract if used:** input = eligible target/opportunity/reference + relationship context + Business Truth/tone + evidence; output = interaction recommendation/contribution intent, rationale/evidence refs/constraints; forbidden = generic praise, random like quota, authorization, dispatch.
+16. **Proposal/decision:** contextual interaction recommendation only.
+17. **NO_ACTION branch:** no meaningful contextual contribution, target stale/ineligible, cooldown/saturation, duplicate/pending interaction, low value or route unsupported at later handoff -> NO_ACTION/observe.
+18. **Authorization/approval:** none at B15; exact side effect requires B19 then product authorization and its frozen execution plane.
+19. **Typed execution/handoff action:** proposed `RELATIONSHIP_INTERACTION_INTENT` containing requested interaction subtype and exact target/reference; no command.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane. Later side-effect plane is subtype-specific and frozen; B15 does not execute it.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** canonical target ID + exact post/Reel/comment/Story/reference ID/URL as required + relationship-state/evidence versions + expiry.
+23. **Result read-back:** verify recommendation target/reference/context/expiry and confirm no Social/Advanced command was created.
+24. **Typed failure / UNKNOWN_OUTCOME:** `NO_CONTEXTUAL_VALUE`, `TARGET_INELIGIBLE`, `RELATIONSHIP_COOLDOWN`, `RELATIONSHIP_SATURATED`, `TARGET_REFERENCE_STALE`, `INTERACTION_SUBTYPE_UNSUPPORTED`.
+25. **Audit/idempotency:** target/reference/interaction-kind/state/evidence fingerprint; duplicate active intent suppressed.
+26. **Measurement source:** D02 relationship result and later business/relationship outcomes, not raw interaction count.
+27. **Attribution lineage:** target/opportunity/state -> B15 -> B19 -> authorized C subtype/plane -> D02/D04.
+28. **Review condition:** opportunity expiry, new target content, relationship state/result change or proposal review.
+29. **Learning/revision:** D02 outcomes may update target/tactic estimates; generic activity quotas remain prohibited.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-05, CRL-09, CRL-10, CRL-11, CRL-12, CRL-13, CRL-14, CRL-17, CRL-18, CRL-19, CRL-26.
+31. **Current status of those capabilities:** all except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `UNIT_COMPONENT` for legacy NO_ACTION/target/opportunity mechanics; final typed recommendation/route integration is unimplemented.
+33. **Missing gaps:** production relationship state/proposal/authorization and exact subtype execution dependencies are pending.
+34. **Blocking task IDs:** P1-07; P1-03; Official owned subtype proof via P1-04.6; Advanced external subtype via P1-02.14/P1-02.14A/P1-02.15 for controlled write.
+35. **Exact test fixture:** `RELATIONSHIP_FIXTURE_001` + fresh/stale public/owned references + `vitreum_2`; generic-comment/random-like negative cases.
+36. **Exact E2E proof procedure:** evaluate a fresh high-value target reference and produce one contextual recommendation; assert exact target/subtype/expiry; run generic-praise/random-like/cooldown/stale variants and require NO_ACTION; inspect downstream queues and require zero side-effect command from B15.
+37. **Negative/failure cases:** “Nice post!” visibility comment; random like; interaction quota; target/reference ambiguity; cooldown ignored; route availability inflates semantic value; B15 dispatches action.
+38. **Cleanup:** remove disposable recommendation row; preserve relationship/evidence receipt; no external cleanup because no action executed.
+39. **Evidence artifacts:** frozen B15 inventory row; R8 community research; A13/A14 proof records; future subtype-aware proposal proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+<!-- PASS2_B11_B15_END -->
+
+## B16 — Recommend strategic follow
+
+1. **Action ID / title:** B16 — Recommend strategic follow.
+2. **Frozen semantic definition:** `propose following only for durable monitoring/relationship value`.
+3. **Trigger:** high-fit durable target.
+4. **Exact completion condition:** Coach recommends following a canonical target only when durable monitoring/relationship value is evidence-backed, current relationship/cooldown state permits it and the rationale is independent of follow-back expectations or quota targets.
+5. **Preconditions:** A12 target identity/class; A13 durable relevance; A14 relationship state; evidence sufficiency; target not excluded/saturated; strategic value explicitly stated.
+6. **Accounts/roles involved:** `vitreum_1`; controlled `vitreum_2` may be target; Coach; later follow execution is Advanced under frozen architecture.
+7. **Required inputs:** canonical target ID; relationship class/relevance; monitoring/relationship rationale; evidence refs; prior follow/unfollow/pending state; cooldown/saturation; expiry.
+8. **Source of truth each input:** A12/A13/A14 state and public evidence; static route table for later execution feasibility.
+9. **Acquisition path:** internal Coach/community state; no follow action occurs in B16.
+10. **Freshness/provenance:** recommendation records exact target/evidence/relationship versions, current follow-state knowledge if available and expiry.
+11. **Durable state:** typed strategic-follow recommendation, separate from authorization/execution.
+12. **Bounded-context owner:** Growth Coach prescription.
+13. **Deterministic computation:** hard exclusion, durable-value requirement, duplicate/current-follow/pending/cooldown/saturation checks; no follower-count/follow-back/fixed-quota logic.
+14. **AI usage:** bounded AI may summarize the durable monitoring/relationship rationale after deterministic eligibility; it cannot authorize/execute follow.
+15. **AI input/output contract if used:** input = eligible target/relevance/evidence/relationship state + Business Truth; output = follow recommendation rationale/evidence/unknowns; forbidden = follow-back expectation, fixed quota, authorization or dispatch.
+16. **Proposal/decision:** strategic-follow recommendation only.
+17. **NO_ACTION branch:** weak durable value, target already followed/pending, cooldown/saturation, excluded/ambiguous target or follow-back rationale -> NO_ACTION.
+18. **Authorization/approval:** none at B16; later follow requires B19 plus product authorization and Advanced execution.
+19. **Typed execution/handoff action:** proposed `STRATEGIC_FOLLOW_INTENT` with exact target; no command.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane. Later side effect is statically assigned to Advanced; no Official fallback.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** canonical target/profile ID/URL + customer/relationship/evidence versions + expiry + requested subtype FOLLOW.
+23. **Result read-back:** verify target/rationale/state/expiry and confirm no Advanced command/follow state changed.
+24. **Typed failure / UNKNOWN_OUTCOME:** `FOLLOW_VALUE_INSUFFICIENT`, `TARGET_ALREADY_FOLLOWED`, `FOLLOW_PENDING`, `RELATIONSHIP_COOLDOWN`, `TARGET_INELIGIBLE`.
+25. **Audit/idempotency:** customer/target/subtype/state/evidence fingerprint; duplicate active follow intent suppressed.
+26. **Measurement source:** D02 relationship/monitoring outcomes, not follow-back rate or follower-count increase alone.
+27. **Attribution lineage:** target/relevance/state -> B16 -> B19 -> authorized C07 Advanced follow -> D02/D04.
+28. **Review condition:** relationship/evidence/follow-state changes, recommendation expiry or outcome review.
+29. **Learning/revision:** D02 may update target/follow empirical estimates; follow-back farming and quotas remain forbidden.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-05, CRL-09, CRL-10, CRL-11, CRL-13, CRL-14, CRL-18, CRL-19, CRL-26.
+31. **Current status of those capabilities:** all except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `UNIT_COMPONENT` for legacy target/state mechanics; proposal/Advanced chain not implemented.
+33. **Missing gaps:** production relationship/proposal/authorization plus Advanced qualification/actuator are pending.
+34. **Blocking task IDs:** P1-07; P1-02.14; P1-02.14A; P1-02.15 for first controlled write; P1-06 for outcome.
+35. **Exact test fixture:** `RELATIONSHIP_FIXTURE_001` + high-fit `vitreum_2` target + already-followed/pending/follow-back-only variants.
+36. **Exact E2E proof procedure:** produce follow recommendation only for high-fit durable-value target; assert exact target and no execution; test already-followed/follow-back-only/quota variants and require NO_ACTION; later Pass-3 proof must show Advanced as sole C07 plane after authorization.
+37. **Negative/failure cases:** follow-back farming; fixed follow quota; follower-count shortcut; target already followed; random peer follow; B16 calls Advanced.
+38. **Cleanup:** remove disposable recommendation only; no external account cleanup because no follow occurred.
+39. **Evidence artifacts:** frozen B16 inventory row; R8 relationship research; A12-A14 proof records; future proposal/Advanced proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B17 — Recommend warm DM/follow-up/mention/UGC permission
+
+1. **Action ID / title:** B17 — Recommend warm DM/follow-up/mention/UGC permission.
+2. **Frozen semantic definition:** `propose relationship continuation when prior/inbound context justifies it`.
+3. **Trigger:** inbound/warm/meaningful prior interaction.
+4. **Exact completion condition:** Coach proposes a specific relationship-continuation action—warm DM, follow-up, mention or UGC permission request—only when a concrete inbound/prior relationship context justifies it, naming the recipient/reference, purpose, evidence, boundaries, expiry and measurement; bulk cold outreach is excluded.
+5. **Preconditions:** canonical target/recipient; warm/inbound/prior interaction evidence; relationship state; target/contact eligibility; exact subtype and later route capability identifiable; capacity/safety constraints.
+6. **Accounts/roles involved:** `vitreum_1`; `vitreum_2` controlled recipient in proof; Coach; later C05/C08 or other exact subtype owner executes if separately supported/authorized.
+7. **Required inputs:** target/recipient ID; prior/inbound event/reference; relationship stage; intended continuation subtype/purpose; evidence; tone/constraints; expiry; measurement objective.
+8. **Source of truth each input:** relationship/inbound/mention/message evidence from owning product source; Business Truth; static route/capability evidence for later subtype feasibility.
+9. **Acquisition path:** internal relationship/inbox/community state; no message/mention write occurs in B17.
+10. **Freshness/provenance:** exact prior/inbound reference ID/time, target identity, relationship version and recommendation expiry must be preserved.
+11. **Durable state:** typed warm-continuation recommendation with exact subtype/recipient/context and no authorization.
+12. **Bounded-context owner:** Growth Coach prescription.
+13. **Deterministic computation:** require real warm/inbound context for normal path; hard exclusion/consent/cooldown/duplicate/capacity checks; cold outreach belongs only to a bounded B18 experiment when allowed.
+14. **AI usage:** bounded AI may formulate contextual message/permission intent or constraints after deterministic eligibility; generic bulk copy is prohibited.
+15. **AI input/output contract if used:** input = exact warm context/recipient/relationship/Business Truth/tone constraints; output = continuation purpose/draft constraints or bounded draft request, rationale/evidence refs; forbidden = invented prior relationship, bulk recipient list, dispatch/authorization.
+16. **Proposal/decision:** warm relationship-continuation recommendation only.
+17. **NO_ACTION branch:** no warm/inbound basis, recipient ambiguity, cooldown/saturation, permission/privacy concern, duplicate pending action, low value or subtype unsupported -> NO_ACTION.
+18. **Authorization/approval:** none at B17; exact later write requires B19, policy/human authorization and the action subtype's single route.
+19. **Typed execution/handoff action:** proposed `WARM_RELATIONSHIP_CONTINUATION_INTENT` with exact subtype/recipient/reference; no message command.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane. Downstream subtype route is resolved statically later and never by runtime fallback.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** canonical recipient/target ID + exact prior/inbound/mention/content reference + subtype + relationship/evidence versions + expiry.
+23. **Result read-back:** verify warm-context reference, recipient/subtype/expiry and zero outbound message/mention state.
+24. **Typed failure / UNKNOWN_OUTCOME:** `WARM_CONTEXT_MISSING`, `RECIPIENT_AMBIGUOUS`, `RELATIONSHIP_COOLDOWN`, `PERMISSION_POLICY_BLOCK`, `CONTINUATION_SUBTYPE_UNSUPPORTED`, `DUPLICATE_PENDING_INTENT`.
+25. **Audit/idempotency:** recipient/reference/subtype/state/evidence fingerprint; duplicate active continuation intent suppressed.
+26. **Measurement source:** D02 relationship progression, UGC permission result, qualified conversation/business outcome as appropriate—not send volume.
+27. **Attribution lineage:** inbound/prior reference -> B17 -> B19 -> authorized exact C subtype -> D02/D03/D04.
+28. **Review condition:** new inbound/reply/permission result, relationship state change or proposal expiry.
+29. **Learning/revision:** measured warm-continuation outcomes may update future tactics; cold/bulk quotas remain prohibited.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-10, CRL-11, CRL-13, CRL-14, CRL-17, CRL-18, CRL-19, CRL-21, CRL-22, CRL-26.
+31. **Current status of those capabilities:** all except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT` for final warm-continuation chain.
+33. **Missing gaps:** final relationship/inbox/proposal/authorization and subtype route implementations/proofs are pending.
+34. **Blocking task IDs:** P1-07; P1-04/P1-04.6 for owned inbox/mention subtypes; P1-02.14/P1-02.14A/P1-02.15 where Advanced subtype is assigned; P1-06.
+35. **Exact test fixture:** `RELATIONSHIP_FIXTURE_001` + inbound/mention/message reference fixture using `vitreum_2`; warm, cold-no-context, duplicate-pending and permission-blocked variants.
+36. **Exact E2E proof procedure:** produce continuation recommendation from a known inbound/prior reference; assert exact recipient/context/subtype and zero dispatch; remove prior context and require NO_ACTION; provide multiple cold recipients and require bulk rejection; later Pass 3 assigns/proves the exact C subtype plane.
+37. **Negative/failure cases:** bulk cold DM; fabricated prior interaction; wrong recipient; generic outreach template; permission request without relevant content/reference; B17 sends the message.
+38. **Cleanup:** remove disposable recommendation only; no outbound state to clean.
+39. **Evidence artifacts:** frozen B17 inventory row; R8 warm/cold outreach research; A14 relationship proof; future subtype-specific handoff proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B18 — Recommend controlled relationship/content experiment
+
+1. **Action ID / title:** B18 — Recommend controlled relationship/content experiment.
+2. **Frozen semantic definition:** `propose Trial Reel,Close Friends,selective giveaway or high-fit cold outreach as bounded test`.
+3. **Trigger:** appropriate experiment opportunity.
+4. **Exact completion condition:** Coach proposes a bounded, measurable experiment for an eligible mechanism such as Trial Reel, Close Friends, selective giveaway or high-fit cold outreach, explicitly defining cohort/treatment, variable, duration/review condition, success metric, stop criteria, risks/capacity and exact later execution subtypes without treating any threshold as universal.
+5. **Preconditions:** A17 experiment design viable; safe/eligible mechanism; Business Truth/capacity; outcome/measurement source; exact later execution capability known or explicitly blocked; no prohibited bulk behavior.
+6. **Accounts/roles involved:** `vitreum_1`; `vitreum_2` may be a controlled target/recipient; Coach; Content/Official/Advanced/CRM/Measure later own exact treatment execution/measurement.
+7. **Required inputs:** experiment ID/hypothesis; treatment/control/cohort; mechanism subtype; target/content references; capacity/risk; measurement source; review/stop; evidence refs.
+8. **Source of truth each input:** A17 experiment spec; Business Truth; target/content state; capability/static-route evidence; Measure outcome contract.
+9. **Acquisition path:** internal experiment/evidence state; B18 performs no treatment execution.
+10. **Freshness/provenance:** proposal references exact experiment/evidence/target/content/capability versions and explicit review/expiry.
+11. **Durable state:** typed experiment-treatment recommendation linked to immutable A17 experiment ID.
+12. **Bounded-context owner:** Growth Coach prescription/experiment; owning execution/Measure contexts handle later treatment/result.
+13. **Deterministic computation:** experiment schema/one-variable-or-explicit-factor check, cohort bounds, hard safety/capacity/route checks, fixed/bulk quota guardrails and stop/review validation.
+14. **AI usage:** bounded AI may generate a context-specific treatment concept within the already-approved experiment envelope; experiment validity/route/safety remain deterministic.
+15. **AI input/output contract if used:** input = A17 experiment + eligible treatment/capability/target/content constraints; output = bounded treatment prescription, rationale/evidence refs/unknowns; forbidden = universal thresholds, bulk outreach, hidden extra variables, authorization.
+16. **Proposal/decision:** controlled experiment treatment recommendation only.
+17. **NO_ACTION branch:** experiment unmeasurable, treatment unsafe/unsupported, cohort/capacity inappropriate, cold outreach not high-fit/bounded, giveaway lacks legitimate objective/controls -> do not run.
+18. **Authorization/approval:** no treatment execution authorization; each later C action requires its own typed approval/route.
+19. **Typed execution/handoff action:** proposed `CONTROLLED_EXPERIMENT_TREATMENT_INTENT` referencing A17 and exact downstream subtypes.
+20. **Exactly one assigned execution plane:** Growth Coach prescription plane. Each downstream treatment subtype later receives one static execution plane; B18 does not fallback or dispatch.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** experiment ID/version + customer + cohort/target/content refs + treatment subtype + metric/review/stop + evidence versions.
+23. **Result read-back:** reload treatment proposal; verify exact A17 linkage, bounded cohort/variable/measurement/stop and no execution records.
+24. **Typed failure / UNKNOWN_OUTCOME:** `EXPERIMENT_NOT_MEASURABLE`, `TREATMENT_UNSUPPORTED`, `COHORT_UNBOUNDED`, `CAPACITY_BLOCKED`, `SAFETY_BLOCKED`, `ROUTE_UNRESOLVED`.
+25. **Audit/idempotency:** experiment/treatment/version fingerprint; changed cohort/variable requires new version; duplicate treatment proposal suppressed.
+26. **Measurement source:** exact A17/P1-06 outcome metric and D05 review; activity volume is not success.
+27. **Attribution lineage:** A17 -> B18 -> B19 -> authorized treatment C action(s) -> D04/D05 outcome/review.
+28. **Review condition:** experiment-defined review condition/sample/time or stop trigger, never a universal threshold.
+29. **Learning/revision:** D05 result updates empirical tactic estimate and future proposals under new version.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-10, CRL-11, CRL-13, CRL-14, CRL-15, CRL-18, CRL-19, CRL-20, CRL-22, CRL-23, CRL-24, CRL-26.
+31. **Current status of those capabilities:** all except CRL-26 are `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`.
+33. **Missing gaps:** final experiment/Coach/Content/Advanced/Measure integrations and exact subtype capabilities are pending.
+34. **Blocking task IDs:** P1-07; P1-05; P1-06; P1-02.14/P1-02.14A/P1-02.15 for Advanced treatments; P1-04.6 where Official treatment/read support matters.
+35. **Exact test fixture:** A17 experiment fixture + `RELATIONSHIP_FIXTURE_001` + `CONTENT_ASSET_FIXTURE_001` + `OUTCOME_FIXTURE_001`; bounded high-fit outreach and prohibited bulk variants.
+36. **Exact E2E proof procedure:** create a measurable A17 experiment; produce one bounded treatment recommendation with exact cohort/metric/review/stop; change it to bulk/fixed-quota or unsupported treatment and require block; assert zero treatment execution from B18; later Pass 3 proves exact subtype route only under authorization.
+37. **Negative/failure cases:** universal giveaway threshold; bulk cold outreach; multiple uncontrolled variables; fixed interaction quota; no measurement source; B18 directly mutates Close Friends/publishes/sends outreach.
+38. **Cleanup:** remove disposable treatment proposal/experiment fixture state as appropriate; no external treatment state created.
+39. **Evidence artifacts:** frozen B18 inventory row; A17 proof record; R8/R9 controlled-experiment research; future treatment-handoff proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## B19 — Emit typed proposed execution/content intent
+
+1. **Action ID / title:** B19 — Emit typed proposed execution/content intent.
+2. **Frozen semantic definition:** `package what/why/target/evidence/timing/measurement/review/stop for downstream context`.
+3. **Trigger:** approved semantic recommendation ready for handoff.
+4. **Exact completion condition:** Coach emits one schema-valid, tenant-bound, non-executing typed proposal that packages what/why, exact target/reference when applicable, evidence refs, timing/expiry, measurement, review and stop conditions, requested capability and exactly one downstream execution plane where a side effect is contemplated; authorization state remains `PROPOSED_ONLY`.
+5. **Preconditions:** an eligible A/B semantic recommendation exists; evidence refs valid; target/reference exact where required; requested capability/subtype known; static route ownership can resolve one downstream plane or the proposal is blocked; proposal schema/version available.
+6. **Accounts/roles involved:** `vitreum_1`; Coach proposal emitter; later Content/Official Social/Advanced/Admin/CRM/human-policy consumers depending typed capability; `vitreum_2` only as exact controlled target where relevant.
+7. **Required inputs:** recommendation ID/type; rationale; Business Truth/evidence refs; target/reference; requested capability/subtype; timing/not-before/expiry; measurement; review/stop; risk/unknowns; downstream route assignment.
+8. **Source of truth each input:** stored A/B decision records; static route table/product capability authority; Business Truth/evidence/relationship/experiment state; no provider/model supplies authorization.
+9. **Acquisition path:** internal typed state only; B19 performs no provider/browser/social write.
+10. **Freshness/provenance:** proposal records source recommendation/evidence/state versions, created/not-before/expires times, schema version and route-decision authority.
+11. **Durable state:** immutable/versioned `ProposedDirective`/content intent with `authorization_state=PROPOSED_ONLY`; later authorization/execution result references this ID.
+12. **Bounded-context owner:** Growth Coach owns proposed intent semantics; downstream bounded context owns authorization/execution.
+13. **Deterministic computation:** validate tenant/target/evidence refs; validate requested capability; resolve exactly one static downstream plane for side-effect subtype; enforce `noFallback=true`; validate timing/expiry/measurement/review/stop; model cannot set authorization.
+14. **AI usage:** `AI: NONE` for final proposal packaging/route/authorization fields. Upstream recommendation may have used AI.
+15. **AI input/output contract if used:** not applicable to final package; any upstream AI result is already validated typed input.
+16. **Proposal/decision:** typed `PROPOSED_ONLY` execution/content intent; never an Authorized Command.
+17. **NO_ACTION branch:** invalid/missing evidence or target, stale/expired recommendation, unsupported/unresolved capability/route, policy block or missing measurement/review/stop requirement -> do not emit executable handoff; store blocked proposal reason/NO_ACTION.
+18. **Authorization/approval:** explicitly absent at B19. Human/policy authorization is a separate boundary and must create/permit a distinct authorized command/handoff later.
+19. **Typed execution/handoff action:** `ProposedDirective` / typed content intent containing requested capability, exact target/reference, one downstream plane, `noFallback=true`, evidence/timing/measurement/review/stop.
+20. **Exactly one assigned execution plane:** Growth Coach proposal plane for B19 itself. The proposal must additionally name exactly one static downstream execution plane for any requested side effect; it may name none for pure internal/content planning until the downstream capability is selected.
+21. **`noFallback=true`:** true; both B19 packaging and any embedded downstream route forbid runtime fallback.
+22. **Exact target/reference contract:** `proposal_id + tenant/customer_id + recommendation_id + requested_capability/subtype + exact target/reference if applicable + evidence/state versions + downstream_plane + schema_version`.
+23. **Result read-back:** reload persisted proposal and verify all fields, `PROPOSED_ONLY`, exact route/noFallback, evidence/target refs, timing/expiry and absence of authorized/execution record unless a separate later boundary has acted.
+24. **Typed failure / UNKNOWN_OUTCOME:** `PROPOSAL_INPUT_INVALID`, `TARGET_REFERENCE_INVALID`, `EVIDENCE_REF_INVALID`, `ROUTE_UNRESOLVED`, `ROUTE_DECISION_CONFLICT`, `CAPABILITY_UNSUPPORTED`, `PROPOSAL_EXPIRED`; B19 itself has no external-write UNKNOWN_OUTCOME.
+25. **Audit/idempotency:** tenant + semantic recommendation/proposal identity + intent fingerprint; same proposal ID with changed intent is rejected; repeated exact package is idempotent/version-consistent.
+26. **Measurement source:** proposal points to the later exact Measure source/metric; proposal creation is not an outcome.
+27. **Attribution lineage:** A/B recommendation -> B19 proposal ID -> separate authorization decision -> typed C execution/handoff -> result -> D outcome/review.
+28. **Review condition:** explicit proposal review condition, expiry, upstream state change or authorization decision.
+29. **Learning/revision:** later D outcomes may inform a new recommendation/proposal version; historical proposal/authorization/execution lineage is immutable.
+30. **Required capability IDs from Reality Ledger:** CRL-01, CRL-05, CRL-11, CRL-13, CRL-14, CRL-15, CRL-16, CRL-17, CRL-18, CRL-19, CRL-20, CRL-21, CRL-22, CRL-23, CRL-24, CRL-26.
+31. **Current status of those capabilities:** CRL-01/26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; all other listed capabilities `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`; legacy `CommunityDirective` is component evidence only and is not authoritative because it contains superseded route/quota semantics.
+33. **Missing gaps:** final current product `ProposedDirective`/content-intent type, authorization integration and downstream route/capability reconciliation are pending.
+34. **Blocking task IDs:** P1-07; P1-03 for shared contract foundation; P1-05/P1-06/P1-04/P1-04.6/P1-02.14/P1-02.14A depending requested capability; P1-02.15 only for future controlled Advanced write.
+35. **Exact test fixture:** typed B01/B15/B16/B17/B18 recommendations covering Content, Official-owned subtype, Advanced external subtype and unsupported route; `BT_FIXTURE_001`, relationship/evidence fixtures and deterministic clock.
+36. **Exact E2E proof procedure:** package representative Content, Official Social and Advanced recommendations into proposals; assert each is `PROPOSED_ONLY`, tenant-bound, exact-targeted, evidence-backed, timed/measured/reviewable and names one permitted downstream route; inject unsupported subtype and route conflict and require block; query Social/Advanced/Content execution stores and assert zero execution solely from B19.
+37. **Negative/failure cases:** proposal marked authorized; provider availability silently selects fallback; external comment mapped to Official due generic createComment; missing exact target; missing expiry/measurement; same proposal ID reused with changed intent; AI sets route.
+38. **Cleanup:** remove disposable proposal fixtures only after exporting redacted proof; no social/content external state is created by B19.
+39. **Evidence artifacts:** frozen B19 inventory row; P1-03.2 contract research; static route table; legacy Community directive as superseded component evidence; future typed-proposal proof receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## Pass 2 conclusion — B01–B19
+
+- records authored: **19/19**;
+- frozen B-layer semantics changed: **0**;
+- live Instagram/content/business writes performed: **0**;
+- route fallback introduced: **0**;
+- actual `ROUTE_DECISION_CONFLICT`: **0**;
+- B-layer recommendations that directly authorize/dispatch: **0**;
+- B19 authorization state invariant: **PROPOSED_ONLY**;
+- current B-layer verdict count: **19 dependency-blocked**;
+- principal blockers: P1-07 real Coach, P1-03 shared AI/Knowledge/contracts, P1-05 Content Studio, P1-06 outcome/attribution/learning, P1-04/P1-04.6 Business/Admin/official live capability, P1-02.14/P1-02.14A/P1-02.15 for later Advanced execution proof;
+- owned-media/external-target comment distinction remains unchanged and is not collapsed by B-layer proposals.
+
+Next R9B pass: **Pass 3 — C01–C14**. Do not start R10.
+
+<!-- PASS2_B16_B19_END -->
