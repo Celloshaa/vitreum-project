@@ -4,28 +4,28 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from goose_video_studio.contracts import (
+from vitreum.contracts import (
     SourceAsset,
     TimeBase,
     TranscriptSegment,
     TranscriptWord,
 )
-from goose_video_studio.music.analyze import _analysis_source, _to_music_map
-from goose_video_studio.remote.colab import RESULT_PREFIX
-from goose_video_studio.retrieval.index import VisualIndex
-from goose_video_studio.speech.align import _alignment_source
-from goose_video_studio.speech.asr import (
+from vitreum.music.analyze import _analysis_source, _to_music_map
+from vitreum.remote.colab import RESULT_PREFIX
+from vitreum.retrieval.index import VisualIndex
+from vitreum.speech.align import _alignment_source
+from vitreum.speech.asr import (
     SpeechTranscriber,
     _buzz_source,
     _faster_source,
     _to_contract_segments,
 )
-from goose_video_studio.speech.detect import (
+from vitreum.speech.detect import (
     SpeechEvidence,
     _detection_source,
     _unload_source,
 )
-from goose_video_studio.speech.pipeline import SpeechPipeline
+from vitreum.speech.pipeline import SpeechPipeline
 
 TB = TimeBase(numerator=1, denominator=90_000)
 SOURCE = SourceAsset(
@@ -193,7 +193,7 @@ def test_speech_pipeline_skips_asr_without_speech_and_reuses_persisted_result(
     audio = tmp_path / "speech.wav"
     audio.write_bytes(b"audio")
     monkeypatch.setattr(
-        "goose_video_studio.speech.pipeline.extract_speech_audio",
+        "vitreum.speech.pipeline.extract_speech_audio",
         lambda source, destination: audio,
     )
 

@@ -7,7 +7,7 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from goose_video_studio.vitreum_browser.proxy_adapter import (
+from vitreum.browser.proxy_adapter import (
     AuthenticatedHttpProxyAdapter,
     UpstreamHttpProxy,
 )

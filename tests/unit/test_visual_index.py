@@ -8,15 +8,15 @@ from pathlib import Path
 
 import numpy as np
 
-from goose_video_studio.contracts import (
+from vitreum.contracts import (
     InspectedSource,
     Shot,
     SourceAsset,
     SourceManifestEntry,
     TimeBase,
 )
-from goose_video_studio.media.faces import FaceCrop
-from goose_video_studio.retrieval.index import VisualIndexer
+from vitreum.media.faces import FaceCrop
+from vitreum.retrieval.index import VisualIndexer
 
 
 class FixtureShotDetector:
@@ -234,7 +234,7 @@ def test_remote_index_never_executes_local_media_compute(
     tmp_path: Path,
     monkeypatch,
 ) -> None:
-    from goose_video_studio.retrieval import index as index_module
+    from vitreum.retrieval import index as index_module
 
     def local_media_forbidden(*_: object, **__: object) -> object:
         raise AssertionError("remote indexing must not execute local media compute")

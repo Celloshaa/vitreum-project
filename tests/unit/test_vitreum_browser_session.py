@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.vitreum_browser import (
+from vitreum.browser import (
     AdvancedBrowserSession,
     BrowserControlError,
     ChromeController,

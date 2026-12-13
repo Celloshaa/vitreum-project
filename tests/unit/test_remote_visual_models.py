@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from goose_video_studio.media.faces import _detection_source as yunet_source
-from goose_video_studio.media.shots import _detection_source as transnet_source
-from goose_video_studio.retrieval.embed import _embedding_source as siglip_source
-from goose_video_studio.retrieval.embed import (
+from vitreum.media.faces import _detection_source as yunet_source
+from vitreum.media.shots import _detection_source as transnet_source
+from vitreum.retrieval.embed import _embedding_source as siglip_source
+from vitreum.retrieval.embed import (
     _remote_path_embedding_source as siglip_remote_paths_source,
 )
 

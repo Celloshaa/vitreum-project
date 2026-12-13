@@ -10,6 +10,10 @@
 
 `VITREUM_PROJECT_REFERENCE.md` is the single authority for product intent, capability semantics, OPEN/DECIDED state, operating scenarios, source-of-truth rules and product-drift control. `VITREUM_EXECUTION_STRATEGY_2026-12-04.md` controls risk/evidence sequencing. Current implementation truth comes from code + exact hosted CI/live evidence + Shrimp/Handoff.
 
+The Vitreum Python package is in `src/vitreum`. The .NET Social service uses
+the packaged Python browser bridge and `vitreum.browser` to run the dedicated
+Chromium session and manage its encrypted profile checkpoints.
+
 The material below `Final architecture` documents the historical/ongoing **Goose Video Studio / Content substrate** and its technical implementation. It is useful engineering evidence, but it is not the whole Vitreum product definition and must not override the Project Reference.
 
 ## Final architecture

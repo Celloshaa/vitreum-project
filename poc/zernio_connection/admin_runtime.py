@@ -12,7 +12,7 @@ SRC = REPO_ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from goose_video_studio.vitreum_admin import (  # noqa: E402
+from vitreum.vitreum_admin import (  # noqa: E402
     AdminContext,
     AdminCore,
     ModelDecision,

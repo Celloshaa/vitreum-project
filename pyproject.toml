@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "goose-video-studio"
+name = "vitreum"
 version = "0.1.0"
-description = "Local-first production video intelligence and editing orchestration for Goose"
+description = "Vitreum Python runtime and product tooling"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
@@ -16,9 +16,9 @@ dependencies = [
 ]
 
 [project.scripts]
-goose-video-studio = "goose_video_studio.mcp.server:main"
-goose-video-captions = "goose_video_studio.editing.captions:main"
-goose-video-qc = "goose_video_studio.qc.technical:main"
+goose-video-studio = "vitreum.mcp.server:main"
+goose-video-captions = "vitreum.editing.captions:main"
+goose-video-qc = "vitreum.qc.technical:main"
 
 [dependency-groups]
 dev = [
@@ -28,7 +28,7 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/goose_video_studio"]
+packages = ["src/vitreum"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

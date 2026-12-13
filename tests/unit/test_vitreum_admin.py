@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from goose_video_studio.vitreum_admin import (
+from vitreum.vitreum_admin import (
     AdminContext,
     AdminCore,
     ConversationMessage,

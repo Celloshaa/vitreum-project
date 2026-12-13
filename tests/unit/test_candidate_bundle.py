@@ -3,10 +3,10 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from goose_video_studio.contracts import MomentHit, Shot
-from goose_video_studio.media.probe import probe_source
-from goose_video_studio.retrieval.bundle import CandidateBundler
-from goose_video_studio.retrieval.quality import QualityScore
+from vitreum.contracts import MomentHit, Shot
+from vitreum.media.probe import probe_source
+from vitreum.retrieval.bundle import CandidateBundler
+from vitreum.retrieval.quality import QualityScore
 
 
 class FakeIndex:

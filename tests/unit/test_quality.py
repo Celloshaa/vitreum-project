@@ -5,8 +5,8 @@ import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 
-from goose_video_studio.remote.colab import RESULT_PREFIX
-from goose_video_studio.retrieval.quality import (
+from vitreum.remote.colab import RESULT_PREFIX
+from vitreum.retrieval.quality import (
     DOVER_MODEL_FILENAME,
     DOVER_MODEL_REPO,
     DOVER_SOURCE_COMMIT,

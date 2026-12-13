@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.remote.colab import RESULT_PREFIX, ColabController, parse_result
-from goose_video_studio.remote.media import RemoteMediaInspector
-from goose_video_studio.remote.source_transport import SourceTransport
-from goose_video_studio.source_gateway import SourceGateway, manifest_source
+from vitreum.remote.colab import RESULT_PREFIX, ColabController, parse_result
+from vitreum.remote.media import RemoteMediaInspector
+from vitreum.remote.source_transport import SourceTransport
+from vitreum.source_gateway import SourceGateway, manifest_source
 
 _SOURCE_ENV = "GVS_REAL_COLAB_SOURCE"
 _CLI_ENV = "GVS_COLAB_CLI"

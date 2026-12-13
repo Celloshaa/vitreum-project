@@ -444,12 +444,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p artifacts/runtime/poc artifacts/runtime/src/goose_video_studio
+          mkdir -p artifacts/runtime/poc artifacts/runtime/src/vitreum
           cp -R poc/instagram_connection artifacts/runtime/poc/
           cp -R poc/zernio_connection artifacts/runtime/poc/
           rm -rf artifacts/runtime/poc/instagram_connection/.venv artifacts/runtime/poc/**/__pycache__
-          cp src/goose_video_studio/__init__.py artifacts/runtime/src/goose_video_studio/
-          cp -R src/goose_video_studio/vitreum_browser artifacts/runtime/src/goose_video_studio/
+          cp src/vitreum/__init__.py artifacts/runtime/src/vitreum/
+          cp -R src/vitreum/browser artifacts/runtime/src/vitreum/
 
       - name: Build and stage Advanced projection runtime
         shell: bash

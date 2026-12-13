@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.errors import ExternalToolFailed, ModelOutputInvalid, ProviderUnavailable
-from goose_video_studio.remote.colab import ColabController, parse_result, unload_state_source
+from vitreum.errors import ExternalToolFailed, ModelOutputInvalid, ProviderUnavailable
+from vitreum.remote.colab import ColabController, parse_result, unload_state_source
 
 
 def _completed(
@@ -35,7 +35,7 @@ def test_controller_reuses_existing_named_session(monkeypatch) -> None:
             return _completed(command, stdout="active")
         return _completed(command, stdout="ok")
 
-    monkeypatch.setattr("goose_video_studio.remote.colab.subprocess.run", fake_run)
+    monkeypatch.setattr("vitreum.remote.colab.subprocess.run", fake_run)
     controller = ColabController()
     result = controller.exec("print(1)")
 
@@ -69,7 +69,7 @@ def test_controller_allocates_t4_only_when_named_session_is_absent(monkeypatch) 
             )
         return _completed(command)
 
-    monkeypatch.setattr("goose_video_studio.remote.colab.subprocess.run", fake_run)
+    monkeypatch.setattr("vitreum.remote.colab.subprocess.run", fake_run)
     controller = ColabController()
     controller.ensure_session()
 
@@ -86,7 +86,7 @@ def test_allocation_failure_is_provider_unavailable(monkeypatch) -> None:
             return _completed(command, returncode=1)
         return _completed(command, returncode=1, stderr="no T4 quota")
 
-    monkeypatch.setattr("goose_video_studio.remote.colab.subprocess.run", fake_run)
+    monkeypatch.setattr("vitreum.remote.colab.subprocess.run", fake_run)
     with pytest.raises(ProviderUnavailable, match="no T4 quota"):
         ColabController().ensure_session()
 
@@ -107,7 +107,7 @@ def test_session_loss_during_exec_is_provider_unavailable(monkeypatch) -> None:
         del command, input, capture_output, text, check
         return next(responses)
 
-    monkeypatch.setattr("goose_video_studio.remote.colab.subprocess.run", fake_run)
+    monkeypatch.setattr("vitreum.remote.colab.subprocess.run", fake_run)
     with pytest.raises(ProviderUnavailable, match="session disappeared"):
         ColabController().exec("print(1)")
 
@@ -125,7 +125,7 @@ def test_live_session_command_failure_stays_external_tool_failure(monkeypatch) -
         del command, input, capture_output, text, check
         return next(responses)
 
-    monkeypatch.setattr("goose_video_studio.remote.colab.subprocess.run", fake_run)
+    monkeypatch.setattr("vitreum.remote.colab.subprocess.run", fake_run)
     with pytest.raises(ExternalToolFailed, match="remote python failed"):
         ColabController().exec("raise RuntimeError")
 
@@ -135,7 +135,7 @@ def test_missing_colab_binary_is_explicit(monkeypatch) -> None:
         del args, kwargs
         raise FileNotFoundError("colab")
 
-    monkeypatch.setattr("goose_video_studio.remote.colab.subprocess.run", fake_run)
+    monkeypatch.setattr("vitreum.remote.colab.subprocess.run", fake_run)
     with pytest.raises(ExternalToolFailed, match="official Colab CLI"):
         ColabController().ensure_session()
 
@@ -150,7 +150,7 @@ def test_upload_and_download_use_named_session(monkeypatch, tmp_path: Path) -> N
         calls.append(command)
         return _completed(command)
 
-    monkeypatch.setattr("goose_video_studio.remote.colab.subprocess.run", fake_run)
+    monkeypatch.setattr("vitreum.remote.colab.subprocess.run", fake_run)
     controller = ColabController()
     controller.upload(local, "/content/candidate.mp4")
     controller.download("/content/out.json", tmp_path / "out.json")

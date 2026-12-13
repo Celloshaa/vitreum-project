@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.errors import SourceTransportUnavailable
-from goose_video_studio.remote.colab import RESULT_PREFIX
-from goose_video_studio.remote.source_transport import SourceTransport, _start_command
+from vitreum.errors import SourceTransportUnavailable
+from vitreum.remote.colab import RESULT_PREFIX
+from vitreum.remote.source_transport import SourceTransport, _start_command
 
 
 class FakeController:

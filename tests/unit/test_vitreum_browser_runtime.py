@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-import goose_video_studio.vitreum_browser.runtime as runtime_module
-from goose_video_studio.vitreum_browser import (
+import vitreum.browser.runtime as runtime_module
+from vitreum.browser import (
     ChromeLaunchRequest,
     VitreumBrowserRuntime,
     VitreumBrowserRuntimeError,

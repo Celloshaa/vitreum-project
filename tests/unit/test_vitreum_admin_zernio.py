@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from goose_video_studio.vitreum_admin import (
+from vitreum.vitreum_admin import (
     AdminCore,
     ModelDecision,
     SQLiteAdminStore,
