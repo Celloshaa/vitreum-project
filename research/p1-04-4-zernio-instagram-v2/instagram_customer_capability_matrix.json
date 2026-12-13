@@ -15119,9 +15119,10 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Instagram: the handle to look up, with or without the leading @.",
-          "providerDescription": "Instagram: the handle to look up, with or without the leading @."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Instagram: the handle to look up, with or without the leading @.",
+          "vitreumField": "AccountProfileLookup.Username"
         },
         {
           "field": "query.url",
@@ -15148,9 +15149,10 @@
             "type": "integer",
             "maximum": 25
           },
-          "status": "missing_must_implement",
-          "reason": "Newest media to include, 1 to 25. Defaults to 12.",
-          "providerDescription": "Newest media to include, 1 to 25. Defaults to 12."
+          "status": "implemented",
+          "reason": "The adapter clamps the count of included media to the provider maximum of 25.",
+          "providerDescription": "Newest media to include, 1 to 25. Defaults to 12.",
+          "vitreumField": "SocialPageRequest.Size"
         }
       ]
     },
@@ -17220,9 +17222,10 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "Applied to the page served, so a page can be short while hasMore is true.",
-          "providerDescription": "Applied to the page served, so a page can be short while hasMore is true."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Applied to the page served, so a page can be short while hasMore is true.",
+          "vitreumField": "CommentedPosts.MinimumComments"
         },
         {
           "field": "query.since",
@@ -17231,8 +17234,9 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "CommentedPosts.Since"
         },
         {
           "field": "query.sort",
@@ -17245,8 +17249,9 @@
               "comments-asc"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "CommentedPosts.Sort"
         }
       ]
     },
@@ -17469,9 +17474,10 @@
               "sent-desc"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "By the time the platform sent the message, oldest first by default as in a chat. sent-desc pages newest first. A Facebook thread read live from the platform always pages newest first: sortApplied says so.",
-          "providerDescription": "By the time the platform sent the message, oldest first by default as in a chat. sent-desc pages newest first. A Facebook thread read live from the platform always pages newest first: sortApplied says so."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "By the time the platform sent the message, oldest first by default as in a chat. sent-desc pages newest first. A Facebook thread read live from the platform always pages newest first: sortApplied says so.",
+          "vitreumField": "Messages.NewestFirst"
         },
         {
           "field": "query.include",
@@ -17505,7 +17511,9 @@
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
-      "tests": [],
+      "tests": [
+        "SocialTransportTests.InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -17579,8 +17587,9 @@
               "archived"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "Conversations.Status"
         },
         {
           "field": "query.folder",
@@ -17591,27 +17600,30 @@
               "requests"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "requests: Facebook Page message requests, read live, one page and no cursor. An Instagram accountId answers 400 platform_limitation.",
-          "providerDescription": "requests: Facebook Page message requests, read live, one page and no cursor. An Instagram accountId answers 400 platform_limitation."
+          "status": "implemented_equivalent",
+          "reason": "Zernio reads the inbox by default. It returns 400 platform_limitation for the requests folder on Instagram.",
+          "providerDescription": "requests: Facebook Page message requests, read live, one page and no cursor. An Instagram accountId answers 400 platform_limitation.",
+          "vitreumField": "Conversations"
         },
         {
           "field": "query.tags",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Comma separated contact tags, at most 20.",
-          "providerDescription": "Comma separated contact tags, at most 20."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Comma separated contact tags, at most 20.",
+          "vitreumField": "Conversations.Tags"
         },
         {
           "field": "query.unread",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "true: only conversations with unread messages. Not with folder=requests.",
-          "providerDescription": "true: only conversations with unread messages. Not with folder=requests."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "true: only conversations with unread messages. Not with folder=requests.",
+          "vitreumField": "Conversations.OnlyUnread"
         },
         {
           "field": "query.updatedSince",
@@ -17620,9 +17632,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "ISO 8601 date-time with Z or an offset. Lists only the conversations changed at or after it, oldest change first, and adds sync.nextUpdatedSince. Not with sort, include=total, unread=true or folder=requests.",
-          "providerDescription": "ISO 8601 date-time with Z or an offset. Lists only the conversations changed at or after it, oldest change first, and adds sync.nextUpdatedSince. Not with sort, include=total, unread=true or folder=requests."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "ISO 8601 date-time with Z or an offset. Lists only the conversations changed at or after it, oldest change first, and adds sync.nextUpdatedSince. Not with sort, include=total, unread=true or folder=requests.",
+          "vitreumField": "Conversations.UpdatedSince"
         },
         {
           "field": "query.sort",
@@ -17633,17 +17646,19 @@
               "last-message-asc"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Defaults to last-message-desc. Not with updatedSince.",
-          "providerDescription": "Defaults to last-message-desc. Not with updatedSince."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Defaults to last-message-desc. Not with updatedSince.",
+          "vitreumField": "Conversations.OldestFirst"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "Conversations.IncludeTotal"
         }
       ]
     },
@@ -17779,9 +17794,10 @@
               "asc"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "desc (default): newest first. asc: oldest first.",
-          "providerDescription": "desc (default): newest first. asc: oldest first."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "desc (default): newest first. asc: oldest first.",
+          "vitreumField": "Mentions.OldestFirst"
         }
       ]
     },
@@ -18113,9 +18129,10 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Lists the replies of this comment (its id or its platformCommentId), answered in parentComment.",
-          "providerDescription": "Lists the replies of this comment (its id or its platformCommentId), answered in parentComment."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Lists the replies of this comment (its id or its platformCommentId), answered in parentComment.",
+          "vitreumField": "Comments.ParentCommentId"
         }
       ]
     },
@@ -18903,9 +18920,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "Required. At most 31 days before toDate.",
-          "providerDescription": "Required. At most 31 days before toDate."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Required. At most 31 days before toDate.",
+          "vitreumField": "FindMessages.From"
         },
         {
           "field": "query.toDate",
@@ -18914,9 +18932,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "Exclusive. Defaults to now.",
-          "providerDescription": "Exclusive. Defaults to now."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Exclusive. Defaults to now.",
+          "vitreumField": "FindMessages.To"
         },
         {
           "field": "query.accountId",
@@ -18943,8 +18962,9 @@
               "outgoing"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "FindMessages.Direction"
         }
       ]
     },

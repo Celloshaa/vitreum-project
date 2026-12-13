@@ -48,6 +48,29 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.NotFound) { Content = new StringContent("{}") }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var start = DateTimeOffset.UnixEpoch;
+        var conflict = Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new Conversations(OnlyUnread: true, UpdatedSince: start), new()));
+        Assert.Equal("instagram_inbox_sync_filter_conflict", conflict.Code);
+        Assert.Equal(0, handler.Calls);
+
+        Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile",
+            new Conversations(InstagramInboxStatus.Archived, UpdatedSince: start, Tags: ["lead", "repeat"]),
+            new("opaque", 25)));
+        Assert.Contains("accountId=mine", handler.Path);
+        Assert.Contains("updatedSince=1970-01-01T00%3A00%3A00.0000000%2B00%3A00", handler.Path);
+        Assert.Contains("status=archived", handler.Path);
+        Assert.Contains("tags=lead%2Crepeat", handler.Path);
+    }
+
+    [Fact]
     public void MessageToAnotherBoundAccountStopsBeforeProviderWrite()
     {
         var handler = new Handler

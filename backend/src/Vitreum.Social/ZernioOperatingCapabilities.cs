@@ -190,7 +190,11 @@ internal sealed partial class ZernioOperatingPort
         if (request is AccountRelationship relationship) query["refresh"] = relationship.Refresh ? "true" : null;
         if (request is AccountMention mention) query["kind"] = mention.Kind;
         if (request is AccountMentions mentions) query["type"] = mentions.Type;
-        if (request is AccountProfileLookup lookup) query["username"] = lookup.Username;
+        if (request is AccountProfileLookup lookup)
+        {
+            query["username"] = lookup.Username;
+            query["limit"] = Math.Min(25, page.Size).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
         if (request is DailyUsage usage) query["date"] = usage.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         if (request is PublishingLimits limits) query["mediaType"] = limits.MediaType;
         if (request is PublishingQueueSlots slots) query["count"] = slots.Count?.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -206,7 +210,7 @@ internal sealed partial class ZernioOperatingPort
         if (request is Insights i) { query["fromDate"] = i.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = i.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is PostWindows windows) query["status"] = windows.Status;
-        if (request is FindMessages search) { query["fromDate"] = search.From.ToString("O"); query["toDate"] = search.To?.ToString("O"); }
+        ApplyInboxReadFilters(request, query);
         var allowed = ZernioReadParameters.For(mapped.Operation);
         var suffix = string.Join("&", query.Where(x => x.Value is not null && allowed.Contains(x.Key)).Select(x => Escape(x.Key) + "=" + Escape(x.Value!)));
         var path = mapped.Path + (suffix.Length == 0 ? "" : (mapped.Path.Contains('?') ? "&" : "?") + suffix);
@@ -233,6 +237,69 @@ internal sealed partial class ZernioOperatingPort
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }
+
+    private static void ApplyInboxReadFilters(InstagramRead request, Dictionary<string, string?> query)
+    {
+        switch (request)
+        {
+            case Conversations conversations:
+                if (conversations.UpdatedSince is not null &&
+                    (conversations.OnlyUnread || conversations.OldestFirst || conversations.IncludeTotal))
+                    throw Refused("instagram_inbox_sync_filter_conflict");
+                if (conversations.Tags is { Count: > 20 } ||
+                    conversations.Tags?.Any(tag => string.IsNullOrWhiteSpace(tag) || tag.Contains(',')) == true)
+                    throw Refused("instagram_inbox_invalid_tags");
+                query["status"] = conversations.Status switch
+                {
+                    InstagramInboxStatus.Active => "active",
+                    InstagramInboxStatus.Archived => "archived",
+                    null => null,
+                    _ => throw Refused("instagram_inbox_invalid_status")
+                };
+                query["updatedSince"] = conversations.UpdatedSince?.ToString("O");
+                query["unread"] = conversations.OnlyUnread ? "true" : null;
+                query["sort"] = conversations.OldestFirst ? "last-message-asc" : null;
+                query["include"] = conversations.IncludeTotal ? "total" : null;
+                query["tags"] = conversations.Tags is { Count: > 0 } tags ? string.Join(',', tags) : null;
+                break;
+            case Messages messages:
+                query["sort"] = messages.NewestFirst ? "sent-desc" : null;
+                break;
+            case FindMessages search:
+                query["fromDate"] = search.From.ToString("O");
+                query["toDate"] = search.To?.ToString("O");
+                query["direction"] = search.Direction switch
+                {
+                    InstagramInboxDirection.Incoming => "incoming",
+                    InstagramInboxDirection.Outgoing => "outgoing",
+                    null => null,
+                    _ => throw Refused("instagram_inbox_invalid_direction")
+                };
+                break;
+            case CommentedPosts posts:
+                if (posts.MinimumComments is < 0 or > 9_007_199_254_740_991L)
+                    throw Refused("instagram_commented_posts_invalid_minimum");
+                query["minComments"] = posts.MinimumComments?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                query["since"] = posts.Since?.ToString("O");
+                query["sort"] = posts.Sort switch
+                {
+                    InstagramCommentedPostSort.Newest => "created-desc",
+                    InstagramCommentedPostSort.Oldest => "created-asc",
+                    InstagramCommentedPostSort.MostComments => "comments-desc",
+                    InstagramCommentedPostSort.FewestComments => "comments-asc",
+                    null => null,
+                    _ => throw Refused("instagram_commented_posts_invalid_sort")
+                };
+                break;
+            case Comments comments:
+                query["parentCommentId"] = comments.ParentCommentId;
+                break;
+            case Mentions mentions:
+                query["order"] = mentions.OldestFirst ? "asc" : null;
+                break;
+        }
+    }
+
     private static InstagramProviderResult ProjectResponse(string operationId, JsonElement response)
     {
         var resource = ResponseResource(response);

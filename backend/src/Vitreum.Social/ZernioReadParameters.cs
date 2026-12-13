@@ -47,7 +47,7 @@ internal static class ZernioReadParameters
         "listCommentedPosts" => ["limit", "cursor", "profileId", "accountId", "platform", "minComments", "since", "sort"],
         "listPostComments" => ["limit", "cursor", "accountId", "postId", "adId", "placement", "since", "until", "parentCommentId"],
         "listMentions" => ["limit", "cursor", "accountId", "profileId", "order"],
-        "listConversations" => ["limit", "cursor", "profileId", "accountId", "platform", "status", "folder", "tags", "unread", "sort", "include"],
+        "listConversations" => ["limit", "cursor", "profileId", "accountId", "platform", "status", "folder", "tags", "unread", "updatedSince", "sort", "include"],
         "searchConversations" => ["limit", "cursor", "participant", "accountId"],
         "getConversation" => [],
         "listConversationMessages" => ["limit", "cursor", "sort", "include"],

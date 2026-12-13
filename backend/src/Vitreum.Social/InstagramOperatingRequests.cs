@@ -29,15 +29,22 @@ public sealed record PublishingQueues() : InstagramRead;
 public sealed record PublishingQueueDetails(string QueueId) : InstagramRead;
 public sealed record PublishingQueueSlots(string QueueId, int? Count = null) : InstagramRead;
 public sealed record NextPublishingQueueSlot(string QueueId) : InstagramRead;
-public sealed record Conversations() : InstagramRead;
+public enum InstagramInboxStatus { Active, Archived }
+public enum InstagramInboxDirection { Incoming, Outgoing }
+public enum InstagramCommentedPostSort { Newest, Oldest, MostComments, FewestComments }
+public sealed record Conversations(InstagramInboxStatus? Status = null, bool OnlyUnread = false,
+    IReadOnlyList<string>? Tags = null, DateTimeOffset? UpdatedSince = null,
+    bool OldestFirst = false, bool IncludeTotal = false) : InstagramRead;
 public sealed record FindConversations(string Search) : InstagramRead;
 public sealed record Conversation(string ConversationId) : InstagramRead;
-public sealed record Messages(string ConversationId) : InstagramRead;
-public sealed record FindMessages(string Search, DateTimeOffset From, DateTimeOffset? To = null) : InstagramRead;
+public sealed record Messages(string ConversationId, bool NewestFirst = false) : InstagramRead;
+public sealed record FindMessages(string Search, DateTimeOffset From, DateTimeOffset? To = null,
+    InstagramInboxDirection? Direction = null) : InstagramRead;
 public sealed record Attachment(string ConversationId, string MessageId, int Index) : InstagramRead;
-public sealed record CommentedPosts() : InstagramRead;
-public sealed record Comments(string PostId) : InstagramRead;
-public sealed record Mentions() : InstagramRead;
+public sealed record CommentedPosts(long? MinimumComments = null, DateTimeOffset? Since = null,
+    InstagramCommentedPostSort? Sort = null) : InstagramRead;
+public sealed record Comments(string PostId, string? ParentCommentId = null) : InstagramRead;
+public sealed record Mentions(bool OldestFirst = false) : InstagramRead;
 public sealed record MetricCatalog() : InstagramRead;
 public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
 public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null) : InstagramRead;
