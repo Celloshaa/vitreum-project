@@ -145,7 +145,7 @@ Existing Python/PoC Admin and Community implementations are valuable evidence/pr
 
 Do not wire the new Owner Console directly to temporary `poc/zernio_connection/app.py` session/state APIs or SQLite internals merely to make screens look populated.
 
-### 3.6 AI usage — contract is defined, production runtime is pending
+### 3.6 AI usage — Vitreum owns the accounting contract; providers are measurement inputs
 
 Canonical P1-03 requires one Central AI/RAG/Agent/Usage foundation.
 
@@ -156,27 +156,115 @@ It explicitly requires every model, embedding and transcription invocation to ha
 - `flowName`;
 - `invocationId`.
 
-The future `AiUsageLedger` must retain:
+The accounting identity must remain stable when Vitreum changes API vendors, reseller accounts, provider credentials or physical model routes.
 
-- model/provider route;
+**Decision:** usage accounting belongs to Vitreum. A provider is one source of raw usage/billing evidence, not the owner of Vitreum's historical usage numbers.
+
+Current evidence already proves this is practical:
+
+- the live Workers AI semantic receipt records measured `input_tokens` and `output_tokens` for real inference runs;
+- current Workers AI text-generation API responses can expose `prompt_tokens`, `completion_tokens` and `total_tokens`;
+- current Workers AI model pricing uses different physical units by modality: text/embeddings use token units, Whisper ASR uses audio duration, and Aura TTS uses input characters;
+- Cloudflare may additionally map those units to its provider-specific Neuron billing system. Neurons must remain raw provider metadata, not Vitreum's universal usage unit.
+
+Therefore the Central AI runtime should persist both:
+
+1. **normalized Vitreum usage quantities** used consistently across provider changes; and
+2. **raw provider usage/billing metadata** used for audit and reconciliation.
+
+P1-03's `AiUsageLedger` remains the single authority. It must retain at minimum:
+
+- model/provider/connector route;
 - model/profile/prompt/schema versions;
 - provider request/response IDs;
-- input tokens;
-- cached tokens;
-- cache-write tokens where available;
-- output tokens;
-- reasoning tokens;
-- total usage;
-- embedding/transcription usage;
+- normalized input, cached/cache-write, output and reasoning token quantities where applicable;
+- embedding input token quantity where applicable;
+- transcription audio duration where applicable;
+- TTS input character quantity where applicable;
+- other future modality-specific billable quantities without forcing them into fake "tokens";
+- raw provider usage payload/fields in a safe normalized form;
+- measurement source;
 - latency;
-- price snapshot at invocation time;
-- computed cost;
+- versioned price snapshot at invocation time;
+- computed owner-accounting cost;
+- provider-reported/billed cost when available as a separate field;
 - usage kind;
 - reconciliation state.
 
-Missing provider usage is `PENDING_RECONCILIATION`, never silently zero.
+#### Measurement-source rule
 
-P1-03 is currently pending. Therefore an Owner Console AI page can be designed now, but authoritative per-user/model token and cost data should come from P1-03 rather than a new Owner-specific usage store.
+Use the strongest available measurement source and record which one was used:
+
+```text
+PROVIDER_REPORTED
+LOCAL_EXACT
+LOCAL_ESTIMATE
+RECONCILED_PROVIDER_BILLING
+UNKNOWN
+```
+
+Rules:
+
+- Provider-reported token usage is preferred for text billing reconciliation because server-side chat templates, caching and provider transformations can make a client-side token estimate differ from billed usage.
+- Vitreum may count locally when the quantity is deterministic from the exact request artifact: for example audio duration for ASR or input characters for character-priced TTS.
+- A model-specific tokenizer may be used for preflight/context budgeting and, only when proven equivalent to the billed tokenizer/serialization, as an exact local token source.
+- Local estimates are useful for budgets before execution but must not silently become authoritative billed usage.
+- Missing/unknown usage is `PENDING_RECONCILIATION`, never zero.
+
+#### Owner-defined price profiles
+
+Vitreum must not hard-code today's public provider price as the permanent accounting rule.
+
+A versioned price profile should be assignable to the actual connector/account/route that was purchased.
+
+The exact table/type/field names below are **proposal-only**, not a frozen implementation schema. The dev reviewer must reconcile them with P1-03 before implementation. What should remain stable is the behavior: versioned effective rates, explicit usage units, immutable historical price snapshots, and provider-independent aggregation.
+
+Conceptually:
+
+```text
+AiPriceProfileVersion
+  PriceProfileId
+  Provider / ConnectorRef
+  ModelOrUsageKind
+  Currency
+  EffectiveFrom
+  EffectiveTo?
+  PriceSource
+    OWNER_DEFINED
+    PROVIDER_LIST
+    CONTRACT
+  RateLines[]
+    UsageUnit
+    BasisQuantity
+    Price
+```
+
+Examples:
+
+```text
+INPUT_TOKEN   1,000,000 units -> $6.00
+OUTPUT_TOKEN  1,000,000 units -> $10.00
+
+or, when the purchased API truly uses one blended rate:
+
+TOTAL_TOKEN  10,000,000 units -> $10.00
+
+or:
+
+AUDIO_SECOND 60 units -> $0.000513
+CHARACTER    1,000 units -> $0.03
+```
+
+The owner can therefore replace a provider/API tomorrow and assign a new price profile without changing historical usage semantics. Each invocation snapshots the price profile/rates actually effective at that time, so later edits never rewrite old cost.
+
+This also separates two useful numbers:
+
+- **Vitreum accounting cost** — computed from the owner-selected price profile;
+- **provider billed/reconciled cost** — recorded separately when the provider exposes it.
+
+They may differ intentionally, for example with prepaid credits, reseller markup, negotiated rates or free allowances.
+
+P1-03 is currently pending, so the Owner Console must not create a competing usage store. It may expose only usage that already exists from authoritative evidence/runtime records; full per-user/model/cost accounting becomes live when the shared P1-03 meter exists.
 
 ### 3.7 Technical observability — partial foundation exists
 
@@ -696,101 +784,144 @@ One merged operation timeline ordered by time, backed by domain-authoritative re
 
 ---
 
-## 12. AI Usage page
+## 12. AI Usage — real measurements only
 
-Do not treat "number of AI models" as merely a static list.
+The Owner Console must not treat AI usage as a provider dashboard mirror and must not show a fake model catalog.
 
 The owner needs to understand:
 
-- what logical AI capabilities are configured;
-- what actual models/providers handled traffic;
-- how much they were used;
-- cost;
-- latency;
-- failures;
-- which users/flows consumed them.
+- which logical AI capability/route was used;
+- which physical provider/account/model actually handled the invocation;
+- which Vitreum user/tenant/flow/resource caused it;
+- what was actually measured;
+- which unit was measured;
+- what price profile was effective at that moment;
+- computed Vitreum accounting cost;
+- provider-reconciled cost when available;
+- latency/failure/reconciliation state.
 
-### 12.1 Summary
+### 12.1 What can be shown before P1-03 exists
 
-- total AI cost today;
-- total AI cost month;
+Today Vitreum has real Development proof that Workers AI requests can run and return usage on bounded text inference. Those receipts are evidence, not a continuous product usage ledger.
+
+Therefore the first Owner Console implementation may truthfully show only a compact capability state such as:
+
+```text
+AI runtime evidence: AVAILABLE_IN_DEVELOPMENT
+Current exercised provider: Cloudflare Workers AI
+Continuous per-user usage ledger: NOT_AVAILABLE_YET
+Reason: P1-03 pending
+```
+
+It must **not** synthesize lifetime/monthly token totals from proof fixtures or infer customer cost from a handful of smoke runs.
+
+When P1-03 is implemented, the same surface can expand using authoritative ledger queries without changing the ownership model.
+
+### 12.2 Summary after authoritative metering exists
+
+Show:
+
+- total accounting cost today/month;
+- provider-reconciled cost when separately available;
 - total invocations;
-- total tokens;
+- text-generation input/output/cached/reasoning tokens;
+- embedding input tokens;
+- ASR audio duration;
+- TTS input characters;
+- other measured modality units only when actually used;
 - pending reconciliation count;
 - budget used;
-- model error rate.
+- model/route error rate.
 
-### 12.2 Model / route table
+Do not collapse all modalities into a misleading `total tokens` number.
 
-Columns:
+### 12.3 Model / route / connector table
+
+Columns should be driven by actual ledger data:
 
 - logical route/profile;
 - provider;
+- connector/account reference;
 - actual model/version;
 - calls;
-- input tokens;
-- cached input;
-- output tokens;
-- reasoning tokens;
-- cost;
-- p50 latency;
-- p95 latency;
+- measured usage quantities by unit;
+- measurement source;
+- accounting cost;
+- reconciled provider cost when available;
+- active price-profile version;
+- p50/p95 latency;
 - error rate;
+- pending reconciliation;
 - last used.
 
-The UI should distinguish logical route from physical provider/model so future provider changes do not break historical reporting.
+The UI must distinguish logical route from physical provider/model/account so changing API vendors does not break history.
 
-### 12.3 By user
+### 12.4 By user and resource
+
+The stable aggregation path is:
 
 ```text
-User
-  -> Flow
-      -> Model/route
-          -> calls / tokens / cost
+Vitreum user
+  -> tenant
+      -> flow
+          -> resource/customer/Scout
+              -> route/model
+                  -> measured quantities / cost
 ```
 
-### 12.4 By Scout
-
-To satisfy per-Scout accounting, AI invocation context should support a generic workload/resource correlation, for example:
+For Scout attribution, invocation context may carry a resource correlation such as:
 
 ```text
 resourceType = INTERNAL_SCOUT
 resourceId = scout-...
 ```
 
-The required P1-03 user/tenant attribution remains unchanged.
-
-Then the owner can see:
-
-```text
-Scout A -> $...
-Scout B -> $...
-Scout C -> $...
-```
-
-without creating a second usage ledger.
+The required P1-03 user/tenant attribution remains unchanged. This gives per-Scout accounting without a second usage ledger.
 
 ### 12.5 Invocation detail
 
-Drill-down should show:
+Only real invocation records are drillable. Show:
 
 - invocation ID;
 - user;
 - tenant;
 - flow;
-- linked operation run;
-- linked resource/customer/Scout;
+- linked operation run/resource;
 - logical route;
-- actual model/provider;
+- provider/connector/model;
 - prompt/schema/model versions;
-- token categories;
+- normalized measured quantities;
+- raw provider usage summary;
+- measurement source;
 - latency;
-- price snapshot;
-- computed cost;
+- price-profile snapshot/version;
+- computed accounting cost;
+- provider-reconciled cost if known;
 - reconciliation state;
 - provider request/response IDs when safe.
 
 Do not display raw secrets or unredacted private prompt payloads by default.
+
+### 12.6 Pricing UI
+
+The owner should be able to register/edit a price profile for a connector/model/usage kind without changing code.
+
+A practical UI can ask:
+
+```text
+Connector/account: [ ... ]
+Model or usage kind: [ ... ]
+Unit: [ input token / output token / total token / audio second / character / ... ]
+Basis quantity: [ 1,000,000 ]
+Price: [ 6.00 ]
+Currency: [ USD ]
+Effective from: [ ... ]
+Source: [ Owner defined / Provider list / Contract ]
+```
+
+When a new API/provider is purchased, create a new effective price-profile version. Do not rewrite the old one.
+
+If a reseller contract uses one blended rate, Vitreum can store that exact blended rule. If input/output rates differ, store separate rate lines. The UI should not force one universal price-per-million-tokens assumption.
 
 ---
 
@@ -1129,9 +1260,9 @@ These are useful and should not create major rework:
    - tenant;
    - current Social connection state.
 
-5. **Customer 360 shell**
-   - real Identity/Social data now;
-   - explicit unavailable/pending sections for domains not yet implemented.
+5. **Customer 360 — real initial view**
+   - render current Identity/Social data that exists now;
+   - for unavailable domains, show only a compact truthful capability state; do not build empty detailed sections.
 
 6. **Connected Accounts owner read projection**
    - customer official Social account(s) from Social authority;
@@ -1157,17 +1288,32 @@ These are useful and should not create major rework:
     - environment;
     - known service/provider/browser status where authoritative.
 
-### 19.2 Scaffold now, data later
+### 19.2 Real-data-only UI rule for incomplete domains
 
-These pages/contracts are worth defining now but should show explicit empty/pending state until dependencies land:
+Do **not** build placeholder dashboards, fake tables, speculative cards or imaginary workflow steps for domains whose authoritative runtime/data contract does not exist yet.
 
-- AI Usage;
-- Coach history;
-- Admin activity;
-- Content execution;
-- Measure/Outcome lineage.
+For an incomplete domain, the first Owner Console may show only a compact truthful capability state inside the relevant customer/system view, for example:
 
-Scaffolding is useful if it consumes stable read contracts and does not create temporary fake storage.
+```text
+Coach: DATA_NOT_AVAILABLE_YET
+Reason: product runtime not implemented
+
+AI usage: METERING_NOT_AVAILABLE_YET
+Reason: P1-03 pending
+```
+
+This status is not a placeholder feature. It is an explicit statement that Vitreum does not yet possess enough authoritative data to render that feature.
+
+Rules:
+
+- build a detailed UI only when the owning domain has real current data and a stable enough read contract;
+- do not invent rows, totals, action steps, model usage or historical events;
+- do not create temporary Owner-only databases to make a page look complete;
+- do not predefine Coach substeps that are not present in the implemented Coach runtime;
+- canonical Coach action IDs may be referenced where already frozen, but execution detail comes only from real run/step records;
+- when a domain becomes real, add its UI from its authoritative read model without rewriting the shared owner identity/account/operation foundations.
+
+For Phase 1, Identity/Social/Scout/System data can produce real detailed views. AI/Admin/Coach/Content/Measure detail appears only as each authoritative runtime lands.
 
 ### 19.3 Do not implement yet
 
@@ -1205,11 +1351,11 @@ Implement:
 - owner authorization policy;
 - owner-aware ProductShell/navigation;
 - Users page;
-- Customer 360 identity/social skeleton.
+- Customer 360 real Identity/Social view.
 
 This immediately gives a real useful panel.
 
-### Phase OC-2 — Scout registry and operations shell
+### Phase OC-2 — Scout registry and supported operations
 
 Can be implemented independently of customer multi-account semantics.
 
@@ -1365,11 +1511,12 @@ Example:
 ```json
 {
   "coach": {
-    "availability": "NOT_IMPLEMENTED"
+    "availability": "DATA_NOT_AVAILABLE_YET",
+    "reason": "authoritative product runtime is not implemented"
   },
   "aiUsage": {
-    "availability": "DEPENDENCY_PENDING",
-    "dependency": "P1-03"
+    "availability": "METERING_NOT_AVAILABLE_YET",
+    "reason": "P1-03 shared usage meter is pending"
   }
 }
 ```
@@ -1459,11 +1606,11 @@ The first Owner Console is not:
 | Multiple customer Instagram accounts | Current DB says one per tenant | Wait for separate product decision |
 | Multiple Scout profiles | Browser substrate supports many stored profiles | Implement Scout registry |
 | Multiple simultaneous Scout browsers | Controller is one-slot | Do not imply |
-| Scout login/recovery | Browser path exists but P1-02.11 fix pending | UI/control scaffold; gate live action |
+| Scout login/recovery | Browser path exists but P1-02.11 fix pending | Show real state/blocker; enable controls only after authority accepts them |
 | Scout cross-host durability | P1-02.13 pending | Show truthful blocker |
-| AI per-user/model cost | P1-03 contract defined, runtime pending | Scaffold, later consume central ledger |
+| AI per-user/model cost | Current Workers AI proof has bounded usage receipts; continuous P1-03 ledger pending | Show truthful metering status now; detailed usage only from central ledger |
 | Admin production activity | Modern backend not integrated | Wait; no PoC coupling |
-| Coach production activity | 65-action contract frozen; runtime incomplete | Freeze action IDs, scaffold |
+| Coach production activity | 65-action contract frozen; runtime incomplete | Reference canonical action IDs only; no fake history/substeps until real runtime records exist |
 | Coach step detail | Runtime steps not final | Generic run/step schema only |
 | Technical trace IDs | Correlation/OTel exists | Link as diagnostics |
 | Durable business operation timeline | Missing unified projection | Implement generic read model |
@@ -1597,9 +1744,9 @@ same Google user
   + generic Run / Step / Incident observability envelope
 ```
 
-This creates a useful operational skeleton and forces Vitreum domains to become observable without fabricating missing product behavior.
+This creates a useful operational foundation and forces Vitreum domains to become observable without fabricating missing product behavior.
 
-Do **not** wait until every Coach/Admin/AI feature is complete to build the shell.
+Do **not** wait until every Coach/Admin/AI feature is complete to build the real owner foundation; also do not prebuild fake detailed pages for capabilities that have no authoritative data yet.
 
 Also do **not** fill the shell with temporary adapters that will be deleted later.
 
@@ -1612,3 +1759,37 @@ domain truth
 ```
 
 As P1-03/P1-04/P1-05/P1-06/P1-07 become real, they populate the already-defined owner projections instead of forcing a new dashboard architecture each time.
+
+
+---
+
+## 32. Review-only handoff to the dev coordinator
+
+This document is intentionally ready for an **independent review before implementation**.
+
+Exact published source:
+
+```text
+branch: task/p1-07-1-growth-coach
+document: research/owner-console/VITREUM_OWNER_CONSOLE_IMPLEMENTATION_READINESS_2026-12-13.md
+```
+
+The model/coordinator working on `dev` should **not implement from this document yet**. It should:
+
+1. read this exact document from the published task branch;
+2. onboard independently from current `dev` source, Shrimp, tests and current authorities under §23;
+3. compare this proposal with facts that may exist on `dev` but not on this branch;
+4. re-check Identity/Google auth, Social cardinality, Vitreum Browser/Scout state, P1-03 AI usage authority and current Coach/Admin implementation reality;
+5. specifically challenge any field/UI/action that is not backed by current authority;
+6. report contradictions, stale assumptions, missing dependencies and suggested corrections;
+7. make **no Owner Console implementation mutation** until the owner gives a separate explicit implementation instruction.
+
+AI-usage evidence that should be included in that review:
+
+- `fixtures/growth_coach/P1_WORKERS_AI_SEMANTIC_RECEIPT_2026-12-13.json` — real bounded text inference with returned input/output token usage;
+- `fixtures/growth_coach/P1_WORKERS_AI_COACH_PROFILE_2026-12-13.json` — current Development model/modality cost units;
+- P1-03 Shrimp `36794669-3098-4890-83da-62da2431ca1c` — canonical future shared meter/ledger authority;
+- Cloudflare Workers AI API reference — current text-generation usage response includes prompt/completion/total token fields;
+- Cloudflare Workers AI pricing/model pages — current modality units include tokens, audio duration and TTS characters.
+
+The review must preserve the central rule: **Vitreum owns normalized usage/accounting semantics; provider responses and bills are evidence/reconciliation inputs, and price profiles are versioned snapshots rather than permanent provider hard-codes.**
