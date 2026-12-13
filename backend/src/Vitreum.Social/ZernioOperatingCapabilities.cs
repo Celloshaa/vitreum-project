@@ -6,8 +6,10 @@ internal sealed partial class ZernioOperatingPort
     {
         CheckAccountHealth => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/health-checks", "createAccountHealthCheck", null),
         RepairWebhookSubscription => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/webhook-subscription/repairs", "createWebhookSubscriptionRepair", null),
-        UpdateAccountSettings c => (new HttpMethod("PATCH"), $"/accounts/{Escape(accountId)}", "updateAccount", c.Request),
-        UpdateMessagingProfileSettings c => (new HttpMethod("PATCH"), $"/accounts/{Escape(accountId)}/messaging-profile", "updateMessagingProfile", c.Request),
+        UpdateAccountSettings c => (HttpMethod.Patch, $"/accounts/{Escape(accountId)}", "updateAccount",
+            new { c.DisplayName, c.Username }),
+        UpdateMessagingProfileSettings c => (HttpMethod.Patch, $"/accounts/{Escape(accountId)}/messaging-profile",
+            "updateMessagingProfile", MessagingProfileBody(c)),
         CreateMediaUploadLink => (new HttpMethod("POST"), "/media/upload-links", "createMediaUploadLink", null),
         SetPostCommentSettings c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}/comment-settings", "updatePostCommentSettings", new { platform = "instagram", accountId, enabled = c.Enabled }),
         ValidateMedia c => (new HttpMethod("POST"), $"/media/validations", "validateMedia", new { url = c.Url }),
@@ -26,6 +28,7 @@ internal sealed partial class ZernioOperatingPort
         DeletePlatformPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/platform-deletions", "createPostPlatformDeletion", new { platform = "instagram" }),
         SyncExternalPosts c => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/external-posts/syncs", "createExternalPostsSync", new { postId = c.PostId, url = c.Url }),
         SetConversationStatus c => (new HttpMethod("PATCH"), $"/conversations/{Escape(c.ConversationId)}", "updateConversation", new { status = c.Status }),
+        DeleteInboxCopy c => (HttpMethod.Delete, $"/conversations/{Escape(c.ConversationId)}", "deleteConversation", null),
         MarkRead c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/reads", "createConversationRead", null),
         Typing c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/typing-indicators", "createTypingIndicator", null),
         ThreadControl c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/thread-control", "createThreadControlChange", new { action = c.Action, targetAppId = c.TargetAppId }),
@@ -62,11 +65,23 @@ internal sealed partial class ZernioOperatingPort
 
     private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
-        if (command is SendMessage send)
+        var thread = command switch
+        {
+            SendMessage send => send.ConversationId,
+            DeleteInboxCopy delete => delete.ConversationId,
+            _ => null
+        };
+        if (thread is not null)
         {
             var conversation = client.Send<JsonElement>(HttpMethod.Get,
-                $"/conversations/{Escape(send.ConversationId)}", "getConversation");
-            command = send with { ConversationId = OwnedConversationId(conversation, accountId) };
+                $"/conversations/{Escape(thread)}", "getConversation");
+            var ownedId = OwnedConversationId(conversation, accountId);
+            command = command switch
+            {
+                SendMessage send => send with { ConversationId = ownedId },
+                DeleteInboxCopy delete => delete with { ConversationId = ownedId },
+                _ => command
+            };
         }
         if (command is ReviewPost review)
         {
@@ -142,6 +157,8 @@ internal sealed partial class ZernioOperatingPort
         if (request is AccountMention mention) query["kind"] = mention.Kind;
         if (request is AccountMentions mentions) query["type"] = mentions.Type;
         if (request is AccountProfileLookup lookup) query["username"] = lookup.Username;
+        if (request is DailyUsage usage) query["date"] = usage.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        if (request is PublishingLimits limits) query["mediaType"] = limits.MediaType;
         if (request is AccountSounds sounds)
         {
             query["type"] = sounds.Kind == InstagramSoundKind.OriginalSound ? "original_sound" : "music";

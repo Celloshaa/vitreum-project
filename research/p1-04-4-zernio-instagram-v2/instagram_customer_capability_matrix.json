@@ -16499,6 +16499,135 @@
       "tests": []
     },
     {
+      "area": "Queues",
+      "operationId": "createQueue",
+      "method": "POST",
+      "path": "/profiles/{profileId}/queues",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "createQueue"
+      },
+      "requestSha256": "a2d50fc0f8a30d95c65d4bf9eed31f34c2cbc24bbdce6526f9ef3cdb0cb28a59",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.profileId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "header.idempotency-key",
+          "schema": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "name",
+          "schema": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "description",
+          "schema": {},
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "description{1}",
+          "schema": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "description{2}",
+          "schema": {
+            "type": "null"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "timezone",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "slots",
+          "schema": {
+            "type": "array",
+            "minItems": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "slots[]",
+          "schema": {
+            "type": "object",
+            "required": [
+              "dayOfWeek",
+              "time"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "slots[].dayOfWeek",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "slots[].time",
+          "schema": {
+            "type": "string",
+            "pattern": "^([0-1][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "active",
+          "schema": {
+            "type": "boolean"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        }
+      ]
+    },
+    {
       "area": "Commerce",
       "operationId": "createStoreCatalogSync",
       "method": "POST",
@@ -17305,14 +17434,19 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider deletes the stored inbox copy and unlinks the contact channel. Instagram retains its thread. The parity requirement includes the local-inbox deletion behavior.",
+      "reason": "Provider deletes the stored inbox copy and unlinks the contact channel. Instagram retains its thread. The typed DeleteInboxCopy command exists; customer confirmation and product reachability are still open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteConversation"
       },
       "requestSha256": "cb30d1055f6872c4aed814e8404b059c8e7343cfbd4ccd787ab0d4b95fbee922",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "DeleteInboxCopy"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -17619,6 +17753,92 @@
       ]
     },
     {
+      "area": "Queues",
+      "operationId": "deleteQueue",
+      "method": "DELETE",
+      "path": "/profiles/{profileId}/queues/{queueId}",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "deleteQueue"
+      },
+      "requestSha256": "da235213d0a2c35c67fea1bb8e51157493ff6fe0ed771ace8b123dff5f097c6e",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.profileId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "path.queueId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "header.idempotency-key",
+          "schema": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        }
+      ]
+    },
+    {
+      "area": "Queues",
+      "operationId": "deleteQueues",
+      "method": "DELETE",
+      "path": "/profiles/{profileId}/queues",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "deleteQueues"
+      },
+      "requestSha256": "ddab772f637143622e11533b913802e78d5318a86511b6f2b2c02a4e34da03b1",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.profileId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "header.idempotency-key",
+          "schema": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        }
+      ]
+    },
+    {
       "area": "webhooks",
       "operationId": "deleteWebhook",
       "method": "DELETE",
@@ -17858,9 +18078,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "The UTC day to count (YYYY-MM-DD), to check room for a post scheduled ahead. Defaults to today.",
-          "providerDescription": "The UTC day to count (YYYY-MM-DD), to check room for a post scheduled ahead. Defaults to today."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "The UTC day to count (YYYY-MM-DD), to check room for a post scheduled ahead. Defaults to today.",
+          "vitreumField": "DailyUsage.Date"
         }
       ]
     },
@@ -19718,6 +19939,43 @@
       ]
     },
     {
+      "area": "Queues",
+      "operationId": "getNextQueueSlot",
+      "method": "GET",
+      "path": "/profiles/{profileId}/queues/{queueId}/slots/next",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "getNextQueueSlot"
+      },
+      "requestSha256": "e8701e25b5e0fe1e4b0c8fdbdc5e9b7d97c7368664cdaa4e163111e52210b2de",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.profileId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "path.queueId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        }
+      ]
+    },
+    {
       "area": "connection",
       "operationId": "getOAuthApp",
       "method": "GET",
@@ -20176,9 +20434,47 @@
               "photo"
             ]
           },
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "TikTok only: the privacy levels and limits for a video (default) or a photo post.",
+          "vitreumField": "PublishingLimits.MediaType"
+        }
+      ]
+    },
+    {
+      "area": "Queues",
+      "operationId": "getQueue",
+      "method": "GET",
+      "path": "/profiles/{profileId}/queues/{queueId}",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "getQueue"
+      },
+      "requestSha256": "e8701e25b5e0fe1e4b0c8fdbdc5e9b7d97c7368664cdaa4e163111e52210b2de",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.profileId",
+          "schema": {
+            "type": "string"
+          },
           "status": "missing_must_implement",
-          "reason": "TikTok only: the privacy levels and limits for a video (default) or a photo post.",
-          "providerDescription": "TikTok only: the privacy levels and limits for a video (default) or a photo post."
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "path.queueId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
         }
       ]
     },
@@ -20588,9 +20884,9 @@
       "method": "GET",
       "path": "/accounts/{accountId}/destinations",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "not_instagram",
+      "reason": "Instagram appears as a linked destination on Facebook Page records; the provider does not accept an Instagram source account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountDestinations"
@@ -20599,57 +20895,7 @@
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
-      "tests": [],
-      "payload": [
-        {
-          "field": "path.accountId",
-          "schema": {
-            "type": "string"
-          },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
-        },
-        {
-          "field": "query.limit",
-          "schema": {
-            "type": "integer",
-            "maximum": 100
-          },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
-        },
-        {
-          "field": "query.cursor",
-          "schema": {
-            "type": "string",
-            "minLength": 1
-          },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
-        },
-        {
-          "field": "query.search",
-          "schema": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1
-          },
-          "status": "missing_must_implement",
-          "reason": "Google Business: locations whose title matches.",
-          "providerDescription": "Google Business: locations whose title matches."
-        },
-        {
-          "field": "query.refresh",
-          "schema": {
-            "type": "boolean"
-          },
-          "status": "missing_must_implement",
-          "reason": "Facebook, Meta Ads and LinkedIn answer a stored list; true reads it again from the platform and stores it, at most once a minute.",
-          "providerDescription": "Facebook, Meta Ads and LinkedIn answer a stored list; true reads it again from the platform and stores it, at most once a minute."
-        }
-      ]
+      "tests": []
     },
     {
       "area": "account",
@@ -23343,6 +23589,102 @@
       "adminReachability": null,
       "productReachability": null,
       "tests": []
+    },
+    {
+      "area": "Queues",
+      "operationId": "listQueueSlots",
+      "method": "GET",
+      "path": "/profiles/{profileId}/queues/{queueId}/slots",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "listQueueSlots"
+      },
+      "requestSha256": "c6c0e7241cf1e8e94fc601b5f653c6ead278ea5d582196fe94ef17744005368e",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.profileId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "path.queueId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "query.count",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        }
+      ]
+    },
+    {
+      "area": "Queues",
+      "operationId": "listQueues",
+      "method": "GET",
+      "path": "/profiles/{profileId}/queues",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "listQueues"
+      },
+      "requestSha256": "c8df4cb5121f24a6170b0b8a23ca8c4f37a4092d85f89feb7d1e58fd56f16a13",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.profileId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "query.limit",
+          "schema": {
+            "type": "integer",
+            "maximum": 100
+          },
+          "status": "missing_must_implement",
+          "reason": "Rows per page, 1 to 100. Defaults to 50.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+        },
+        {
+          "field": "query.cursor",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+        }
+      ]
     },
     {
       "area": "account",
@@ -27691,8 +28033,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateAccountSettings.username"
         },
         {
           "field": "displayName",
@@ -27701,16 +28044,17 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateAccountSettings.displayName"
         },
         {
           "field": "xCapabilities",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Zernio explicitly gates these fields to X or Facebook.",
           "providerDescription": "X accounts only."
         },
         {
@@ -27718,24 +28062,24 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Zernio explicitly gates these fields to X or Facebook."
         },
         {
           "field": "xCapabilities.inbox",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Zernio explicitly gates these fields to X or Facebook."
         },
         {
           "field": "metaAdsSyncEnabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Zernio explicitly gates these fields to X or Facebook.",
           "providerDescription": "Facebook accounts only: whether Zernio syncs the ads of the ad accounts the connection reaches."
         }
       ]
@@ -28272,12 +28616,14 @@
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
-          "entryPoint": "UpdateMessagingProfileSettings"
+          "entryPoint": null
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
+      "adminReachability": null,
       "productReachability": null,
-      "tests": [],
+      "tests": [
+        "InstagramCapabilityMappingTests.MessagingProfileDistinguishesKeepingClearingAndSettingAField"
+      ],
       "payload": [
         {
           "field": "path.accountId",
@@ -28290,9 +28636,10 @@
         {
           "field": "menu",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Facebook and Instagram: the persistent menu, one entry per locale. null deletes it."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Facebook and Instagram: the persistent menu, one entry per locale. null deletes it.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}",
@@ -28300,8 +28647,9 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[]",
@@ -28312,8 +28660,9 @@
               "buttons"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].locale",
@@ -28321,17 +28670,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "A Meta locale such as es_ES, or 'default' for every other language."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "A Meta locale such as es_ES, or 'default' for every other language.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].composerInputDisabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].buttons",
@@ -28340,8 +28691,9 @@
             "maxItems": 20,
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].buttons[]",
@@ -28352,8 +28704,9 @@
               "title"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].buttons[].type",
@@ -28364,8 +28717,9 @@
               "web_url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].buttons[].title",
@@ -28374,8 +28728,9 @@
             "maxLength": 30,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].buttons[].payload",
@@ -28384,8 +28739,9 @@
             "maxLength": 1000,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].buttons[].url",
@@ -28393,8 +28749,9 @@
             "type": "string",
             "format": "uri"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{1}[].buttons[].webviewHeightRatio",
@@ -28406,22 +28763,24 @@
               "full"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "menu{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
           "field": "getStarted",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram.",
           "providerDescription": "Facebook: the Get Started button. Meta requires it while a menu is set. null deletes it."
         },
         {
@@ -28432,8 +28791,8 @@
               "payload"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "getStarted{1}.payload",
@@ -28442,22 +28801,22 @@
             "maxLength": 1000,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "getStarted{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "greeting",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram.",
           "providerDescription": "Facebook: the greeting shown before the first message. null deletes it."
         },
         {
@@ -28466,8 +28825,8 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "greeting{1}[]",
@@ -28478,8 +28837,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "greeting{1}[].locale",
@@ -28487,8 +28846,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram.",
           "providerDescription": "A Meta locale such as es_ES, or 'default' for every other language."
         },
         {
@@ -28498,23 +28857,24 @@
             "maxLength": 160,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "greeting{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "iceBreakers",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Facebook and Instagram: up to 4 questions per locale. Instagram takes one entry, locale 'default'. null deletes them."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Facebook and Instagram: up to 4 questions per locale. Instagram takes one entry, locale 'default'. null deletes them.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "iceBreakers{1}",
@@ -28522,8 +28882,9 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "iceBreakers{1}[]",
@@ -28534,8 +28895,9 @@
               "questions"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "iceBreakers{1}[].locale",
@@ -28543,9 +28905,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "A Meta locale such as es_ES, or 'default' for every other language."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "A Meta locale such as es_ES, or 'default' for every other language.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "iceBreakers{1}[].questions",
@@ -28554,8 +28917,9 @@
             "maxItems": 4,
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "iceBreakers{1}[].questions[]",
@@ -28566,8 +28930,9 @@
               "payload"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "iceBreakers{1}[].questions[].question",
@@ -28576,8 +28941,9 @@
             "maxLength": 80,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "iceBreakers{1}[].questions[].payload",
@@ -28586,22 +28952,24 @@
             "maxLength": 1000,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "iceBreakers{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
           "field": "commands",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram.",
           "providerDescription": "Telegram: the bot commands. null deletes them."
         },
         {
@@ -28611,8 +28979,8 @@
             "maxItems": 100,
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "commands{1}[]",
@@ -28623,8 +28991,8 @@
               "description"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "commands{1}[].command",
@@ -28634,8 +29002,8 @@
             "maxLength": 32,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "commands{1}[].description",
@@ -28644,16 +29012,16 @@
             "maxLength": 256,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         },
         {
           "field": "commands{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
         }
       ]
     },
@@ -29919,6 +30287,142 @@
       "adminReachability": null,
       "productReachability": null,
       "tests": []
+    },
+    {
+      "area": "Queues",
+      "operationId": "updateQueue",
+      "method": "PATCH",
+      "path": "/profiles/{profileId}/queues/{queueId}",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "updateQueue"
+      },
+      "requestSha256": "4e294a65460025b8e93e43e6bd63220849c8587beb15df6e132bc0f1ef0c958b",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.profileId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "path.queueId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "name",
+          "schema": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "description",
+          "schema": {},
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "description{1}",
+          "schema": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "description{2}",
+          "schema": {
+            "type": "null"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "timezone",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "slots",
+          "schema": {
+            "type": "array",
+            "minItems": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "slots[]",
+          "schema": {
+            "type": "object",
+            "required": [
+              "dayOfWeek",
+              "time"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "slots[].dayOfWeek",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "slots[].time",
+          "schema": {
+            "type": "string",
+            "pattern": "^([0-1][0-9]|2[0-3]):([0-5][0-9])$"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "active",
+          "schema": {
+            "type": "boolean"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "isDefault",
+          "schema": {
+            "type": "boolean",
+            "const": true
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        }
+      ]
     },
     {
       "area": "webhooks",

@@ -23,13 +23,13 @@ public sealed class InstagramCapabilityMappingTests
         var post = new InstagramPost("caption", InstagramPostKind.Feed, [new("https://media.example/photo.jpg", "image/jpeg")]);
         InstagramCommand[] commands =
         [
-            new CheckAccountHealth(), new RepairWebhookSubscription(), new UpdateAccountSettings(new()),
-            new UpdateMessagingProfileSettings(new()), new CreateMediaUploadLink(), new SetPostCommentSettings("post", true),
+            new CheckAccountHealth(), new RepairWebhookSubscription(), new UpdateAccountSettings(DisplayName: "Brand"),
+            new UpdateMessagingProfileSettings(ClearMenu: true), new CreateMediaUploadLink(), new SetPostCommentSettings("post", true),
             new ValidateMedia("https://media.example/photo.jpg"), new BeginUpload("photo.jpg", "image/jpeg"),
             new CompleteUpload("upload"), new PrepareMedia("https://media.example/photo.jpg"), new ValidatePost(post),
             new CreatePost(post), new UpdatePost("post", post), new ReviewPost("post", true),
             new RespondToCollaborationInvite("media", true), new DeletePost("post"), new RetryPost("post"),
-            new DeletePlatformPost("post"), new SyncExternalPosts(), new SetConversationStatus("thread", "archived"),
+            new DeletePlatformPost("post"), new SyncExternalPosts(), new SetConversationStatus("thread", "archived"), new DeleteInboxCopy("thread"),
             new MarkRead("thread"), new Typing("thread"), new ThreadControl("thread", "take"),
             new SendMessage("thread", "Hello"), new ReplyToMessageRequest("person", "Hello"),
             new EditMessage("thread", "message", "Edited"), new DeleteMessage("thread", "message"),
@@ -205,5 +205,18 @@ public sealed class InstagramCapabilityMappingTests
         var error = Assert.Throws<SocialProviderException>(() =>
             ZernioOperatingPort.Map("a", "p", new PrivateReply("a:post:comment", "Reply", mixed)));
         Assert.True(error.Details?.RefusedBeforeExecution == true);
+    }
+
+    [Fact]
+    public void MessagingProfileDistinguishesKeepingClearingAndSettingAField()
+    {
+        var command = new UpdateMessagingProfileSettings(
+            IceBreakers: [new("What are your hours?", "hours")], ClearMenu: true);
+        var body = JsonSerializer.SerializeToElement(
+            ZernioOperatingPort.Map("bound", "profile", command).Body, ZernioV2Client.JsonOptions);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("menu").ValueKind);
+        Assert.Equal("default", body.GetProperty("iceBreakers")[0].GetProperty("locale").GetString());
+        Assert.Equal("hours", body.GetProperty("iceBreakers")[0].GetProperty("questions")[0].GetProperty("payload").GetString());
+        Assert.False(body.TryGetProperty("greeting", out _));
     }
 }

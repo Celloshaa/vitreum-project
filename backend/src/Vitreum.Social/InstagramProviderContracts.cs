@@ -92,6 +92,13 @@ public sealed record InstagramMessageOptions(
     IReadOnlyList<InstagramMessageCard>? Cards = null,
     string? AttachmentName = null,
     bool? HumanAgent = null);
+
+public enum InstagramWebviewHeight { Compact, Tall, Full }
+public sealed record InstagramMenuButton(InstagramMessageButtonType Type, string Title, string? Url = null,
+    string? Payload = null, InstagramWebviewHeight? WebviewHeight = null);
+public sealed record InstagramPersistentMenu(string Locale, IReadOnlyList<InstagramMenuButton> Buttons,
+    bool? ComposerInputDisabled = null);
+public sealed record InstagramIceBreaker(string Question, string Payload);
 public sealed record InstagramResource(string Id, string? Status, string? Text, string? Url);
 public sealed record InstagramWriteResult(string? ResourceId, string State, InstagramProviderResult? Result = null, string? RequestId = null);
 public interface IInstagramOperatingPlane

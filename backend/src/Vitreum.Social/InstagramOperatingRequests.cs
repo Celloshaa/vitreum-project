@@ -14,8 +14,8 @@ public sealed record AccountProfileLookup(string Username) : InstagramRead;
 public sealed record MessagingProfile() : InstagramRead;
 public sealed record WebhookSubscription() : InstagramRead;
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
-public sealed record PublishingLimits() : InstagramRead;
-public sealed record DailyUsage() : InstagramRead;
+public sealed record PublishingLimits(string? MediaType = null) : InstagramRead;
+public sealed record DailyUsage(DateOnly? Date = null) : InstagramRead;
 public enum InstagramSoundKind { Music, OriginalSound }
 public sealed record AccountSounds(InstagramSoundKind Kind = InstagramSoundKind.Music, string? Search = null) : InstagramRead;
 public sealed record AccountSound(string SoundId) : InstagramRead;
@@ -44,8 +44,12 @@ public sealed record PostWindows(string? Status = null) : InstagramRead;
 public sealed record Job(string JobId) : InstagramRead;
 public sealed record CheckAccountHealth() : InstagramCommand;
 public sealed record RepairWebhookSubscription() : InstagramCommand;
-public sealed record UpdateAccountSettings(InstagramProviderUpdateAccountRequest Request) : InstagramCommand;
-public sealed record UpdateMessagingProfileSettings(InstagramProviderUpdateMessagingProfileRequest Request) : InstagramCommand;
+public sealed record UpdateAccountSettings(string? DisplayName = null, string? Username = null) : InstagramCommand;
+public sealed record UpdateMessagingProfileSettings(
+    IReadOnlyList<InstagramPersistentMenu>? Menu = null,
+    IReadOnlyList<InstagramIceBreaker>? IceBreakers = null,
+    bool ClearMenu = false,
+    bool ClearIceBreakers = false) : InstagramCommand;
 public sealed record CreateMediaUploadLink() : InstagramCommand;
 public sealed record SetPostCommentSettings(string PostId, bool Enabled) : InstagramCommand;
 public sealed record ValidateMedia(string Url) : InstagramCommand;
@@ -62,6 +66,7 @@ public sealed record RetryPost(string PostId) : InstagramCommand;
 public sealed record DeletePlatformPost(string PostId) : InstagramCommand;
 public sealed record SyncExternalPosts(string? PostId = null, string? Url = null) : InstagramCommand;
 public sealed record SetConversationStatus(string ConversationId, string Status) : InstagramCommand;
+public sealed record DeleteInboxCopy(string ConversationId) : InstagramCommand;
 public sealed record MarkRead(string ConversationId) : InstagramCommand;
 public sealed record Typing(string ConversationId) : InstagramCommand;
 public sealed record ThreadControl(string ConversationId, string Action, string? TargetAppId = null) : InstagramCommand;

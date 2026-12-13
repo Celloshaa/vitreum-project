@@ -123,6 +123,38 @@ internal sealed partial class ZernioOperatingPort
         return new { text = reply.Text, quickReplies = reply.Interactive?.QuickReplies, buttons = reply.Interactive?.Buttons?.Select(Button) };
     }
 
+    private static object MessagingProfileBody(UpdateMessagingProfileSettings settings)
+    {
+        if (settings.ClearMenu && settings.Menu is not null ||
+            settings.ClearIceBreakers && settings.IceBreakers is not null ||
+            settings.Menu is { Count: 0 } ||
+            settings.IceBreakers is { Count: < 1 or > 4 })
+            throw Refused("instagram_invalid_messaging_profile");
+
+        var patch = new Dictionary<string, object?>();
+        if (settings.ClearMenu)
+            patch["menu"] = JsonSerializer.SerializeToElement<object?>(null);
+        if (settings.ClearIceBreakers)
+            patch["iceBreakers"] = JsonSerializer.SerializeToElement<object?>(null);
+        if (settings.Menu is { } menu)
+            patch["menu"] = menu.Select(item => new
+            {
+                item.Locale,
+                item.ComposerInputDisabled,
+                buttons = item.Buttons.Select(button => new
+                {
+                    type = button.Type == InstagramMessageButtonType.Link ? "web_url" : "postback",
+                    button.Title,
+                    button.Url,
+                    button.Payload,
+                    webviewHeightRatio = button.WebviewHeight?.ToString().ToLowerInvariant()
+                })
+            });
+        if (settings.IceBreakers is { } questions)
+            patch["iceBreakers"] = new[] { new { locale = "default", questions } };
+        return patch;
+    }
+
     private static void ValidateInteractive(InstagramInteractiveMessage? interactive)
     {
         if (interactive is null)
