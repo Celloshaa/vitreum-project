@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import base64
 import json
 import os
 import secrets
@@ -9,12 +8,11 @@ import time
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterator
+from typing import Any, Callable
 
 import uvicorn
 import websocket
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from flame_route_runtime import FlameRouteAdapter
@@ -36,7 +34,7 @@ class ViewerError(RuntimeError):
 
 
 class ProjectionGateway:
-    """Loopback client for the short-lived semantic projection helper."""
+    """Loopback client for the short-lived Chromium surface relay."""
 
     def __init__(self, base_url: str, secret: str, *, timeout: float = 12.0) -> None:
         self.base_url = base_url.rstrip("/")
@@ -343,178 +341,6 @@ class CdpViewer:
             "metaUserId": meta_user_id,
         }
 
-    def capture_frame(self) -> bytes:
-        self.command("Page.enable")
-        result = self.command(
-            "Page.captureScreenshot",
-            {"format": "jpeg", "quality": 72, "fromSurface": True},
-        )
-        data = str(result.get("data") or "")
-        if not data:
-            raise ViewerError("frame_unavailable", "Browser frame is unavailable", status=503)
-        return base64.b64decode(data)
-
-    def stream_frames(
-        self,
-        *,
-        max_width: int = 430,
-        max_height: int = 932,
-        quality: int = 78,
-    ) -> Iterator[bytes]:
-        connection = websocket.create_connection(
-            self.page_websocket_url(),
-            timeout=self.timeout,
-            suppress_origin=True,
-        )
-        sequence = 0
-
-        def send_command(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-            nonlocal sequence
-            sequence += 1
-            message_id = sequence
-            connection.send(
-                json.dumps({"id": message_id, "method": method, "params": params or {}})
-            )
-            deadline = time.monotonic() + self.timeout
-            while time.monotonic() < deadline:
-                reply = json.loads(connection.recv())
-                if reply.get("id") != message_id:
-                    continue
-                if "error" in reply:
-                    error = reply["error"]
-                    message = error.get("message") if isinstance(error, dict) else error
-                    raise ViewerError("cdp_error", str(message), status=503)
-                return dict(reply.get("result") or {})
-            raise ViewerError("cdp_timeout", f"Timed out waiting for CDP command {method}", status=503)
-
-        try:
-            send_command("Page.enable")
-            send_command(
-                "Page.startScreencast",
-                {
-                    "format": "jpeg",
-                    "quality": int(quality),
-                    "maxWidth": int(max_width),
-                    "maxHeight": int(max_height),
-                    "everyNthFrame": 1,
-                },
-            )
-            connection.settimeout(1.0)
-            while True:
-                try:
-                    message = json.loads(connection.recv())
-                except websocket.WebSocketTimeoutException:
-                    continue
-                if message.get("method") != "Page.screencastFrame":
-                    continue
-                params = message.get("params") or {}
-                data = str(params.get("data") or "")
-                session_id = params.get("sessionId")
-                if session_id is not None:
-                    sequence += 1
-                    connection.send(
-                        json.dumps(
-                            {
-                                "id": sequence,
-                                "method": "Page.screencastFrameAck",
-                                "params": {"sessionId": session_id},
-                            }
-                        )
-                    )
-                if data:
-                    yield base64.b64decode(data)
-        except (OSError, ValueError, websocket.WebSocketException) as exc:
-            raise ViewerError("frame_unavailable", "Browser frame stream is unavailable", status=503) from exc
-        finally:
-            try:
-                connection.close()
-            except Exception:
-                pass
-
-    def dispatch_input(self, event: dict[str, Any]) -> None:
-        kind = str(event.get("kind") or "")
-        phase = str(event.get("phase") or "")
-
-        if kind == "mouse":
-            event_type = {
-                "move": "mouseMoved",
-                "down": "mousePressed",
-                "up": "mouseReleased",
-                "wheel": "mouseWheel",
-            }.get(phase)
-            if event_type is None:
-                raise ViewerError("input_invalid", "Unsupported mouse event", status=400)
-            params: dict[str, Any] = {
-                "type": event_type,
-                "x": float(event.get("x") or 0),
-                "y": float(event.get("y") or 0),
-                "modifiers": int(event.get("modifiers") or 0),
-            }
-            if event_type in {"mousePressed", "mouseReleased"}:
-                params["button"] = str(event.get("button") or "left")
-                params["clickCount"] = 1
-            if event_type == "mouseWheel":
-                params["deltaX"] = float(event.get("deltaX") or 0)
-                params["deltaY"] = float(event.get("deltaY") or 0)
-            self.command("Input.dispatchMouseEvent", params)
-            return
-
-        if kind == "touch":
-            event_type = {
-                "down": "touchStart",
-                "move": "touchMove",
-                "up": "touchEnd",
-                "cancel": "touchCancel",
-            }.get(phase)
-            if event_type is None:
-                raise ViewerError("input_invalid", "Unsupported touch event", status=400)
-            touch_points: list[dict[str, Any]] = []
-            if event_type not in {"touchEnd", "touchCancel"}:
-                touch_points.append(
-                    {
-                        "x": float(event.get("x") or 0),
-                        "y": float(event.get("y") or 0),
-                        "radiusX": 1,
-                        "radiusY": 1,
-                    }
-                )
-            self.command(
-                "Input.dispatchTouchEvent",
-                {
-                    "type": event_type,
-                    "touchPoints": touch_points,
-                    "modifiers": int(event.get("modifiers") or 0),
-                },
-            )
-            return
-
-        if kind == "text":
-            text = str(event.get("text") or "")
-            if phase != "insert" or not text or len(text) > 8:
-                raise ViewerError("input_invalid", "Unsupported text input", status=400)
-            self.command("Input.insertText", {"text": text})
-            return
-        if kind == "key":
-            if phase not in {"down", "up"}:
-                raise ViewerError("input_invalid", "Unsupported key event", status=400)
-            key = str(event.get("key") or "")
-            code = str(event.get("code") or "")
-            text = str(event.get("text") or "")
-            if len(key) > 64 or len(code) > 64 or len(text) > 8:
-                raise ViewerError("input_invalid", "Key event is too large", status=400)
-            params = {
-                "type": "keyDown" if phase == "down" else "keyUp",
-                "key": key,
-                "code": code,
-                "modifiers": int(event.get("modifiers") or 0),
-            }
-            if phase == "down" and text:
-                params["text"] = text
-            self.command("Input.dispatchKeyEvent", params)
-            return
-
-        raise ViewerError("input_invalid", "Unsupported viewer input kind", status=400)
-
     def clear_instagram_auth(self) -> None:
         try:
             cookies = self.command("Network.getAllCookies").get("cookies") or []
@@ -813,43 +639,6 @@ class AdvancedBrowserViewerManager:
                 viewer_active=False,
             )
 
-    def frame(self, profile_id: str) -> bytes:
-        with self._lock:
-            active = self._active_for(profile_id)
-            status = self._inspect_locked(active)
-            if not status["viewerActive"]:
-                raise ViewerError("viewer_not_active", "Viewer is not active", status=409)
-            return active.cdp.capture_frame()
-
-
-    def stream(self, profile_id: str) -> Iterator[bytes]:
-        with self._lock:
-            active = self._active_for(profile_id)
-            status = self._inspect_locked(active)
-            if not status["viewerActive"]:
-                raise ViewerError("viewer_not_active", "Viewer is not active", status=409)
-            cdp = active.cdp
-
-        def chunks() -> Iterator[bytes]:
-            for frame in cdp.stream_frames():
-                with self._lock:
-                    if self._active is not active:
-                        break
-                yield (
-                    b"--frame\r\n"
-                    b"Content-Type: image/jpeg\r\n"
-                    + f"Content-Length: {len(frame)}\r\n\r\n".encode("ascii")
-                    + frame
-                    + b"\r\n"
-                )
-
-        return chunks()
-    def input(self, profile_id: str, event: dict[str, Any]) -> dict[str, Any]:
-        with self._lock:
-            active = self._active_for(profile_id)
-            active.cdp.dispatch_input(event)
-            return self._inspect_locked(active)
-
     def _stop_locked(self, profile_id: str, state: str) -> dict[str, Any]:
         active = self._active
         expected_username = active.expected_username if active and active.profile_id == profile_id else ""
@@ -898,20 +687,6 @@ class StartRequest(BaseModel):
     profileId: str = Field(min_length=1, max_length=96)
     expectedUsername: str = Field(min_length=1, max_length=128)
     expectedPlatformUserId: str = Field(min_length=1, max_length=256)
-
-
-class InputRequest(BaseModel):
-    kind: str = Field(max_length=16)
-    phase: str = Field(max_length=16)
-    x: float | None = None
-    y: float | None = None
-    deltaX: float | None = None
-    deltaY: float | None = None
-    button: str | None = Field(default=None, max_length=16)
-    key: str | None = Field(default=None, max_length=64)
-    code: str | None = Field(default=None, max_length=64)
-    text: str | None = Field(default=None, max_length=8)
-    modifiers: int = 0
 
 
 app = FastAPI(title="Vitreum Advanced Browser Bridge", docs_url=None, redoc_url=None)
@@ -1010,48 +785,6 @@ def viewer_status(
     return _call(
         lambda: _manager_instance().status(profile_id, expectedPlatformUserId)
     )
-
-
-@app.get("/v1/viewer/{profile_id}/frame")
-def viewer_frame(
-    profile_id: str,
-    x_vitreum_browser_bridge_secret: str | None = Header(default=None),
-) -> Response:
-    _authorize(x_vitreum_browser_bridge_secret)
-    frame = _call(lambda: _manager_instance().frame(profile_id))
-    return Response(
-        content=frame,
-        media_type="image/jpeg",
-        headers={"Cache-Control": "no-store"},
-    )
-
-
-
-@app.get("/v1/viewer/{profile_id}/stream")
-def viewer_stream(
-    profile_id: str,
-    x_vitreum_browser_bridge_secret: str | None = Header(default=None),
-) -> StreamingResponse:
-    _authorize(x_vitreum_browser_bridge_secret)
-    stream = _call(lambda: _manager_instance().stream(profile_id))
-    return StreamingResponse(
-        stream,
-        media_type="multipart/x-mixed-replace; boundary=frame",
-        headers={
-            "Cache-Control": "no-store",
-            "X-Accel-Buffering": "no",
-        },
-    )
-
-@app.post("/v1/viewer/{profile_id}/input")
-def viewer_input(
-    profile_id: str,
-    request: InputRequest,
-    x_vitreum_browser_bridge_secret: str | None = Header(default=None),
-) -> dict[str, Any]:
-    _authorize(x_vitreum_browser_bridge_secret)
-    event = request.model_dump(exclude_none=True)
-    return _call(lambda: _manager_instance().input(profile_id, event))
 
 
 @app.post("/v1/viewer/{profile_id}/stop")

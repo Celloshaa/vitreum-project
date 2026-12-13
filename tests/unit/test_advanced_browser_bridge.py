@@ -12,7 +12,6 @@ sys.path.insert(0, str(POC))
 
 from advanced_browser_bridge import (  # noqa: E402
     AdvancedBrowserViewerManager,
-    InputRequest,
     ViewerError,
 )
 
@@ -90,7 +89,6 @@ class FakeCdp:
         self.navigate_calls: list[str] = []
         self.prepare_calls = 0
         self.clear_calls = 0
-        self.inputs: list[dict[str, object]] = []
 
     def wait_ready(self) -> None:
         self.ready_calls += 1
@@ -131,15 +129,6 @@ class FakeCdp:
 
     def clear_instagram_auth(self) -> None:
         self.clear_calls += 1
-
-    def capture_frame(self) -> bytes:
-        return b"jpeg-frame"
-
-    def stream_frames(self):
-        yield b"stream-frame"
-
-    def dispatch_input(self, event: dict[str, object]) -> None:
-        self.inputs.append(dict(event))
 
 
 class AdvancedBrowserBridgeTests(unittest.TestCase):
@@ -330,34 +319,6 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertTrue(state["viewerActive"])
         self.assertEqual(0, projection.stop_calls)
         self.assertEqual(0, runtime.stop_calls)
-    def test_frame_and_low_level_input_do_not_create_credential_contract(self) -> None:
-        cdp = FakeCdp()
-        manager, _runtime, _route, _projection = self.manager(cdp)
-        manager.start("tenant-a", "expected_account", "platform-expected")
-
-        self.assertEqual(b"jpeg-frame", manager.frame("tenant-a"))
-        streamed = next(manager.stream("tenant-a"))
-        self.assertIn(b"Content-Type: image/jpeg", streamed)
-        self.assertIn(b"stream-frame", streamed)
-        state = manager.input(
-            "tenant-a",
-            {
-                "kind": "key",
-                "phase": "down",
-                "key": "a",
-                "code": "KeyA",
-                "text": "a",
-                "modifiers": 0,
-            },
-        )
-
-        self.assertEqual("viewer_active", state["state"])
-        self.assertEqual("key", cdp.inputs[-1]["kind"])
-        self.assertNotIn("username", InputRequest.model_fields)
-        self.assertNotIn("password", InputRequest.model_fields)
-        self.assertNotIn("otp", InputRequest.model_fields)
-        self.assertNotIn("challenge", InputRequest.model_fields)
-
     def test_stop_releases_the_active_runtime(self) -> None:
         cdp = FakeCdp()
         manager, runtime, _route, projection = self.manager(cdp)

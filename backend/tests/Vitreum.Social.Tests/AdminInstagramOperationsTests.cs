@@ -1,0 +1,114 @@
+using Volo.Abp;
+using Volo.Abp.Autofac;
+using Volo.Abp.MultiTenancy;
+using Volo.Abp.Testing;
+using Vitreum.Admin;
+using Xunit;
+
+namespace Vitreum.Social.Tests;
+
+[Collection("Social integration")]
+public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<SocialTestModule>
+{
+    protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
+    {
+        options.UseAutofac();
+    }
+
+    [Fact]
+    public async Task AdminUsesTenantBoundTypedOperationsAndPreservesCommandIdentity()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+        var previous = Guid.NewGuid();
+        var tenant = Guid.NewGuid();
+        using var tenantScope = currentTenant.Change(previous);
+        var provider = new OperatingPlaneProbe(currentTenant, tenant, cancellation);
+        var admin = new AdminInstagramOperations(currentTenant, provider);
+
+        foreach (var request in new InstagramRead[] { new AccountCapabilities(), new AccountMentions(), new Comments("post"),
+                     new Conversation("inbox"), new PublishingLimits(), new Insights() })
+        {
+            var page = new SocialPageRequest("opaque-cursor", 5);
+            Assert.Same(provider.Result, await admin.ReadAsync(tenant, request, page, cancellation));
+            Assert.Same(request, provider.Read);
+            Assert.Same(page, provider.Page);
+            Assert.Equal(previous, currentTenant.Id);
+        }
+
+        foreach (var command in new InstagramCommand[] { new SendMessage("inbox", "Reply"), new MarkRead("inbox"),
+                     new React("inbox", "message", "👍"), new ModerateComment("comment", Hidden: true),
+                     new ReplyMention("mention", "Thanks"), new RetryPost("post"), new SyncExternalPosts() })
+        {
+            var identity = $"admin:{command.GetType().Name}:action:123";
+            Assert.Same(provider.Write, await admin.ExecuteAsync(tenant, identity, command, cancellation));
+            Assert.Equal(identity, provider.CommandIdentity);
+            Assert.Same(command, provider.Command);
+            Assert.Equal(previous, currentTenant.Id);
+        }
+
+        var post = new InstagramPost("Ready to publish", InstagramPostKind.Feed, []);
+        Assert.Same(provider.Write, await admin.PublishAsync(tenant, "admin:publish:123", post, cancellation));
+        Assert.Same(post, provider.Post);
+        Assert.Equal("admin:publish:123", provider.CommandIdentity);
+        Assert.Same(provider.Write, await admin.ResolveCommandAsync(tenant, "admin:publish:123", "post", cancellation));
+        Assert.Equal("post", provider.ResourceId);
+        Assert.Equal(previous, currentTenant.Id);
+    }
+
+    private sealed class OperatingPlaneProbe(ICurrentTenant currentTenant, Guid tenant, CancellationToken cancellation)
+        : IInstagramOperatingPlane
+    {
+        public InstagramProviderResult Result { get; } = new("test.operation", new TestPayload());
+        public InstagramWriteResult Write { get; } = new("resource", "confirmed");
+        public InstagramRead? Read { get; private set; }
+        public InstagramCommand? Command { get; private set; }
+        public SocialPageRequest? Page { get; private set; }
+        public InstagramPost? Post { get; private set; }
+        public string? CommandIdentity { get; private set; }
+        public string? ResourceId { get; private set; }
+
+        public Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page, CancellationToken cancellationToken)
+        {
+            VerifyScope(cancellationToken);
+            Read = request;
+            Page = page;
+            return Task.FromResult(Result);
+        }
+
+        public Task<InstagramWriteResult> ExecuteAsync(string commandIdentity, InstagramCommand command, CancellationToken cancellationToken)
+        {
+            VerifyScope(cancellationToken);
+            CommandIdentity = commandIdentity;
+            Command = command;
+            return Task.FromResult(Write);
+        }
+
+        public Task<InstagramWriteResult> PublishAsync(string commandIdentity, InstagramPost post, CancellationToken cancellationToken)
+        {
+            VerifyScope(cancellationToken);
+            CommandIdentity = commandIdentity;
+            Post = post;
+            return Task.FromResult(Write);
+        }
+
+        public Task<InstagramWriteResult> ResolveCommandAsync(string commandIdentity, string resourceId, CancellationToken cancellationToken)
+        {
+            VerifyScope(cancellationToken);
+            CommandIdentity = commandIdentity;
+            ResourceId = resourceId;
+            return Task.FromResult(Write);
+        }
+
+        public Task<SocialPage<InstagramResource>> ListPostsAsync(SocialPageRequest page, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        private void VerifyScope(CancellationToken cancellationToken)
+        {
+            Assert.Equal(tenant, currentTenant.Id);
+            Assert.Equal(cancellation, cancellationToken);
+        }
+    }
+
+    private sealed record TestPayload : IInstagramProviderPayload;
+}

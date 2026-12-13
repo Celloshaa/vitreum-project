@@ -68,6 +68,24 @@ Phase 1 optimizes for correctness and low server waste:
 5. concurrency/browser pools are deferred until measured demand requires them;
 6. normal Chromium child processes are implementation detail and do not change the one-logical-runtime-slot rule.
 
+## Advanced Second Login presentation
+
+The December 13 incident exposed two differences in the semantic DOM viewer.
+The original Instagram password eye could still show masked text in the viewer,
+and the Android handoff became gray and unresponsive during a real challenge.
+The pinned FloeBrowser recorder masks password inputs independently of the
+source browser. Vitreum requires the rendered result of the website's own action.
+
+The authenticated viewer relays Chromium's composited page frames and sends
+human input to the same source target through CDP. Chromium renders the original
+DOM, nested frames, field masking and site dialogs on its own. Source-opened
+popup targets belong to the same viewer lease. The viewer controls resize and
+browser history through Chromium. It does not interpret challenge content or
+submit input on the customer's behalf. Frames and input stay in the live
+authenticated channel and are not retained, cached or logged. The existing
+runtime slot, browser process, profile, network route and ownership continue to
+apply.
+
 ## Consequences
 
 - Developer Browser is no longer the target runtime for Vitreum Advanced sessions.
@@ -84,7 +102,6 @@ The following are not frozen by this ADR:
 
 - exact Chrome vs Chromium distribution/version channel;
 - exact process supervisor implementation;
-- exact live-view transport for P1-02.11;
 - whether later non-interactive work may use a background/headless mode;
 - future concurrency/pool size;
 - future per-customer network/IP policy.
