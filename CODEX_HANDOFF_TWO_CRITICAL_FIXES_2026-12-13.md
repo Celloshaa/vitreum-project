@@ -21,6 +21,7 @@ Follow the repository's current authority, especially:
 - `.developer/PROJECT_POLICY.md` and effective GitRules;
 - `HANDOFF_CURRENT.md`;
 - current Shrimp state;
+- `docs/architecture/ADR-0002-CANONICAL-SOCIAL-EVENT-INGESTION.md` as the binding Task A event contract;
 - relevant browser ADR/architecture;
 - current source, tests, Git state, CI/deployment evidence.
 
@@ -94,11 +95,13 @@ That translation is complete for DM, but not complete for the other supported In
 
 ## Required result
 
-Keep the existing canonical path:
+Keep one existing canonical path and evolve it in place:
 
-`Zernio webhook -> durable SocialInboundEvent -> ZernioEventNormalizer -> SocialInboundEnvelope -> existing consumers/Admin`
+`Zernio webhook -> durable event row -> ZernioEventNormalizer -> SocialEventV1 -> existing consumers/Admin`
 
-Do not add a second webhook ingress, second Instagram client or parallel event pipeline.
+`docs/architecture/ADR-0002-CANONICAL-SOCIAL-EVENT-INGESTION.md` is binding for Task A. Implement its `SocialEventV1` envelope, typed event-family details, forward-compatible provider extensions, routing/identity rules, central processing-error vocabulary and timestamp semantics. Do not invent a competing event schema.
+
+Do not add a second webhook ingress, second Instagram client, second event store or parallel event pipeline.
 
 Audit the currently supported Zernio event types and give each one an intentional normalized meaning.
 
@@ -113,23 +116,31 @@ At minimum, make the customer-interaction families that Zernio supports usable b
 
 Do not force account, publishing or analytics lifecycle events into chat memory. Route them to their correct deterministic state/activity semantics.
 
-### Provider contract
+### Provider contract and information preservation
 
-Do not guess JSON fields.
+Do not guess JSON fields. Use current authoritative Zernio docs/contracts plus the existing generated provider model conventions.
 
-For comment/mention/reaction/referral payloads, derive the typed mapping from current authoritative provider evidence: generated contracts/OpenAPI/provider docs/current captured fixture or a safe Development webhook sample when needed.
+Every documented supported-event field must have exactly one disposition defined by ADR-0002: common canonical field, typed event-family detail, durable replacement for an ephemeral transport value, or provider extension. No documented field may be silently dropped.
 
-The raw JSON being stored is not sufficient Definition of Done.
+Do not keep a permanent full raw payload beside the same canonical semantics. The exact ingress JSON is transient durable evidence while pending/failed; after successful canonicalization, keep the canonical fields/details, unknown-only provider extensions and payload hash, then clear the duplicate ingress body. Failed/unrecognized events retain the ingress body for repair/reprocessing.
 
-### Event-driven invariant
+### Event-driven invariant, including the internal queue
 
-Instagram/Zernio interaction ingestion must stay event/webhook driven.
+Instagram/Zernio interaction discovery remains event/webhook driven. Never poll Zernio or Instagram periodically to discover DMs, comments, mentions or other interactions.
 
-Do not introduce periodic polling of Zernio or Instagram APIs to discover comments, mentions, DMs or other interactions.
+Also remove the current fixed two-second internal database dequeue polling as part of Task A; this is not a third product task.
 
-Event-triggered reconciliation/retry/startup recovery is acceptable when required for durability; it must not become periodic provider polling.
+Use the ADR-0002 PostgreSQL design:
 
-The current Social worker may use its internal durable database dequeue/retry mechanism. Do not turn redesign of that local work queue into a third task unless it is proven to break correctness.
+- PostgreSQL remains the durable queue/source of truth;
+- a transactionally committed `LISTEN/NOTIFY` wake hint signals new work;
+- after LISTEN startup or reconnect, perform a recovery drain of pending/due rows;
+- continue claiming rows with `FOR UPDATE SKIP LOCKED`;
+- for future `NextAttemptAt`, wait on either a notification or one one-shot deadline to the earliest retry, never a fixed polling interval;
+- drain all due work after each wake;
+- do not introduce Redis, RabbitMQ, Kafka or another queue authority.
+
+Event-triggered enrichment/reconciliation and startup/reconnect recovery reads are allowed; they are not provider polling.
 
 ### Acceptance
 
@@ -140,11 +151,20 @@ Prove focused cases for distinct behavior, not redundant permutations:
 - mention received does the same;
 - reaction/referral are handled according to their real provider contract;
 - lifecycle events that should not invoke AI remain deterministic;
+- every documented mapped provider field has exactly one ADR-0002 disposition; no documented field is silently dropped;
+- an injected/fixture unknown provider field survives path-preserving in provider extensions;
+- after successful canonicalization the duplicate full ingress body is cleared while canonical fields/details, unknown extensions and payload hash remain;
+- failed/unrecognized canonicalization retains the exact ingress body plus central error stage/code for repair/reprocessing;
 - retries/replays do not duplicate customer/conversation/activity state;
+- the same provider event id with a different payload hash is surfaced as a conflicting duplicate;
 - malformed required payload fails clearly;
-- tenant isolation holds.
+- tenant/account mismatch fails closed;
+- a committed event wakes the PostgreSQL listener and is processed without waiting for a fixed polling interval;
+- a notification missed while the worker is offline is recovered by the startup/reconnect drain;
+- concurrent workers do not double-process a row because the database claim remains authoritative;
+- a future `NextAttemptAt` wakes through the one-shot deadline without periodic database polling.
 
-Do not declare Instagram inbound complete while supported interaction events are still only raw events that Admin cannot understand.
+Do not declare Instagram inbound complete while supported interaction events are still only raw events that Admin cannot understand or while the fixed two-second dequeue polling loop remains active.
 
 ---
 
