@@ -9,6 +9,10 @@ public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post)
 public sealed record InstagramPublishReceipt(string State);
 public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, long Remaining, DateTimeOffset ResetsAt);
 public sealed record InstagramPublishingQuota(bool CanPostMore, decimal Used, decimal Limit, decimal WindowSeconds);
+public sealed record InstagramHashtagPost(string Id, string? Caption, string? MediaType, string? MediaProductType,
+    string? MediaUrl, string? ThumbnailUrl, string? Permalink, string? Timestamp, decimal? LikeCount, decimal? CommentsCount);
+public sealed record InstagramHashtagResult(string Id, string Name, long? RecentlySearchedCount, long WeeklySearchLimit,
+    IReadOnlyList<InstagramHashtagPost> Top, IReadOnlyList<InstagramHashtagPost> Recent);
 
 [ApiController]
 [Route("api/admin/instagram/posts")]
@@ -125,6 +129,53 @@ public sealed class InstagramPublishingController(
             return StatusCode(503);
         }
     }
+
+    [HttpGet("hashtag-research")]
+    public async Task<ActionResult<InstagramHashtagResult>> HashtagResearch(
+        [FromQuery] string hashtag, [FromQuery] int limit = 24, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        var term = hashtag?.Trim();
+        if (term?.StartsWith('#') == true)
+            term = term[1..];
+        if (term is null || term.Length is < 1 or > 100 || !term.EnumerateRunes().All(ch => ch.Value == '_' || System.Text.Rune.IsLetterOrDigit(ch)) ||
+            limit is < 1 or > 50)
+            return BadRequest();
+
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new HashtagPosts(term), new(Size: limit), cancellationToken);
+            if (result.Payload is not InstagramProviderInstagramHashtagResearch research)
+                return StatusCode(503);
+            return new InstagramHashtagResult(research.Hashtag.Id, research.Hashtag.Name, research.RecentlySearchedCount,
+                research.WeeklySearchLimit, research.TopMedia.Select(HashtagPost).ToArray(), research.RecentMedia.Select(HashtagPost).ToArray());
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code is "instagram_business_account_unresolved" or "platform_not_supported" or "insufficient_permissions")
+        {
+            return StatusCode(403);
+        }
+        catch (SocialProviderException error) when (error.Code is "instagram_hashtag_search_limit_reached" or "rate_limited")
+        {
+            return StatusCode(429);
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    private static InstagramHashtagPost HashtagPost(InstagramProviderInstagramHashtagMedia post) => new(
+        post.Id, post.Caption, post.MediaType, post.MediaProductType, post.MediaUrl, post.ThumbnailUrl, post.Permalink,
+        post.Timestamp, post.LikeCount, post.CommentsCount);
 
     private static bool ValidPost(InstagramPost? post) =>
         post is { Media.Count: >= 1 and <= 10 } && Enum.IsDefined(post.Kind) &&

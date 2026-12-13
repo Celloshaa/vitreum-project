@@ -22,13 +22,13 @@ async function listen(t, handler, port = 0) {
   return server.address().port;
 }
 
-async function eventually(fn) {
-  for (let attempt = 0; attempt < 90; attempt++) {
+async function eventually(fn, label, attempts = 90) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const result = await fn().catch(() => undefined);
     if (result) return result;
     await delay(100);
   }
-  throw new Error("fixture did not become ready");
+  throw new Error(label);
 }
 
 async function stopChild(child) {
@@ -58,13 +58,24 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0"></iframe>`));
 
   const profile = await mkdtemp(join(tmpdir(), "vitreum-projection-chrome-"));
-  const sourceProcess = spawn(executablePath, ["--headless", "--no-sandbox", `--user-data-dir=${profile}`,
-    "--remote-debugging-port=0", "about:blank"], { stdio: "ignore" });
+  const sourceProcess = spawn(executablePath, ["--headless", "--no-sandbox", "--disable-dev-shm-usage",
+    `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"],
+    { stdio: ["ignore", "ignore", "pipe"] });
+  let chromeStderr = "";
+  sourceProcess.stderr.on("data", chunk => { chromeStderr = (chromeStderr + chunk).slice(-2000); });
   t.after(async () => {
     await stopChild(sourceProcess);
     await rm(profile, { recursive: true, force: true });
   });
-  const debuggingPort = Number((await eventually(() => readFile(join(profile, "DevToolsActivePort"), "utf8"))).split("\n")[0]);
+  let portFile;
+  try {
+    portFile = await eventually(() => readFile(join(profile, "DevToolsActivePort"), "utf8"),
+      "Chromium did not publish its debugging port", 180);
+  } catch (error) {
+    t.diagnostic(`Fixture Chromium exit status: ${sourceProcess.exitCode}; stderr: ${chromeStderr}`);
+    throw error;
+  }
+  const debuggingPort = Number(portFile.split("\n")[0]);
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
   t.after(() => browser.close());
   const source = browser.contexts()[0].pages()[0];
@@ -89,7 +100,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     stdio: ["ignore", "ignore", "inherit"],
   });
   t.after(() => stopChild(relay));
-  await eventually(async () => (await fetch(`${origin}/health`)).ok);
+  await eventually(async () => (await fetch(`${origin}/health`)).ok, "DOM projection relay did not become healthy");
   const start = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
     body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId }) });
@@ -150,7 +161,8 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await tap(dom.locator("#eye"));
   await source.waitForFunction(() => document.querySelector("#password").type === "text", {}, { timeout: 8000 });
   await dom.locator('#password[type="text"]').waitFor({ timeout: 8000 });
-  await eventually(async () => (await projectedPassword.inputValue()) === probeValue);
+  await eventually(async () => (await projectedPassword.inputValue()) === probeValue,
+    "Viewer-local typed value did not follow the source eye toggle");
   await tap(dom.locator("#eye"));
   await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
   assert.notEqual(await projectedPassword.inputValue(), probeValue);

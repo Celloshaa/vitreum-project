@@ -14071,8 +14071,8 @@
       "path": "/accounts/{accountId}/hashtags/{hashtag}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Tenant-bound customer research for public top and recent Instagram posts. Zernio requires Facebook Login; its rolling unique-hashtag budget remains authoritative.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getHashtag"
@@ -14085,17 +14085,20 @@
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "productReachability": "Instagram Publishing → Hashtag research → GET /api/admin/instagram/posts/hashtag-research",
+      "tests": [
+        "AdminInstagramOperationsTests.HashtagResearchUsesTheAuthenticatedAccountAndNormalizesTheSearch"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "An Instagram account connected with Facebook Login.",
-          "providerDescription": "An Instagram account connected with Facebook Login."
+          "providerDescription": "An Instagram account connected with Facebook Login.",
+          "vitreumField": "Bound InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "path.hashtag",
@@ -14104,9 +14107,10 @@
             "maxLength": 101,
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "One word of letters, digits or \"_\", with or without a leading \"#\" (sent as %23).",
-          "providerDescription": "One word of letters, digits or \"_\", with or without a leading \"#\" (sent as %23)."
+          "providerDescription": "One word of letters, digits or \"_\", with or without a leading \"#\" (sent as %23).",
+          "vitreumField": "HashtagPosts.Hashtag"
         },
         {
           "field": "query.limit",
@@ -14114,9 +14118,10 @@
             "type": "integer",
             "maximum": 50
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Posts in each of topMedia and recentMedia, 1 to 50. Defaults to 24.",
-          "providerDescription": "Posts in each of topMedia and recentMedia, 1 to 50. Defaults to 24."
+          "providerDescription": "Posts in each of topMedia and recentMedia, 1 to 50. Defaults to 24.",
+          "vitreumField": "SocialPageRequest.Size"
         }
       ]
     },

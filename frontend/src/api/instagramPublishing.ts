@@ -33,3 +33,11 @@ export function readInstagramPublishingQuota() {
     "The server did not return the Instagram publishing quota."
   );
 }
+
+export async function researchInstagramHashtag(hashtag: string, limit: number) {
+  const result = await api.GET("/api/admin/instagram/posts/hashtag-research", { params: { query: { hashtag, limit } } });
+  if (result.data) return result.data;
+  if (result.response.status === 403) throw new Error("Hashtag research requires an eligible Instagram account connected through Facebook Login.");
+  if (result.response.status === 429) throw new Error("The account’s hashtag search limit has been reached.");
+  throw new Error("Instagram hashtag research is unavailable.");
+}

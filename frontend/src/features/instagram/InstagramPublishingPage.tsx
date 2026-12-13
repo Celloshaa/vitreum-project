@@ -8,6 +8,7 @@ import {
   publishInstagramPost,
   readDailyInstagramUsage,
   readInstagramPublishingQuota,
+  researchInstagramHashtag,
   type InstagramPublishRequest
 } from "@/api/instagramPublishing";
 import { useInstagramStatus, useSession } from "@/api/queries";
@@ -59,6 +60,51 @@ function InstagramPublishingLimits() {
               {quota.data.canPostMore === false ? " Instagram is currently at its limit." : ""}
             </p>
           ) : <p role="status">{quota.isError ? "Instagram quota unavailable." : "Checking Instagram quota…"}</p>}
+        </div>
+      ) : null}
+    </details>
+  );
+}
+
+function InstagramHashtagResearch() {
+  const search = useMutation({ mutationFn: ({ term, limit }: { term: string; limit: number }) =>
+    researchInstagramHashtag(term, limit) });
+  return (
+    <details>
+      <summary className="cursor-pointer">Hashtag research</summary>
+      <form className="my-3 flex flex-wrap items-end gap-3" onSubmit={event => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        search.mutate({ term: String(fields.get("hashtag")), limit: Number(fields.get("limit")) });
+      }}>
+        <label><span>Instagram hashtag</span><input className={fieldClass} name="hashtag" required maxLength={101} /></label>
+        <label><span>Posts per group</span><input className={fieldClass} name="limit" type="number" min="1" max="50" defaultValue="24" required /></label>
+        <ActionButton type="submit" disabled={search.isPending}>Search</ActionButton>
+      </form>
+      {search.isError ? <p role="alert">{search.error.message}</p> : null}
+      {search.data ? (
+        <div className="space-y-3" aria-live="polite">
+          <p>#{search.data.name}{search.data.recentlySearchedCount == null ? "" :
+            ` · ${search.data.recentlySearchedCount} of ${search.data.weeklySearchLimit} unique searches used in the rolling week`}</p>
+          {([['Top posts', search.data.top], ['Recent posts (24 hours)', search.data.recent]] as const).map(([label, posts]) => (
+            <section key={label}>
+              <h3 className="font-medium">{label}</h3>
+              {posts?.length ? <ul className="space-y-2">
+                {posts.map(post => (
+                  <li key={post.id} className="rounded-xl border border-white/15 p-3">
+                    <p>{post.caption || post.mediaProductType || post.mediaType || "Instagram post"}</p>
+                    <p className="text-sm text-foreground/65">
+                      {post.likeCount == null ? "" : `${post.likeCount} likes `}
+                      {post.commentsCount == null ? "" : `${post.commentsCount} comments`}
+                    </p>
+                    {post.permalink && /^https:\/\/(www\.)?instagram\.com\//i.test(post.permalink) ? (
+                      <a className="underline" href={post.permalink} target="_blank" rel="noreferrer">View on Instagram</a>
+                    ) : null}
+                  </li>
+                ))}
+              </ul> : <p>No public posts returned.</p>}
+            </section>
+          ))}
         </div>
       ) : null}
     </details>
@@ -252,6 +298,7 @@ export default function InstagramPublishingPage() {
                 {feedback ? <p role="status">{feedback}</p> : null}
               </form>
               <div className="mt-4"><InstagramPublishingLimits /></div>
+              <div className="mt-4"><InstagramHashtagResearch /></div>
             </SurfaceCard.Content>
           </SurfaceCard>
           <SurfaceCard>

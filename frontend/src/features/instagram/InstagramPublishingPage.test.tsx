@@ -8,6 +8,10 @@ import InstagramPublishingPage from "./InstagramPublishingPage";
 const publish = vi.hoisted(() =>
   vi.fn<(request: unknown) => Promise<{ state: string }>>().mockResolvedValue({ state: "succeeded" })
 );
+const researchHashtag = vi.hoisted(() => vi.fn().mockResolvedValue({
+  name: "تست", recentlySearchedCount: 3, weeklySearchLimit: 30,
+  top: [{ id: "post-1", caption: "Public Instagram post" }], recent: []
+}));
 
 vi.mock("@/api/queries", () => ({
   useSession: () => ({ isPending: false, data: { authenticated: true } }),
@@ -18,10 +22,29 @@ vi.mock("@/api/queries", () => ({
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
   listInstagramPosts: async () => ({ items: [] }),
-  publishInstagramPost: publish
+  publishInstagramPost: publish,
+  researchInstagramHashtag: researchHashtag
 }));
 
 afterEach(cleanup);
+
+it("searches Instagram hashtags from the publishing surface only after submission", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter><InstagramPublishingPage /></MemoryRouter>
+    </QueryClientProvider>
+  );
+  expect(researchHashtag).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Hashtag research"));
+  fireEvent.change(screen.getByLabelText("Instagram hashtag"), { target: { value: "#تست" } });
+  const form = screen.getByLabelText("Instagram hashtag").closest("form");
+  if (!form) throw new Error("Missing hashtag research form");
+  fireEvent.submit(form);
+
+  expect(await screen.findByText("Public Instagram post")).toBeInTheDocument();
+  expect(screen.getByText(/3 of 30 unique searches/)).toBeInTheDocument();
+  expect(researchHashtag).toHaveBeenCalledWith("#تست", 24);
+});
 
 it("submits Reel publishing options through the existing Instagram product API", async () => {
   render(

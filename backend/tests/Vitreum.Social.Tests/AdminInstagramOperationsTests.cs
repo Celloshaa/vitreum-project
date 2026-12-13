@@ -101,6 +101,35 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task HashtagResearchUsesTheAuthenticatedAccountAndNormalizesTheSearch()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        Assert.IsType<UnauthorizedResult>((await controller.HashtagResearch("#تست", 12, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.IsType<BadRequestResult>((await controller.HashtagResearch("two words", 12, ct)).Result);
+        Assert.Null(probe.Read);
+        using var provider = JsonDocument.Parse("""
+            {"hashtag":{"id":"hashtag-1","name":"تست"},"topMedia":[],"recentMedia":[],"recentlySearchedCount":3,"weeklySearchLimit":30}
+            """);
+        probe.Result = new("getHashtag", InstagramProviderResponseRegistry.DeserializeResponse("getHashtag", provider.RootElement));
+        var response = (await controller.HashtagResearch("#تست", 12, ct)).Value;
+        Assert.Equal("تست", Assert.IsType<HashtagPosts>(probe.Read).Hashtag);
+        Assert.Equal(12, probe.Page?.Size);
+        Assert.Equal(3L, response?.RecentlySearchedCount);
+        Assert.Empty(Assert.IsType<InstagramHashtagResult>(response).Recent);
+    }
+
+    [Fact]
     public async Task PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota()
     {
         var ct = TestContext.Current.CancellationToken;
