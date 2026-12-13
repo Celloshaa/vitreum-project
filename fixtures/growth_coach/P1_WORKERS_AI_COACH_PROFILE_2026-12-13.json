@@ -1,0 +1,81 @@
+{
+  "schema_version": "growth-coach-workers-ai-profile-v1",
+  "observed_on": "2026-12-13",
+  "purpose": "Development-only Growth Coach Workers AI profile on the backup Cloudflare account. This is not the production AI Runtime provider selection.",
+  "credential_authority": {
+    "credential_id": "workers_ai.backup",
+    "provider": "cloudflare",
+    "credential_values_persisted": false,
+    "credential_values_logged": false
+  },
+  "isolation": {
+    "ai_gateway_id": "vitreum-growth-coach-dev",
+    "gateway_verified_http": 200,
+    "dedicated_worker_script_created": false,
+    "vectorize_index_created": false,
+    "reason": "Keep Coach development traffic/logging isolated without creating a Coach-private provider stack or duplicating the future central AI Runtime/RAG."
+  },
+  "models": {
+    "semantic_and_vision": {
+      "model_id": "@cf/qwen/qwen3.8-27b",
+      "text_smoke": "PROVEN",
+      "vision_capability": "AVAILABLE_NOT_YET_EXERCISED_ON_REAL_COACH_MEDIA",
+      "smoke_http": 200,
+      "smoke_result": {
+        "language": "fa",
+        "topic": "آرایش دائم در شیراز"
+      },
+      "guardrail": "May interpret supplied evidence; must not create source facts, authorize actions, or own evidence sufficiency/trend truth."
+    },
+    "multilingual_embedding": {
+      "model_id": "@cf/baai/bge-m3",
+      "smoke": "PROVEN",
+      "smoke_http": 200,
+      "vector_count": 2,
+      "dimensions": 1024,
+      "use": "Temporary multilingual similarity/clustering/retrieval feature for Coach proof; no Coach Vectorize index is created."
+    },
+    "asr": {
+      "model_id": "@cf/openai/whisper-large-v3-turbo",
+      "smoke": "PROVEN",
+      "smoke_http": 200,
+      "controlled_test_transcription": "Growth Coach Audio Evidence is ready for transcription.",
+      "persian_quality": "NOT_YET_BENCHMARKED",
+      "use": "Transcribe real Reel/audio evidence after deterministic acquisition/provenance."
+    },
+    "tts_transport_test": {
+      "model_id": "@cf/deepgram/aura-2-en",
+      "smoke": "PROVEN_ENGLISH_TRANSPORT_ONLY",
+      "smoke_http": 200,
+      "generated_audio_bytes": 163244,
+      "product_role": "NOT_REQUIRED_FOR_CURRENT_COACH_EVIDENCE_PIPELINE",
+      "persian_quality": "NOT_SUPPORTED_OR_CLAIMED",
+      "note": "Used only to create a tiny controlled ASR test sample without installing local speech tooling."
+    },
+    "reranker": {
+      "state": "DEFERRED",
+      "reason": "Do not add a reranker until a real Coach ranking evaluation shows a material defect after deterministic filtering plus embeddings."
+    }
+  },
+  "evidence_rules": {
+    "pipeline": "real source -> deterministic acquisition/provenance -> deterministic freshness/dedupe/evidence sufficiency -> optional AI interpretation -> typed Coach recommendation",
+    "ai_result_is_source_evidence": false,
+    "ai_owns_trend_sufficiency": false,
+    "ai_owns_browser_login_or_navigation": false,
+    "ai_owns_authorization": false
+  },
+  "cost_and_privacy_notes": {
+    "qwen_3_8_27b": "$0.45/M input tokens, $3.20/M output tokens, $0.05/M cached input tokens per current Cloudflare docs",
+    "bge_m3": "$0.0118/M input tokens per current Cloudflare docs",
+    "whisper_large_v3_turbo": "$0.000513/audio minute per current Cloudflare docs",
+    "aura_2_en": "$0.03/1k characters per current Cloudflare docs",
+    "zero_data_retention": "Current model pages mark the selected models used here as ZDR."
+  },
+  "external_refs": [
+    "https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/",
+    "https://developers.cloudflare.com/workers-ai/models/bge-m3/",
+    "https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/",
+    "https://developers.cloudflare.com/workers-ai/models/aura-2-en/",
+    "https://developers.cloudflare.com/ai-gateway/"
+  ]
+}
