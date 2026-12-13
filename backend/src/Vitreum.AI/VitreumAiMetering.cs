@@ -150,11 +150,11 @@ public sealed record AiProviderUsageEvidence(string Provider, string? ProviderMo
     public static AiProviderUsageEvidence FromChat(string provider, ChatResponse response)
     {
         var usage = response.Usage;
-        return new(provider, response.ModelId, response.ResponseId, usage?.InputTokenCount, usage?.OutputTokenCount, usage?.TotalTokenCount, usage?.CachedInputTokenCount, usage?.ReasoningTokenCount, usage?.InputAudioTokenCount, usage?.OutputAudioTokenCount);
+        return new(provider, response.ModelId, response.ResponseId, usage?.InputTokenCount, usage?.OutputTokenCount, usage?.TotalTokenCount, usage?.CachedInputTokenCount, usage?.ReasoningTokenCount, null, null);
     }
 
     public static AiProviderUsageEvidence FromEmbedding(string provider, string providerModel, UsageDetails? usage) =>
-        new(provider, providerModel, null, usage?.InputTokenCount, usage?.OutputTokenCount, usage?.TotalTokenCount, usage?.CachedInputTokenCount, usage?.ReasoningTokenCount, usage?.InputAudioTokenCount, usage?.OutputAudioTokenCount);
+        new(provider, providerModel, null, usage?.InputTokenCount, usage?.OutputTokenCount, usage?.TotalTokenCount, usage?.CachedInputTokenCount, usage?.ReasoningTokenCount, null, null);
 }
 
 public sealed record AiCacheObservation(int HitCount, int MissCount, string? CacheKeyHash)
@@ -246,6 +246,19 @@ internal sealed class EfAiUsageLedgerStore(IServiceScopeFactory scopeFactory) : 
 
 public sealed class AiUsageRecorder
 {
+    private static readonly Action<ILogger, Guid, Exception?> LogFinalizeFailure = LoggerMessage.Define<Guid>(
+        LogLevel.Error,
+        new EventId(1001, nameof(LogFinalizeFailure)),
+        "Failed to finalize AI usage ledger {InvocationId}.");
+    private static readonly Action<ILogger, Guid, Exception?> LogFailureFinalizeFailure = LoggerMessage.Define<Guid>(
+        LogLevel.Error,
+        new EventId(1002, nameof(LogFailureFinalizeFailure)),
+        "Failed to record AI failure for {InvocationId}.");
+    private static readonly Action<ILogger, Guid, Exception?> LogReconciliationMarkFailure = LoggerMessage.Define<Guid>(
+        LogLevel.Critical,
+        new EventId(1003, nameof(LogReconciliationMarkFailure)),
+        "AI usage ledger {InvocationId} could not be marked for reconciliation.");
+
     private readonly IAiUsageLedgerStore _store;
     private readonly ILogger<AiUsageRecorder> _logger;
     internal AiUsageRecorder(IAiUsageLedgerStore store, ILogger<AiUsageRecorder> logger) { _store = store; _logger = logger; }
@@ -256,18 +269,18 @@ public sealed class AiUsageRecorder
     public async Task CompleteAsync(Guid invocationId, AiExecutionSource source, bool providerInvoked, long? vstOutputUnits, AiProviderUsageEvidence? providerUsage, AiCacheObservation cache, CancellationToken cancellationToken)
     {
         try { await _store.UpdateAsync(invocationId, ledger => ledger.Complete(source, providerInvoked, vstOutputUnits, providerUsage, cache, DateTimeOffset.UtcNow), cancellationToken); }
-        catch (Exception exception) { _logger.LogError(exception, "Failed to finalize AI usage ledger {InvocationId}.", invocationId); await TryMarkReconciliationAsync(invocationId, "finalize_failed"); throw; }
+        catch (Exception exception) { LogFinalizeFailure(_logger, invocationId, exception); await TryMarkReconciliationAsync(invocationId, "finalize_failed"); throw; }
     }
 
     public async Task FailAsync(Guid invocationId, bool providerInvoked, string failureCode, AiProviderUsageEvidence? providerUsage, AiCacheObservation cache, CancellationToken cancellationToken)
     {
         try { await _store.UpdateAsync(invocationId, ledger => ledger.Fail(providerInvoked, failureCode, providerUsage, cache, DateTimeOffset.UtcNow), cancellationToken); }
-        catch (Exception exception) { _logger.LogError(exception, "Failed to record AI failure for {InvocationId}.", invocationId); await TryMarkReconciliationAsync(invocationId, "failure_finalize_failed"); }
+        catch (Exception exception) { LogFailureFinalizeFailure(_logger, invocationId, exception); await TryMarkReconciliationAsync(invocationId, "failure_finalize_failed"); }
     }
 
     private async Task TryMarkReconciliationAsync(Guid invocationId, string failureCode)
     {
         try { await _store.UpdateAsync(invocationId, ledger => ledger.MarkPendingReconciliation(failureCode), CancellationToken.None); }
-        catch (Exception exception) { _logger.LogCritical(exception, "AI usage ledger {InvocationId} could not be marked for reconciliation.", invocationId); }
+        catch (Exception exception) { LogReconciliationMarkFailure(_logger, invocationId, exception); }
     }
 }

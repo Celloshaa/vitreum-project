@@ -7,6 +7,11 @@ namespace Vitreum.AI.Migrations;
 [Migration("20261213190000_AddAiUsageLedger")]
 internal sealed class AddAiUsageLedger : Migration
 {
+    private static readonly string[] TenantStartedAtColumns = ["TenantId", "StartedAt"];
+    private static readonly string[] UserStartedAtColumns = ["VitreumUserId", "StartedAt"];
+    private static readonly string[] FlowStartedAtColumns = ["Flow", "StartedAt"];
+    private static readonly string[] StatusStartedAtColumns = ["Status", "StartedAt"];
+
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.CreateTable(
@@ -51,10 +56,10 @@ internal sealed class AddAiUsageLedger : Migration
             constraints: table => table.PrimaryKey("PK_VitreumAiUsageLedger", item => item.Id));
 
         migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_StartedAt", "VitreumAiUsageLedger", "StartedAt");
-        migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_TenantId_StartedAt", "VitreumAiUsageLedger", new[] { "TenantId", "StartedAt" });
-        migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_VitreumUserId_StartedAt", "VitreumAiUsageLedger", new[] { "VitreumUserId", "StartedAt" });
-        migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_Flow_StartedAt", "VitreumAiUsageLedger", new[] { "Flow", "StartedAt" });
-        migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_Status_StartedAt", "VitreumAiUsageLedger", new[] { "Status", "StartedAt" });
+        migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_TenantId_StartedAt", "VitreumAiUsageLedger", TenantStartedAtColumns);
+        migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_VitreumUserId_StartedAt", "VitreumAiUsageLedger", UserStartedAtColumns);
+        migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_Flow_StartedAt", "VitreumAiUsageLedger", FlowStartedAtColumns);
+        migrationBuilder.CreateIndex("IX_VitreumAiUsageLedger_Status_StartedAt", "VitreumAiUsageLedger", StatusStartedAtColumns);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.DropTable(name: "VitreumAiUsageLedger");

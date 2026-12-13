@@ -35,6 +35,11 @@
         "resolved": "10.0.11",
         "contentHash": "pUkYI1f99hY9giu/MRaEVN53RO7skXwR7FGtVvFJCK5ezdg5i0W+z1yj/91X5aKv07xGuSB5n1g/Zt2P4Ooq6g=="
       },
+      "Microsoft.Bcl.TimeProvider": {
+        "type": "Transitive",
+        "resolved": "10.0.5",
+        "contentHash": "LtRd4Zq2yXONwWDDigM3zkLmhyt07QwZZNzSZn3HkQ61oHkgraz+eq1+IljcXKEwdgldXP8LxDph0fMZ1ZP3sg=="
+      },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
         "resolved": "10.0.11",
@@ -356,14 +361,6 @@
         "contentHash": "lPenFckDbo9a6Gz9oKBJGgmVYW0zUCC7gBTSzG3sNiBFgStf4pBDD197FIfDZDuoZo8jWmmHjGEHTZiDLlBgnw==",
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "11.0.1"
-        }
-      },
-      "Microsoft.ML.Tokenizers": {
-        "type": "Transitive",
-        "resolved": "2.0.0",
-        "contentHash": "+b8lT4cLLO/sBR2hjvE/qG6qrZG15h7/PBvnIrzTh4xDaAxdHUY6449rC+1pHzQUsBiCHZVbj+VMn+xS0sL7TA==",
-        "dependencies": {
-          "Google.Protobuf": "3.30.2"
         }
       },
       "Nito.AsyncEx.Context": {
@@ -797,6 +794,9 @@
           "CommunityToolkit.VectorData.PgVector": "[1.0.2, )",
           "Microsoft.Agents.AI": "[1.29.0, )",
           "Microsoft.Extensions.AI.OpenAI": "[11.1.0, )",
+          "Microsoft.Extensions.Caching.Postgres": "[1.2.2, )",
+          "Microsoft.ML.Tokenizers": "[2.0.1, )",
+          "Microsoft.ML.Tokenizers.Data.O200kBase": "[2.0.1, )",
           "Volo.Abp.EntityFrameworkCore.PostgreSql": "[10.7.1, )"
         }
       },
@@ -840,6 +840,37 @@
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "11.1.0",
           "OpenAI": "2.15.0"
+        }
+      },
+      "Microsoft.Extensions.Caching.Postgres": {
+        "type": "CentralTransitive",
+        "requested": "[1.2.2, )",
+        "resolved": "1.2.2",
+        "contentHash": "IWc8MmruXykho2yT7sQ5kgqsB9y6j1V5LPQDOv6yvfiU8c6XeQStju+Ufddzxvc5BthVEVBgUI9BEfr9cxPi5g==",
+        "dependencies": {
+          "Microsoft.Bcl.TimeProvider": "10.0.5",
+          "Microsoft.Extensions.Caching.Abstractions": "10.0.5",
+          "Microsoft.Extensions.Options": "10.0.5",
+          "Npgsql": "10.0.2"
+        }
+      },
+      "Microsoft.ML.Tokenizers": {
+        "type": "CentralTransitive",
+        "requested": "[2.0.1, )",
+        "resolved": "2.0.1",
+        "contentHash": "RZN3zslVWinBCMDAnbZWEY8lQbMkP54Yxm1s5NigPcrvYFzXMrDjNcVM9afq4SZHf1BV1rEmO0p7ZdfBLDbu4g==",
+        "dependencies": {
+          "Google.Protobuf": "3.30.2"
+        }
+      },
+      "Microsoft.ML.Tokenizers.Data.O200kBase": {
+        "type": "CentralTransitive",
+        "requested": "[2.0.1, )",
+        "resolved": "2.0.1",
+        "contentHash": "mw9r17cY+p3rUWUG5NP/K8QdR2BgTQlnKxosAWqEJo1KrR/lRHrRxXXzIgvEJJ04sOo7agD6QV/GNgclt0T+JA==",
+        "dependencies": {
+          "Google.Protobuf": "3.30.2",
+          "Microsoft.ML.Tokenizers": "2.0.1"
         }
       }
     },

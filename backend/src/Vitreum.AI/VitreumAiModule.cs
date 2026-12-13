@@ -21,7 +21,7 @@ public sealed class VitreumAiModule : AbpModule
     {
         var services = context.Services;
         var configuration = services.GetConfiguration();
-        var connectionString = configuration.GetConnectionString("Default")
+        var connectionString = configuration["ConnectionStrings:Default"]
             ?? throw new InvalidOperationException("Missing Default connection string.");
 
         services.AddAbpDbContext<VitreumAiDbContext>();
