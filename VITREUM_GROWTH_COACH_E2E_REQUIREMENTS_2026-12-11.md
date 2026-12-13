@@ -4,7 +4,7 @@ Date: 2026-12-12
 Canonical artifact: `VITREUM_GROWTH_COACH_E2E_REQUIREMENTS_2026-12-11.md`
 R9B Shrimp: `9d9c16ed-8a65-41c0-8482-07f7a1f10543`
 Branch: `task/p1-07-1-growth-coach`
-Pass state: **Pass 0, Pass 1 (A01–A20) and Pass 2 (B01–B19) complete in this revision; Pass 3 has not started.**
+Pass state: **Pass 0, Pass 1 (A01–A20), Pass 2 (B01–B19) and Pass 3 (C01–C14) complete in this revision; Pass 4 has not started.**
 Scope: requirements/proof contract only. **No missing capability is implemented here. No Instagram write is authorized by R9B. R10 is not started.**
 
 ## 0. Authority and live-state checkpoint
@@ -2832,3 +2832,635 @@ All B-layer records are non-executing recommendations or typed proposals. A B-la
 Next R9B pass: **Pass 3 — C01–C14**. Do not start R10.
 
 <!-- PASS2_B16_B19_END -->
+
+# Pass 3 — C-layer execution / downstream handoff records
+
+Pass 3 maps downstream execution/handoff behavior. R9B still authorizes **no live write**. An action can be dependency- or provider-blocked even when its underlying provider contract exists; component/provider support is never promoted to controlled-write proof.
+
+## C01 — Generate/edit/render content asset
+
+1. **Action ID / title:** C01 — Generate/edit/render content asset.
+2. **Frozen semantic definition:** `produce final caption/script/image/video/Story/Reel/carousel asset`.
+3. **Trigger:** authorized content intent.
+4. **Exact completion condition:** Content Studio consumes an authorized, tenant-bound content intent and produces a final typed asset/package—caption/script/image/video/Story/Reel/carousel as applicable—with stable asset identity, source/input lineage, rendering metadata and validation result, without publishing it.
+5. **Preconditions:** authorized content intent exists; required raw/business inputs available; Content capability supports requested format; tenant/storage identity valid; model/media budget and policy available.
+6. **Accounts/roles involved:** `vitreum_1` customer/content owner; Content Studio; Shared AI/media pipeline; no Instagram target interaction.
+7. **Required inputs:** authorized content intent; Business Truth/claims; raw assets; format/surface/creative brief; CTA/proof permissions; model/render configuration.
+8. **Source of truth each input:** B19/Content handoff; Business Truth; approved raw assets/permissions; Content capability/config.
+9. **Acquisition path:** product-owned Content/media storage and Shared AI; no Instagram execution.
+10. **Freshness/provenance:** asset records content-intent ID, raw/source asset hashes, Business Truth/evidence versions, model/render versions and creation time.
+11. **Durable state:** stable content asset/package ID, derivative graph, render status and validation metadata.
+12. **Bounded-context owner:** Content Studio/P1-05.
+13. **Deterministic computation:** input/schema/claim validation, asset transforms, render pipeline, stable identity/hash, output-format checks and deterministic failure states; AI output is validated before asset acceptance.
+14. **AI usage:** bounded Shared AI may generate/rewrite/transform content as specified by the authorized content intent.
+15. **AI input/output contract if used:** input = approved content brief + exact assets/facts/constraints; output = typed text/media-generation result consumed by Content pipeline; forbidden = social execution, new customer facts, hidden route/authorization changes.
+16. **Proposal/decision:** C01 is execution of authorized Content intent inside Content Studio, but not social publication.
+17. **NO_ACTION branch:** missing input/permission, unsupported format, invalid claims, model/render failure or expired content intent -> no final asset.
+18. **Authorization/approval:** Content production authorization is distinct from Instagram publish authorization.
+19. **Typed execution/handoff action:** `AUTHORIZED_CONTENT_INTENT -> CONTENT_ASSET/PUBLISH_PACKAGE_CANDIDATE`.
+20. **Exactly one assigned execution plane:** Content Studio.
+21. **`noFallback=true`:** true; no social/browser plane may render content.
+22. **Exact target/reference contract:** tenant/customer + content intent ID/version + input asset IDs/hashes + requested output format + output asset ID.
+23. **Result read-back:** reload persisted asset/package, verify hash/format/metadata/source lineage and absence of publish record.
+24. **Typed failure / UNKNOWN_OUTCOME:** `CONTENT_INPUT_MISSING`, `CONTENT_PERMISSION_BLOCK`, `CONTENT_RENDER_FAILED`, `AI_GENERATION_INVALID`, `ASSET_VALIDATION_FAILED`; external-write UNKNOWN_OUTCOME does not apply.
+25. **Audit/idempotency:** content-intent ID + input/config fingerprint; identical authorized intent may reuse deterministic output/cache according to Content policy; changed input/version creates new asset.
+26. **Measurement source:** later publish/content/business outcomes via D01/D03; asset generation success is mechanics only.
+27. **Attribution lineage:** B19/content intent -> C01 asset/package -> C02 publish if authorized -> D outcomes.
+28. **Review condition:** content approval/revision request, input/Business Truth change or publish readiness check.
+29. **Learning/revision:** outcome evidence may inform future Content prescriptions; C01 does not train/change Coach state directly.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-07, CRL-12, CRL-13, CRL-14, CRL-15, CRL-26.
+31. **Current status of those capabilities:** CRL-02/07/12/13/14/15 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `UNIT_COMPONENT` through historical media/editor/Story pipelines; final product Content Studio chain is not implemented.
+33. **Missing gaps:** P1-05 productized Content Studio, final authorized content-intent contract and shared AI runtime.
+34. **Blocking task IDs:** P1-05 `29abd019-2582-413e-bc34-2035e5a1e216`; P1-03; P1-07 for proposal producer.
+35. **Exact test fixture:** `CONTENT_ASSET_FIXTURE_001` + authorized B19 content-intent fixture + `BT_FIXTURE_001` + `AI_FIXTURE_001`.
+36. **Exact E2E proof procedure:** authorize one test content intent; run Content pipeline to final asset; verify hashes/format/source lineage and no publish; repeat identical request for idempotency; remove required raw asset/permission and require typed failure; preserve package receipt.
+37. **Negative/failure cases:** asset generated from unapproved truth; missing testimonial permission; wrong tenant asset; model invents claim; render failure labeled success; Content Studio publishes directly.
+38. **Cleanup:** delete disposable generated test derivatives/assets according to Content policy; preserve immutable fixture and redacted proof metadata.
+39. **Evidence artifacts:** frozen C01 inventory row; P1-05.1 research; historical media/content component tests; future Content Studio proof receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C02 — Schedule/publish content
+
+1. **Action ID / title:** C02 — Schedule/publish content.
+2. **Frozen semantic definition:** `create publish job or perform publish`.
+3. **Trigger:** authorized publish package.
+4. **Exact completion condition:** Official Social accepts an exact authorized publish package/job for `vitreum_1`, reserves a tenant-scoped idempotency identity, executes only at authorized timing, obtains provider result/read-back or typed UNKNOWN_OUTCOME, and records durable command/result lineage.
+5. **Preconditions:** valid C01 publishable package; explicit publish authorization; connected `vitreum_1` official account/identity; exact media/format supported; P1-04.6 live connection acceptance; timing/not-before/expiry valid.
+6. **Accounts/roles involved:** `vitreum_1`; Official Social/Vitreum.Social/Zernio; no external target.
+7. **Required inputs:** authorized command/proposal reference; connected account/platform user ID; publish payload/media refs; caption/metadata; timing; idempotency/correlation ID; expiry.
+8. **Source of truth each input:** Content package; product authorization; Vitreum.Identity/Social connection; Zernio provider contract.
+9. **Acquisition path:** provider-neutral `IInstagramOperatingPlane.PublishAsync` / CreatePost through Zernio.
+10. **Freshness/provenance:** exact package/authorization/connection/provider operation versions and scheduled/executed timestamps.
+11. **Durable state:** Social outbound command, publish job/status, provider request/result/correlation and published content identity when known.
+12. **Bounded-context owner:** Official Social/Vitreum.Social.
+13. **Deterministic computation:** authorization/expiry/account/media validation, tenant-scoped idempotency, schedule/not-before handling, provider error mapping and supported reconciliation only.
+14. **AI usage:** `AI: NONE` in execution.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** execution only after separate authorization; Coach recommendation is not sufficient.
+17. **NO_ACTION branch:** missing/expired authorization, wrong account, unsupported format, account/connection unhealthy, stale package or policy block -> no publish.
+18. **Authorization/approval:** explicit typed publish authorization required; R9B provides none.
+19. **Typed execution/handoff action:** authorized `CreatePost`/publish command through Official Social.
+20. **Exactly one assigned execution plane:** Official Social / Zernio.
+21. **`noFallback=true`:** true; never fall back to Advanced Browser for publishing.
+22. **Exact target/reference contract:** tenant + connected account/platform user + content package/media asset IDs + command/idempotency ID + timing/expiry.
+23. **Result read-back:** provider result plus `ResolveCommandAsync`/published-content read-back where supported; exact platform content ID/permalink/status captured.
+24. **Typed failure / UNKNOWN_OUTCOME:** provider/network ambiguity -> durable ambiguous/UNKNOWN_OUTCOME; `command_intent_conflict`, unsupported operation, connection/login restriction, reconciliation unsupported/unproven.
+25. **Audit/idempotency:** existing `SocialCommandExecutor` tenant+command reservation/fingerprint; changed intent under same ID rejected; no blind retry.
+26. **Measurement source:** D01 first-party published-content result and D03 business outcomes later.
+27. **Attribution lineage:** B19 authorization -> C01 package -> C02 command/provider result -> published content ID -> D01/D04.
+28. **Review condition:** publish completion/failure/ambiguity, scheduled time/expiry or later outcome review.
+29. **Learning/revision:** execution result feeds Measure; publish plane does not alter Coach strategy directly.
+30. **Required capability IDs from Reality Ledger:** CRL-01, CRL-04, CRL-14, CRL-15, CRL-16, CRL-22, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-01/26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-04/14/15/16/22/23 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `HOSTED_INTEGRATION`.
+33. **Missing gaps:** P1-04.6 live account acceptance and an authorized controlled publish proof; Content/authorization/Measure chain pending.
+34. **Blocking task IDs:** P1-04.6; P1-05; P1-06; P1-07; controlled publish proof requires a separate fresh owner-authorized owning task.
+35. **Exact test fixture:** authorized `CONTENT_ASSET_FIXTURE_001`/publish package on `vitreum_1` + deterministic timing + wrong-account `vitreum_customer`.
+36. **Exact E2E proof procedure:** after P1-04.6 and fresh owner authorization in an owning write-proof task, publish one disposable owned fixture; verify command identity/provider result/platform content read-back; replay same command ID; inject ambiguous provider response and prove no blind retry; verify wrong-tenant denial; record cleanup.
+37. **Negative/failure cases:** Coach proposal published without authorization; Advanced fallback; wrong account; expired schedule; unsupported media; duplicate command with changed caption; ambiguous write retried blindly.
+38. **Cleanup:** delete/retain controlled published fixture only according to explicit proof-task authorization and provider support; record cleanup result/unknown state. R9B itself performs none.
+39. **Evidence artifacts:** frozen C02 row; `InstagramOperatingPlane.cs`; `SocialCommandExecutor.cs`; P1-04.5/P1-04.6 evidence; future controlled publish receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C03 — Respond to/acknowledge owned comments and inbound DM
+
+1. **Action ID / title:** C03 — Respond to/acknowledge owned comments and inbound DM.
+2. **Frozen semantic definition:** `reply to or acknowledge customer-owned comments and respond to inbound messages/message requests`.
+3. **Trigger:** authorized response/acknowledgement intent.
+4. **Exact completion condition:** an explicitly authorized response targets an exact customer-owned comment or inbound conversation/message request, executes through Official Social only for a supported subtype, obtains semantic/provider read-back where available and records durable result/UNKNOWN_OUTCOME without conflating external-target commenting.
+5. **Preconditions:** exact owned comment or inbound conversation/message identity; `vitreum_1` connected account; supported provider subtype; approved exact response text/action; no cooldown/policy block; P1-04.6 live-read identity acceptance.
+6. **Accounts/roles involved:** `vitreum_1` owns media/inbox; external commenter/sender may be `vitreum_2`; Official Social executes.
+7. **Required inputs:** connected account; subtype (owned comment reply/acknowledgement, inbound DM/message request reply); exact comment/conversation/message ID; approved text/action; authorization; correlation/idempotency; expiry.
+8. **Source of truth each input:** Official Social read state/provider IDs; B19 proposal/authorization; Zernio exact subtype contract.
+9. **Acquisition path:** Official Social reads/comments/inbox/message operations; no Advanced fallback.
+10. **Freshness/provenance:** exact inbound/comment/message ID, account/media ownership, provider observation time, proposal/authorization versions and expiry.
+11. **Durable state:** authorized Social command/result plus relationship/conversation result reference.
+12. **Bounded-context owner:** Official Social for external response; Coach only recommended upstream.
+13. **Deterministic computation:** verify owned-media/inbox scope, exact target identity, subtype support, approved text equality, authorization/expiry/idempotency; AI cannot rewrite text at execution.
+14. **AI usage:** `AI: NONE` in execution. Any draft is produced/approved upstream.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** executes only authorized B19/human-policy command.
+17. **NO_ACTION branch:** external-target comment mistakenly supplied, target stale/ambiguous/deleted, unsupported message subtype, no authorization, account mismatch or restriction -> no response.
+18. **Authorization/approval:** exact response/subtype/target authorization required.
+19. **Typed execution/handoff action:** Official Social owned-comment/inbound-message response command.
+20. **Exactly one assigned execution plane:** Official Social / Zernio.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** connected account + owned media/comment ID or conversation/message/request ID + exact approved response payload + command ID.
+23. **Result read-back:** re-read comment/conversation/message state when supported and capture provider response/created message/reply ID; ambiguous response remains UNKNOWN_OUTCOME.
+24. **Typed failure / UNKNOWN_OUTCOME:** `TARGET_NOT_OWNED`, `TARGET_NOT_FOUND`, `MESSAGE_SUBTYPE_UNSUPPORTED`, `AUTHORIZATION_MISSING`, provider restriction/error/ambiguous outcome.
+25. **Audit/idempotency:** Social command identity/fingerprint plus exact target/payload; no duplicate reply/send on retry after ambiguity.
+26. **Measurement source:** D02 relationship/conversation result and D03 business outcome where applicable.
+27. **Attribution lineage:** inbound/owned reference -> B17/B19 -> authorized C03 command -> provider/result -> D02/D04.
+28. **Review condition:** response completion/failure/ambiguity, subsequent inbound reply or conversation/business outcome.
+29. **Learning/revision:** result feeds relationship/outcome state; execution layer does not self-optimize reply behavior.
+30. **Required capability IDs from Reality Ledger:** CRL-01, CRL-04, CRL-14, CRL-17, CRL-22, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-01/26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-04/14/17/22/23 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `HOSTED_INTEGRATION` for provider/component plane; no live controlled response proof.
+33. **Missing gaps:** P1-04.6 live inbox/comment acceptance, product authorization integration and controlled-write proof.
+34. **Blocking task IDs:** P1-04.6; P1-07; P1-06; any live response proof requires fresh owner authorization in a separate owning task.
+35. **Exact test fixture:** owned post/comment and inbound conversation/message fixtures for `vitreum_1` with `vitreum_2` as controlled sender; external-target comment negative.
+36. **Exact E2E proof procedure:** first prove read-only exact target ownership/IDs; under a separately authorized controlled-write task send one response to a controlled inbound/owned fixture; verify provider/read-back/idempotency; pass an external-target comment and require C03 rejection rather than Official createComment use.
+37. **Negative/failure cases:** external target comment routed through C03; generic provider comment support treated universal; AI rewrites approved text; wrong conversation/account; duplicate response; ambiguous result blindly retried.
+38. **Cleanup:** controlled test reply/message cleanup only if exact provider operation and owner authorization permit; otherwise retain and document; R9B performs none.
+39. **Evidence artifacts:** frozen C03 row; P1-04.5 comment subtype/message operations; P1-04.6 future live receipt; Social command tests.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C04 — Story reply/reaction
+
+1. **Action ID / title:** C04 — Story reply/reaction.
+2. **Frozen semantic definition:** `send Story reaction/reply`.
+3. **Trigger:** authorized contextual interaction.
+4. **Exact completion condition:** an authorized command identifies one exact Story and intended reaction/reply, executes through the single accepted Story-interaction plane, and obtains semantic read-back/result without mass reactions or route fallback.
+5. **Preconditions:** exact Story/author reference; customer account identity; supported Story reply/reaction operation with target semantics; approved payload/reaction; authorization; freshness/expiry.
+6. **Accounts/roles involved:** `vitreum_1` actor; controlled `vitreum_2` Story target in eventual proof.
+7. **Required inputs:** target Story ID/permalink/author; interaction subtype; exact approved reply/reaction; authorization; expiry; idempotency.
+8. **Source of truth each input:** public/Story read evidence and product authorization; execution capability must come from an accepted route contract.
+9. **Acquisition path:** current evidence proves Story reads and generic inbox messaging/reactions but does **not** prove exact Story reply/reaction target semantics; Advanced plan does not include a Story playbook.
+10. **Freshness/provenance:** target Story/author ID, observation/publish time, authorization and expiry required.
+11. **Durable state:** no operational C04 execution state exists yet; future command/result must be durable/idempotent.
+12. **Bounded-context owner:** authorized interaction executor; current route authority remains unresolved at exact Story semantics.
+13. **Deterministic computation:** exact target resolution, freshness/expiry, authorization, payload equality and idempotency must be deterministic before any write.
+14. **AI usage:** `AI: NONE` in execution.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** only an authorized typed command may execute; B15/B17 recommendation alone is insufficient.
+17. **NO_ACTION branch:** no exact supported Story-write route/target semantics, stale Story, ambiguity, no authorization or account restriction -> no action.
+18. **Authorization/approval:** exact Story interaction authorization required.
+19. **Typed execution/handoff action:** future typed `STORY_REPLY_OR_REACTION_COMMAND`; currently blocked before dispatch.
+20. **Exactly one assigned execution plane:** Official Social is the only candidate plane under current product ownership for inbox-style Story interaction, but **exact Story reply/reaction capability is not provider-proven; plane is blocked**. No Advanced fallback.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** connected account + target Story stable ID/permalink + expected author + subtype + exact payload/reaction + expiry.
+23. **Result read-back:** future proof must re-read resulting conversation/reaction semantics or provider-created message identity; generic sendMessage success alone is insufficient without Story linkage.
+24. **Typed failure / UNKNOWN_OUTCOME:** `STORY_WRITE_UNSUPPORTED`, `STORY_TARGET_AMBIGUOUS`, `STORY_EXPIRED`, `AUTHORIZATION_MISSING`, provider ambiguous outcome.
+25. **Audit/idempotency:** future command identity + Story target/payload fingerprint; no duplicate reaction/reply on retry.
+26. **Measurement source:** D02 relationship/conversation result.
+27. **Attribution lineage:** Story evidence -> B15/B17/B19 -> C04 if capability accepted -> D02/D04.
+28. **Review condition:** provider/product capability authority changes or exact Story-write operation is accepted/proven.
+29. **Learning/revision:** no strategy learning until an actual accepted execution/result path exists.
+30. **Required capability IDs from Reality Ledger:** CRL-04, CRL-13, CRL-14, CRL-17, CRL-18, CRL-19, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; all other listed capabilities `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT` for semantic requirement; no exact Story-write component/live proof.
+33. **Missing gaps:** exact supported Story reply/reaction operation and accepted product route; controlled proof.
+34. **Blocking task IDs:** P1-04.6 cannot by itself close the missing exact operation; P1-07 route/product integration; a future provider/product capability task is required if exact semantics become supported.
+35. **Exact test fixture:** read-only target Story fixture from `vitreum_2` plus exact author/Story reference; no live write fixture until route is accepted.
+36. **Exact E2E proof procedure:** first prove an accepted operation can bind a reply/reaction to the exact Story identity—not merely send a generic DM; only then create a controlled-write task with fresh owner authorization, execute one interaction and verify Story-linked read-back/idempotency.
+37. **Negative/failure cases:** generic sendMessage assumed Story reply; inbox reaction assumed Story reaction; mass Story reactions; stale Story; Advanced browser silently substituted.
+38. **Cleanup:** none in R9B; future controlled proof defines cleanup/retention for the test interaction.
+39. **Evidence artifacts:** frozen C04 row; Zernio Story-read/message evidence; Advanced plan showing no Story playbook; future exact route decision/proof.
+40. **Final acceptance verdict:** **provider/product-policy blocked**.
+
+## C05 — Mention/tag acknowledgement or UGC permission/reshare
+
+1. **Action ID / title:** C05 — Mention/tag acknowledgement or UGC permission/reshare.
+2. **Frozen semantic definition:** `acknowledge mention/tag or request permission/reshare UGC`.
+3. **Trigger:** authorized relationship/UGC intent.
+4. **Exact completion condition:** for a supported exact subtype, an authorized command targets one canonical mention/tag/UGC reference, executes through Official Social, preserves permission/ownership requirements and records result/read-back; unsupported reshare semantics remain blocked and are not browser-routed.
+5. **Preconditions:** exact mention/tag/UGC content identity; `vitreum_1` account; subtype identified; permission state; exact provider operation supported; authorization; freshness.
+6. **Accounts/roles involved:** `vitreum_1`; `vitreum_2` may be controlled mention/UGC owner; Official Social.
+7. **Required inputs:** mention/tag/content ID; author/owner; subtype (acknowledge/reply, permission request, reshare); approved text/action; permission status; authorization; command ID/expiry.
+8. **Source of truth each input:** Official mention/inbox/content read; provider subtype contract; permission record/business policy.
+9. **Acquisition path:** Official Social only for supported exact subtype. Zernio proves `createMentionReply`; `sendMessage` may support an exact permission conversation where separately valid; no accepted generic UGC-reshare operation is proven.
+10. **Freshness/provenance:** target/author/content IDs, permission state/version, source observation time, authorization and expiry.
+11. **Durable state:** subtype-specific Social command/result plus permission/result record where applicable.
+12. **Bounded-context owner:** Official Social for supported interaction; Content/rights record owns approved UGC reuse.
+13. **Deterministic computation:** exact target/subtype/permission/ownership/authorization checks; supported-operation map; exact approved text; no auto-reshare from mention alone.
+14. **AI usage:** `AI: NONE` in execution.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** executes only a separately authorized supported subtype.
+17. **NO_ACTION branch:** unsupported reshare subtype, missing permission, ambiguous target/owner, stale mention, no authorization or product/provider restriction.
+18. **Authorization/approval:** exact acknowledgement/permission request/reshare authorization; UGC permission must be affirmative where required.
+19. **Typed execution/handoff action:** Official Social mention reply/message command for supported subtype; UGC reshare remains blocked until an accepted route exists.
+20. **Exactly one assigned execution plane:** Official Social for supported C05 subtypes. Unsupported UGC reshare stays blocked; no Advanced fallback.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** connected account + mention/tag/UGC content ID + owner/author + subtype + permission record if applicable + exact payload.
+23. **Result read-back:** mention reply/message result and permission status; reshare requires future exact published/share identity if ever supported.
+24. **Typed failure / UNKNOWN_OUTCOME:** `MENTION_TARGET_INVALID`, `UGC_PERMISSION_MISSING`, `UGC_RESHARE_UNSUPPORTED`, `AUTHORIZATION_MISSING`, provider ambiguity.
+25. **Audit/idempotency:** target/subtype/payload/permission fingerprint; duplicate acknowledgement/request suppressed; ambiguous send not blindly retried.
+26. **Measurement source:** D02 permission/relationship result and later content/business outcome for authorized reuse.
+27. **Attribution lineage:** mention/UGC reference -> B17/B19 -> C05 command/permission -> optional later Content/Publish -> D outcomes.
+28. **Review condition:** response/permission status, content/mention expiry or provider capability change.
+29. **Learning/revision:** permission/result may update relationship/content state; execution route never learned dynamically.
+30. **Required capability IDs from Reality Ledger:** CRL-04, CRL-13, CRL-14, CRL-17, CRL-22, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-04/13/14/17/22/23 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `HOSTED_INTEGRATION` for mention/message provider components; no controlled write and no UGC-reshare proof.
+33. **Missing gaps:** P1-04.6 live mention/inbox acceptance, authorization/permission product integration and an accepted UGC reshare route.
+34. **Blocking task IDs:** P1-04.6; P1-07; P1-05/P1-06 for reuse/outcome; full-family acceptance additionally needs a route/product decision for UGC reshare.
+35. **Exact test fixture:** controlled mention/UGC content by `vitreum_2`, permission granted/denied variants, mention-reply target, unsupported reshare case.
+36. **Exact E2E proof procedure:** read and identify controlled mention; under separate owner-authorized proof reply once via Official Social and verify result/idempotency; run permission-denied case and require no reuse; attempt UGC reshare with current capability set and require blocked/no Advanced fallback.
+37. **Negative/failure cases:** mention reply conflated with external comment; UGC reused without permission; generic send treated as reshare; target ambiguity; unsupported reshare sent to browser.
+38. **Cleanup:** controlled mention reply/message cleanup only if supported/authorized; no UGC republish in R9B.
+39. **Evidence artifacts:** frozen C05 row; P1-04.5 `createMentionReply`/sendMessage evidence; future live mention proof and separate UGC-route decision.
+40. **Final acceptance verdict:** **provider/product-policy blocked**.
+
+<!-- PASS3_C01_C05_END -->
+
+## C06 — Like/comment on external target content
+
+1. **Action ID / title:** C06 — Like/comment on external target content.
+2. **Frozen semantic definition:** `perform external like or contextual comment`.
+3. **Trigger:** authorized semantic interaction intent.
+4. **Exact completion condition:** one explicitly authorized external-media like/unlike or contextual comment targets the exact external media/reference under the expected `vitreum_1` Instagram identity, executes through the deterministic Advanced playbook, obtains semantic read-back/result, and persists idempotent audit evidence without generic/mass interaction.
+5. **Preconditions:** P1-02.14 read-only qualification complete; P1-02.14A deterministic actuator/playbook implemented and component/hosted-qualified; exact B19 proposal/authorization; target identity/reference resolved; cooldown/saturation/freshness pass; account unrestricted; P1-02.15 + fresh owner authorization for first real controlled write.
+6. **Accounts/roles involved:** `vitreum_1` actor; `vitreum_2` controlled external target in proof; Advanced deterministic executor; Coach only upstream.
+7. **Required inputs:** authorized action kind (LIKE/UNLIKE or COMMENT_ON_EXTERNAL_MEDIA); expected actor identity; target media permalink/stable reference; exact approved comment text when applicable; authorization/policy evidence; not-before/expiry; idempotency/correlation ID; playbook version.
+8. **Source of truth each input:** B19/authorization boundary; canonical public target evidence; relationship/cooldown state; Advanced route authority; exact approved text from upstream draft/approval.
+9. **Acquisition path:** existing Dedicated Vitreum Browser durable customer profile controlled by the deterministic Advanced actuator; no Official Social/private-API/runtime fallback.
+10. **Freshness/provenance:** target evidence, expected/actual actor identity, authorization, not-before/expiry, playbook/adapter version and start/end timestamps are retained.
+11. **Durable state:** authorized command, per-customer queue/lease state, playbook attempt/result, pre/post semantic read-back and audit record.
+12. **Bounded-context owner:** Advanced deterministic execution; Coach owns only prior semantic recommendation.
+13. **Deterministic computation:** exact account/target resolution, eligibility, cooldown/expiry, one-global-slot scheduling, exact text equality, UI state machine, semantic pre/post-state verification and fail-closed ambiguity handling.
+14. **AI usage:** `AI: NONE` in execution.
+15. **AI input/output contract if used:** not applicable; any comment draft is upstream and exact approved text is immutable at execution.
+16. **Proposal/decision:** C06 consumes a separately authorized command only; B15/B19 proposal cannot execute itself.
+17. **NO_ACTION branch:** qualification/actuator incomplete, target ambiguous/stale, no authorization, cooldown/saturation, wrong account, challenge/restriction, unsupported UI state or expired command -> no interaction.
+18. **Authorization/approval:** exact action/target/payload authorization required. First controlled real write only via P1-02.15 + fresh owner authorization.
+19. **Typed execution/handoff action:** `AUTHORIZED_ADVANCED_ACTION_COMMAND` for LIKE_MEDIA, UNLIKE_MEDIA or COMMENT_ON_EXTERNAL_MEDIA as the exact subtype requires.
+20. **Exactly one assigned execution plane:** Advanced Interaction deterministic actuator.
+21. **`noFallback=true`:** true; generic provider `createComment` does not reroute external-target comments to Official Social.
+22. **Exact target/reference contract:** expected actor + target media permalink/stable ID + expected author/account evidence + action subtype + exact approved text for comment + freshness/expiry.
+23. **Result read-back:** deterministic playbook re-observes like state or exact visible comment/target state; result includes pre-state/post-state, actual identity, target evidence and semantic success/failure.
+24. **Typed failure / UNKNOWN_OUTCOME:** `TARGET_AMBIGUOUS`, `WRONG_ACCOUNT`, `ACTION_NOT_ELIGIBLE`, `CHALLENGE_OR_RESTRICTION`, `UI_CONTRACT_MISMATCH`, `WRITE_AMBIGUOUS/UNKNOWN_OUTCOME`; never blind-retry ambiguity.
+25. **Audit/idempotency:** stable authorized command ID + actor/target/action/payload fingerprint; duplicate exact command returns prior result or confirms post-state; changed intent under same identity rejected.
+26. **Measurement source:** D02 relationship result and later D03 business outcome where applicable, not interaction count.
+27. **Attribution lineage:** A13/A14/B15 -> B19 proposal -> authorization -> C06 command/result -> D02/D04.
+28. **Review condition:** execution result/ambiguity/restriction, later target response or relationship review.
+29. **Learning/revision:** D02 outcome updates relationship/tactic estimates; actuator never changes strategy or targets autonomously.
+30. **Required capability IDs from Reality Ledger:** CRL-01, CRL-10, CRL-13, CRL-14, CRL-18, CRL-19, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-01/26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-10/13/14/18/19/23 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT` for deterministic Advanced side-effect playbooks; browser substrate separately has `HOSTED_INTEGRATION`.
+33. **Missing gaps:** P1-02.14 read-only Instagram qualification, P1-02.14A actuator/playbooks and first controlled-write proof are incomplete.
+34. **Blocking task IDs:** P1-02.14 `a9631785-eb9a-437a-bb5f-4961acd5e0b6`; P1-02.14A `4b13783a-ecee-4f13-9c1f-db0b1554fa97`; P1-02.15 `f91350de-74bc-485b-9d84-7d7435a6008e`; P1-07; P1-06.
+35. **Exact test fixture:** `RELATIONSHIP_FIXTURE_001` + controlled `vitreum_2` external post/Reel target + exact approved contextual comment + durable `vitreum_1` profile.
+36. **Exact E2E proof procedure:** P1-02.14 proves identity/target resolution read-only; P1-02.14A proves playbook on local/hosted fixture; only under P1-02.15 fresh owner authorization perform one controlled like/comment on `vitreum_2`; assert semantic read-back/idempotency; inject ambiguous/challenge state and require fail-closed/no blind retry; verify no Official Social fallback.
+37. **Negative/failure cases:** generic “Nice post” comment; random/mass likes; quota burst; stale target; wrong account; AI rewrites approved text; provider fallback; ambiguous write retried.
+38. **Cleanup:** controlled test like may be unliked only if the owning proof task explicitly authorizes cleanup; controlled comment cleanup only if separately authorized/supported. R9B performs no write or cleanup.
+39. **Evidence artifacts:** frozen C06 row; Advanced execution plan; Browser architecture/source/tests; P1-02.14/14A/15 future proof receipts.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C07 — Follow target/unfollow for hygiene
+
+1. **Action ID / title:** C07 — Follow target/unfollow for hygiene.
+2. **Frozen semantic definition:** `mutate follow graph for authorized strategic follow or hygiene`.
+3. **Trigger:** authorized B16 or hygiene intent.
+4. **Exact completion condition:** one explicitly authorized follow or hygiene-unfollow targets the exact canonical profile under the expected `vitreum_1` identity, executes through the deterministic Advanced playbook, semantically verifies resulting follow state, and records idempotent result without follow-back retaliation or quotas.
+5. **Preconditions:** P1-02.14 qualification; P1-02.14A FOLLOW_PROFILE/UNFOLLOW_PROFILE playbooks; B19 proposal + explicit authorization; exact target; relationship/cooldown state; no restriction; P1-02.15 + fresh owner authorization for first real write.
+6. **Accounts/roles involved:** `vitreum_1` actor; `vitreum_2` controlled target in proof; Advanced executor.
+7. **Required inputs:** action subtype FOLLOW_PROFILE/UNFOLLOW_PROFILE; target username/profile reference; expected actor identity; authorization evidence; relationship/hygiene rationale; not-before/expiry; command ID.
+8. **Source of truth each input:** B16/B19 + authorization; canonical target/relationship state; Advanced route authority.
+9. **Acquisition path:** Dedicated Vitreum Browser durable profile via deterministic Advanced playbook; no Official/private-API fallback.
+10. **Freshness/provenance:** expected/actual actor identity, target profile, prior/current follow state, authorization/expiry and playbook version retained.
+11. **Durable state:** Advanced command/queue/attempt/result/audit and relationship transition reference.
+12. **Bounded-context owner:** Advanced deterministic execution.
+13. **Deterministic computation:** account/target resolution, current-state check, cooldown/policy/expiry, one-slot scheduling, exact follow/unfollow action and semantic read-back.
+14. **AI usage:** `AI: NONE`.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** executes only separately authorized B16/hygiene command.
+17. **NO_ACTION branch:** target already in desired state, follow-back retaliation rationale, no authorization, cooldown/restriction, ambiguity, stale/expired command or qualification incomplete.
+18. **Authorization/approval:** exact target/subtype authorization required; first controlled write only through P1-02.15 + fresh owner approval.
+19. **Typed execution/handoff action:** `AUTHORIZED_ADVANCED_ACTION_COMMAND` FOLLOW_PROFILE or UNFOLLOW_PROFILE.
+20. **Exactly one assigned execution plane:** Advanced Interaction deterministic actuator.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** expected actor + canonical target profile ID/username/URL + requested desired follow state + command/expiry.
+23. **Result read-back:** deterministic playbook verifies visible follow state under exact actor/target; records pre/post state.
+24. **Typed failure / UNKNOWN_OUTCOME:** `TARGET_AMBIGUOUS`, `ALREADY_IN_DESIRED_STATE`, `WRONG_ACCOUNT`, `CHALLENGE_OR_RESTRICTION`, `UI_CONTRACT_MISMATCH`, `WRITE_AMBIGUOUS`.
+25. **Audit/idempotency:** command ID + actor/target/desired-state fingerprint; duplicate state-change command is idempotent and changed intent conflicts.
+26. **Measurement source:** D02 relationship/monitoring value; not follow-back rate or follower-count growth alone.
+27. **Attribution lineage:** B16/B19 -> authorization -> C07 result -> relationship state -> D02/D04.
+28. **Review condition:** execution result, target/relationship state change or later hygiene review.
+29. **Learning/revision:** D02 informs future strategic-follow recommendations; executor never performs follow-back rules autonomously.
+30. **Required capability IDs from Reality Ledger:** CRL-01, CRL-10, CRL-13, CRL-14, CRL-18, CRL-19, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-01/26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-10/13/14/18/19/23 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT` for playbook; browser substrate separately `HOSTED_INTEGRATION`.
+33. **Missing gaps:** qualification, deterministic playbook implementation/hosted proof and controlled write.
+34. **Blocking task IDs:** P1-02.14; P1-02.14A; P1-02.15; P1-07; P1-06.
+35. **Exact test fixture:** `RELATIONSHIP_FIXTURE_001` + `vitreum_2` controlled profile; already-followed, not-followed, follow-back-retaliation and restriction variants.
+36. **Exact E2E proof procedure:** read-only resolve target/current state; prove local/hosted playbook; under P1-02.15 fresh owner authorization follow or unfollow controlled target once; verify state/idempotency; run follow-back-retaliation input and require no command; verify no fallback.
+37. **Negative/failure cases:** fixed follow quota; follow-back farming; unfollow because no follow-back; wrong profile; ambiguous state; automatic catch-up burst.
+38. **Cleanup:** any follow/unfollow reversal requires explicit owning-task authorization and is separately audited; R9B performs none.
+39. **Evidence artifacts:** frozen C07 row; Advanced playbook plan; future P1-02.14A/15 receipts.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C08 — Send outbound DM/collaboration outreach
+
+1. **Action ID / title:** C08 — Send outbound DM/collaboration outreach.
+2. **Frozen semantic definition:** `send warm/cold/collaboration outreach`.
+3. **Trigger:** authorized outreach intent.
+4. **Exact completion condition:** an explicitly authorized outreach targets one exact recipient/conversation context, sends one approved message through Official Social using the provider messaging capability, receives provider/message identity or typed UNKNOWN_OUTCOME, and records durable result without bulk cold-send behavior.
+5. **Preconditions:** B17/B18/B14/B19 proposal as applicable; exact recipient/relationship/context; message route/recipient semantics supported; `vitreum_1` connection accepted; exact approved text; authorization; policy/capacity/cooldown; no bulk list.
+6. **Accounts/roles involved:** `vitreum_1` sender; `vitreum_2` controlled recipient in proof; Official Social/Zernio; human may own high-touch approval.
+7. **Required inputs:** connected account; recipient/conversation identity; outreach subtype; exact approved message; prior/warm context or bounded experiment ID; authorization; expiry; command ID.
+8. **Source of truth each input:** B19/authorization; relationship/inbox/public target state; Zernio `sendMessage` provider contract; Business Truth/policy.
+9. **Acquisition path:** Official Social / Zernio messaging; no Advanced/browser fallback.
+10. **Freshness/provenance:** recipient/context references, relationship version, message text hash, authorization, provider operation/version and timestamps retained.
+11. **Durable state:** Social command/send result/provider message/conversation identity and relationship/result reference.
+12. **Bounded-context owner:** Official Social for send; Coach only upstream recommendation.
+13. **Deterministic computation:** exact recipient/context validation, bulk/cold-policy guard, cooldown/duplicate/expiry, exact text equality, tenant/idempotency and provider result mapping.
+14. **AI usage:** `AI: NONE` in execution.
+15. **AI input/output contract if used:** not applicable; any draft is upstream and must be exactly approved.
+16. **Proposal/decision:** executes only authorized outreach intent; cold outreach allowed only as a bounded B18 experiment where policy permits.
+17. **NO_ACTION branch:** missing/wrong recipient, no authorization, bulk recipient set, warm-context requirement unmet outside experiment, cooldown/saturation, provider/account restriction or expired command.
+18. **Authorization/approval:** exact recipient/message/subtype authorization required; bulk authorization is not allowed by this action.
+19. **Typed execution/handoff action:** Official Social `sendMessage` command with exact recipient/context/payload.
+20. **Exactly one assigned execution plane:** Official Social / Zernio messaging.
+21. **`noFallback=true`:** true; no Advanced/browser DM fallback.
+22. **Exact target/reference contract:** connected account + exact recipient/conversation/profile reference + approved message bytes/hash + subtype + experiment/context ref + command/expiry.
+23. **Result read-back:** provider-created message/conversation ID or subsequent message/conversation read; ambiguous result remains UNKNOWN_OUTCOME.
+24. **Typed failure / UNKNOWN_OUTCOME:** `RECIPIENT_AMBIGUOUS`, `BULK_OUTREACH_REJECTED`, `WARM_CONTEXT_MISSING`, `AUTHORIZATION_MISSING`, provider restriction/error/ambiguous send.
+25. **Audit/idempotency:** command + recipient/context/payload fingerprint; duplicate message not resent after ambiguous result without proven reconciliation.
+26. **Measurement source:** D02 relationship/conversation result and D03 business/collaboration outcome.
+27. **Attribution lineage:** B14/B17/B18/B19 -> authorization -> C08 send result -> D02/D03/D04.
+28. **Review condition:** send result/ambiguity, recipient reply, relationship/business outcome or experiment review.
+29. **Learning/revision:** observed outreach quality updates empirical estimates; send plane never autonomously expands recipients/volume.
+30. **Required capability IDs from Reality Ledger:** CRL-01, CRL-04, CRL-10, CRL-13, CRL-14, CRL-17, CRL-21, CRL-22, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-01/26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-04/10/13/14/17/21/22/23 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `HOSTED_INTEGRATION` for provider messaging component; no live controlled send proof.
+33. **Missing gaps:** P1-04.6 live inbox/messaging acceptance, authorization/relationship integration, controlled send proof and outcome spine.
+34. **Blocking task IDs:** P1-04.6; P1-07; P1-04; P1-06; live write requires a separate fresh owner-authorized task.
+35. **Exact test fixture:** controlled `vitreum_2` recipient/conversation + warm-context and B18 bounded cold-experiment variants; bulk-recipient negative.
+36. **Exact E2E proof procedure:** prove recipient/conversation read-only first; under separate owner authorization send one exact message to `vitreum_2`; verify provider/message read-back/idempotency; inject bulk list and require rejection; inject ambiguity and prove no blind retry; verify no Advanced fallback.
+37. **Negative/failure cases:** mass cold DMs; wrong recipient; generic spam copy; AI rewrites text after approval; unsupported recipient semantics; ambiguous duplicate send.
+38. **Cleanup:** test message cannot be assumed retractable; cleanup/retention is defined by the owning proof task and recorded. R9B sends nothing.
+39. **Evidence artifacts:** frozen C08 row; P1-04.5 `sendMessage` matrix evidence; future P1-04.6/live controlled-send receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C09 — Apply profile/content/audience-surface mutation
+
+1. **Action ID / title:** C09 — Apply profile/content/audience-surface mutation.
+2. **Frozen semantic definition:** `change profile fields, existing-post metadata/pins, or authorized audience-list membership such as Close Friends`.
+3. **Trigger:** authorized B13/B18 or equivalent downstream intent.
+4. **Exact completion condition:** each requested mutation subtype resolves to one explicitly supported product execution plane, applies the exact authorized before->after change, verifies read-back and records idempotent result; if any subtype has no accepted route/support, that subtype is blocked rather than browser-fallbacked.
+5. **Preconditions:** B19 proposal + exact authorization; exact mutation subtype; current surface state; approved desired value/membership; provider/product support and account/login prerequisites; target reference; no policy/safety block.
+6. **Accounts/roles involved:** `vitreum_1` account/content/audience owner; Official Social/product profile-content plane only for supported exact subtypes.
+7. **Required inputs:** subtype (profile field, existing-post metadata/pin, audience-list membership); exact target field/content/list/member; current value; authorized desired value; account/content IDs; command/expiry.
+8. **Source of truth each input:** first-party current state; Business Truth for profile facts; P1-04.5/provider/product capability authority for exact subtype; authorization.
+9. **Acquisition path:** subtype-specific Official Social/product plane only when explicitly supported. Generic Zernio `updateProfile` connection-profile operation is **not** evidence for Instagram bio/name/category mutation. No Advanced fallback.
+10. **Freshness/provenance:** exact current-state read, field/content/member identity, capability/version, authorization and before/after values retained.
+11. **Durable state:** subtype-specific command/result/read-back and mutation audit when supported; blocked subtype records explicit capability reason.
+12. **Bounded-context owner:** account/profile/content/audience owning product plane; Coach only recommends.
+13. **Deterministic computation:** exact subtype capability mapping, current-state compare, business-fact/permission/policy validation, idempotency and semantic read-back.
+14. **AI usage:** `AI: NONE` in mutation execution.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** executes only an authorized exact subtype; family-level C09 never grants generic mutation power.
+17. **NO_ACTION branch:** subtype unsupported/unresolved, current state already desired, stale state, missing truth/permission, account restriction or authorization absent.
+18. **Authorization/approval:** exact subtype/target/new-value authorization required; audience membership changes are policy/safety bound.
+19. **Typed execution/handoff action:** subtype-specific authorized mutation command only after route support is proven.
+20. **Exactly one assigned execution plane:** Official Social/product account-content plane for explicitly supported subtype.
+21. **`noFallback=true`:** true.
+22. **Exact target/reference contract:** account + mutation subtype + exact profile field/content/post/list/member reference + expected current value/version + authorized desired value.
+23. **Result read-back:** re-read exact field/content/list state and verify desired state under same account; generic provider response alone is insufficient.
+24. **Typed failure / UNKNOWN_OUTCOME:** `MUTATION_SUBTYPE_UNSUPPORTED`, `CURRENT_STATE_STALE`, `BUSINESS_FACT_MISMATCH`, `POLICY_BLOCK`, `READBACK_MISMATCH`, `WRITE_AMBIGUOUS`.
+25. **Audit/idempotency:** command + subtype/target/before/after fingerprint; already-desired state returns idempotent success/no-op; ambiguous writes never blind-retry.
+26. **Measurement source:** later conversion/discoverability/audience experiment outcomes through D01/D03/D05/D06.
+27. **Attribution lineage:** B13/B18/B19 -> authorization -> C09 subtype result -> read-back -> D outcome/review.
+28. **Review condition:** mutation result/ambiguity, post-change measurement window or capability/policy change.
+29. **Learning/revision:** outcomes may revise future B13/B18 recommendations; execution route remains static authority.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-04, CRL-13, CRL-14, CRL-20, CRL-22, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-02/04/13/14/20/22/23 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT` for the full C09 family; some provider components are hosted but do not prove Instagram account/content/audience mutations.
+33. **Missing gaps:** accepted exact routes/support for Instagram profile fields, existing-post metadata/pins and Close Friends membership; live read/write proofs.
+34. **Blocking task IDs:** P1-04.6; P1-07; P1-06; a bounded provider/product implementation/route task is required for unsupported subtypes.
+35. **Exact test fixture:** current `vitreum_1` profile/content/audience-state fixture with per-subtype supported/unsupported cases; no live mutation until subtype route is accepted.
+36. **Exact E2E proof procedure:** enumerate every C09 subtype before implementation; for each, prove exact provider/product operation and read-back semantics; unsupported subtype must return blocked with no browser fallback; only under a separate fresh-owner-authorized write task execute one controlled supported subtype and verify idempotent read-back.
+37. **Negative/failure cases:** generic `updateProfile` treated as Instagram bio edit; Facebook pin operation treated as Instagram pin; unsupported Close Friends silently browser-routed; stale before-state; model changes field; family-level generic mutation endpoint.
+38. **Cleanup:** controlled mutation rollback requires explicit owning-task authorization and exact prior-value restoration; R9B performs none.
+39. **Evidence artifacts:** frozen C09 row; P1-04.5 matrix showing generic connection-profile operation and non-Instagram edit/pin exclusions; future subtype route/proof matrix.
+40. **Final acceptance verdict:** **provider/product-policy blocked**.
+
+## C10 — Execute deterministic trigger/action workflow
+
+1. **Action ID / title:** C10 — Execute deterministic trigger/action workflow.
+2. **Frozen semantic definition:** `run triggers,delays,status,retry/idempotency/routing around action`.
+3. **Trigger:** authorized workflow definition.
+4. **Exact completion condition:** an authorized workflow instance progresses through typed trigger/not-before/expiry/eligibility/dispatch/result states, invokes only the action's statically assigned execution plane, persists idempotent status/audit, and stops on ambiguity/restriction without hidden AI decisions or runtime fallback.
+5. **Preconditions:** typed authorized workflow/action definition; static route assigned; durable workflow store/clock/queue; target/account references; policy/cooldown; executor capability available.
+6. **Accounts/roles involved:** `vitreum_1`; workflow/operating plane; specific executor (Content/Official/Advanced/Admin) selected statically per action.
+7. **Required inputs:** workflow/action ID; trigger condition; not-before/expiry; authorization; route; target/reference; payload; idempotency; retry/reconciliation policy; measurement linkage.
+8. **Source of truth each input:** B19/authorization; owning executor contracts; product clock/policy; static route table.
+9. **Acquisition path:** internal workflow scheduler/operating plane; it dispatches only to the preassigned executor, never discovers a fallback.
+10. **Freshness/provenance:** trigger evaluation time, authorization/version, route, target/payload fingerprint, attempt/result timestamps and executor version retained.
+11. **Durable state:** workflow instance, leases/attempts, idempotency key, status transitions, result/UNKNOWN_OUTCOME and audit.
+12. **Bounded-context owner:** generic workflow/operating plane; action semantics remain with source bounded context.
+13. **Deterministic computation:** trigger/not-before/expiry, authorization validation, per-target/account policy, idempotent reservation, static routing, bounded retry only for proven-safe failure classes, ambiguity stop.
+14. **AI usage:** `AI: NONE` in workflow execution/routing/retry.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** executes only pre-authorized typed workflow; no Coach model autonomy.
+17. **NO_ACTION branch:** trigger false, expired/stale, authorization invalid, route/executor unavailable, account restricted, duplicate completed action or ambiguous prior outcome.
+18. **Authorization/approval:** workflow/action authorization required before dispatch; workflow engine cannot self-authorize.
+19. **Typed execution/handoff action:** generic authorized workflow instance dispatching one typed command to its statically assigned plane.
+20. **Exactly one assigned execution plane:** Workflow/operating plane for orchestration; its child action plane is fixed by the typed action and `noFallback=true`.
+21. **`noFallback=true`:** true at orchestration and child route.
+22. **Exact target/reference contract:** tenant + workflow/action ID + trigger/version + target/reference + payload hash + assigned plane + executor command ID.
+23. **Result read-back:** persisted workflow state plus child executor result/read-back; parent only reaches completed when child result semantics permit.
+24. **Typed failure / UNKNOWN_OUTCOME:** trigger/input failure, `ROUTE_UNAVAILABLE`, `AUTHORIZATION_INVALID`, `EXPIRED`, `EXECUTOR_RESTRICTION`, child `UNKNOWN_OUTCOME`; no unsafe catch-up retry.
+25. **Audit/idempotency:** durable reservation/lease + stable workflow/action fingerprints; component examples exist in SocialCommandExecutor and Community scheduler but final cross-domain engine is not unified.
+26. **Measurement source:** child action/result plus D-layer outcome linkage; workflow throughput is not growth success.
+27. **Attribution lineage:** B19/authorization -> C10 workflow -> child C action/result -> D outcome.
+28. **Review condition:** child completion/failure/ambiguity, trigger reevaluation or workflow expiry.
+29. **Learning/revision:** execution statistics may inform operations; strategy/tactic learning remains D/Coach-owned.
+30. **Required capability IDs from Reality Ledger:** CRL-13, CRL-14, CRL-19, CRL-23, CRL-26 plus the child action capability IDs.
+31. **Current status of those capabilities:** CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-13/14/19/23 `DEPENDS_ON_OTHER_TASK`; child statuses vary.
+32. **Highest proof currently achieved:** `UNIT_COMPONENT` through SocialCommandExecutor/legacy scheduler mechanics; no unified cross-domain TRUE_VITREUM_E2E workflow.
+33. **Missing gaps:** product-wide typed workflow contract/integration across Content/Official/Advanced/Admin and authorization/Measure linkage.
+34. **Blocking task IDs:** P1-07; P1-05/P1-04/P1-02.14A/P1-06 depending child action.
+35. **Exact test fixture:** deterministic clock + authorized workflow fixtures covering Content, Official and Advanced child commands; expiry, duplicate, restriction and ambiguous-result variants.
+36. **Exact E2E proof procedure:** run a no-write hosted fixture workflow through trigger/not-before/expiry/dispatch-result states; assert static child route and idempotency; inject ambiguous child result and require stop; inject unavailable route and require block rather than fallback; later controlled writes are proven only by their owning action tasks.
+37. **Negative/failure cases:** AI chooses route; Official->Browser fallback; catch-up burst after downtime; duplicate dispatch; retry ambiguous write; expired command executed.
+38. **Cleanup:** remove disposable workflow fixture state after exporting audit; external child-action cleanup belongs to its owning proof task.
+39. **Evidence artifacts:** frozen C10 row; `SocialCommandExecutor.cs`; Community scheduler tests; Advanced execution plan; future cross-domain workflow proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+<!-- PASS3_C06_C10_END -->
+
+## C11 — Perform security/account-ownership chores
+
+1. **Action ID / title:** C11 — Perform security/account-ownership chores.
+2. **Frozen semantic definition:** `2FA,recovery contacts,backup code,selfie verification`.
+3. **Trigger:** security/account requirement.
+4. **Exact completion condition:** the account owner/Admin receives and completes the exact required security/account-ownership task through the platform/account-security surface, with product audit recording only non-secret status/evidence needed for readiness; credentials, backup codes or selfie-verification secrets are never exposed to Coach/AI/logs.
+5. **Preconditions:** authenticated account owner/Admin; exact security requirement known; secure user-facing channel; platform/account state allows completion; secrets remain outside ordinary product logs/AI context.
+6. **Accounts/roles involved:** `vitreum_1` account owner; human/Admin; Instagram/account-security provider surface. Coach is not executor.
+7. **Required inputs:** requirement type (2FA/recovery/backup-code/selfie/ownership); account identity; current readiness/block state; user instruction/status; secure handoff reference.
+8. **Source of truth each input:** platform/account-security state and product Admin readiness; user provides sensitive verification directly to the authorized platform/UI, not Coach.
+9. **Acquisition path:** human/Admin secure account-security workflow; no automated Browser/Official Social fallback for secrets or identity verification.
+10. **Freshness/provenance:** record requirement/status timestamp, account identity and non-secret completion/readiness evidence only; never persist backup codes/passwords/selfie payloads in R9B artifacts.
+11. **Durable state:** minimal security-readiness/task status and audit reference; secret material remains in platform/user-controlled secure store.
+12. **Bounded-context owner:** Account owner/Admin/security boundary.
+13. **Deterministic computation:** requirement/status validation, account identity binding, secret-redaction policy and completion-state check; no automated solving of challenge/selfie/2FA.
+14. **AI usage:** `AI: NONE` for security execution or secret handling.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** Admin may instruct/request completion; no Coach growth recommendation can bypass security state.
+17. **NO_ACTION branch:** user not authenticated/available, security requirement ambiguous, unsafe secret channel, account mismatch or platform requires owner-only action -> automation stops and awaits owner/Admin.
+18. **Authorization/approval:** explicit account-owner/Admin action; possession of credentials alone is not authorization for autonomous security changes.
+19. **Typed execution/handoff action:** secure human/Admin `ACCOUNT_SECURITY_REQUIREMENT` handoff/status, not a social command.
+20. **Exactly one assigned execution plane:** Human/Admin account-security plane.
+21. **`noFallback=true`:** true; never reroute security challenge/selfie/backup-code work through generic browser automation.
+22. **Exact target/reference contract:** tenant/customer + exact platform account identity + security requirement type + non-secret task/status reference.
+23. **Result read-back:** verify non-secret account readiness/security status through authorized product/platform signal; no secret value is read back into ordinary logs.
+24. **Typed failure / UNKNOWN_OUTCOME:** `OWNER_ACTION_REQUIRED`, `ACCOUNT_IDENTITY_MISMATCH`, `UNSAFE_SECRET_CHANNEL`, `SECURITY_REQUIREMENT_UNRESOLVED`, `PLATFORM_RESTRICTION`.
+25. **Audit/idempotency:** task/status identity and redacted state transitions; repeated completion check is safe; secret values are excluded from idempotency/audit payloads.
+26. **Measurement source:** operational account readiness/security status only; no growth/business success metric.
+27. **Attribution lineage:** account/security requirement -> C11 Admin task/status -> connection/readiness state -> downstream action eligibility; no causal growth attribution.
+28. **Review condition:** platform/account security requirement changes, recovery/2FA state changes or connection health indicates re-auth.
+29. **Learning/revision:** security policy/readiness procedures may version operationally; Coach does not learn from secret material.
+30. **Required capability IDs from Reality Ledger:** CRL-01, CRL-14, CRL-18, CRL-26.
+31. **Current status of those capabilities:** CRL-01/26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-14/18 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT` for C11 product boundary; browser/profile substrate evidence does not prove security-chore automation.
+33. **Missing gaps:** productized Admin/security task/status integration and exact non-secret readiness proof; owner-only platform flows remain intentionally human.
+34. **Blocking task IDs:** P1-04 `05676ff2-4337-42e4-a588-b9fd001a7dc7`; P1-02.14 where Advanced readiness depends on account state.
+35. **Exact test fixture:** `vitreum_1` non-secret security-readiness fixture with OWNER_ACTION_REQUIRED, ACCOUNT_READY and WRONG_ACCOUNT states; no real backup code/password/selfie fixture.
+36. **Exact E2E proof procedure:** simulate/observe a non-secret account-security requirement; product emits secure owner handoff; verify ordinary logs/artifacts contain no secret value; owner completes requirement outside R9B; re-read non-secret readiness and unblock only the exact account; wrong-account control remains blocked.
+37. **Negative/failure cases:** Coach asks for backup code/password; autonomous selfie verification; security challenge bypass; secrets in logs/artifacts; wrong account marked ready; browser fallback.
+38. **Cleanup:** no secret fixture created; remove disposable non-secret task status if test-only; platform security changes are owner-managed and not reversed by R9B.
+39. **Evidence artifacts:** frozen C11 row; account inventory/security rules; Browser/Project Reference secret boundaries; future Admin readiness receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C12 — Capture real-world raw asset/input
+
+1. **Action ID / title:** C12 — Capture real-world raw asset/input.
+2. **Frozen semantic definition:** `obtain owner/customer photos,process video,proof,location,service facts/reference media`.
+3. **Trigger:** plan requires unavailable input.
+4. **Exact completion condition:** the human/business supplies the exact missing real-world asset/fact through an approved product intake path, Vitreum binds it to tenant/customer/content intent with source/permission metadata, validates its type/ownership and makes it available to Content/Knowledge without Coach fabricating the missing input.
+5. **Preconditions:** B/content plan identifies a concrete missing input; human/business can lawfully provide it; product intake/storage supports the asset/fact type; consent/permission requirements known.
+6. **Accounts/roles involved:** `vitreum_1` business/human owner; optional customer/model subject with permission; Content/Admin intake; Coach only requests/records need.
+7. **Required inputs:** missing-input request; asset/fact type; source/owner; file/media/fact; permission/consent; content intent/reference; capture time/location when relevant.
+8. **Source of truth each input:** human/business-provided source material and approved Business Truth; product file/knowledge store after validated intake.
+9. **Acquisition path:** human/business upload/capture/intake; not external Instagram scraping or AI generation as a substitute for unavailable real-world evidence.
+10. **Freshness/provenance:** asset/fact receives stable ID/hash, capture/received time, source/owner/permission and linked intent; location/service facts require approved provenance.
+11. **Durable state:** product-owned raw asset/fact record and permission metadata, referenced by Content/Knowledge.
+12. **Bounded-context owner:** Human/business provides; Content Studio/Admin/Knowledge owns product intake/storage.
+13. **Deterministic computation:** file/type/hash/tenant/permission validation, malware/content-safety checks as applicable, stable identity and required metadata checks.
+14. **AI usage:** `AI: NONE` for establishing the truth/existence/ownership of the raw input; later Content processing may use AI.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** Coach can request the missing input; C12 completes only when real source material is supplied/validated.
+17. **NO_ACTION branch:** required asset/fact unavailable, permission absent, unsafe/invalid file, wrong tenant/owner or user declines -> downstream content stays blocked/changes plan.
+18. **Authorization/approval:** owner/customer consent and product upload/intake policy; no Instagram write approval.
+19. **Typed execution/handoff action:** `RAW_INPUT_REQUEST -> VALIDATED_CONTENT_OR_KNOWLEDGE_INPUT`.
+20. **Exactly one assigned execution plane:** Human/business capture + Content/Admin intake plane.
+21. **`noFallback=true`:** true; AI-generated substitute cannot masquerade as real proof/raw business input.
+22. **Exact target/reference contract:** tenant/customer + missing-input request/intent ID + asset/fact type + source/owner + permission + resulting stable asset/fact ID.
+23. **Result read-back:** retrieve stored metadata/hash/source/permission and verify tenant/content-intent linkage; no social publish.
+24. **Typed failure / UNKNOWN_OUTCOME:** `INPUT_NOT_PROVIDED`, `PERMISSION_MISSING`, `ASSET_INVALID`, `TENANT_MISMATCH`, `SOURCE_PROVENANCE_MISSING`.
+25. **Audit/idempotency:** request/asset hash/source identity; duplicate exact upload can link/reuse according to storage policy without duplicating provenance.
+26. **Measurement source:** later Content/use/outcome chain; raw asset count is not growth success.
+27. **Attribution lineage:** missing-input request -> C12 asset/fact ID -> C01 content -> C02 publish -> D outcome.
+28. **Review condition:** input supplied/declined/expired, permission revoked or content plan changes.
+29. **Learning/revision:** outcomes may indicate which input types are useful; source truth/provenance is never model-learned or overwritten.
+30. **Required capability IDs from Reality Ledger:** CRL-02, CRL-07, CRL-15, CRL-26.
+31. **Current status of those capabilities:** CRL-02/07/15 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `UNIT_COMPONENT` for historical media ingestion/processing foundations; current product intake chain remains incomplete.
+33. **Missing gaps:** productized P1-05 asset intake and P1-04 Knowledge/Business Truth integration; canonical `CONTENT_ASSET_FIXTURE_001`.
+34. **Blocking task IDs:** P1-05; P1-04; P1-07.
+35. **Exact test fixture:** `CONTENT_ASSET_FIXTURE_001` with owner-provided photo/video/fact, permission metadata, duplicate hash and permission-denied variants.
+36. **Exact E2E proof procedure:** request one known missing asset; upload/provide controlled fixture through product intake; verify stable ID/hash/permission/tenant linkage and Content accessibility; repeat duplicate; deny permission and require block; prove AI cannot satisfy the request by fabricating real-world proof.
+37. **Negative/failure cases:** fabricated before/after; unknown owner; consent missing; wrong tenant upload; unsupported file; model creates “real customer testimonial” substitute.
+38. **Cleanup:** delete disposable uploaded fixture/derivatives per storage policy after proof; retain redacted metadata/audit receipt.
+39. **Evidence artifacts:** frozen C12 row; P1-05.1/historical media component evidence; future product intake receipt.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C13 — Execute booking/consultation/lead handoff
+
+1. **Action ID / title:** C13 — Execute booking/consultation/lead handoff.
+2. **Frozen semantic definition:** `perform CRM/human/contact operation that fulfills conversion CTA`.
+3. **Trigger:** qualified inbound conversion.
+4. **Exact completion condition:** an exact qualified inbound lead/conversion reference is handed to the configured business CRM/human/contact workflow with tenant/customer identity, consent/context and idempotent external reference, and Vitreum records accepted/rejected/result status without substituting provider catalog operations for an unimplemented product CRM.
+5. **Preconditions:** qualified inbound conversion; valid B08/B19 CTA/lead intent; real configured business destination; consent/contact data policy; product CRM/Admin integration; capacity/ownership.
+6. **Accounts/roles involved:** `vitreum_1` business; qualified lead/customer; Admin/CRM/human owner; Coach only upstream.
+7. **Required inputs:** lead/contact/conversation reference; qualification/context; desired booking/consultation/lead action; destination/owner; consent/policy; business capacity; correlation/idempotency ID.
+8. **Source of truth each input:** inbound conversation/contact source; Business Truth/Admin for routing/capacity; configured CRM/human destination; B08/B19 for intent.
+9. **Acquisition path:** product Admin/CRM/human handoff only; Zernio generic CRM catalog is not treated as current Vitreum implementation.
+10. **Freshness/provenance:** inbound reference/time, contact/consent provenance, destination/config version, handoff time and external reference/result retained.
+11. **Durable state:** lead/handoff record, destination/external ID, accepted/rejected/status, owner and outcome correlation.
+12. **Bounded-context owner:** Admin/CRM/business workflow.
+13. **Deterministic computation:** qualification/consent/destination/capacity/idempotency validation; routing based on configured business truth, not AI inference.
+14. **AI usage:** `AI: NONE` for final CRM/contact handoff/routing.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** C13 executes only an authorized/qualified conversion handoff; Coach does not create fake leads/bookings.
+17. **NO_ACTION branch:** unqualified/duplicate lead, consent missing, destination/capacity unavailable, contact identity ambiguous, no configured CRM/human route.
+18. **Authorization/approval:** business/contact/CRM policy authorization and consent required.
+19. **Typed execution/handoff action:** `QUALIFIED_LEAD_HANDOFF` to configured Admin/CRM/human destination.
+20. **Exactly one assigned execution plane:** Business CRM/Admin/human handoff plane.
+21. **`noFallback=true`:** true; no automatic DM/browser/provider-CRM substitution.
+22. **Exact target/reference contract:** tenant/customer + inbound lead/contact/conversation ID + destination/owner + intent + consent + idempotency/external reference.
+23. **Result read-back:** destination accepted/rejected/external record ID or human acknowledgement; unresolved handoff remains typed pending/unknown rather than success.
+24. **Typed failure / UNKNOWN_OUTCOME:** `LEAD_UNQUALIFIED`, `CONSENT_MISSING`, `DESTINATION_UNAVAILABLE`, `DUPLICATE_LEAD`, `HANDOFF_REJECTED`, `HANDOFF_OUTCOME_UNKNOWN`.
+25. **Audit/idempotency:** stable inbound lead/handoff ID + destination/intent fingerprint; duplicate inbound event cannot create duplicate business lead.
+26. **Measurement source:** D03 business conversion outcome and D04 lineage from recommendation/content/conversation to lead/booking.
+27. **Attribution lineage:** B08/B19 + inbound reference -> C13 handoff -> CRM/human result -> D03/D04.
+28. **Review condition:** handoff accepted/rejected/unknown, booking/consultation result or SLA/capacity state change.
+29. **Learning/revision:** D03 outcomes may update qualification/CTA strategy; CRM routing config remains business authority.
+30. **Required capability IDs from Reality Ledger:** CRL-01, CRL-02, CRL-13, CRL-14, CRL-21, CRL-22, CRL-23, CRL-26.
+31. **Current status of those capabilities:** CRL-01/26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`; CRL-02/13/14/21/22/23 `DEPENDS_ON_OTHER_TASK`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`; provider CRM catalog evidence is explicitly not product implementation.
+33. **Missing gaps:** product CRM/lead/booking handoff, consent/routing/result normalization and Measure lineage.
+34. **Blocking task IDs:** P1-04; P1-06; P1-07.
+35. **Exact test fixture:** qualified/unqualified `vitreum_1` lead/conversation fixture + configured fake/sandbox business destination + duplicate/consent-missing variants + `OUTCOME_FIXTURE_001`.
+36. **Exact E2E proof procedure:** configure one product-owned sandbox handoff destination; ingest one qualified controlled lead; execute handoff and verify external/reference status/idempotency; replay duplicate; remove consent/capacity and require block; map accepted result into D03 fixture without claiming booking until actually observed.
+37. **Negative/failure cases:** provider CRM catalog assumed implemented; duplicate lead creation; no consent; generic DM used as CRM fallback; unqualified inquiry marked booked; unresolved handoff treated success.
+38. **Cleanup:** delete sandbox lead/destination fixture according to owning test system; preserve redacted handoff/result receipt.
+39. **Evidence artifacts:** frozen C13 row; P1-04 provider catalog notes showing CRM not implemented; future Admin/CRM/Measure proof.
+40. **Final acceptance verdict:** **dependency-blocked**.
+
+## C14 — Curate/tune internal Scout research feed and reference set
+
+1. **Action ID / title:** C14 — Curate/tune internal Scout research feed and reference set.
+2. **Frozen semantic definition:** `apply feed controls or save/bookmark/Collection-style curation to an internal/disposable research identity`.
+3. **Trigger:** research-feed/reference-set tuning.
+4. **Exact completion condition:** an explicitly designated internal/disposable research identity applies bounded research-only feed/reference controls and records the resulting research reference set without affecting any customer account or being represented as a customer engagement/growth tactic.
+5. **Preconditions:** a dedicated internal/disposable Scout identity is explicitly allocated and authorized for research; credentials/profile isolated from customer accounts; exact control/save/bookmark action supported; research purpose and retention policy defined.
+6. **Accounts/roles involved:** internal Scout identity only. `vitreum_1`, `vitreum_2` and `vitreum_customer` are **not** silently repurposed as Scout identities.
+7. **Required inputs:** designated Scout identity/profile; research query/feed/reference target; curation/control subtype; research rationale; authorization; reference-set ID.
+8. **Source of truth each input:** internal research configuration/identity inventory; public research evidence; product research policy.
+9. **Acquisition path:** internal Scout research plane only; not customer Advanced, Official Social or customer engagement plane.
+10. **Freshness/provenance:** Scout identity, observed reference, curation/control time, source URL/ID and reference-set version retained; personalized feed state labeled as Scout-specific sample.
+11. **Durable state:** internal research reference-set/curation record separate from customer relationship/account state.
+12. **Bounded-context owner:** internal Growth Coach research tooling.
+13. **Deterministic computation:** identity isolation, research-only scope, exact target/reference and curation action validation; no customer-target grading from curation alone.
+14. **AI usage:** `AI: NONE` in feed control/save/bookmark execution.
+15. **AI input/output contract if used:** not applicable.
+16. **Proposal/decision:** internal research curation only; never a customer recommendation/engagement action.
+17. **NO_ACTION branch:** no designated Scout identity, customer identity would be reused, control unsupported, research purpose missing or account restricted.
+18. **Authorization/approval:** explicit internal research identity authorization; R9B does not create an account or repurpose a QA customer identity.
+19. **Typed execution/handoff action:** internal `SCOUT_RESEARCH_CURATION_ACTION` only after identity allocation.
+20. **Exactly one assigned execution plane:** internal Scout research plane.
+21. **`noFallback=true`:** true; no `vitreum_1`/Advanced/browser customer-profile fallback.
+22. **Exact target/reference contract:** Scout identity/profile + exact public reference/feed control target + curation subtype + reference-set ID/version.
+23. **Result read-back:** verify saved/reference/control state under Scout identity and reference-set record; customer account states remain unchanged.
+24. **Typed failure / UNKNOWN_OUTCOME:** `SCOUT_IDENTITY_MISSING`, `SCOUT_ACCOUNT_RESTRICTED`, `RESEARCH_CONTROL_UNSUPPORTED`, `CUSTOMER_IDENTITY_REUSE_FORBIDDEN`, `CURATION_OUTCOME_UNKNOWN`.
+25. **Audit/idempotency:** Scout identity + reference/subtype/reference-set fingerprint; duplicate save/reference handled idempotently.
+26. **Measurement source:** research sample/reference quality and downstream evidence usefulness; not customer follower/engagement metrics.
+27. **Attribution lineage:** Scout reference/control -> public research evidence/reference set -> A02/A09; never customer relationship lineage.
+28. **Review condition:** research goal/feed quality/reference-set changes or Scout account health.
+29. **Learning/revision:** reference-set usefulness may tune research seeds; personalization remains Scout-specific and non-authoritative.
+30. **Required capability IDs from Reality Ledger:** CRL-03, CRL-05, CRL-26.
+31. **Current status of those capabilities:** CRL-03/05 `DEPENDS_ON_OTHER_TASK`; CRL-26 `IMPLEMENTED_COMPONENT_PROVEN_ONLY`.
+32. **Highest proof currently achieved:** `SOURCE_CONTRACT`; no designated current Scout account/control proof exists.
+33. **Missing gaps:** dedicated internal/disposable Scout identity and accepted research-control implementation; shared QA topology intentionally contains only `vitreum_1`, `vitreum_2`, `vitreum_customer`.
+34. **Blocking task IDs:** P1-07 for research acquisition/tooling; a separate explicit owner-approved Scout identity/account task is required before live curation.
+35. **Exact test fixture:** internal synthetic/reference-set fixture only until a Scout identity is allocated; no existing QA Instagram identity may be substituted.
+36. **Exact E2E proof procedure:** after explicit Scout identity allocation, verify identity isolation, perform one bounded save/reference/feed-control action, read back Scout-specific state, prove customer profiles/state untouched and label observations as personalized Scout evidence; until then no live proof is attempted.
+37. **Negative/failure cases:** use `vitreum_1` as Scout; use `vitreum_customer` control as Scout; treat Interested/Not Interested as customer growth tactic; personalized Scout feed claimed global trend; create new account inside R9B.
+38. **Cleanup:** internal research curation cleanup according to Scout/reference-set policy; no customer account cleanup because none is touched.
+39. **Evidence artifacts:** frozen C14 row; R8 Scout research-control evidence; account inventory proving no dedicated Scout identity; future owner-approved Scout proof.
+40. **Final acceptance verdict:** **account-state blocked**.
+
+## Pass 3 conclusion — C01–C14
+
+- records authored: **14/14**;
+- frozen C-layer semantics changed: **0**;
+- live Instagram/content/business writes performed by R9B: **0**;
+- route fallback introduced: **0**;
+- actual `ROUTE_DECISION_CONFLICT`: **0**;
+- C02 publish: Official Social only;
+- C03 owned comment/inbound response: Official Social only for supported exact subtype;
+- C06 external like/comment: Advanced only;
+- C07 follow/unfollow: Advanced only;
+- C08 outbound DM/outreach: Official Social messaging only;
+- C04 exact Story reply/reaction: provider/product-policy blocked; no Advanced fallback;
+- C05 full family: supported mention/message subtype on Official Social, UGC reshare blocked; no Advanced fallback;
+- C09 full mutation family: provider/product-policy blocked until each Instagram subtype has an accepted route; no generic provider-profile or browser substitution;
+- C14 Scout curation: account-state blocked because no dedicated Scout identity exists and the three QA identities must not be repurposed;
+- no controlled write was performed to make R9B green.
+
+Next R9B pass: **Pass 4 — D01–D12 + R01–R15**. Do not start R10.
+
+<!-- PASS3_C11_C14_END -->
