@@ -145,6 +145,8 @@ jobs:
 
       - name: Verify NuGet locks are committed
         run: |
+          test -f backend/src/Vitreum.AI/packages.lock.json
+          test -f backend/src/Vitreum.Admin/packages.lock.json
           test -f backend/src/Vitreum.Host/packages.lock.json
           test -f backend/src/Vitreum.Identity/packages.lock.json
           test -f backend/tests/Vitreum.Identity.Tests/packages.lock.json

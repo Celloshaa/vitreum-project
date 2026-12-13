@@ -1,5 +1,6 @@
 using CommunityToolkit.VectorData.PgVector;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenAI;
 using System.ClientModel;
@@ -50,6 +51,6 @@ public sealed class VitreumAiModule : AbpModule
             ?? throw new InvalidOperationException("Missing Default connection string.");
 
         services.AddPostgresVectorStore(connectionString);
-        services.AddHttpClient<IAiTranscriptionService, CloudflareWorkersTranscriptionService>();
+        services.AddSingleton<IAiTranscriptionService, CloudflareWorkersTranscriptionService>();
     }
 }

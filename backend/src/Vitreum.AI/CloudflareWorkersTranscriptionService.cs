@@ -12,9 +12,9 @@ public interface IAiTranscriptionService
 }
 
 internal sealed class CloudflareWorkersTranscriptionService(
-    HttpClient httpClient,
     AiRuntimeOptions options) : IAiTranscriptionService
 {
+    private static readonly HttpClient HttpClient = new();
     public async Task<string> TranscribeAsync(
         ReadOnlyMemory<byte> audio,
         string contentType,
@@ -34,7 +34,7 @@ internal sealed class CloudflareWorkersTranscriptionService(
         request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(
             string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType);
 
-        using var response = await httpClient.SendAsync(request, cancellationToken);
+        using var response = await HttpClient.SendAsync(request, cancellationToken);
         var payload = await response.Content.ReadAsStringAsync(cancellationToken);
 
         if (!response.IsSuccessStatusCode)

@@ -67,6 +67,11 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? LastInboundAt { get; private set; }
     public DateTimeOffset? LastOutboundAt { get; private set; }
+    public long? PendingAiRevision { get; private set; }
+    public long? ProcessingAiRevision { get; private set; }
+    public DateTimeOffset? AiLeaseUntil { get; private set; }
+    public DateTimeOffset? NextAiAttemptAt { get; private set; }
+    public int AiAttemptCount { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
     internal long RecordInbound(DateTimeOffset observedAt)
@@ -75,6 +80,65 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
         LastInboundAt = observedAt;
         UpdatedAt = DateTimeOffset.UtcNow;
         return Revision;
+    }
+
+    internal void ScheduleAi(long revision, DateTimeOffset now)
+    {
+        PendingAiRevision = revision;
+        NextAiAttemptAt = now;
+        UpdatedAt = now;
+    }
+
+    internal long ClaimPendingAi(DateTimeOffset now, TimeSpan leaseDuration)
+    {
+        var revision = PendingAiRevision
+            ?? throw new InvalidOperationException("No AI revision is pending.");
+
+        ProcessingAiRevision = revision;
+        AiLeaseUntil = now.Add(leaseDuration);
+        AiAttemptCount++;
+        UpdatedAt = now;
+        return revision;
+    }
+
+    internal void CompleteAi(long revision, DateTimeOffset now)
+    {
+        if (ProcessingAiRevision != revision)
+        {
+            return;
+        }
+
+        ProcessingAiRevision = null;
+        AiLeaseUntil = null;
+        AiAttemptCount = 0;
+
+        if (PendingAiRevision == revision)
+        {
+            PendingAiRevision = null;
+            NextAiAttemptAt = null;
+        }
+
+        UpdatedAt = now;
+    }
+
+    internal void RetryAi(long revision, DateTimeOffset now, TimeSpan retryDelay)
+    {
+        if (ProcessingAiRevision != revision)
+        {
+            return;
+        }
+
+        ProcessingAiRevision = null;
+        AiLeaseUntil = null;
+
+        if (PendingAiRevision == revision &&
+            Revision == revision &&
+            string.Equals(Ownership, "ai", StringComparison.Ordinal))
+        {
+            NextAiAttemptAt = now.Add(retryDelay);
+        }
+
+        UpdatedAt = now;
     }
 
     internal void RecordOutbound(DateTimeOffset observedAt)

@@ -69,6 +69,13 @@ internal sealed class AdminSocialInboundConsumer(
         customer.Touch(item.ObservedAt);
         var revision = conversation.RecordInbound(item.ObservedAt);
 
+        if (item.Actionable &&
+            !item.Historical &&
+            string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
+        {
+            conversation.ScheduleAi(revision, DateTimeOffset.UtcNow);
+        }
+
         db.Messages.Add(new AdminMessage(
             Guid.NewGuid(),
             item.TenantId,

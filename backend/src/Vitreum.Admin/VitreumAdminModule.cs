@@ -23,6 +23,7 @@ public sealed class VitreumAdminModule : AbpModule
         services.AddTransient<ISocialInboundConsumer, AdminSocialInboundConsumer>();
         services.AddTransient<AdminAgentRuntime>();
         services.AddTransient<AdminConversationCoordinator>();
+        services.AddHostedService<AdminAiWorker>();
 
         Configure<AbpDbContextOptions>(options => options.UseNpgsql());
     }

@@ -21,6 +21,7 @@ public sealed class AdminConversationCoordinator(
     public async Task<AdminSendResult> DraftAndSendAsync(
         Guid tenantId,
         Guid conversationId,
+        long? expectedRevision = null,
         CancellationToken cancellationToken = default)
     {
         using var tenantScope = currentTenant.Change(tenantId);
@@ -30,17 +31,27 @@ public sealed class AdminConversationCoordinator(
             x => x.Id == conversationId && x.TenantId == tenantId,
             cancellationToken);
 
-        if (!string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
+        var revision = expectedRevision ?? conversation.Revision;
+
+        if (conversation.Revision != revision)
         {
             return new(
-                $"admin.ai.reply:{conversationId:N}:r{conversation.Revision}",
-                "human_owned",
+                $"admin.ai.reply:{conversationId:N}:r{revision}",
+                "stale",
                 null,
-                conversation.Revision,
+                revision,
                 Sent: false);
         }
 
-        var revision = conversation.Revision;
+        if (!string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
+        {
+            return new(
+                $"admin.ai.reply:{conversationId:N}:r{revision}",
+                "human_owned",
+                null,
+                revision,
+                Sent: false);
+        }
         var commandIdentity = $"admin.ai.reply:{conversation.Id:N}:r{revision}";
 
         var existing = await db.Messages.AsNoTracking().SingleOrDefaultAsync(
@@ -211,6 +222,7 @@ public sealed class AdminConversationCoordinator(
             cancellationToken);
 
         conversation.SetOwnership("ai");
+        conversation.ScheduleAi(conversation.Revision, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(cancellationToken);
     }
 }

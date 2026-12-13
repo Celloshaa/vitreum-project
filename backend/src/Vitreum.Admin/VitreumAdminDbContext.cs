@@ -51,6 +51,8 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
             entity.HasIndex(x => new { x.TenantId, x.ProviderConversationId })
                 .IsUnique()
                 .HasDatabaseName("IX_AdminConversation_ProviderIdentity");
+            entity.HasIndex(x => new { x.PendingAiRevision, x.NextAiAttemptAt, x.AiLeaseUntil })
+                .HasDatabaseName("IX_AdminConversation_AiQueue");
             entity.HasIndex(x => new { x.TenantId, x.CustomerId, x.UpdatedAt });
         });
 
