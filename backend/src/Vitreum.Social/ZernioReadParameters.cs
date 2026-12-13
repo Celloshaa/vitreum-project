@@ -61,6 +61,8 @@ internal static class ZernioReadParameters
         "listPosts" => ["limit", "cursor", "status", "profileId", "accountId", "fromDate", "toDate", "externalId", "platform", "sort", "include"],
         "getPost" => ["include"],
         "getJob" => [],
+        "listQueues" => ["limit", "cursor"],
+        "listQueueSlots" => ["count"],
         "getMediaUploadLink" => [],
         "listProfiles" => ["limit", "cursor", "name", "externalId", "includeOverLimit", "include"],
         "getProfile" => [],

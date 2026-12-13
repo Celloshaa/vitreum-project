@@ -14942,7 +14942,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "A product path exists. Open payload rows include cloud drive asset references and other cross-cutting features. Remaining options need product and live acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPost"
@@ -14955,10 +14955,12 @@
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "productReachability": "POST /api/admin/instagram/posts; Instagram publishing page invokes common scheduling and media features. Extended typed options are available on the product API.",
       "tests": [
         "InstagramCapabilityMappingTests.ReelPublishesTypedOptionsAndKeepsBoundDestination",
-        "SocialTransportTests.PublishingUsesStableKeyAndInstagramStoryShape"
+        "InstagramCapabilityMappingTests.QueuedPostUsesBoundProfileAndConvertsRecurringLimits",
+        "SocialTransportTests.PublishingUsesStableKeyAndInstagramStoryShape",
+        "AdminInstagramOperationsTests.PublishingEndpointBindsTheSessionTenantAndRefusesCrossSiteWrites"
       ],
       "payload": [
         {
@@ -15803,16 +15805,18 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.enabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.gap",
@@ -15821,8 +15825,9 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.gapFreq",
@@ -15833,8 +15838,9 @@
               "month"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.startDate",
@@ -15843,14 +15849,16 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount{1}",
@@ -15859,22 +15867,25 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate{1}",
@@ -15883,16 +15894,18 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.contentVariations",
@@ -15900,32 +15913,36 @@
             "type": "array",
             "maxItems": 20
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.contentVariations[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "queuedFromProfile",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.UsePublishingQueue"
         },
         {
           "field": "queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.PublishingQueueId"
         },
         {
           "field": "profileId",
@@ -15969,7 +15986,7 @@
       "tests": []
     },
     {
-      "area": "Posts",
+      "area": "publishing",
       "operationId": "createPostJob",
       "method": "POST",
       "path": "/post-jobs",
@@ -15982,8 +15999,13 @@
         "operationId": "createPostJob"
       },
       "requestSha256": "dc024cf24d916a12524cf559b8b8216fb09eae9c4c1770d86f8a212deb4348d0",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "RescheduleQueuedPosts"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -16499,7 +16521,7 @@
       "tests": []
     },
     {
-      "area": "Queues",
+      "area": "publishing",
       "operationId": "createQueue",
       "method": "POST",
       "path": "/profiles/{profileId}/queues",
@@ -16512,8 +16534,13 @@
         "operationId": "createQueue"
       },
       "requestSha256": "a2d50fc0f8a30d95c65d4bf9eed31f34c2cbc24bbdce6526f9ef3cdb0cb28a59",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CreatePublishingQueue"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -17690,7 +17717,7 @@
       "tests": []
     },
     {
-      "area": "Posts",
+      "area": "publishing",
       "operationId": "deletePostRecycling",
       "method": "DELETE",
       "path": "/posts/{postId}/recycling",
@@ -17703,8 +17730,13 @@
         "operationId": "deletePostRecycling"
       },
       "requestSha256": "d3747809ab9eac4ae218d02b681f42ebc429d28ce0387a400e13fab9ea7fdf08",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "StopPostRecycling"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -17753,7 +17785,7 @@
       ]
     },
     {
-      "area": "Queues",
+      "area": "publishing",
       "operationId": "deleteQueue",
       "method": "DELETE",
       "path": "/profiles/{profileId}/queues/{queueId}",
@@ -17766,8 +17798,13 @@
         "operationId": "deleteQueue"
       },
       "requestSha256": "da235213d0a2c35c67fea1bb8e51157493ff6fe0ed771ace8b123dff5f097c6e",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "DeletePublishingQueue"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -17800,7 +17837,7 @@
       ]
     },
     {
-      "area": "Queues",
+      "area": "publishing",
       "operationId": "deleteQueues",
       "method": "DELETE",
       "path": "/profiles/{profileId}/queues",
@@ -17813,8 +17850,13 @@
         "operationId": "deleteQueues"
       },
       "requestSha256": "ddab772f637143622e11533b913802e78d5318a86511b6f2b2c02a4e34da03b1",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "DeleteAllPublishingQueues"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -19939,7 +19981,7 @@
       ]
     },
     {
-      "area": "Queues",
+      "area": "publishing",
       "operationId": "getNextQueueSlot",
       "method": "GET",
       "path": "/profiles/{profileId}/queues/{queueId}/slots/next",
@@ -19952,8 +19994,13 @@
         "operationId": "getNextQueueSlot"
       },
       "requestSha256": "e8701e25b5e0fe1e4b0c8fdbdc5e9b7d97c7368664cdaa4e163111e52210b2de",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "NextPublishingQueueSlot"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -20442,7 +20489,7 @@
       ]
     },
     {
-      "area": "Queues",
+      "area": "publishing",
       "operationId": "getQueue",
       "method": "GET",
       "path": "/profiles/{profileId}/queues/{queueId}",
@@ -20455,8 +20502,13 @@
         "operationId": "getQueue"
       },
       "requestSha256": "e8701e25b5e0fe1e4b0c8fdbdc5e9b7d97c7368664cdaa4e163111e52210b2de",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "PublishingQueue"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -20614,7 +20666,7 @@
       "tests": []
     },
     {
-      "area": "Posts",
+      "area": "publishing",
       "operationId": "hidePost",
       "method": "POST",
       "path": "/posts/{postId}/hide",
@@ -20627,8 +20679,13 @@
         "operationId": "hidePost"
       },
       "requestSha256": "d3747809ab9eac4ae218d02b681f42ebc429d28ce0387a400e13fab9ea7fdf08",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "HidePostFromPublishingHistory"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -23424,7 +23481,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "The product lists the bound account with cursor pagination. Other provider filters remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPosts"
@@ -23437,7 +23494,7 @@
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "productReachability": "GET /api/admin/instagram/posts; connected Instagram publishing page.",
       "tests": [],
       "payload": [
         {
@@ -23446,9 +23503,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -23456,9 +23514,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.status",
@@ -23591,7 +23650,7 @@
       "tests": []
     },
     {
-      "area": "Queues",
+      "area": "publishing",
       "operationId": "listQueueSlots",
       "method": "GET",
       "path": "/profiles/{profileId}/queues/{queueId}/slots",
@@ -23604,8 +23663,13 @@
         "operationId": "listQueueSlots"
       },
       "requestSha256": "c6c0e7241cf1e8e94fc601b5f653c6ead278ea5d582196fe94ef17744005368e",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "PublishingQueueSlots"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -23638,7 +23702,7 @@
       ]
     },
     {
-      "area": "Queues",
+      "area": "publishing",
       "operationId": "listQueues",
       "method": "GET",
       "path": "/profiles/{profileId}/queues",
@@ -23651,8 +23715,13 @@
         "operationId": "listQueues"
       },
       "requestSha256": "c8df4cb5121f24a6170b0b8a23ca8c4f37a4092d85f89feb7d1e58fd56f16a13",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "PublishingQueues"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -29913,8 +29982,9 @@
               "null"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.UsePublishingQueue"
         },
         {
           "field": "queueId",
@@ -29924,24 +29994,27 @@
               "null"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.PublishingQueueId"
         },
         {
           "field": "recycling",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.enabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.gap",
@@ -29950,8 +30023,9 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.gapFreq",
@@ -29962,8 +30036,9 @@
               "month"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.startDate",
@@ -29972,14 +30047,16 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount{1}",
@@ -29988,22 +30065,25 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate{1}",
@@ -30012,16 +30092,18 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.contentVariations",
@@ -30029,16 +30111,18 @@
             "type": "array",
             "maxItems": 20
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.contentVariations[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "externalId",
@@ -30127,7 +30211,7 @@
       ]
     },
     {
-      "area": "Posts",
+      "area": "publishing",
       "operationId": "updatePostRecycling",
       "method": "PATCH",
       "path": "/posts/{postId}/recycling",
@@ -30140,8 +30224,13 @@
         "operationId": "updatePostRecycling"
       },
       "requestSha256": "380cabfbb058ddbac74ca849f11d110bf62204b0bc733779868f465331a1ae23",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "SetPostRecycling"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -30289,7 +30378,7 @@
       "tests": []
     },
     {
-      "area": "Queues",
+      "area": "publishing",
       "operationId": "updateQueue",
       "method": "PATCH",
       "path": "/profiles/{profileId}/queues/{queueId}",
@@ -30302,8 +30391,13 @@
         "operationId": "updateQueue"
       },
       "requestSha256": "4e294a65460025b8e93e43e6bd63220849c8587beb15df6e132bc0f1ef0c958b",
-      "adapterMappings": [],
-      "adminReachability": null,
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "UpdatePublishingQueue"
+        }
+      ],
+      "adminReachability": "AdminInstagramOperations via typed request",
       "productReachability": null,
       "tests": [],
       "payload": [
@@ -31869,16 +31963,18 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.enabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.gap",
@@ -31887,8 +31983,9 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.gapFreq",
@@ -31899,8 +31996,9 @@
               "month"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.startDate",
@@ -31909,14 +32007,16 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount{1}",
@@ -31925,22 +32025,25 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireCount{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate{1}",
@@ -31949,16 +32052,18 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.expireDate{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.contentVariations",
@@ -31966,32 +32071,36 @@
             "type": "array",
             "maxItems": 20
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "recycling.contentVariations[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.Recycling"
         },
         {
           "field": "queuedFromProfile",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.UsePublishingQueue"
         },
         {
           "field": "queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "vitreumField": "InstagramPost.Options.PublishingQueueId"
         },
         {
           "field": "profileId",

@@ -21,6 +21,18 @@ internal sealed partial class ZernioOperatingPort
         UpdatePost c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}", "updatePost", UpdateBody(accountId, profileId, c.Post)),
         ReviewPost c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/reviews", "createPostReview",
             new { decision = c.Approve ? "approve" : "reject", comment = c.Comment }),
+        HidePostFromPublishingHistory c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/hide", "hidePost", null),
+        SetPostRecycling c => (HttpMethod.Patch, $"/posts/{Escape(c.PostId)}/recycling", "updatePostRecycling", RecyclingBody(c.Settings)),
+        StopPostRecycling c => (HttpMethod.Delete, $"/posts/{Escape(c.PostId)}/recycling", "deletePostRecycling", null),
+        CreatePublishingQueue c => (HttpMethod.Post, QueuePath(profileId), "createQueue", new
+        {
+            c.Settings.Name, timezone = c.Settings.TimeZone, slots = c.Settings.Slots.Select(QueueSlot),
+            c.Settings.Description, c.Settings.Active
+        }),
+        UpdatePublishingQueue c => (HttpMethod.Patch, QueuePath(profileId, c.QueueId), "updateQueue", QueuePatch(c.Changes)),
+        DeletePublishingQueue c => (HttpMethod.Delete, QueuePath(profileId, c.QueueId), "deleteQueue", null),
+        DeleteAllPublishingQueues => (HttpMethod.Delete, QueuePath(profileId), "deleteQueues", null),
+        RescheduleQueuedPosts c => (HttpMethod.Post, "/post-jobs", "createPostJob", new { type = "queue_reshuffle", profileId, c.QueueId }),
         RespondToCollaborationInvite c => (HttpMethod.Post, $"/accounts/{Escape(accountId)}/collaboration-invites/{Escape(c.MediaId)}/responses",
             "createCollaborationInviteResponse", new { action = c.Accept ? "accept" : "decline" }),
         DeletePost c => (new HttpMethod("DELETE"), $"/posts/{Escape(c.PostId)}", "deletePost", null),
@@ -83,9 +95,17 @@ internal sealed partial class ZernioOperatingPort
                 _ => command
             };
         }
-        if (command is ReviewPost review)
+        var ownedPost = command switch
         {
-            var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(review.PostId)}", "getPost");
+            ReviewPost review => review.PostId,
+            HidePostFromPublishingHistory hide => hide.PostId,
+            SetPostRecycling recycling => recycling.PostId,
+            StopPostRecycling recycling => recycling.PostId,
+            _ => null
+        };
+        if (ownedPost is not null)
+        {
+            var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(ownedPost)}", "getPost");
             var resource = ResponseResource(post);
             if (!resource.TryGetProperty("platforms", out var platforms) || platforms.ValueKind != JsonValueKind.Array ||
                 platforms.GetArrayLength() != 1 || Read(platforms[0], "platform") != "instagram" ||
@@ -103,7 +123,7 @@ internal sealed partial class ZernioOperatingPort
         var result = ResponseResource(response);
         return new(ResourceId(result), "succeeded", ProjectResponse(mapped.Operation, response), SocialProviderCallContext.RequestId);
     }
-    internal static (string Path, string Operation) MapRead(string accountId, InstagramRead request) => request switch
+    internal static (string Path, string Operation) MapRead(string accountId, string profileId, InstagramRead request) => request switch
     {
         AccountCapabilities => ($"/accounts/{Escape(accountId)}/capabilities", "getAccountCapabilities"),
         AccountHealth => ("/account-health", "listAccountHealth"),
@@ -126,6 +146,10 @@ internal sealed partial class ZernioOperatingPort
         Post c => ($"/posts/{Escape(c.PostId)}", "getPost"),
         Posts c => ($"/posts", "listPosts"),
         ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
+        PublishingQueues => (QueuePath(profileId), "listQueues"),
+        PublishingQueue c => (QueuePath(profileId, c.QueueId), "getQueue"),
+        PublishingQueueSlots c => ($"{QueuePath(profileId, c.QueueId)}/slots", "listQueueSlots"),
+        NextPublishingQueueSlot c => ($"{QueuePath(profileId, c.QueueId)}/slots/next", "getNextQueueSlot"),
         Conversations c => ($"/conversations", "listConversations"),
         FindConversations c => ($"/conversations/search" + "?participant=" + Escape(c.Search), "searchConversations"),
         Conversation c => ($"/conversations/{Escape(c.ConversationId)}", "getConversation"),
@@ -149,7 +173,7 @@ internal sealed partial class ZernioOperatingPort
     public InstagramProviderResult Read(string accountId, string profileId, InstagramRead request, SocialPageRequest page)
     {
         page.Validate();
-        var mapped = MapRead(accountId, request);
+        var mapped = MapRead(accountId, profileId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
         if (request is AccountHealth health) { query["profileId"] = profileId; query["status"] = health.Status; query["include"] = health.IncludeSummary ? "summary" : null; }
         if (request is AccountStories stories) { query["type"] = stories.Type; query["includeExpired"] = stories.IncludeExpired ? "true" : null; }
@@ -159,6 +183,7 @@ internal sealed partial class ZernioOperatingPort
         if (request is AccountProfileLookup lookup) query["username"] = lookup.Username;
         if (request is DailyUsage usage) query["date"] = usage.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         if (request is PublishingLimits limits) query["mediaType"] = limits.MediaType;
+        if (request is PublishingQueueSlots slots) query["count"] = slots.Count?.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (request is AccountSounds sounds)
         {
             query["type"] = sounds.Kind == InstagramSoundKind.OriginalSound ? "original_sound" : "music";

@@ -14,6 +14,7 @@ public sealed class InstagramCapabilityMappingTests
             new MediaUploadLink("link"), new PublishingLimits(), new DailyUsage(),
             new AccountSounds(), new AccountSound("sound"), new CollaborationInvites(), new PostCollaborators("post"),
             new HashtagPosts("tag"), new Post("post"), new Posts(), new ExternalPosts(),
+            new PublishingQueues(), new PublishingQueue("queue"), new PublishingQueueSlots("queue"), new NextPublishingQueueSlot("queue"),
             new Conversations(), new FindConversations("person"), new Conversation("thread"), new Messages("thread"),
             new FindMessages("text", DateTimeOffset.UnixEpoch), new Attachment("thread", "message", 0),
             new CommentedPosts(), new Comments("post"), new Mentions(), new MetricCatalog(),
@@ -28,6 +29,10 @@ public sealed class InstagramCapabilityMappingTests
             new ValidateMedia("https://media.example/photo.jpg"), new BeginUpload("photo.jpg", "image/jpeg"),
             new CompleteUpload("upload"), new PrepareMedia("https://media.example/photo.jpg"), new ValidatePost(post),
             new CreatePost(post), new UpdatePost("post", post), new ReviewPost("post", true),
+            new HidePostFromPublishingHistory("post"), new SetPostRecycling("post", new(Enabled: true)), new StopPostRecycling("post"),
+            new CreatePublishingQueue(new("Weekdays", "Europe/Paris", [new(DayOfWeek.Monday, new(9, 0))])),
+            new UpdatePublishingQueue("queue", new(MakeDefault: true)), new DeletePublishingQueue("queue"), new DeleteAllPublishingQueues(),
+            new RescheduleQueuedPosts("queue"),
             new RespondToCollaborationInvite("media", true), new DeletePost("post"), new RetryPost("post"),
             new DeletePlatformPost("post"), new SyncExternalPosts(), new SetConversationStatus("thread", "archived"), new DeleteInboxCopy("thread"),
             new MarkRead("thread"), new Typing("thread"), new ThreadControl("thread", "take"),
@@ -42,10 +47,13 @@ public sealed class InstagramCapabilityMappingTests
         ];
 
         AssertAllRequestTypesCovered(reads, commands);
-        foreach (var read in reads)
-            Assert.NotNull(InstagramProviderResponseRegistry.ResponseType(ZernioOperatingPort.MapRead("account", read).Operation));
-        foreach (var command in commands)
-            Assert.NotNull(InstagramProviderResponseRegistry.ResponseType(ZernioOperatingPort.Map("account", "profile", command).Operation));
+        var readOperations = reads.Select(read => ZernioOperatingPort.MapRead("account", "profile", read).Operation);
+        var commandOperations = commands.Select(command => ZernioOperatingPort.Map("account", "profile", command).Operation);
+        foreach (var operation in readOperations.Concat(commandOperations))
+        {
+            Assert.NotNull(InstagramProviderResponseRegistry.ResponseType(operation));
+            Assert.True(ZernioOperationCosts.Get(operation) > 0);
+        }
     }
 
     private static void AssertAllRequestTypesCovered(InstagramRead[] reads, InstagramCommand[] commands)
@@ -218,5 +226,21 @@ public sealed class InstagramCapabilityMappingTests
         Assert.Equal("default", body.GetProperty("iceBreakers")[0].GetProperty("locale").GetString());
         Assert.Equal("hours", body.GetProperty("iceBreakers")[0].GetProperty("questions")[0].GetProperty("payload").GetString());
         Assert.False(body.TryGetProperty("greeting", out _));
+    }
+
+    [Fact]
+    public void QueuedPostUsesBoundProfileAndConvertsRecurringLimits()
+    {
+        var post = new InstagramPost("caption", InstagramPostKind.Feed,
+            [new("https://media.example/photo.jpg", "image/jpeg")],
+            Options: new(PublishingQueueId: "queue", Recycling: new(Enabled: true, Gap: 2,
+                Interval: InstagramRecyclingInterval.Week, ClearMaximumCopies: true)));
+        var mapped = ZernioOperatingPort.Map("bound-account", "bound-profile", new CreatePost(post));
+        var body = JsonSerializer.SerializeToElement(mapped.Body, ZernioV2Client.JsonOptions);
+        Assert.False(body.GetProperty("publishNow").GetBoolean());
+        Assert.Equal("bound-profile", body.GetProperty("queuedFromProfile").GetString());
+        Assert.Equal("queue", body.GetProperty("queueId").GetString());
+        Assert.Equal("week", body.GetProperty("recycling").GetProperty("gapFreq").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("recycling").GetProperty("expireCount").ValueKind);
     }
 }

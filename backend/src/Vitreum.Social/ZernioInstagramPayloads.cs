@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Globalization;
 
 namespace Vitreum.Social;
 
@@ -19,8 +20,11 @@ internal sealed partial class ZernioOperatingPort
     private static object PostBody(string accountId, string profileId, InstagramPost post)
     {
         var options = post.Options;
-        if (options?.RequiresApproval == true && (post.ScheduledFor is null || options.IsDraft == true))
+        var queue = options?.UsePublishingQueue == true || options?.PublishingQueueId is not null;
+        if (options?.RequiresApproval == true && (post.ScheduledFor is null || options.IsDraft == true || queue))
             throw Refused("instagram_post_review_requires_schedule");
+        if (queue && (post.ScheduledFor is not null || options?.IsDraft == true))
+            throw Refused("instagram_post_schedule_conflict");
         var platformOptions = options is null && post.Kind != InstagramPostKind.Story ? null : new
         {
             contentType = post.Kind == InstagramPostKind.Story ? "story" : null,
@@ -51,7 +55,7 @@ internal sealed partial class ZernioOperatingPort
         {
             profileId,
             content = post.Text,
-            publishNow = post.ScheduledFor is null && options?.IsDraft != true && options?.RequiresApproval != true,
+            publishNow = post.ScheduledFor is null && options?.IsDraft != true && options?.RequiresApproval != true && !queue,
             scheduledFor = post.ScheduledFor,
             platforms = new[] { new { platform = "instagram", accountId, platformOptions } },
             title = options?.Title,
@@ -61,6 +65,9 @@ internal sealed partial class ZernioOperatingPort
             tags = options?.Tags,
             hashtags = options?.Hashtags,
             mentions = options?.Mentions,
+            queuedFromProfile = queue ? profileId : null,
+            queueId = options?.PublishingQueueId,
+            recycling = options?.Recycling is { } recycling ? RecyclingBody(recycling) : null,
             mediaItems = post.Media.Select(x => new
             {
                 url = x.Url,
@@ -76,6 +83,51 @@ internal sealed partial class ZernioOperatingPort
                 thumbnail = x.Details?.Thumbnail
             })
         };
+    }
+
+    private static Dictionary<string, object?> RecyclingBody(InstagramPostRecycling request)
+    {
+        if (request.Gap is <= 0 || request.MaximumCopies is <= 0 ||
+            request.ClearMaximumCopies && request.MaximumCopies is not null ||
+            request.ClearEndDate && request.EndDate is not null ||
+            request.CaptionVariations is { Count: 1 or > 20 })
+            throw Refused("instagram_invalid_recycling");
+
+        var body = new Dictionary<string, object?>();
+        if (request.Enabled is { } enabled) body["enabled"] = enabled;
+        if (request.Gap is { } gap) body["gap"] = gap;
+        if (request.Interval is { } interval) body["gapFreq"] = interval.ToString().ToLowerInvariant();
+        if (request.StartDate is { } start) body["startDate"] = start.UtcDateTime;
+        if (request.EndDate is { } end) body["expireDate"] = end.UtcDateTime;
+        if (request.MaximumCopies is { } count) body["expireCount"] = count;
+        if (request.CaptionVariations is { } captions) body["contentVariations"] = captions;
+        if (request.ClearMaximumCopies) body["expireCount"] = JsonSerializer.SerializeToElement<object?>(null);
+        if (request.ClearEndDate) body["expireDate"] = JsonSerializer.SerializeToElement<object?>(null);
+        return body;
+    }
+
+    private static string QueuePath(string profileId, string? queueId = null) =>
+        $"/profiles/{Escape(profileId)}/queues" + (queueId is null ? "" : $"/{Escape(queueId)}");
+
+    private static object QueueSlot(InstagramQueueSlot slot) => new
+    {
+        dayOfWeek = (int)slot.Day,
+        time = slot.Time.ToString("HH:mm", CultureInfo.InvariantCulture)
+    };
+
+    private static Dictionary<string, object?> QueuePatch(InstagramQueueChanges request)
+    {
+        if (request.ClearDescription && request.Description is not null)
+            throw Refused("instagram_invalid_queue_description");
+        var body = new Dictionary<string, object?>();
+        if (request.Name is { } name) body["name"] = name;
+        if (request.TimeZone is { } timezone) body["timezone"] = timezone;
+        if (request.Slots is { } slots) body["slots"] = slots.Select(QueueSlot);
+        if (request.Active is { } active) body["active"] = active;
+        if (request.Description is { } description) body["description"] = description;
+        if (request.ClearDescription) body["description"] = JsonSerializer.SerializeToElement<object?>(null);
+        if (request.MakeDefault) body["isDefault"] = true;
+        return body;
     }
 
     private static object MessageBody(string? conversationId, string? accountId, string? platformConversationId,

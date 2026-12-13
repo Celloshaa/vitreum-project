@@ -48,13 +48,22 @@ export function ProductShell({
               Instagram account
             </Link>
             {instagramConnected ? (
-              <Link
-                className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
-                onClick={() => setOpen(false)}
-                to="/advanced"
-              >
-                Advanced Interaction
-              </Link>
+              <>
+                <Link
+                  className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
+                  onClick={() => setOpen(false)}
+                  to="/instagram/posts"
+                >
+                  Instagram publishing
+                </Link>
+                <Link
+                  className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
+                  onClick={() => setOpen(false)}
+                  to="/advanced"
+                >
+                  Advanced Interaction
+                </Link>
+              </>
             ) : null}
             <button
               className="block w-full rounded-xl px-3 py-3 text-left text-sm text-foreground/65 hover:bg-white/[0.06] hover:text-foreground"
