@@ -14,7 +14,7 @@ internal interface ISocialEventNormalizer
     void Normalize(SocialInboundEvent item);
 }
 
-internal sealed class SocialInboundProcessor(IDbContextProvider<VitreumSocialDbContext> contexts, IDataFilter<IMultiTenant> filter, IUnitOfWorkManager units, ISocialEventNormalizer normalizer)
+internal sealed class SocialInboundProcessor(IDbContextProvider<VitreumSocialDbContext> contexts, IDataFilter<IMultiTenant> filter, IUnitOfWorkManager units, ISocialEventNormalizer normalizer, IEnumerable<ISocialInboundConsumer> consumers)
 {
     internal async Task<bool> ProcessOneAsync(CancellationToken ct)
     {
@@ -33,6 +33,30 @@ internal sealed class SocialInboundProcessor(IDbContextProvider<VitreumSocialDbC
         try
         {
             normalizer.Normalize(item);
+
+            if (item.TenantId is { } tenantId)
+            {
+                var envelope = new SocialInboundEnvelope(
+                    tenantId,
+                    item.Provider,
+                    item.ProviderEventId,
+                    item.EventType,
+                    item.ProviderAccountId,
+                    item.ConversationId,
+                    item.ProviderMessageId,
+                    item.SenderId,
+                    item.Text,
+                    item.ObservedAt,
+                    item.Historical,
+                    item.Actionable,
+                    item.PayloadSha256,
+                    item.PayloadJson);
+
+                foreach (var consumer in consumers)
+                {
+                    await consumer.ConsumeAsync(envelope, ct);
+                }
+            }
         }
         catch (JsonException)
         {
@@ -41,7 +65,7 @@ internal sealed class SocialInboundProcessor(IDbContextProvider<VitreumSocialDbC
         catch (Exception) when (!ct.IsCancellationRequested)
         {
             item.ProcessingState = item.ProcessingAttempts >= 5 ? "failed" : "pending";
-            item.ProcessingErrorCode = "normalization_failed";
+            item.ProcessingErrorCode = "processing_failed";
             item.NextAttemptAt = DateTimeOffset.UtcNow.AddSeconds(Math.Pow(2, item.ProcessingAttempts) * 5);
         }
         await db.SaveChangesAsync(ct);

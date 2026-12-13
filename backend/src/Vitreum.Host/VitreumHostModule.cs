@@ -12,6 +12,7 @@ using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.Autofac;
 using Volo.Abp.Modularity;
 using Volo.Abp.Swashbuckle;
+using Vitreum.Admin;
 using Vitreum.Social;
 
 namespace Vitreum.Host;
@@ -20,6 +21,7 @@ namespace Vitreum.Host;
     typeof(AbpAspNetCoreMvcModule),
     typeof(AbpAutofacModule),
     typeof(AbpSwashbuckleModule),
+    typeof(VitreumAdminModule),
     typeof(VitreumSocialModule))]
 public sealed class VitreumHostModule : AbpModule
 {
