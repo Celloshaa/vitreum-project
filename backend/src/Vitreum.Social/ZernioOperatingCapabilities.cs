@@ -17,6 +17,10 @@ internal sealed partial class ZernioOperatingPort
         ValidatePost c => (new HttpMethod("POST"), $"/posts/validations", "validatePost", PostBody(accountId, profileId, c.Post)),
         CreatePost c => (new HttpMethod("POST"), $"/posts", "createPost", PostBody(accountId, profileId, c.Post)),
         UpdatePost c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}", "updatePost", UpdateBody(accountId, profileId, c.Post)),
+        ReviewPost c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/reviews", "createPostReview",
+            new { decision = c.Approve ? "approve" : "reject", comment = c.Comment }),
+        RespondToCollaborationInvite c => (HttpMethod.Post, $"/accounts/{Escape(accountId)}/collaboration-invites/{Escape(c.MediaId)}/responses",
+            "createCollaborationInviteResponse", new { action = c.Accept ? "accept" : "decline" }),
         DeletePost c => (new HttpMethod("DELETE"), $"/posts/{Escape(c.PostId)}", "deletePost", null),
         RetryPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/retries", "createPostRetry", new { }),
         DeletePlatformPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/platform-deletions", "createPostPlatformDeletion", new { platform = "instagram" }),
@@ -25,14 +29,17 @@ internal sealed partial class ZernioOperatingPort
         MarkRead c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/reads", "createConversationRead", null),
         Typing c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/typing-indicators", "createTypingIndicator", null),
         ThreadControl c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/thread-control", "createThreadControlChange", new { action = c.Action, targetAppId = c.TargetAppId }),
-        SendMessage c => (new HttpMethod("POST"), $"/messages", "sendMessage", new { accountId, conversationId = c.ConversationId, message = c.Text, attachmentUrl = c.AttachmentUrl, attachmentType = c.AttachmentType, replyTo = c.ReplyTo }),
+        SendMessage c => (HttpMethod.Post, "/messages", "sendMessage",
+            MessageBody(c.ConversationId, null, null, c.Text, c.AttachmentUrl, c.AttachmentType, c.Options)),
+        ReplyToMessageRequest c => (HttpMethod.Post, "/messages", "sendMessage",
+            MessageBody(null, accountId, c.PlatformConversationId, c.Text, c.AttachmentUrl, c.AttachmentType, c.Options)),
         EditMessage c => (new HttpMethod("PATCH"), $"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}", "updateMessage", new { text = c.Text }),
         DeleteMessage c => (new HttpMethod("DELETE"), $"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}", "deleteMessage", null),
         React c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}/reactions", "createMessageReaction", new { emoji = c.Emoji }),
         RemoveReaction c => (new HttpMethod("DELETE"), $"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}/reactions", "deleteMessageReaction", null),
         Comment c => (new HttpMethod("POST"), $"/comments", "createComment", new { accountId, postId = c.PostId, text = c.Text }),
         ReplyComment c => (new HttpMethod("POST"), $"/comments/{Escape(c.CommentId)}/replies", "createCommentReply", new { text = c.Text }),
-        PrivateReply c => (new HttpMethod("POST"), $"/comments/{Escape(c.CommentId)}/private-replies", "createCommentPrivateReply", new { text = c.Text }),
+        PrivateReply c => (HttpMethod.Post, $"/comments/{Escape(c.CommentId)}/private-replies", "createCommentPrivateReply", PrivateReplyBody(c)),
         ModerateComment c => (new HttpMethod("PATCH"), $"/comments/{Escape(c.CommentId)}", "updateComment", new { hidden = c.Hidden, liked = c.Liked, pinned = c.Pinned, banAuthor = c.BanAuthor }),
         DeleteComment c => (new HttpMethod("DELETE"), $"/comments/{Escape(c.CommentId)}", "deleteComment", null),
         LikePost c => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/posts/{Escape(c.PostId)}/like", "likePost", null),
@@ -46,6 +53,30 @@ internal sealed partial class ZernioOperatingPort
     };
     public InstagramWriteResult Execute(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
+        try
+        {
+            return ExecuteMapped(accountId, profileId, command, idempotencyKey);
+        }
+        catch (ZernioGatewayException e) { throw Neutral(e); }
+    }
+
+    private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
+    {
+        if (command is SendMessage send)
+        {
+            var conversation = client.Send<JsonElement>(HttpMethod.Get,
+                $"/conversations/{Escape(send.ConversationId)}", "getConversation");
+            command = send with { ConversationId = OwnedConversationId(conversation, accountId) };
+        }
+        if (command is ReviewPost review)
+        {
+            var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(review.PostId)}", "getPost");
+            var resource = ResponseResource(post);
+            if (!resource.TryGetProperty("platforms", out var platforms) || platforms.ValueKind != JsonValueKind.Array ||
+                platforms.GetArrayLength() != 1 || Read(platforms[0], "platform") != "instagram" ||
+                Read(platforms[0], "accountId") != accountId)
+                throw Refused("instagram_post_not_found");
+        }
         var mapped = Map(accountId, profileId, command);
         if (mapped.Body is not null && command is CreatePost)
         {
@@ -53,58 +84,57 @@ internal sealed partial class ZernioOperatingPort
             body["externalId"] = idempotencyKey;
             mapped.Body = body;
         }
-        try
-        {
-            var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
-            var resource = ResponseResource(response);
-            return new(
-                ResourceId(resource),
-                "succeeded",
-                ProjectResponse(mapped.Operation, response),
-                SocialProviderCallContext.RequestId);
-        }
-        catch (ZernioGatewayException e) { throw Neutral(e); }
+        var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
+        var result = ResponseResource(response);
+        return new(ResourceId(result), "succeeded", ProjectResponse(mapped.Operation, response), SocialProviderCallContext.RequestId);
     }
+    internal static (string Path, string Operation) MapRead(string accountId, InstagramRead request) => request switch
+    {
+        AccountCapabilities => ($"/accounts/{Escape(accountId)}/capabilities", "getAccountCapabilities"),
+        AccountHealth => ("/account-health", "listAccountHealth"),
+        AccountPosts => ($"/accounts/{Escape(accountId)}/posts", "listAccountPosts"),
+        AccountStories => ($"/accounts/{Escape(accountId)}/stories", "listAccountStories"),
+        AccountRelationship c => ($"/accounts/{Escape(accountId)}/relationships/{Escape(c.UserId)}", "getAccountRelationship"),
+        AccountMention c => ($"/accounts/{Escape(accountId)}/mentions/{Escape(c.MentionId)}", "getAccountMention"),
+        AccountMentions => ($"/accounts/{Escape(accountId)}/mentions", "listAccountMentions"),
+        AccountProfileLookup => ($"/accounts/{Escape(accountId)}/profile-lookups", "getProfileLookup"),
+        MessagingProfile => ($"/accounts/{Escape(accountId)}/messaging-profile", "getMessagingProfile"),
+        WebhookSubscription => ($"/accounts/{Escape(accountId)}/webhook-subscription", "getWebhookSubscription"),
+        MediaUploadLink c => ($"/media/upload-links/{Escape(c.UploadLinkId)}", "getMediaUploadLink"),
+        PublishingLimits => ($"/accounts/{Escape(accountId)}/publishing-limits", "getPublishingLimits"),
+        DailyUsage c => ($"/accounts/{Escape(accountId)}/daily-post-usage", "getAccountDailyPostUsage"),
+        AccountSounds => ($"/accounts/{Escape(accountId)}/sounds", "listSounds"),
+        AccountSound c => ($"/accounts/{Escape(accountId)}/sounds/{Escape(c.SoundId)}", "getSound"),
+        CollaborationInvites => ($"/accounts/{Escape(accountId)}/collaboration-invites", "listCollaborationInvites"),
+        PostCollaborators c => ($"/accounts/{Escape(accountId)}/posts/{Escape(c.PlatformPostId)}/collaborators", "listPostCollaborators"),
+        HashtagPosts c => ($"/accounts/{Escape(accountId)}/hashtags/{Escape(c.Hashtag)}", "getHashtag"),
+        Post c => ($"/posts/{Escape(c.PostId)}", "getPost"),
+        Posts c => ($"/posts", "listPosts"),
+        ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
+        Conversations c => ($"/conversations", "listConversations"),
+        FindConversations c => ($"/conversations/search" + "?participant=" + Escape(c.Search), "searchConversations"),
+        Conversation c => ($"/conversations/{Escape(c.ConversationId)}", "getConversation"),
+        Messages c => ($"/conversations/{Escape(c.ConversationId)}/messages", "listConversationMessages"),
+        FindMessages c => ($"/messages/search" + "?query=" + Escape(c.Search), "searchMessages"),
+        Attachment c => ($"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}/attachments/{Escape(c.Index)}", "getMessageAttachment"),
+        CommentedPosts c => ($"/comments/posts", "listCommentedPosts"),
+        Comments c => ($"/comments?postId=" + Escape(c.PostId), "listPostComments"),
+        Mentions c => ($"/mentions", "listMentions"),
+        MetricCatalog c => ($"/metrics/catalog", "getMetricsCatalog"),
+        AccountMetrics c => ($"/metrics/accounts", "getAccountMetrics"),
+        PostMetrics c => ($"/metrics/posts", "getPostMetrics"),
+        Insights c => ($"/metrics/insights", "getInsightsMetrics"),
+        InboxMetrics c => ($"/metrics/inbox", "getInboxMetrics"),
+        PostWindow c => ($"/metrics/post-windows/{Escape(c.WindowId)}", "getPostWindow"),
+        PostWindows => ("/metrics/post-windows", "listPostWindows"),
+        Job c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
+        _ => throw new ArgumentException("Unsupported Instagram read.")
+    };
+
     public InstagramProviderResult Read(string accountId, string profileId, InstagramRead request, SocialPageRequest page)
     {
         page.Validate();
-        var mapped = request switch
-        {
-            AccountCapabilities => ($"/accounts/{Escape(accountId)}/capabilities", "getAccountCapabilities"),
-            AccountHealth => ("/account-health", "listAccountHealth"),
-            AccountPosts => ($"/accounts/{Escape(accountId)}/posts", "listAccountPosts"),
-            AccountStories => ($"/accounts/{Escape(accountId)}/stories", "listAccountStories"),
-            AccountRelationship c => ($"/accounts/{Escape(accountId)}/relationships/{Escape(c.UserId)}", "getAccountRelationship"),
-            AccountMention c => ($"/accounts/{Escape(accountId)}/mentions/{Escape(c.MentionId)}", "getAccountMention"),
-            AccountMentions => ($"/accounts/{Escape(accountId)}/mentions", "listAccountMentions"),
-            AccountProfileLookup => ($"/accounts/{Escape(accountId)}/profile-lookups", "getProfileLookup"),
-            MessagingProfile => ($"/accounts/{Escape(accountId)}/messaging-profile", "getMessagingProfile"),
-            WebhookSubscription => ($"/accounts/{Escape(accountId)}/webhook-subscription", "getWebhookSubscription"),
-            MediaUploadLink c => ($"/media/upload-links/{Escape(c.UploadLinkId)}", "getMediaUploadLink"),
-            PublishingLimits => ($"/accounts/{Escape(accountId)}/publishing-limits", "getPublishingLimits"),
-            DailyUsage c => ($"/accounts/{Escape(accountId)}/daily-post-usage", "getAccountDailyPostUsage"),
-            Post c => ($"/posts/{Escape(c.PostId)}", "getPost"),
-            Posts c => ($"/posts", "listPosts"),
-            ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
-            Conversations c => ($"/conversations", "listConversations"),
-            FindConversations c => ($"/conversations/search" + "?participant=" + Escape(c.Search), "searchConversations"),
-            Conversation c => ($"/conversations/{Escape(c.ConversationId)}", "getConversation"),
-            Messages c => ($"/conversations/{Escape(c.ConversationId)}/messages", "listConversationMessages"),
-            FindMessages c => ($"/messages/search" + "?query=" + Escape(c.Search), "searchMessages"),
-            Attachment c => ($"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}/attachments/{Escape(c.Index)}", "getMessageAttachment"),
-            CommentedPosts c => ($"/comments/posts", "listCommentedPosts"),
-            Comments c => ($"/comments?postId=" + Escape(c.PostId), "listPostComments"),
-            Mentions c => ($"/mentions", "listMentions"),
-            MetricCatalog c => ($"/metrics/catalog", "getMetricsCatalog"),
-            AccountMetrics c => ($"/metrics/accounts", "getAccountMetrics"),
-            PostMetrics c => ($"/metrics/posts", "getPostMetrics"),
-            Insights c => ($"/metrics/insights", "getInsightsMetrics"),
-            InboxMetrics c => ($"/metrics/inbox", "getInboxMetrics"),
-            PostWindow c => ($"/metrics/post-windows/{Escape(c.WindowId)}", "getPostWindow"),
-            PostWindows => ("/metrics/post-windows", "listPostWindows"),
-            Job c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
-            _ => throw new ArgumentException("Unsupported Instagram read.")
-        };
+        var mapped = MapRead(accountId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
         if (request is AccountHealth health) { query["profileId"] = profileId; query["status"] = health.Status; query["include"] = health.IncludeSummary ? "summary" : null; }
         if (request is AccountStories stories) { query["type"] = stories.Type; query["includeExpired"] = stories.IncludeExpired ? "true" : null; }
@@ -112,19 +142,26 @@ internal sealed partial class ZernioOperatingPort
         if (request is AccountMention mention) query["kind"] = mention.Kind;
         if (request is AccountMentions mentions) query["type"] = mentions.Type;
         if (request is AccountProfileLookup lookup) query["username"] = lookup.Username;
+        if (request is AccountSounds sounds)
+        {
+            query["type"] = sounds.Kind == InstagramSoundKind.OriginalSound ? "original_sound" : "music";
+            query["q"] = sounds.Search;
+        }
+        if (request is CollaborationInvites or HashtagPosts)
+            query["limit"] = Math.Min(page.Size, 50).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (request is AccountMetrics a) { query["fromDate"] = a.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = a.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is PostMetrics p) { query["postId"] = p.PostId; query["fromDate"] = p.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = p.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is Insights i) { query["fromDate"] = i.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = i.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is PostWindows windows) query["status"] = windows.Status;
         if (request is FindMessages search) { query["fromDate"] = search.From.ToString("O"); query["toDate"] = search.To?.ToString("O"); }
-        var allowed = ZernioReadParameters.For(mapped.Item2);
+        var allowed = ZernioReadParameters.For(mapped.Operation);
         var suffix = string.Join("&", query.Where(x => x.Value is not null && allowed.Contains(x.Key)).Select(x => Escape(x.Key) + "=" + Escape(x.Value!)));
-        var path = mapped.Item1 + (suffix.Length == 0 ? "" : (mapped.Item1.Contains('?') ? "&" : "?") + suffix);
+        var path = mapped.Path + (suffix.Length == 0 ? "" : (mapped.Path.Contains('?') ? "&" : "?") + suffix);
         try
         {
-            var response = client.Send<JsonElement>(HttpMethod.Get, path, mapped.Item2);
-            return ProjectResponse(mapped.Item2, response);
+            var response = client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation);
+            return ProjectResponse(mapped.Operation, response);
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }
@@ -152,10 +189,4 @@ internal sealed partial class ZernioOperatingPort
         .EnumerateObject().Where(x => x.Name != "profileId").ToDictionary(x => x.Name,x => x.Value.Clone());
     private static string Escape(object value) => Uri.EscapeDataString(value.ToString()!);
     private static SocialProviderException Neutral(ZernioGatewayException e) => new(e.Code, new(e.Code, e.ProviderRequestId, e.RetryAfter));
-    private static object PostBody(string accountId, string profileId, InstagramPost post) => new
-    {
-        profileId, content = post.Text, publishNow = post.ScheduledFor is null, scheduledFor = post.ScheduledFor,
-        platforms = new[] { new { platform = "instagram", accountId, platformOptions = post.Kind == InstagramPostKind.Story ? new { contentType = "story" } : null } },
-        mediaItems = post.Media.Select(x => new { url = x.Url, type = x.ContentType.StartsWith("video/", StringComparison.OrdinalIgnoreCase) ? "video" : "image", mimeType = x.ContentType })
-    };
 }

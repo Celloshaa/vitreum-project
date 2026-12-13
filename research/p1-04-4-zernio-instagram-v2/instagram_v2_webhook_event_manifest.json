@@ -1,155 +1,1927 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "v1OpenApi": "https://zernio.com/openapi.json",
+  "v2OpenApi": "https://zernio.com/openapi-v2.json",
   "events": [
+    {
+      "event": "account.ads.initial_sync_completed",
+      "area": "account",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ads initial sync completed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountAdsInitialSyncCompleted"
+    },
+    {
+      "event": "account.ads.sync_failed",
+      "area": "account",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ads sync failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountAdsSyncFailed"
+    },
+    {
+      "event": "account.ads.sync_recovered",
+      "area": "account",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ads sync recovered event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountAdsSyncRecovered"
+    },
     {
       "event": "account.connected",
       "area": "account",
-      "kind": "lifecycle"
+      "classification": "typed",
+      "reason": "Reconnect is account.connected with account.reconnected=true, on the same provider account ID.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Account connected event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountConnected"
     },
     {
       "event": "account.disconnected",
       "area": "account",
-      "kind": "lifecycle"
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Account disconnected event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountDisconnected"
     },
     {
-      "event": "account.reconnected",
+      "event": "account.permissions_changed",
       "area": "account",
-      "kind": "lifecycle"
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Account permissions changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountPermissionsChanged"
     },
     {
-      "event": "account.restricted",
+      "event": "account.privacy_request",
       "area": "account",
-      "kind": "health"
+      "classification": "outside_instagram_binding",
+      "reason": "Shopify data export/erasure.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Store privacy request",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountPrivacyRequest"
+    },
+    {
+      "event": "account.rate_limited",
+      "area": "account",
+      "classification": "outside_instagram_binding",
+      "reason": "Mailbox cooldown or TikTok publishing daily cap in the v1 contract.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Mailbox sending cooldown started",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountRateLimited"
     },
     {
       "event": "account.recovered",
       "area": "account",
-      "kind": "health"
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Account publishing again",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountRecovered"
     },
     {
-      "event": "message.received",
-      "area": "inbox",
-      "kind": "customer_inbound"
+      "event": "account.restricted",
+      "area": "account",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Account restricted from publishing",
+      "providerPayload": "#/components/schemas/WebhookPayloadAccountRestricted"
     },
     {
-      "event": "message.sent",
-      "area": "inbox",
-      "kind": "outbound_result"
+      "event": "ad.created",
+      "area": "ad",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad created event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdCreated"
     },
     {
-      "event": "message.edited",
-      "area": "inbox",
-      "kind": "mutation"
+      "event": "ad.delivery_issue",
+      "area": "ad",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad delivery issue event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdDeliveryIssue"
     },
     {
-      "event": "message.deleted",
-      "area": "inbox",
-      "kind": "mutation"
+      "event": "ad.review.approved",
+      "area": "ad",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad review approved event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdReview"
     },
     {
-      "event": "message.read",
-      "area": "inbox",
-      "kind": "receipt"
+      "event": "ad.review.rejected",
+      "area": "ad",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad review rejected event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdReview"
     },
     {
-      "event": "reaction.received",
-      "area": "inbox",
-      "kind": "engagement"
+      "event": "ad.status_changed",
+      "area": "ad",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad status changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdStatusChanged"
     },
     {
-      "event": "referral.received",
-      "area": "inbox",
-      "kind": "engagement"
+      "event": "ad.updated",
+      "area": "ad",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdUpdated"
     },
     {
-      "event": "comment.received",
-      "area": "comments",
-      "kind": "customer_inbound"
+      "event": "ad.video.processed",
+      "area": "ad",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad video processed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdVideoProcessed"
     },
     {
-      "event": "mention.received",
-      "area": "mentions",
-      "kind": "engagement"
+      "event": "ad_account.status_changed",
+      "area": "ad_account",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-account entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad account status changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdAccountStatusChanged"
     },
     {
-      "event": "conversation.started",
-      "area": "inbox",
-      "kind": "lifecycle"
+      "event": "ad_change.confirmed",
+      "area": "ad_change",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network operation lifecycle, linked through the separate ads connection.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A staged ads write was confirmed and sent; a long write carries the job it started",
+      "providerPayload": "#/components/schemas/AdChangeConfirmedWebhook"
     },
     {
-      "event": "conversation.control_changed",
-      "area": "inbox",
-      "kind": "handoff"
+      "event": "ad_change.failed",
+      "area": "ad_change",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network operation lifecycle, linked through the separate ads connection.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A confirmed ads write failed, or its confirm never recorded how it ended (change_outcome_unknown)",
+      "providerPayload": "#/components/schemas/AdChangeFailedWebhook"
     },
     {
-      "event": "post.scheduled",
-      "area": "publishing",
-      "kind": "lifecycle"
+      "event": "ad_change.staged",
+      "area": "ad_change",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network operation lifecycle, linked through the separate ads connection.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "An ads write was staged with stage true, and waits for a confirm",
+      "providerPayload": "#/components/schemas/AdChangeStagedWebhook"
     },
     {
-      "event": "post.pending_approval",
-      "area": "publishing",
-      "kind": "lifecycle"
+      "event": "ad_rule.triggered",
+      "area": "ad_rule",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network rules, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": false,
+      "providerSummary": "Ad rule triggered event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdRuleTriggered"
     },
     {
-      "event": "post.published",
-      "area": "publishing",
-      "kind": "lifecycle"
+      "event": "ad_set.created",
+      "area": "ad_set",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad set created event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdSetCreated"
     },
     {
-      "event": "post.partial",
-      "area": "publishing",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.failed",
-      "area": "publishing",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.cancelled",
-      "area": "publishing",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.platform.published",
-      "area": "publishing",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.platform.failed",
-      "area": "publishing",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.platform.deleted",
-      "area": "publishing",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.external.created",
-      "area": "external_posts",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.external.updated",
-      "area": "external_posts",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.external.deleted",
-      "area": "external_posts",
-      "kind": "lifecycle"
-    },
-    {
-      "event": "post.tracking_completed",
-      "area": "analytics",
-      "kind": "lifecycle"
+      "event": "ad_set.updated",
+      "area": "ad_set",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad set updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAdSetUpdated"
     },
     {
       "event": "analytics.synced",
       "area": "analytics",
-      "kind": "lifecycle"
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Analytics synced event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAnalyticsSynced"
+    },
+    {
+      "event": "api.changelog.published",
+      "area": "api",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio API changelog.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "API changelog entry published event",
+      "providerPayload": "#/components/schemas/WebhookPayloadApiChangelogPublished"
+    },
+    {
+      "event": "automation.action.applied",
+      "area": "automation",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
+      "v1Subscription": true,
+      "v2Subscription": false,
+      "providerSummary": "Automation action applied event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAutomationAction"
+    },
+    {
+      "event": "automation.action.failed",
+      "area": "automation",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
+      "v1Subscription": true,
+      "v2Subscription": false,
+      "providerSummary": "Automation action failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAutomationAction"
+    },
+    {
+      "event": "automation.action.unknown",
+      "area": "automation",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
+      "v1Subscription": true,
+      "v2Subscription": false,
+      "providerSummary": "Automation action unknown event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAutomationAction"
+    },
+    {
+      "event": "automation.alert.escalated",
+      "area": "automation",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Automation alert escalated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAutomationAlert"
+    },
+    {
+      "event": "automation.alert.opened",
+      "area": "automation",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Automation alert opened event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAutomationAlert"
+    },
+    {
+      "event": "automation.alert.resolved",
+      "area": "automation",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Automation alert resolved event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAutomationAlert"
+    },
+    {
+      "event": "automation.check.completed",
+      "area": "automation",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
+      "v1Subscription": true,
+      "v2Subscription": false,
+      "providerSummary": "Automation check completed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadAutomationCheckCompleted"
+    },
+    {
+      "event": "automation.run.clicked",
+      "area": "automation",
+      "classification": "v2_only_requires_review",
+      "reason": "Documented only for v2. Vitreum currently receives v1 delivery envelopes. Instagram applicability and a typed v2 subscription require separate implementation evidence.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A person clicked a tracked link a comment automation run sent (once per human click; link previews and prefetches are not counted)",
+      "providerPayload": "#/components/schemas/AutomationRunClickedWebhook"
+    },
+    {
+      "event": "automation.run.completed",
+      "area": "automation",
+      "classification": "v2_only_requires_review",
+      "reason": "Documented only for v2. Vitreum currently receives v1 delivery envelopes. Instagram applicability and a typed v2 subscription require separate implementation evidence.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "An automation run finished (for a comment automation, its DM went out)",
+      "providerPayload": "#/components/schemas/AutomationRunCompletedWebhook"
+    },
+    {
+      "event": "automation.run.exited",
+      "area": "automation",
+      "classification": "v2_only_requires_review",
+      "reason": "Documented only for v2. Vitreum currently receives v1 delivery envelopes. Instagram applicability and a typed v2 subscription require separate implementation evidence.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "An automation run stopped early (skipped, superseded, its automation deleted), with the reason in exitReason",
+      "providerPayload": "#/components/schemas/AutomationRunExitedWebhook"
+    },
+    {
+      "event": "automation.run.failed",
+      "area": "automation",
+      "classification": "v2_only_requires_review",
+      "reason": "Documented only for v2. Vitreum currently receives v1 delivery envelopes. Instagram applicability and a typed v2 subscription require separate implementation evidence.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "An automation run failed, with the error in error",
+      "providerPayload": "#/components/schemas/AutomationRunFailedWebhook"
+    },
+    {
+      "event": "balance.charged",
+      "area": "balance",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio team credit balance.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Balance charged event",
+      "providerPayload": "#/components/schemas/WebhookPayloadBalanceCharged"
+    },
+    {
+      "event": "balance.empty",
+      "area": "balance",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio team credit balance.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Balance empty event",
+      "providerPayload": "#/components/schemas/WebhookPayloadBalanceEmpty"
+    },
+    {
+      "event": "balance.low",
+      "area": "balance",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio team credit balance.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Balance low event",
+      "providerPayload": "#/components/schemas/WebhookPayloadBalanceLow"
+    },
+    {
+      "event": "billing.publishing_blocked",
+      "area": "billing",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio team billing state.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Publishing paused for a failed payment",
+      "providerPayload": "#/components/schemas/WebhookPayloadBillingPublishingBlocked"
+    },
+    {
+      "event": "billing.publishing_unblocked",
+      "area": "billing",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio team billing state.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Publishing resumed after payment",
+      "providerPayload": "#/components/schemas/WebhookPayloadBillingPublishingUnblocked"
+    },
+    {
+      "event": "blog.article.failed",
+      "area": "blog",
+      "classification": "outside_instagram_binding",
+      "reason": "Blog article publishing.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Blog article failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadBlogArticleFailed"
+    },
+    {
+      "event": "blog.article.published",
+      "area": "blog",
+      "classification": "outside_instagram_binding",
+      "reason": "Blog article publishing.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Blog article published event",
+      "providerPayload": "#/components/schemas/WebhookPayloadBlogArticlePublished"
+    },
+    {
+      "event": "branded_calling.identity.action_required",
+      "area": "branded_calling",
+      "classification": "outside_instagram_binding",
+      "reason": "Branded telephony.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Caller identity action required event",
+      "providerPayload": null
+    },
+    {
+      "event": "branded_calling.identity.status_updated",
+      "area": "branded_calling",
+      "classification": "outside_instagram_binding",
+      "reason": "Branded telephony.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Caller identity status updated event",
+      "providerPayload": null
+    },
+    {
+      "event": "branded_calling.number.status_updated",
+      "area": "branded_calling",
+      "classification": "outside_instagram_binding",
+      "reason": "Branded telephony.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Branded number status updated event",
+      "providerPayload": null
+    },
+    {
+      "event": "calendar.event.created",
+      "area": "calendar",
+      "classification": "outside_instagram_binding",
+      "reason": "Calendar integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Calendar event created",
+      "providerPayload": "#/components/schemas/WebhookPayloadCalendarEvent"
+    },
+    {
+      "event": "calendar.event.deleted",
+      "area": "calendar",
+      "classification": "outside_instagram_binding",
+      "reason": "Calendar integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Calendar event deleted",
+      "providerPayload": "#/components/schemas/WebhookPayloadCalendarEvent"
+    },
+    {
+      "event": "calendar.event.updated",
+      "area": "calendar",
+      "classification": "outside_instagram_binding",
+      "reason": "Calendar integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Calendar event updated",
+      "providerPayload": "#/components/schemas/WebhookPayloadCalendarEvent"
+    },
+    {
+      "event": "call.ended",
+      "area": "call",
+      "classification": "outside_instagram_binding",
+      "reason": "Voice calling integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Call ended event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCallEnded"
+    },
+    {
+      "event": "call.failed",
+      "area": "call",
+      "classification": "outside_instagram_binding",
+      "reason": "Voice calling integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Call failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCallFailed"
+    },
+    {
+      "event": "call.permission_request",
+      "area": "call",
+      "classification": "outside_instagram_binding",
+      "reason": "Voice calling integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Call permission request reply event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCallPermissionRequest"
+    },
+    {
+      "event": "call.received",
+      "area": "call",
+      "classification": "outside_instagram_binding",
+      "reason": "Voice calling integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Call received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCallReceived"
+    },
+    {
+      "event": "call.recording_ready",
+      "area": "call",
+      "classification": "outside_instagram_binding",
+      "reason": "Voice calling integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Call recording ready event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCallRecordingReady"
+    },
+    {
+      "event": "call.transcript_segment",
+      "area": "call",
+      "classification": "outside_instagram_binding",
+      "reason": "Voice calling integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Call transcript segment event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCallTranscriptSegment"
+    },
+    {
+      "event": "campaign.budget.depleted",
+      "area": "campaign",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network campaign entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign budget depleted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignBudgetDepleted"
+    },
+    {
+      "event": "campaign.created",
+      "area": "campaign",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network campaign entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign created event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignCreated"
+    },
+    {
+      "event": "campaign.status_changed",
+      "area": "campaign",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network campaign entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign status changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignStatusChanged"
+    },
+    {
+      "event": "campaign.updated",
+      "area": "campaign",
+      "classification": "outside_instagram_binding",
+      "reason": "Ad-network campaign entity, linked through the separate ads connection.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignUpdated"
+    },
+    {
+      "event": "campaign_draft.approved",
+      "area": "campaign_draft",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign draft approved event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignDraft"
+    },
+    {
+      "event": "campaign_draft.rejected",
+      "area": "campaign_draft",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign draft rejected event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignDraft"
+    },
+    {
+      "event": "campaign_draft.revision_requested",
+      "area": "campaign_draft",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign draft revision requested event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignDraft"
+    },
+    {
+      "event": "campaign_draft.submitted",
+      "area": "campaign_draft",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign draft submitted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignDraft"
+    },
+    {
+      "event": "campaign_participant.approved",
+      "area": "campaign_participant",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign participant approved event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignParticipant"
+    },
+    {
+      "event": "campaign_participant.denied",
+      "area": "campaign_participant",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign participant denied event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignParticipant"
+    },
+    {
+      "event": "campaign_participant.joined",
+      "area": "campaign_participant",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign participant joined event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignParticipant"
+    },
+    {
+      "event": "campaign_participant.pending",
+      "area": "campaign_participant",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign participant pending event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignParticipant"
+    },
+    {
+      "event": "campaign_participant.removed",
+      "area": "campaign_participant",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign participant removed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignParticipant"
+    },
+    {
+      "event": "campaign_participant.suspended",
+      "area": "campaign_participant",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign participant suspended event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignParticipant"
+    },
+    {
+      "event": "campaign_payout.failed",
+      "area": "campaign_payout",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign payout failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignPayout"
+    },
+    {
+      "event": "campaign_payout.payable",
+      "area": "campaign_payout",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign payout payable event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignPayout"
+    },
+    {
+      "event": "campaign_payout.settled",
+      "area": "campaign_payout",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign payout settled event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignPayout"
+    },
+    {
+      "event": "campaign_sample.approved",
+      "area": "campaign_sample",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign sample approved event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSample"
+    },
+    {
+      "event": "campaign_sample.declined",
+      "area": "campaign_sample",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign sample declined event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSample"
+    },
+    {
+      "event": "campaign_sample.requested",
+      "area": "campaign_sample",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign sample requested event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSample"
+    },
+    {
+      "event": "campaign_sample.shipped",
+      "area": "campaign_sample",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign sample shipped event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSample"
+    },
+    {
+      "event": "campaign_submission.approved",
+      "area": "campaign_submission",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign submission approved event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSubmission"
+    },
+    {
+      "event": "campaign_submission.flagged",
+      "area": "campaign_submission",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign submission flagged event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSubmission"
+    },
+    {
+      "event": "campaign_submission.pending_review",
+      "area": "campaign_submission",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign submission pending review event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSubmission"
+    },
+    {
+      "event": "campaign_submission.received",
+      "area": "campaign_submission",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign submission received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSubmission"
+    },
+    {
+      "event": "campaign_submission.rejected",
+      "area": "campaign_submission",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Campaign submission rejected event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCampaignSubmission"
+    },
+    {
+      "event": "comment.received",
+      "area": "comment",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Comment received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadComment"
+    },
+    {
+      "event": "commerce.order.created",
+      "area": "commerce",
+      "classification": "outside_instagram_binding",
+      "reason": "Store/commerce integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Commerce order created event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCommerceOrder"
+    },
+    {
+      "event": "commerce.order.refunded",
+      "area": "commerce",
+      "classification": "outside_instagram_binding",
+      "reason": "Store/commerce integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Commerce order refunded event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCommerceOrder"
+    },
+    {
+      "event": "commerce.order.updated",
+      "area": "commerce",
+      "classification": "outside_instagram_binding",
+      "reason": "Store/commerce integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Commerce order updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCommerceOrder"
+    },
+    {
+      "event": "commerce.product.created",
+      "area": "commerce",
+      "classification": "outside_instagram_binding",
+      "reason": "Store/commerce integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Commerce product created event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCommerceProduct"
+    },
+    {
+      "event": "commerce.product.deleted",
+      "area": "commerce",
+      "classification": "outside_instagram_binding",
+      "reason": "Store/commerce integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Commerce product deleted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCommerceProduct"
+    },
+    {
+      "event": "commerce.product.updated",
+      "area": "commerce",
+      "classification": "outside_instagram_binding",
+      "reason": "Store/commerce integrations.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Commerce product updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCommerceProduct"
+    },
+    {
+      "event": "contact.deleted",
+      "area": "contact",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio contact/CRM entity, not an Instagram interaction delivery.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Contact deleted",
+      "providerPayload": "#/components/schemas/WebhookPayloadContact"
+    },
+    {
+      "event": "contact.field_changed",
+      "area": "contact",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio contact/CRM entity, not an Instagram interaction delivery.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Contact field changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadContactFieldChanged"
+    },
+    {
+      "event": "contact.tag_added",
+      "area": "contact",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio contact/CRM entity, not an Instagram interaction delivery.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Contact tag added event",
+      "providerPayload": "#/components/schemas/WebhookPayloadContactTag"
+    },
+    {
+      "event": "contact.tag_removed",
+      "area": "contact",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio contact/CRM entity, not an Instagram interaction delivery.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Contact tag removed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadContactTag"
+    },
+    {
+      "event": "contact.updated",
+      "area": "contact",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio contact/CRM entity, not an Instagram interaction delivery.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Contact updated",
+      "providerPayload": "#/components/schemas/WebhookPayloadContact"
+    },
+    {
+      "event": "conversation.control_changed",
+      "area": "conversation",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Conversation control changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadConversationControlChanged"
+    },
+    {
+      "event": "conversation.started",
+      "area": "conversation",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Conversation started event",
+      "providerPayload": "#/components/schemas/WebhookPayloadConversationStarted"
+    },
+    {
+      "event": "conversion.received",
+      "area": "conversion",
+      "classification": "outside_instagram_binding",
+      "reason": "Conversion tracking entity, not an Instagram interaction delivery.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Conversion received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadConversion"
+    },
+    {
+      "event": "creator_campaign.budget_exhausted",
+      "area": "creator_campaign",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Creator campaign budget exhausted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCreatorCampaign"
+    },
+    {
+      "event": "creator_campaign.closed",
+      "area": "creator_campaign",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider creator campaign management, distinct from an Instagram account binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Creator campaign closed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadCreatorCampaign"
+    },
+    {
+      "event": "email.bounced",
+      "area": "email",
+      "classification": "outside_instagram_binding",
+      "reason": "Email integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Email bounced",
+      "providerPayload": "#/components/schemas/WebhookPayloadEmailBounced"
+    },
+    {
+      "event": "email.deleted",
+      "area": "email",
+      "classification": "outside_instagram_binding",
+      "reason": "Email integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Email deleted",
+      "providerPayload": "#/components/schemas/WebhookPayloadEmailDeleted"
+    },
+    {
+      "event": "email.link_clicked",
+      "area": "email",
+      "classification": "outside_instagram_binding",
+      "reason": "Email integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Email link clicked",
+      "providerPayload": "#/components/schemas/WebhookPayloadEmailLinkClicked"
+    },
+    {
+      "event": "email.opened",
+      "area": "email",
+      "classification": "outside_instagram_binding",
+      "reason": "Email integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Email opened",
+      "providerPayload": "#/components/schemas/WebhookPayloadEmailOpened"
+    },
+    {
+      "event": "email.send_failed",
+      "area": "email",
+      "classification": "outside_instagram_binding",
+      "reason": "Email integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Scheduled email failed",
+      "providerPayload": "#/components/schemas/WebhookPayloadEmailSendFailed"
+    },
+    {
+      "event": "email.sent",
+      "area": "email",
+      "classification": "outside_instagram_binding",
+      "reason": "Email integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Email sent",
+      "providerPayload": "#/components/schemas/WebhookPayloadEmailSent"
+    },
+    {
+      "event": "email.thread_replied",
+      "area": "email",
+      "classification": "outside_instagram_binding",
+      "reason": "Email integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Email thread replied",
+      "providerPayload": "#/components/schemas/WebhookPayloadEmailThreadReplied"
+    },
+    {
+      "event": "email.updated",
+      "area": "email",
+      "classification": "outside_instagram_binding",
+      "reason": "Email integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Email updated",
+      "providerPayload": "#/components/schemas/WebhookPayloadEmailUpdated"
+    },
+    {
+      "event": "file.created",
+      "area": "file",
+      "classification": "outside_instagram_binding",
+      "reason": "File integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "File created",
+      "providerPayload": "#/components/schemas/WebhookPayloadFile"
+    },
+    {
+      "event": "file.deleted",
+      "area": "file",
+      "classification": "outside_instagram_binding",
+      "reason": "File integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "File deleted",
+      "providerPayload": "#/components/schemas/WebhookPayloadFile"
+    },
+    {
+      "event": "file.picked",
+      "area": "file",
+      "classification": "outside_instagram_binding",
+      "reason": "File integrations.",
+      "v1Subscription": false,
+      "v2Subscription": false,
+      "providerSummary": "Files picked",
+      "providerPayload": "#/components/schemas/WebhookPayloadFilePicked"
+    },
+    {
+      "event": "file.updated",
+      "area": "file",
+      "classification": "outside_instagram_binding",
+      "reason": "File integrations.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "File updated",
+      "providerPayload": "#/components/schemas/WebhookPayloadFile"
+    },
+    {
+      "event": "job.failed",
+      "area": "job",
+      "classification": "v2_only_requires_review",
+      "reason": "Documented only for v2. Vitreum currently receives v1 delivery envelopes. Instagram applicability and a typed v2 subscription require separate implementation evidence.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A job failed, or was abandoned because it did not finish within an hour",
+      "providerPayload": "#/components/schemas/JobFailedWebhook"
+    },
+    {
+      "event": "job.succeeded",
+      "area": "job",
+      "classification": "v2_only_requires_review",
+      "reason": "Documented only for v2. Vitreum currently receives v1 delivery envelopes. Instagram applicability and a typed v2 subscription require separate implementation evidence.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A job finished with its result",
+      "providerPayload": "#/components/schemas/JobSucceededWebhook"
+    },
+    {
+      "event": "lead.received",
+      "area": "lead",
+      "classification": "outside_instagram_binding",
+      "reason": "Lead form/web capture entity. Meta ads lead forms use the separate ads binding.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Lead received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadLead"
+    },
+    {
+      "event": "managed_ads.account.opened",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad account opened event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAds"
+    },
+    {
+      "event": "managed_ads.account.paused",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad account paused event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAds"
+    },
+    {
+      "event": "managed_ads.account.ready",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad account ready event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAds"
+    },
+    {
+      "event": "managed_ads.account.resumed",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad account resumed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAds"
+    },
+    {
+      "event": "managed_ads.ad.review",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Ad review event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAds"
+    },
+    {
+      "event": "managed_ads.application.approved",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Application approved event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAdsWorkspace"
+    },
+    {
+      "event": "managed_ads.application.needs_info",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Application needs info event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAdsWorkspace"
+    },
+    {
+      "event": "managed_ads.application.rejected",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Application rejected event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAdsWorkspace"
+    },
+    {
+      "event": "managed_ads.application.submitted",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Application submitted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAdsWorkspace"
+    },
+    {
+      "event": "managed_ads.balance.low",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": false,
+      "providerSummary": "Ads balance low event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAdsWorkspace"
+    },
+    {
+      "event": "managed_ads.verification.action_needed",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Verification action needed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAds"
+    },
+    {
+      "event": "managed_ads.verification.verified",
+      "area": "managed_ads",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider managed ads account application, billing or review.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Verification verified event",
+      "providerPayload": "#/components/schemas/WebhookPayloadManagedAds"
+    },
+    {
+      "event": "mention.received",
+      "area": "mention",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Mention received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMention"
+    },
+    {
+      "event": "message.deleted",
+      "area": "message",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message deleted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessageDeleted"
+    },
+    {
+      "event": "message.delivered",
+      "area": "message",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp, Facebook Messenger, SMS, RCS and iMessage.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message delivered event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessageDeliveryStatus"
+    },
+    {
+      "event": "message.edited",
+      "area": "message",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message edited event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessageEdited"
+    },
+    {
+      "event": "message.failed",
+      "area": "message",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp, SMS, RCS and iMessage.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message delivery failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessageDeliveryStatus"
+    },
+    {
+      "event": "message.held",
+      "area": "message",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp message quality assessment.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message held for quality assessment event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessageDeliveryStatus"
+    },
+    {
+      "event": "message.played",
+      "area": "message",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp voice messages.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message played event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessageDeliveryStatus"
+    },
+    {
+      "event": "message.read",
+      "area": "message",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message read event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessageDeliveryStatus"
+    },
+    {
+      "event": "message.received",
+      "area": "message",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessage"
+    },
+    {
+      "event": "message.sent",
+      "area": "message",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Message sent event",
+      "providerPayload": "#/components/schemas/WebhookPayloadMessageSent"
+    },
+    {
+      "event": "notification.sent",
+      "area": "notification",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider notification delivery.",
+      "v1Subscription": true,
+      "v2Subscription": false,
+      "providerSummary": "Notification sent event",
+      "providerPayload": "#/components/schemas/WebhookPayloadNotificationSent"
+    },
+    {
+      "event": "phone_number.stock_available",
+      "area": "phone_number",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider telephony inventory.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Phone-number stock available event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPhoneNumberStockAvailable"
+    },
+    {
+      "event": "post.authenticity_changed",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post authenticity changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPostAuthenticityChanged"
+    },
+    {
+      "event": "post.cancelled",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post cancelled event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPost"
+    },
+    {
+      "event": "post.external.created",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "External post created event",
+      "providerPayload": "#/components/schemas/WebhookPayloadExternalPost"
+    },
+    {
+      "event": "post.external.deleted",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "External post deleted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadExternalPost"
+    },
+    {
+      "event": "post.external.updated",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "External post updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadExternalPost"
+    },
+    {
+      "event": "post.failed",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPost"
+    },
+    {
+      "event": "post.partial",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post partial event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPost"
+    },
+    {
+      "event": "post.pending_approval",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post pending approval event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPost"
+    },
+    {
+      "event": "post.platform.deleted",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post platform deleted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPostPlatform"
+    },
+    {
+      "event": "post.platform.failed",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post platform failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPostPlatform"
+    },
+    {
+      "event": "post.platform.published",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post platform published event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPostPlatform"
+    },
+    {
+      "event": "post.published",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post published event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPost"
+    },
+    {
+      "event": "post.recycled",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post recycled event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPost"
+    },
+    {
+      "event": "post.scheduled",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post scheduled event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPost"
+    },
+    {
+      "event": "post.tiktok.url_resolved",
+      "area": "post",
+      "classification": "outside_instagram_binding",
+      "reason": "TikTok-only video URL resolution.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "TikTok post URL resolved event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPostPlatform"
+    },
+    {
+      "event": "post.tracking_completed",
+      "area": "post",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Post tracking completed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadPostTrackingCompleted"
+    },
+    {
+      "event": "rcs.agent.status_updated",
+      "area": "rcs",
+      "classification": "outside_instagram_binding",
+      "reason": "RCS telephony.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "RCS agent status updated event",
+      "providerPayload": null
+    },
+    {
+      "event": "reaction.received",
+      "area": "reaction",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Reaction received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadReaction"
+    },
+    {
+      "event": "referral.received",
+      "area": "referral",
+      "classification": "typed",
+      "reason": "Canonical registry dispatches a typed event after strict parsing and verification against the bound account.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Referral received event",
+      "providerPayload": "#/components/schemas/WebhookPayloadReferral"
+    },
+    {
+      "event": "review.deleted",
+      "area": "review",
+      "classification": "outside_instagram_binding",
+      "reason": "Review-platform feedback.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Review deleted event",
+      "providerPayload": "#/components/schemas/WebhookPayloadReviewDeleted"
+    },
+    {
+      "event": "review.new",
+      "area": "review",
+      "classification": "outside_instagram_binding",
+      "reason": "Review-platform feedback.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Review new event",
+      "providerPayload": "#/components/schemas/WebhookPayloadReviewNew"
+    },
+    {
+      "event": "review.restored",
+      "area": "review",
+      "classification": "outside_instagram_binding",
+      "reason": "Review-platform feedback.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Review restored event",
+      "providerPayload": "#/components/schemas/WebhookPayloadReviewRestored"
+    },
+    {
+      "event": "review.updated",
+      "area": "review",
+      "classification": "outside_instagram_binding",
+      "reason": "Review-platform feedback.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Review updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadReviewUpdated"
+    },
+    {
+      "event": "sequence.enrolled",
+      "area": "sequence",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider CRM sequence enrollment.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Sequence enrolled event",
+      "providerPayload": "#/components/schemas/WebhookPayloadSequenceEnrollment"
+    },
+    {
+      "event": "sequence.exited",
+      "area": "sequence",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider CRM sequence enrollment.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Sequence exited event",
+      "providerPayload": "#/components/schemas/WebhookPayloadSequenceEnrollment"
+    },
+    {
+      "event": "sms.registration.action_required",
+      "area": "sms",
+      "classification": "outside_instagram_binding",
+      "reason": "SMS telephony.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "SMS registration action required event",
+      "providerPayload": null
+    },
+    {
+      "event": "sms.registration.status_updated",
+      "area": "sms",
+      "classification": "outside_instagram_binding",
+      "reason": "SMS telephony.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "SMS registration status updated event",
+      "providerPayload": null
+    },
+    {
+      "event": "support.run.completed",
+      "area": "support",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio support-assistant job.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Support Assistant finished event",
+      "providerPayload": "#/components/schemas/WebhookPayloadSupportRun"
+    },
+    {
+      "event": "support.run.failed",
+      "area": "support",
+      "classification": "outside_instagram_binding",
+      "reason": "Zernio support-assistant job.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Support Assistant failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadSupportRun"
+    },
+    {
+      "event": "tracking_site.ready",
+      "area": "tracking_site",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider website conversion tracking.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Tracking site ready event",
+      "providerPayload": "#/components/schemas/WebhookPayloadTrackingSite"
+    },
+    {
+      "event": "tracking_site.status_changed",
+      "area": "tracking_site",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider website conversion tracking.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Tracking site status changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadTrackingSiteStatusChanged"
+    },
+    {
+      "event": "verification.approved",
+      "area": "verification",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider telephony verification.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Verification approved event",
+      "providerPayload": null
+    },
+    {
+      "event": "verification.failed",
+      "area": "verification",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider telephony verification.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Verification failed event",
+      "providerPayload": null
+    },
+    {
+      "event": "webhook.test",
+      "area": "webhook",
+      "classification": "transport_only",
+      "reason": "Webhook transport probe. A test sample on a typed event uses test=true and never creates a domain event.",
+      "v1Subscription": false,
+      "v2Subscription": false,
+      "providerSummary": "Webhook test event",
+      "providerPayload": "#/components/schemas/WebhookPayloadTest"
+    },
+    {
+      "event": "whatsapp.account.alert_received",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp account alert received",
+      "providerPayload": "#/components/schemas/WebhookPayloadWhatsAppAccountAlertReceived"
+    },
+    {
+      "event": "whatsapp.account.health_updated",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number health changed",
+      "providerPayload": "#/components/schemas/WebhookPayloadWhatsAppAccountHealthUpdated"
+    },
+    {
+      "event": "whatsapp.account.name_status_updated",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp display-name review outcome event",
+      "providerPayload": "#/components/schemas/WebhookPayloadWhatsAppAccountNameStatusUpdated"
+    },
+    {
+      "event": "whatsapp.account.quality_updated",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp quality rating or messaging limit changed",
+      "providerPayload": "#/components/schemas/WebhookPayloadWhatsAppAccountQualityUpdated"
+    },
+    {
+      "event": "whatsapp.account.status_updated",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp Business Account restricted or reinstated",
+      "providerPayload": "#/components/schemas/WebhookPayloadWhatsAppAccountStatusUpdated"
+    },
+    {
+      "event": "whatsapp.automatic_event",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp automatic event detected",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.contact.identity_changed",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp contact identity changed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadWhatsAppContactIdentityChanged"
+    },
+    {
+      "event": "whatsapp.number.action_required",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number action required event",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.number.activated",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number activated event",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.number.declined",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number declined event",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.number.kyc_submitted",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number KYC submitted event",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.number.reactivated",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number reactivated event",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.number.released",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number released event",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.number.suspended",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number suspended event",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.number.verification_required",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp number verification-required event",
+      "providerPayload": null
+    },
+    {
+      "event": "whatsapp.template.category_updated",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp template category updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadWhatsAppTemplateCategoryUpdated"
+    },
+    {
+      "event": "whatsapp.template.status_updated",
+      "area": "whatsapp",
+      "classification": "outside_instagram_binding",
+      "reason": "WhatsApp-only event family.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "WhatsApp template status updated event",
+      "providerPayload": "#/components/schemas/WebhookPayloadWhatsAppTemplateStatusUpdated"
+    },
+    {
+      "event": "workflow.run.completed",
+      "area": "workflow",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider workflow-run lifecycle.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Workflow run completed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadWorkflowRun"
+    },
+    {
+      "event": "workflow.run.failed",
+      "area": "workflow",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider workflow-run lifecycle.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Workflow run failed event",
+      "providerPayload": "#/components/schemas/WebhookPayloadWorkflowRun"
+    },
+    {
+      "event": "workflow.run.started",
+      "area": "workflow",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider workflow-run lifecycle.",
+      "v1Subscription": true,
+      "v2Subscription": true,
+      "providerSummary": "Workflow run started event",
+      "providerPayload": "#/components/schemas/WebhookPayloadWorkflowRun"
     }
   ]
 }

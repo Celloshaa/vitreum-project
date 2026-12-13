@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Vitreum.Social;
 
@@ -39,8 +40,58 @@ public sealed record SocialPageRequest(string? Cursor = null, int Size = 50)
 }
 public sealed record SocialPage<T>(IReadOnlyList<T> Items, string? NextCursor);
 public enum InstagramPostKind { Feed, Carousel, Story, Reel }
-public sealed record InstagramMedia(string Url, string ContentType);
-public sealed record InstagramPost(string? Text, InstagramPostKind Kind, IReadOnlyList<InstagramMedia> Media, DateTimeOffset? ScheduledFor = null);
+public sealed record InstagramMedia(
+    string Url, string ContentType,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramMediaDetails? Details = null);
+public sealed record InstagramMediaDetails(string? Filename = null, long? Size = null, int? Width = null,
+    int? Height = null, string? Title = null, string? AltText = null, decimal? Duration = null, string? Thumbnail = null);
+public sealed record InstagramPost(
+    string? Text, InstagramPostKind Kind, IReadOnlyList<InstagramMedia> Media, DateTimeOffset? ScheduledFor = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramPublishingOptions? Options = null);
+
+public sealed record InstagramPublishingOptions(
+    bool? ShareReelToFeed = null,
+    IReadOnlyList<string>? Collaborators = null,
+    string? FirstComment = null,
+    InstagramTrialGraduation? TrialGraduation = null,
+    IReadOnlyList<InstagramUserTag>? UserTags = null,
+    IReadOnlyList<InstagramProductTag>? ProductTags = null,
+    string? AudioName = null,
+    InstagramCatalogAudio? CatalogAudio = null,
+    bool? MuteAudio = null,
+    long? CoverFrameMilliseconds = null,
+    string? CoverImageUrl = null,
+    bool? IsAiGenerated = null,
+    bool? IsPaidPartnership = null,
+    IReadOnlyList<string>? BrandedContentSponsors = null,
+    bool? CommentsEnabled = null,
+    string? LocationId = null,
+    string? Title = null,
+    bool? IsDraft = null,
+    bool? RequiresApproval = null,
+    string? TimeZone = null,
+    IReadOnlyList<string>? Tags = null,
+    IReadOnlyList<string>? Hashtags = null,
+    IReadOnlyList<string>? Mentions = null);
+
+public enum InstagramTrialGraduation { Manual, Performance }
+public sealed record InstagramUserTag(string Username, decimal? X = null, decimal? Y = null, int? MediaIndex = null);
+public sealed record InstagramProductTag(string ProductId, decimal? X = null, decimal? Y = null, int? MediaIndex = null);
+public sealed record InstagramCatalogAudio(string AudioId, int? AudioVolume = null, int? VideoVolume = null);
+
+public sealed record InstagramQuickReply(string Title, string Payload, string? ImageUrl = null);
+public enum InstagramMessageButtonType { Link, Postback }
+public sealed record InstagramMessageButton(InstagramMessageButtonType Type, string Title, string? Url = null, string? Payload = null);
+public sealed record InstagramMessageCard(string Title, string? Subtitle = null, string? ImageUrl = null,
+    IReadOnlyList<InstagramMessageButton>? Buttons = null);
+public sealed record InstagramInteractiveMessage(
+    IReadOnlyList<InstagramQuickReply>? QuickReplies = null,
+    IReadOnlyList<InstagramMessageButton>? Buttons = null);
+public sealed record InstagramMessageOptions(
+    InstagramInteractiveMessage? Interactive = null,
+    IReadOnlyList<InstagramMessageCard>? Cards = null,
+    string? AttachmentName = null,
+    bool? HumanAgent = null);
 public sealed record InstagramResource(string Id, string? Status, string? Text, string? Url);
 public sealed record InstagramWriteResult(string? ResourceId, string State, InstagramProviderResult? Result = null, string? RequestId = null);
 public interface IInstagramOperatingPlane

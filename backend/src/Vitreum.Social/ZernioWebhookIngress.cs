@@ -18,7 +18,8 @@ public enum SocialWebhookDisposition
     ConflictingDuplicate,
     InvalidSignature,
     InvalidPayload,
-    Ignored
+    Ignored,
+    Quarantined
 }
 
 public sealed record SocialInboundEventReceipt(
@@ -175,12 +176,16 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             var receipt = ToReceipt(persisted);
             if (inserted == 1)
             {
-                return new SocialWebhookResult(SocialWebhookDisposition.Accepted, receipt);
+                return new SocialWebhookResult(error is null
+                    ? SocialWebhookDisposition.Accepted
+                    : SocialWebhookDisposition.Quarantined, receipt);
             }
 
             return new SocialWebhookResult(
                 string.Equals(persisted.PayloadSha256, payloadSha256, StringComparison.Ordinal)
-                    ? SocialWebhookDisposition.Duplicate
+                    ? persisted.ProcessingState == "failed"
+                        ? SocialWebhookDisposition.Quarantined
+                        : SocialWebhookDisposition.Duplicate
                     : SocialWebhookDisposition.ConflictingDuplicate,
                 receipt);
         }

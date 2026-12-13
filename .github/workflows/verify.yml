@@ -155,24 +155,24 @@ jobs:
           test -f backend/tests/Vitreum.Social.Tests/packages.lock.json
 
       - name: Set up Python 3.11 for Zernio contract verification
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
         uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
       - name: Verify live Zernio v2 contract drift
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
         run: |
           python3 ops/verification/zernio_v2_contract_drift.py \
-            --report .ci/zernio-v2-contract-drift.json
+            --instagram-inventory --report .ci/zernio-v2-contract-drift.json
 
       - name: Verify Zernio Instagram typed projection completeness
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
         run: |
           python3 ops/verification/zernio_v2_projection.py
 
       - name: Upload Zernio v2 contract drift report
-        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio' }}
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
         uses: actions/upload-artifact@v7
         with:
           name: zernio-v2-contract-drift-${{ github.sha }}

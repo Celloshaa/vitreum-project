@@ -46,6 +46,25 @@ public sealed class SocialTransportTests
         Assert.Contains("accountId=account",handler.Path);
         Assert.DoesNotContain("query=",handler.Path);
     }
+
+    [Fact]
+    public void MessageToAnotherBoundAccountStopsBeforeProviderWrite()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"id":"thread","accountId":"other","platform":"instagram"}""")
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var error = Assert.Throws<SocialProviderException>(() =>
+            adapter.Execute("mine", "profile", new SendMessage("thread", "Hello"), "stable"));
+        Assert.Equal("instagram_conversation_not_found", error.Code);
+        Assert.True(error.Details?.RefusedBeforeExecution == true);
+        Assert.Equal(1, handler.Calls);
+        Assert.EndsWith("/conversations/thread", handler.Path);
+    }
     [Fact]
     public void JobReadUsesCuratedPathWithoutUnsupportedPagination()
     {
