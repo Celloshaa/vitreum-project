@@ -101,11 +101,22 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   const probeValue = "fixture-only-password";
   let leaked = false;
   let receivedDOM = false;
-  viewer.on("websocket", socket => socket.on("framereceived", ({ payload }) => {
-    if (typeof payload !== "string") return;
-    receivedDOM ||= payload.includes("Source website");
-    leaked ||= payload.includes(probeValue);
-  }));
+  let backCommand;
+  let backReply;
+  viewer.on("websocket", socket => {
+    socket.on("framesent", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      const message = JSON.parse(payload);
+      if (message.action?.kind === "back") backCommand = message.id;
+    });
+    socket.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      receivedDOM ||= payload.includes("Source website");
+      leaked ||= payload.includes(probeValue);
+      const message = JSON.parse(payload);
+      if (message.type === "ack" && message.id === backCommand) backReply = message.ok ? "accepted" : message.code;
+    });
+  });
   assert.equal((await viewer.goto(origin + projectionPath)).status(), 200);
   const dom = viewer.frameLocator("#projection iframe").first();
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
@@ -137,10 +148,16 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await dom.locator('#password[type="text"]').waitFor({ timeout: 8000 });
   await tap(dom.locator("#eye"));
   await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
+  t.diagnostic(`Upstream plaintext marker observed after input and eye toggle: ${leaked}`);
 
   await tap(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   await viewer.getByRole("button", { name: "Back", exact: true }).click();
-  await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
+  try {
+    await source.waitForURL(url => url.pathname === "/", { timeout: 8000 });
+    await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
+  } finally {
+    t.diagnostic(`Back command sent: ${backCommand !== undefined}; reply: ${backReply ?? "none"}; source back at home: ${new URL(source.url()).pathname === "/"}`);
+  }
   assert.equal(leaked, false, "Password reveal introduced plaintext into the FloeBrowser source-to-viewer stream");
 });
