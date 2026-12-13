@@ -75,7 +75,7 @@ def test_runtime_readiness_keeps_credentials_and_execution_separate() -> None:
     workers_ai = runtime["cloudflare_workers_ai_semantic_runtime"]
     assert workers_ai.state.value == "AVAILABLE"
     assert set(workers_ai.credential_ids) == {"cloudflare.owner", "workers_ai.backup"}
-    assert workers_ai.exercised is False
+    assert workers_ai.exercised is True
 
     first_party = runtime["zernio_first_party_live_acceptance"]
     assert first_party.state.value == "PARTIAL"

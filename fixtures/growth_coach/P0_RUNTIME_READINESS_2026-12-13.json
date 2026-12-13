@@ -63,16 +63,17 @@
     {
       "capability_id": "cloudflare_workers_ai_semantic_runtime",
       "state": "AVAILABLE",
-      "exercised": false,
+      "exercised": true,
       "credential_ids": [
         "cloudflare.owner",
         "workers_ai.backup"
       ],
       "evidence_refs": [
         "developer://credential-inventory/2026-12-13",
-        "repo://VITREUM_GROWTH_COACH_GOLDEN_CASES_V1.json"
+        "repo://VITREUM_GROWTH_COACH_GOLDEN_CASES_V1.json",
+        "repo://fixtures/growth_coach/P1_WORKERS_AI_SEMANTIC_RECEIPT_2026-12-13.json"
       ],
-      "notes": "Two Cloudflare credential identities are registered. A bounded Workers AI smoke may be run for independent semantic realism; this is not a production provider decision."
+      "notes": "Workers AI REST inference and JSON-Schema structured output are live-proven as a semantic stand-in. A strict-schema smoke also overclaimed TREND_PROVEN from three static community/business records, so deterministic provenance/evidence-sufficiency gates must own trend/no-trend decisions. This is not a production provider selection."
     },
     {
       "capability_id": "shared_rag_future",

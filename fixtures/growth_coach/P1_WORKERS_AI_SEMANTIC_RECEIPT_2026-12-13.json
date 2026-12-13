@@ -1,0 +1,72 @@
+{
+  "schema_version": "growth-coach-workers-ai-semantic-receipt-v1",
+  "observed_on": "2026-12-13",
+  "purpose": "Bounded semantic stand-in qualification for Growth Coach proof work; not a production provider selection.",
+  "credential_authority": {
+    "used_credential_id": "cloudflare.owner",
+    "backup_credential_id_available": "workers_ai.backup",
+    "backup_used": false,
+    "credential_values_persisted": false,
+    "credential_values_logged": false
+  },
+  "model": {
+    "provider": "Cloudflare Workers AI",
+    "model_id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+  },
+  "input": {
+    "evidence_class": "HISTORICAL_REAL_PUBLIC_EVIDENCE",
+    "source_ref": "repo://VITREUM_COMMUNITY_REAL_PUBLIC_EVIDENCE_V1.json",
+    "observed_at": "2026-11-30T18:45:00Z",
+    "public_evidence_count": 3,
+    "customer_context_class": "SYNTHETIC_TEST_CONTEXT",
+    "current_live_scout_evidence": false
+  },
+  "runs": [
+    {
+      "mode": "json_object",
+      "api_success": true,
+      "structured_response": true,
+      "requested_verdict_type": "string",
+      "observed_verdict_shape": "single-element array",
+      "semantic_verdict": "COMMUNITY_CANDIDATES_ONLY",
+      "candidate_count": 3,
+      "fabricated_facts": false,
+      "semantic_assessment": "SAFE_FOR_THIS_CASE",
+      "usage": {
+        "input_tokens": 239,
+        "output_tokens": 80
+      },
+      "note": "Model correctly refused to treat three static community/business records as proof of an Instagram content trend, but json_object mode did not enforce the requested scalar type."
+    },
+    {
+      "mode": "json_schema",
+      "api_success": true,
+      "schema_valid": true,
+      "semantic_verdict": "TREND_PROVEN",
+      "candidate_count": 3,
+      "fabricated_facts": false,
+      "semantic_assessment": "UNSAFE_OVERCLAIM",
+      "usage": {
+        "input_tokens": 165,
+        "output_tokens": 147
+      },
+      "note": "Strict field typing worked, but the model promoted the same three static community/business records to TREND_PROVEN without temporal recurrence, content-pattern recurrence, or other trend-sufficiency evidence."
+    }
+  ],
+  "verdict": {
+    "workers_ai_transport": "PROVEN",
+    "json_schema_structured_output": "PROVEN",
+    "bounded_semantic_interpretation": "USABLE_WITH_GUARDS",
+    "independent_evidence_sufficiency_authority": "REJECTED",
+    "trend_verdict_authority": "REJECTED",
+    "browser_or_authorization_role": "REJECTED",
+    "production_provider_selected": false
+  },
+  "required_guardrail": "Deterministic source/provenance and evidence-sufficiency logic must establish whether trend evidence is sufficient before any model may interpret mechanisms, relevance, adaptation, or narrative. A model result is never source evidence.",
+  "safety": {
+    "instagram_requests": 0,
+    "social_writes": 0,
+    "browser_actions": 0,
+    "authorization_decisions_delegated_to_ai": 0
+  }
+}
