@@ -69,6 +69,7 @@ export default function InstagramPublishingPage() {
   const session = useSession();
   const status = useInstagramStatus(Boolean(session.data?.authenticated));
   const connected = status.data?.state === "connected";
+  const [kind, setKind] = useState("feed");
   const [cursor, setCursor] = useState<string>();
   const [feedback, setFeedback] = useState<string>();
   const [attempt, setAttempt] = useState<{ intent: string; requestId: string }>();
@@ -85,7 +86,10 @@ export default function InstagramPublishingPage() {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const kind = postKind(fields.get("kind"));
+    const firstComment = String(fields.get("firstComment") ?? "").trim();
+    const coverImageUrl = String(fields.get("coverImageUrl") ?? "").trim();
+    const locationId = String(fields.get("locationId") ?? "").trim();
+    const trial = fields.get("trialGraduation");
     const media = String(fields.get("media") ?? "").split(/\s+/).filter(Boolean).map(url => ({
       url,
       contentType: String(fields.get("contentType") ?? "image/jpeg")
@@ -96,12 +100,24 @@ export default function InstagramPublishingPage() {
       setFeedback("Choose when the post should publish.");
       return;
     }
+    const options: NonNullable<NonNullable<InstagramPublishRequest["post"]>["options"]> = {
+      ...(mode === "draft" ? { isDraft: true } : {}),
+      ...(firstComment ? { firstComment } : {}),
+      ...(coverImageUrl ? { coverImageUrl } : {}),
+      ...(locationId ? { locationId } : {}),
+      ...(trial === "manual" ? { trialGraduation: 0 } : {}),
+      ...(trial === "performance" ? { trialGraduation: 1 } : {}),
+      ...(fields.has("disableComments") ? { commentsEnabled: false } : {}),
+      ...(fields.has("reelsOnly") ? { shareReelToFeed: false } : {}),
+      ...(fields.has("muteAudio") ? { muteAudio: true } : {}),
+      ...(fields.has("isAiGenerated") ? { isAiGenerated: true } : {})
+    };
     const post: NonNullable<InstagramPublishRequest["post"]> = {
       text: String(fields.get("text") ?? ""),
-      kind,
+      kind: postKind(kind),
       media,
       ...(mode === "schedule" ? { scheduledFor: new Date(schedule).toISOString() } : {}),
-      ...(mode === "draft" ? { options: { isDraft: true } } : {})
+      ...(Object.keys(options).length ? { options } : {})
     };
     const intent = JSON.stringify(post);
     const requestId = attempt?.intent === intent ? attempt.requestId : crypto.randomUUID();
@@ -112,6 +128,7 @@ export default function InstagramPublishingPage() {
       if (result.state === "succeeded" || result.state === "reconciled") {
         setFeedback(mode === "draft" ? "Draft saved." : "Publishing request received.");
         form.reset();
+        setKind("feed");
         setAttempt(undefined);
         setCursor(undefined);
         await client.invalidateQueries({ queryKey: instagramPublishingKey });
@@ -145,7 +162,7 @@ export default function InstagramPublishingPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1">
                     <span>Post type</span>
-                    <select className={fieldClass} name="kind">
+                    <select className={fieldClass} name="kind" value={kind} onChange={event => setKind(event.target.value)}>
                       <option value="feed">Feed post</option>
                       <option value="carousel">Carousel</option>
                       <option value="story">Story</option>
@@ -166,6 +183,55 @@ export default function InstagramPublishingPage() {
                   <span>Public HTTPS media URLs, one per line</span>
                   <textarea className={fieldClass} name="media" required rows={2} />
                 </label>
+                <details>
+                  <summary className="cursor-pointer">Instagram post options</summary>
+                  <div className="mt-3 space-y-3">
+                    <label className="flex items-center gap-2">
+                      <input name="isAiGenerated" type="checkbox" /> Label AI-generated media
+                    </label>
+                    {kind !== "story" ? (
+                      <>
+                        <label className="flex items-center gap-2">
+                          <input name="disableComments" type="checkbox" /> Request comments off after publishing
+                        </label>
+                        <label className="block space-y-1">
+                          <span>Location (Facebook Page ID)</span>
+                          <input className={fieldClass} inputMode="numeric" name="locationId" pattern="[0-9]+" />
+                        </label>
+                      </>
+                    ) : null}
+                    {kind === "feed" || kind === "carousel" ? (
+                      <label className="block space-y-1">
+                        <span>First comment</span>
+                        <textarea className={fieldClass} name="firstComment" rows={2} />
+                      </label>
+                    ) : null}
+                    {kind !== "feed" ? (
+                      <label className="flex items-center gap-2">
+                        <input name="muteAudio" type="checkbox" /> Remove audio from video
+                      </label>
+                    ) : null}
+                    {kind === "reel" ? (
+                      <>
+                        <label className="flex items-center gap-2">
+                          <input name="reelsOnly" type="checkbox" /> Show only in the Reels tab
+                        </label>
+                        <label className="block space-y-1">
+                          <span>Reel cover image (public HTTPS JPEG or PNG URL)</span>
+                          <input className={fieldClass} name="coverImageUrl" pattern="https://.*" type="url" />
+                        </label>
+                        <label className="block space-y-1">
+                          <span>Trial Reel</span>
+                          <select className={fieldClass} name="trialGraduation">
+                            <option value="">Regular Reel</option>
+                            <option value="manual">Share with followers manually in Instagram</option>
+                            <option value="performance">Share with followers if the trial performs well</option>
+                          </select>
+                        </label>
+                      </>
+                    ) : null}
+                  </div>
+                </details>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1">
                     <span>When to publish</span>

@@ -9663,7 +9663,7 @@
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": "POST /api/admin/instagram/posts; Instagram publishing page invokes common scheduling and media features. Extended typed options are available on the product API.",
+      "productReachability": "POST /api/admin/instagram/posts; Instagram publishing page includes scheduling, draft and media URLs, feed/carousel first comment, location and comment controls, AI-media labels, video mute and Reel distribution, cover and trial settings. Other typed options remain API-only.",
       "tests": [
         "InstagramCapabilityMappingTests.ReelPublishesTypedOptionsAndKeepsBoundDestination",
         "InstagramCapabilityMappingTests.QueuedPostUsesBoundProfileAndConvertsRecurringLimits",
