@@ -3,6 +3,7 @@ using Volo.Abp.Autofac;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Testing;
 using Vitreum.Admin;
+using Vitreum.Identity;
 using Xunit;
 
 namespace Vitreum.Social.Tests;
@@ -54,6 +55,38 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<SocialTest
         Assert.Same(provider.Write, await admin.ResolveCommandAsync(tenant, "admin:publish:123", "post", cancellation));
         Assert.Equal("post", provider.ResourceId);
         Assert.Equal(previous, currentTenant.Id);
+    }
+
+    [Fact]
+    public async Task PublishingEndpointBindsTheSessionTenantAndRefusesCrossSiteWrites()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(cancellation);
+        var session = await identity.StartSessionAsync(principal, cancellation);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, cancellation);
+        var controller = new InstagramPublishingController(
+            GetRequiredService<VitreumRequestSession>(), new AdminInstagramOperations(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var request = new InstagramPublishRequest(Guid.NewGuid(),
+            new("Caption", InstagramPostKind.Feed, [new("https://media.example/image.jpg", "image/jpeg")]));
+        var anonymous = await controller.Publish(request, cancellation);
+        Assert.IsType<UnauthorizedResult>(anonymous.Result);
+
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        var blocked = await controller.Publish(request, cancellation);
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>(blocked.Result).StatusCode);
+        Assert.Null(probe.Post);
+
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        var accepted = await controller.Publish(request, cancellation);
+        Assert.Equal("confirmed", accepted.Value?.State);
+        Assert.Same(request.Post, probe.Post);
+        Assert.Equal($"admin.customer.publish:{request.RequestId:N}", probe.CommandIdentity);
     }
 
     private sealed class OperatingPlaneProbe(ICurrentTenant currentTenant, Guid tenant, CancellationToken cancellation)
@@ -112,3 +145,5 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<SocialTest
 
     private sealed record TestPayload : IInstagramProviderPayload;
 }
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;

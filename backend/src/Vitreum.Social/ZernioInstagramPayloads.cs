@@ -123,7 +123,7 @@ internal sealed partial class ZernioOperatingPort
         return new { text = reply.Text, quickReplies = reply.Interactive?.QuickReplies, buttons = reply.Interactive?.Buttons?.Select(Button) };
     }
 
-    private static object MessagingProfileBody(UpdateMessagingProfileSettings settings)
+    private static Dictionary<string, object?> MessagingProfileBody(UpdateMessagingProfileSettings settings)
     {
         if (settings.ClearMenu && settings.Menu is not null ||
             settings.ClearIceBreakers && settings.IceBreakers is not null ||
