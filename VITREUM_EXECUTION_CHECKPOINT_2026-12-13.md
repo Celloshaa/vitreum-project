@@ -149,13 +149,17 @@ Until the owner chooses a retention duration, implementation must not create a n
 
 ## 6. Parallel work boundary from this checkpoint
 
-After this documentation checkpoint, a separate branch named `dashboard` is prepared for the owner's next task.
+The owner requested a future branch named `dashboard`, but the repository GitRules reject that literal branch name. The policy requires source-changing worker branches to use the canonical `task/<Shrimp-identity>-<slug>` shape.
 
-Concurrency rule:
+Therefore no policy-bypassing remote `dashboard` branch is created at this checkpoint.
 
-- Codex continues the two critical fixes on `dev`;
-- the next assistant task runs only on `dashboard`;
-- neither workstream should absorb the other's uncommitted changes;
-- before eventual integration, `dashboard` must reconcile against the then-current accepted `dev` rather than assuming this checkpoint is still the latest source.
+When the owner supplies the dashboard task:
+
+1. create or reuse its canonical Shrimp task;
+2. create the allowed worker branch from the then-current accepted `dev`, using the Shrimp identity and a stable `dashboard` slug;
+3. run that task only in its assigned branch/workspace;
+4. keep it independent from Codex's `dev` work until explicit integration.
+
+This avoids freezing the dashboard work on a stale source baseline before its task/dependencies are even known.
 
 No dashboard implementation is defined by this checkpoint. The owner will provide that task separately.
