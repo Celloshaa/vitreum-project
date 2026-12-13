@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from goose_video_studio.contracts import (
+from vitreum.contracts import (
     MomentQuery,
     Shot,
     SourceAsset,
@@ -12,8 +12,8 @@ from goose_video_studio.contracts import (
     TimeBase,
     TranscriptSegment,
 )
-from goose_video_studio.retrieval.index import VisualIndex
-from goose_video_studio.retrieval.search import MomentSearcher
+from vitreum.retrieval.index import VisualIndex
+from vitreum.retrieval.search import MomentSearcher
 
 TB = TimeBase(numerator=1, denominator=1_000)
 

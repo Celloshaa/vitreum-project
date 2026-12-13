@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from goose_video_studio import config
-from goose_video_studio.contracts import (
+from vitreum import config
+from vitreum.contracts import (
     CandidateBundle,
     CandidateWindow,
     EditRequirements,
@@ -30,7 +30,7 @@ from goose_video_studio.contracts import (
     TranscriptSegment,
     TranscriptWord,
 )
-from goose_video_studio.errors import (
+from vitreum.errors import (
     ExternalToolFailed,
     FrozenModelIncompatible,
     GooseVideoStudioError,
@@ -38,7 +38,7 @@ from goose_video_studio.errors import (
     ModelOutputInvalid,
     ProviderUnavailable,
 )
-from goose_video_studio.mcp.server import mcp
+from vitreum.mcp.server import mcp
 
 TB = TimeBase(numerator=1, denominator=90_000)
 WORD = TranscriptWord(text="سلام", start_pts=10, end_pts=20, time_base=TB, confidence=0.9)

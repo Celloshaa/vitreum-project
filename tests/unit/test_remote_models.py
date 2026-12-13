@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.errors import ModelOutputInvalid
-from goose_video_studio.remote.colab import RESULT_PREFIX
-from goose_video_studio.remote.qwen import QwenRunner
-from goose_video_studio.remote.qwen import _inference_source as qwen_source
-from goose_video_studio.remote.timelens import (
+from vitreum.errors import ModelOutputInvalid
+from vitreum.remote.colab import RESULT_PREFIX
+from vitreum.remote.qwen import QwenRunner
+from vitreum.remote.qwen import _inference_source as qwen_source
+from vitreum.remote.timelens import (
     TimeLensRunner,
     _parse_intervals,
 )
-from goose_video_studio.remote.timelens import (
+from vitreum.remote.timelens import (
     _inference_source as timelens_source,
 )
 

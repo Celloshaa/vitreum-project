@@ -12796,8 +12796,8 @@
       "path": "/accounts/{accountId}/daily-post-usage",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customer publishing settings show this account’s usage through the typed Admin product route.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountDailyPostUsage"
@@ -12809,17 +12809,20 @@
           "entryPoint": "DailyUsage"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.DailyUsage → AdminInstagramOperations.ReadAsync",
+      "productReachability": "GET /api/admin/instagram/posts/daily-usage; Instagram publishing page",
+      "tests": [
+        "AdminInstagramOperationsTests.PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "The operating plane resolves the connected tenant account. The customer cannot select or override a provider account ID.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.date",
@@ -15163,8 +15166,8 @@
       "path": "/accounts/{accountId}/publishing-limits",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customer publishing settings show this account’s usage through the typed Admin product route.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPublishingLimits"
@@ -15176,17 +15179,20 @@
           "entryPoint": "PublishingLimits"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.PublishingQuota → AdminInstagramOperations.ReadAsync",
+      "productReachability": "GET /api/admin/instagram/posts/publishing-quota; Instagram publishing page",
+      "tests": [
+        "AdminInstagramOperationsTests.PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "The operating plane resolves the connected tenant account. The customer cannot select or override a provider account ID.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.mediaType",
@@ -15197,10 +15203,9 @@
               "photo"
             ]
           },
-          "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "providerDescription": "TikTok only: the privacy levels and limits for a video (default) or a photo post.",
-          "vitreumField": "PublishingLimits.MediaType"
+          "status": "not_instagram",
+          "reason": "Zernio explicitly scopes mediaType to TikTok. Instagram returns the rolling quota independent of media type.",
+          "providerDescription": "TikTok only: the privacy levels and limits for a video (default) or a photo post."
         }
       ]
     },

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.contracts import (
+from vitreum.contracts import (
     CandidateBundle,
     CandidateWindow,
     EditRequirements,
@@ -14,8 +14,8 @@ from goose_video_studio.contracts import (
     TimeMap,
     TranscriptSegment,
 )
-from goose_video_studio.errors import ModelOutputInvalid
-from goose_video_studio.remote.orchestrator import RemoteOrchestrator
+from vitreum.errors import ModelOutputInvalid
+from vitreum.remote.orchestrator import RemoteOrchestrator
 
 TB = TimeBase(numerator=1, denominator=1_000)
 

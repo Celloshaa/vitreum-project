@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from goose_video_studio.contracts import (
+from vitreum.contracts import (
     CandidateRetrievalRequest,
     DAGNode,
     EditorialIntent,
@@ -11,7 +11,7 @@ from goose_video_studio.contracts import (
     SourceInspectionRequest,
     SpeechTranscriptionRequest,
 )
-from goose_video_studio.planning.dag import initial_evidence_dag, with_nodes
+from vitreum.planning.dag import initial_evidence_dag, with_nodes
 
 
 def test_editorial_intent_preserves_only_explicit_optional_constraints() -> None:

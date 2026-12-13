@@ -16,7 +16,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from flame_route_runtime import FlameRouteAdapter
-from goose_video_studio.vitreum_browser import VitreumBrowserRuntime
+from vitreum.browser import VitreumBrowserRuntime
 
 
 INSTAGRAM_URL = "https://www.instagram.com/"

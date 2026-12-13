@@ -8,7 +8,7 @@ import pytest
 from cryptography.fernet import Fernet
 
 
-from goose_video_studio.vitreum_browser import (
+from vitreum.browser import (
     BrowserControlError,
     ChromeController,
     ChromeLaunchRequest,
@@ -16,7 +16,7 @@ from goose_video_studio.vitreum_browser import (
     ProxyBinding,
     PortableProfileStore,
 )
-from goose_video_studio.vitreum_browser.controller import (
+from vitreum.browser.controller import (
     _configure_profile_network_preferences,
 )
 

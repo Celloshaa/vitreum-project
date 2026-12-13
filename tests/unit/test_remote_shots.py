@@ -4,9 +4,9 @@ import subprocess
 
 import pytest
 
-from goose_video_studio.contracts import InspectedSource, TimeBase
-from goose_video_studio.media.shots import TransNetV2ShotDetector, _remote_detection_source
-from goose_video_studio.remote.colab import RESULT_PREFIX
+from vitreum.contracts import InspectedSource, TimeBase
+from vitreum.media.shots import TransNetV2ShotDetector, _remote_detection_source
+from vitreum.remote.colab import RESULT_PREFIX
 
 
 class FakeController:

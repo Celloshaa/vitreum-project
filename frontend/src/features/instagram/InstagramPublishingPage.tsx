@@ -6,6 +6,8 @@ import {
   instagramPublishingKey,
   listInstagramPosts,
   publishInstagramPost,
+  readDailyInstagramUsage,
+  readInstagramPublishingQuota,
   type InstagramPublishRequest
 } from "@/api/instagramPublishing";
 import { useInstagramStatus, useSession } from "@/api/queries";
@@ -22,6 +24,45 @@ function postKind(value: FormDataEntryValue | null) {
     case "reel": return 3;
     default: return 0;
   }
+}
+
+function InstagramPublishingLimits() {
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState("");
+  const daily = useQuery({
+    queryKey: [...instagramPublishingKey, "daily", date],
+    queryFn: () => readDailyInstagramUsage(date),
+    enabled: open
+  });
+  const quota = useQuery({
+    queryKey: [...instagramPublishingKey, "quota"],
+    queryFn: readInstagramPublishingQuota,
+    enabled: open
+  });
+
+  return (
+    <details className="rounded-xl border border-white/15 p-3" onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary className="cursor-pointer">Publishing limits</summary>
+      {open ? (
+        <div className="mt-3 space-y-3">
+          <label className="block space-y-1">
+            <span>Check a date (UTC)</span>
+            <input className={fieldClass} type="date" value={date} onChange={event => setDate(event.currentTarget.value)} />
+          </label>
+          {daily.data ? (
+            <p>{daily.data.remaining} of {daily.data.limit} posts remaining for {daily.data.date} (UTC).</p>
+          ) : <p role="status">{daily.isError ? "Daily usage unavailable." : "Checking daily usage…"}</p>}
+          {quota.data ? (
+            <p>
+              Instagram’s rolling window has {quota.data.used} of {quota.data.limit} posts used.
+              {quota.data.windowSeconds != null ? ` Window length ${quota.data.windowSeconds / 3600} hours.` : ""}
+              {quota.data.canPostMore === false ? " Instagram is currently at its limit." : ""}
+            </p>
+          ) : <p role="status">{quota.isError ? "Instagram quota unavailable." : "Checking Instagram quota…"}</p>}
+        </div>
+      ) : null}
+    </details>
+  );
 }
 
 export default function InstagramPublishingPage() {
@@ -144,6 +185,7 @@ export default function InstagramPublishingPage() {
                 </ActionButton>
                 {feedback ? <p role="status">{feedback}</p> : null}
               </form>
+              <div className="mt-4"><InstagramPublishingLimits /></div>
             </SurfaceCard.Content>
           </SurfaceCard>
           <SurfaceCard>

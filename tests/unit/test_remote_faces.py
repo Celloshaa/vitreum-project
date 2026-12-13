@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import subprocess
 
-from goose_video_studio.media.faces import (
+from vitreum.media.faces import (
     FaceCrop,
     YuNetFaceDetector,
     _remote_crop_source,
     _remote_path_detection_source,
 )
-from goose_video_studio.remote.colab import RESULT_PREFIX
+from vitreum.remote.colab import RESULT_PREFIX
 
 
 class FakeController:

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.contracts import (
+from vitreum.contracts import (
     QCIssue,
     QCReport,
     ReelPlan,
@@ -15,12 +15,12 @@ from goose_video_studio.contracts import (
     TranscriptSegment,
     TranscriptWord,
 )
-from goose_video_studio.editing.captions import write_caption_srt
-from goose_video_studio.editing.review import correct_blocking_review
-from goose_video_studio.errors import ExternalToolFailed
-from goose_video_studio.qc.technical import run_technical_qc
-from goose_video_studio.retrieval.index import VisualIndex
-from goose_video_studio.speech.pipeline import SpeechPipeline
+from vitreum.editing.captions import write_caption_srt
+from vitreum.editing.review import correct_blocking_review
+from vitreum.errors import ExternalToolFailed
+from vitreum.qc.technical import run_technical_qc
+from vitreum.retrieval.index import VisualIndex
+from vitreum.speech.pipeline import SpeechPipeline
 
 TB = TimeBase(numerator=1, denominator=1_000)
 
@@ -78,7 +78,7 @@ def test_selected_persian_caption_range_uses_whisperx_and_clips_words(
     audio = tmp_path / "speech.wav"
     audio.write_bytes(b"audio")
     monkeypatch.setattr(
-        "goose_video_studio.speech.pipeline.extract_speech_audio",
+        "vitreum.speech.pipeline.extract_speech_audio",
         lambda _source_path, _destination: audio,
     )
 

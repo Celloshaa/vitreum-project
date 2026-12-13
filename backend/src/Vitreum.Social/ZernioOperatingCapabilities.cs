@@ -196,7 +196,6 @@ internal sealed partial class ZernioOperatingPort
             query["limit"] = Math.Min(25, page.Size).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         if (request is DailyUsage usage) query["date"] = usage.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        if (request is PublishingLimits limits) query["mediaType"] = limits.MediaType;
         if (request is PublishingQueueSlots slots) query["count"] = slots.Count?.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (request is AccountSounds sounds)
         {

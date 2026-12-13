@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from goose_video_studio.contracts import SourceManifestEntry
-from goose_video_studio.source_gateway import SourceGateway, manifest_source
+from vitreum.contracts import SourceManifestEntry
+from vitreum.source_gateway import SourceGateway, manifest_source
 
 
 def _request(

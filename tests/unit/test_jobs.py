@@ -4,14 +4,14 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.contracts import (
+from vitreum.contracts import (
     CandidateRetrievalRequest,
     DAGNode,
     EditorialIntent,
     SemanticDAG,
 )
-from goose_video_studio.jobs import ReelJobStore
-from goose_video_studio.planning.dag import with_nodes
+from vitreum.jobs import ReelJobStore
+from vitreum.planning.dag import with_nodes
 
 
 def _intent() -> EditorialIntent:

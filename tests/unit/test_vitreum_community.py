@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from goose_video_studio.vitreum_community import (
+from vitreum.vitreum_community import (
     CandidateClass,
     CommunityAction,
     CommunityDirective,

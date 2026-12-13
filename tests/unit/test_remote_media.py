@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.contracts import SourceManifestEntry
-from goose_video_studio.errors import InvalidMedia
-from goose_video_studio.remote.colab import RESULT_PREFIX
-from goose_video_studio.remote.media import (
+from vitreum.contracts import SourceManifestEntry
+from vitreum.errors import InvalidMedia
+from vitreum.remote.colab import RESULT_PREFIX
+from vitreum.remote.media import (
     RemoteMediaInspector,
     _ffprobe_source,
     inspected_source_from_ffprobe,

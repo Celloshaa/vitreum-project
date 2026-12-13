@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from goose_video_studio.vitreum_browser.profile_store import PortableProfileStore
+from vitreum.browser.profile_store import PortableProfileStore
 
 
 def test_portable_profile_excludes_chromium_runtime_caches_but_keeps_session_data() -> None:
@@ -29,7 +29,7 @@ def test_profile_artifact_cannot_be_restored_under_another_identity(tmp_path: Pa
     import pytest
     from cryptography.fernet import Fernet
 
-    from goose_video_studio.vitreum_browser.profile_store import ProfileArtifactError
+    from vitreum.browser.profile_store import ProfileArtifactError
 
     store = PortableProfileStore(tmp_path / "artifacts", key=Fernet.generate_key())
     source = tmp_path / "profile"

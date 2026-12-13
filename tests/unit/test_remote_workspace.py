@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from goose_video_studio.contracts import SourceManifestEntry
-from goose_video_studio.remote.colab import RESULT_PREFIX
-from goose_video_studio.remote.workspace import RemoteMediaWorkspace, _workspace_path
+from vitreum.contracts import SourceManifestEntry
+from vitreum.remote.colab import RESULT_PREFIX
+from vitreum.remote.workspace import RemoteMediaWorkspace, _workspace_path
 
 
 class FakeController:
