@@ -253,7 +253,7 @@ public class VitreumIdentityService : ITransientDependency
         {
             var user = await db.Users
                 .AsNoTracking()
-                .FirstOrDefaultAsync(candidate => candidate.Id == principal.UserId, cancellationToken);
+                .FirstOrDefaultAsync(candidate => candidate.Id == principal.Value.UserId, cancellationToken);
             if (user is null)
             {
                 return new VitreumCurrentUser(false, null, null, null, null, false);
