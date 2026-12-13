@@ -199,7 +199,7 @@ public sealed class CustomerDashboardReadTests : AbpIntegratedTest<DashboardRead
         fake.ProfileIdToCreate = profileId;
         await connections.PrepareAsync(principal, cancellationToken);
         fake.Accounts[(profileId, accountId)] = new InstagramConnectedAccount(accountId, platformUserId, "dashboard_user", true);
-        await connections.CompleteAsync(principal, accountId, platformUserId, cancellationToken);
+        await connections.CompleteAsync(principal, profileId, accountId, cancellationToken);
         return principal;
     }
 }
