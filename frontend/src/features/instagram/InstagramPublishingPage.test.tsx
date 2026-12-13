@@ -5,7 +5,9 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import InstagramPublishingPage from "./InstagramPublishingPage";
 
-const publish = vi.hoisted(() => vi.fn(async (_request: unknown) => ({ state: "succeeded" })));
+const publish = vi.hoisted(() =>
+  vi.fn<(request: unknown) => Promise<{ state: string }>>().mockResolvedValue({ state: "succeeded" })
+);
 
 vi.mock("@/api/queries", () => ({
   useSession: () => ({ isPending: false, data: { authenticated: true } }),
