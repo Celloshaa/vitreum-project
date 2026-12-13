@@ -166,7 +166,7 @@ public sealed class VstV1Meter
 {
     public const string Version = "VST-v1";
     private readonly Tokenizer _tokenizer = TiktokenTokenizer.CreateForEncoding("o200k_base");
-    public long CountText(string? value) => string.IsNullOrEmpty(value) ? 0 : _tokenizer.CountTokens(value);
+    public long CountText(string? value) => string.IsNullOrEmpty(value) ? 0 : _tokenizer.CountTokens(NormalizeExactText(value));
     public long CountEmbeddingInput(IEnumerable<string> values) => values.Sum(value => CountText(NormalizeExactText(value)));
 
     public long CountChatInput(IEnumerable<ChatMessage> messages, ChatOptions? options)
@@ -215,47 +215,59 @@ public sealed class VstV1Meter
     public static string HashCacheKey(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))).ToLowerInvariant();
 }
 
-public sealed class AiUsageRecorder
+internal interface IAiUsageLedgerStore
 {
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly ILogger<AiUsageRecorder> _logger;
-    public AiUsageRecorder(IServiceScopeFactory scopeFactory, ILogger<AiUsageRecorder> logger) { _scopeFactory = scopeFactory; _logger = logger; }
+    Task<Guid> BeginAsync(VitreumAiExecutionContext context, AiModality modality, long? vstInputUnits, long? audioInputMilliseconds, CancellationToken cancellationToken);
+    Task UpdateAsync(Guid invocationId, Action<AiUsageLedger> update, CancellationToken cancellationToken);
+}
 
+internal sealed class EfAiUsageLedgerStore(IServiceScopeFactory scopeFactory) : IAiUsageLedgerStore
+{
     public async Task<Guid> BeginAsync(VitreumAiExecutionContext context, AiModality modality, long? vstInputUnits, long? audioInputMilliseconds, CancellationToken cancellationToken)
     {
         context.Validate();
         var invocationId = Guid.NewGuid();
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<VitreumAiDbContext>();
         db.UsageLedger.Add(new AiUsageLedger(invocationId, context, modality, vstInputUnits, audioInputMilliseconds, DateTimeOffset.UtcNow));
         await db.SaveChangesAsync(cancellationToken);
         return invocationId;
     }
 
-    public async Task CompleteAsync(Guid invocationId, AiExecutionSource source, bool providerInvoked, long? vstOutputUnits, AiProviderUsageEvidence? providerUsage, AiCacheObservation cache, CancellationToken cancellationToken)
+    public async Task UpdateAsync(Guid invocationId, Action<AiUsageLedger> update, CancellationToken cancellationToken)
     {
-        try { await UpdateAsync(invocationId, ledger => ledger.Complete(source, providerInvoked, vstOutputUnits, providerUsage, cache, DateTimeOffset.UtcNow), cancellationToken); }
-        catch (Exception exception) { _logger.LogError(exception, "Failed to finalize AI usage ledger {InvocationId}.", invocationId); await TryMarkReconciliationAsync(invocationId, "finalize_failed"); throw; }
-    }
-
-    public async Task FailAsync(Guid invocationId, bool providerInvoked, string failureCode, AiProviderUsageEvidence? providerUsage, AiCacheObservation cache, CancellationToken cancellationToken)
-    {
-        try { await UpdateAsync(invocationId, ledger => ledger.Fail(providerInvoked, failureCode, providerUsage, cache, DateTimeOffset.UtcNow), cancellationToken); }
-        catch (Exception exception) { _logger.LogError(exception, "Failed to record AI failure for {InvocationId}.", invocationId); await TryMarkReconciliationAsync(invocationId, "failure_finalize_failed"); }
-    }
-
-    private async Task UpdateAsync(Guid invocationId, Action<AiUsageLedger> update, CancellationToken cancellationToken)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<VitreumAiDbContext>();
         var ledger = await db.UsageLedger.SingleAsync(item => item.Id == invocationId, cancellationToken);
         update(ledger);
         await db.SaveChangesAsync(cancellationToken);
     }
+}
+
+public sealed class AiUsageRecorder
+{
+    private readonly IAiUsageLedgerStore _store;
+    private readonly ILogger<AiUsageRecorder> _logger;
+    internal AiUsageRecorder(IAiUsageLedgerStore store, ILogger<AiUsageRecorder> logger) { _store = store; _logger = logger; }
+
+    public Task<Guid> BeginAsync(VitreumAiExecutionContext context, AiModality modality, long? vstInputUnits, long? audioInputMilliseconds, CancellationToken cancellationToken) =>
+        _store.BeginAsync(context, modality, vstInputUnits, audioInputMilliseconds, cancellationToken);
+
+    public async Task CompleteAsync(Guid invocationId, AiExecutionSource source, bool providerInvoked, long? vstOutputUnits, AiProviderUsageEvidence? providerUsage, AiCacheObservation cache, CancellationToken cancellationToken)
+    {
+        try { await _store.UpdateAsync(invocationId, ledger => ledger.Complete(source, providerInvoked, vstOutputUnits, providerUsage, cache, DateTimeOffset.UtcNow), cancellationToken); }
+        catch (Exception exception) { _logger.LogError(exception, "Failed to finalize AI usage ledger {InvocationId}.", invocationId); await TryMarkReconciliationAsync(invocationId, "finalize_failed"); throw; }
+    }
+
+    public async Task FailAsync(Guid invocationId, bool providerInvoked, string failureCode, AiProviderUsageEvidence? providerUsage, AiCacheObservation cache, CancellationToken cancellationToken)
+    {
+        try { await _store.UpdateAsync(invocationId, ledger => ledger.Fail(providerInvoked, failureCode, providerUsage, cache, DateTimeOffset.UtcNow), cancellationToken); }
+        catch (Exception exception) { _logger.LogError(exception, "Failed to record AI failure for {InvocationId}.", invocationId); await TryMarkReconciliationAsync(invocationId, "failure_finalize_failed"); }
+    }
 
     private async Task TryMarkReconciliationAsync(Guid invocationId, string failureCode)
     {
-        try { await UpdateAsync(invocationId, ledger => ledger.MarkPendingReconciliation(failureCode), CancellationToken.None); }
+        try { await _store.UpdateAsync(invocationId, ledger => ledger.MarkPendingReconciliation(failureCode), CancellationToken.None); }
         catch (Exception exception) { _logger.LogCritical(exception, "AI usage ledger {InvocationId} could not be marked for reconciliation.", invocationId); }
     }
 }

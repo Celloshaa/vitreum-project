@@ -2,6 +2,7 @@ using CommunityToolkit.VectorData.PgVector;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using OpenAI;
 using System.ClientModel;
 using Volo.Abp;
@@ -41,7 +42,13 @@ public sealed class VitreumAiModule : AbpModule
         services.AddSingleton<VitreumAiExecutionContextAccessor>();
         services.AddSingleton<AiCacheTraceAccessor>();
         services.AddSingleton<VstV1Meter>();
-        services.AddSingleton<AiUsageRecorder>();
+        services.AddSingleton<IAiUsageLedgerStore>(sp =>
+            new EfAiUsageLedgerStore(sp.GetRequiredService<IServiceScopeFactory>()));
+        services.AddSingleton(sp =>
+            new AiUsageRecorder(
+                sp.GetRequiredService<IAiUsageLedgerStore>(),
+                sp.GetRequiredService<ILogger<AiUsageRecorder>>()));
+        services.AddSingleton<AiUsageReadService>();
 
         services.AddSingleton(sp =>
         {

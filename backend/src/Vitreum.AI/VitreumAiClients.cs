@@ -49,18 +49,21 @@ internal sealed class MeteredChatClient : DelegatingChatClient
         var materialized = messages.ToArray(); var context = _context.RequireCurrent();
         var invocationId = await _recorder.BeginAsync(context, AiModality.Chat, _meter.CountChatInput(materialized, options), null, cancellationToken).ConfigureAwait(false);
         using var cacheScope = _cacheTrace.Begin();
+        ChatResponse response;
         try
         {
-            var response = await base.GetResponseAsync(materialized, options, cancellationToken).ConfigureAwait(false);
-            var cache = _cacheTrace.Snapshot(); var cacheOnly = cache.HitCount > 0 && cache.MissCount == 0;
-            await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, _meter.CountChatOutput(response), cacheOnly ? null : AiProviderUsageEvidence.FromChat(ProviderName, response), cache, cancellationToken).ConfigureAwait(false);
-            return response;
+            response = await base.GetResponseAsync(materialized, options, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
             var cache = _cacheTrace.Snapshot(); var providerInvoked = !(cache.HitCount > 0 && cache.MissCount == 0);
-            await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false); throw;
+            await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false);
+            throw;
         }
+
+        var completedCache = _cacheTrace.Snapshot(); var cacheOnly = completedCache.HitCount > 0 && completedCache.MissCount == 0;
+        await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, _meter.CountChatOutput(response), cacheOnly ? null : AiProviderUsageEvidence.FromChat(ProviderName, response), completedCache, cancellationToken).ConfigureAwait(false);
+        return response;
     }
 
     public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -68,17 +71,29 @@ internal sealed class MeteredChatClient : DelegatingChatClient
         var materialized = messages.ToArray(); var context = _context.RequireCurrent();
         var invocationId = await _recorder.BeginAsync(context, AiModality.Chat, _meter.CountChatInput(materialized, options), null, cancellationToken).ConfigureAwait(false);
         using var cacheScope = _cacheTrace.Begin(); var updates = new List<ChatResponseUpdate>();
-        try
+        await using var enumerator = base.GetStreamingResponseAsync(materialized, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
+
+        while (true)
         {
-            await foreach (var update in base.GetStreamingResponseAsync(materialized, options, cancellationToken).ConfigureAwait(false)) { updates.Add(update); yield return update; }
-            var cache = _cacheTrace.Snapshot(); var cacheOnly = cache.HitCount > 0 && cache.MissCount == 0; var response = updates.ToChatResponse();
-            await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, _meter.CountChatOutput(response), cacheOnly ? null : AiProviderUsageEvidence.FromChat(ProviderName, response), cache, cancellationToken).ConfigureAwait(false);
+            ChatResponseUpdate update;
+            try
+            {
+                if (!await enumerator.MoveNextAsync().ConfigureAwait(false)) break;
+                update = enumerator.Current;
+            }
+            catch (Exception exception)
+            {
+                var cache = _cacheTrace.Snapshot(); var providerInvoked = !(cache.HitCount > 0 && cache.MissCount == 0);
+                await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+
+            updates.Add(update);
+            yield return update;
         }
-        catch (Exception exception)
-        {
-            var cache = _cacheTrace.Snapshot(); var providerInvoked = !(cache.HitCount > 0 && cache.MissCount == 0);
-            await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false); throw;
-        }
+
+        var completedCache = _cacheTrace.Snapshot(); var cacheOnly = completedCache.HitCount > 0 && completedCache.MissCount == 0; var response = updates.ToChatResponse();
+        await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, _meter.CountChatOutput(response), cacheOnly ? null : AiProviderUsageEvidence.FromChat(ProviderName, response), completedCache, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -93,17 +108,20 @@ internal sealed class MeteredEmbeddingGenerator : DelegatingEmbeddingGenerator<s
         var materialized = values.Select(VstV1Meter.NormalizeExactText).ToArray(); var context = _context.RequireCurrent();
         var invocationId = await _recorder.BeginAsync(context, AiModality.Embedding, _meter.CountEmbeddingInput(materialized), null, cancellationToken).ConfigureAwait(false);
         using var cacheScope = _cacheTrace.Begin();
+        GeneratedEmbeddings<Embedding<float>> result;
         try
         {
-            var result = await base.GenerateAsync(materialized, options, cancellationToken).ConfigureAwait(false);
-            var cache = _cacheTrace.Snapshot(); var cacheOnly = cache.HitCount > 0 && cache.MissCount == 0;
-            await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, null, cacheOnly ? null : AiProviderUsageEvidence.FromEmbedding(ProviderName, _providerModel, result.Usage), cache, cancellationToken).ConfigureAwait(false);
-            return result;
+            result = await base.GenerateAsync(materialized, options, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
             var cache = _cacheTrace.Snapshot(); var providerInvoked = !(cache.HitCount > 0 && cache.MissCount == 0);
-            await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false); throw;
+            await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false);
+            throw;
         }
+
+        var completedCache = _cacheTrace.Snapshot(); var cacheOnly = completedCache.HitCount > 0 && completedCache.MissCount == 0;
+        await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, null, cacheOnly ? null : AiProviderUsageEvidence.FromEmbedding(ProviderName, _providerModel, result.Usage), completedCache, cancellationToken).ConfigureAwait(false);
+        return result;
     }
 }

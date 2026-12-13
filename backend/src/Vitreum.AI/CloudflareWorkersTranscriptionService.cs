@@ -15,14 +15,38 @@ public interface IAiTranscriptionService
         CancellationToken cancellationToken = default);
 }
 
-internal sealed class CloudflareWorkersTranscriptionService(
-    AiRuntimeOptions options,
-    VitreumAiExecutionContextAccessor executionContext,
-    VstV1Meter vstMeter,
-    AiUsageRecorder recorder) : IAiTranscriptionService
+internal sealed class CloudflareWorkersTranscriptionService : IAiTranscriptionService
 {
     private const string ProviderName = "cloudflare-workers-ai";
-    private static readonly HttpClient HttpClient = new();
+    private static readonly HttpClient SharedHttpClient = new();
+    private readonly AiRuntimeOptions _options;
+    private readonly VitreumAiExecutionContextAccessor _executionContext;
+    private readonly VstV1Meter _vstMeter;
+    private readonly AiUsageRecorder _recorder;
+    private readonly HttpClient _httpClient;
+
+    public CloudflareWorkersTranscriptionService(
+        AiRuntimeOptions options,
+        VitreumAiExecutionContextAccessor executionContext,
+        VstV1Meter vstMeter,
+        AiUsageRecorder recorder)
+        : this(options, executionContext, vstMeter, recorder, SharedHttpClient)
+    {
+    }
+
+    internal CloudflareWorkersTranscriptionService(
+        AiRuntimeOptions options,
+        VitreumAiExecutionContextAccessor executionContext,
+        VstV1Meter vstMeter,
+        AiUsageRecorder recorder,
+        HttpClient httpClient)
+    {
+        _options = options;
+        _executionContext = executionContext;
+        _vstMeter = vstMeter;
+        _recorder = recorder;
+        _httpClient = httpClient;
+    }
 
     public async Task<string> TranscribeAsync(
         AiTranscriptionRequest request,
@@ -38,29 +62,30 @@ internal sealed class CloudflareWorkersTranscriptionService(
             throw new ArgumentException("Exact positive audio duration is required.", nameof(request));
         }
 
-        var context = executionContext.RequireCurrent();
+        var context = _executionContext.RequireCurrent();
         var durationMilliseconds = checked((long)Math.Round(
             request.Duration.TotalMilliseconds,
             MidpointRounding.AwayFromZero));
-        var invocationId = await recorder.BeginAsync(
+        var invocationId = await _recorder.BeginAsync(
             context,
             AiModality.Transcription,
             null,
             durationMilliseconds,
             cancellationToken);
 
+        string transcript;
         try
         {
             using var httpRequest = new HttpRequestMessage(
                 HttpMethod.Post,
-                options.RunEndpoint(options.TranscriptionModel));
+                _options.RunEndpoint(_options.TranscriptionModel));
 
-            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiToken);
+            httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiToken);
             httpRequest.Content = new ByteArrayContent(request.Audio.ToArray());
             httpRequest.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(
                 string.IsNullOrWhiteSpace(request.ContentType) ? "application/octet-stream" : request.ContentType);
 
-            using var response = await HttpClient.SendAsync(httpRequest, cancellationToken);
+            using var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
             var payload = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (!response.IsSuccessStatusCode)
@@ -70,38 +95,18 @@ internal sealed class CloudflareWorkersTranscriptionService(
             }
 
             using var document = JsonDocument.Parse(payload);
-            if (document.RootElement.TryGetProperty("result", out var result) &&
-                result.TryGetProperty("text", out var text) &&
-                !string.IsNullOrWhiteSpace(text.GetString()))
+            if (!document.RootElement.TryGetProperty("result", out var result) ||
+                !result.TryGetProperty("text", out var text) ||
+                string.IsNullOrWhiteSpace(text.GetString()))
             {
-                var transcript = text.GetString()!;
-                var providerEvidence = new AiProviderUsageEvidence(
-                    ProviderName,
-                    options.TranscriptionModel,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null);
-                await recorder.CompleteAsync(
-                    invocationId,
-                    AiExecutionSource.Provider,
-                    true,
-                    vstMeter.CountText(transcript),
-                    providerEvidence,
-                    AiCacheObservation.None,
-                    cancellationToken);
-                return transcript;
+                throw new InvalidOperationException("Workers AI transcription response did not contain result.text.");
             }
 
-            throw new InvalidOperationException("Workers AI transcription response did not contain result.text.");
+            transcript = text.GetString()!;
         }
         catch (Exception exception)
         {
-            await recorder.FailAsync(
+            await _recorder.FailAsync(
                 invocationId,
                 true,
                 exception.GetType().Name,
@@ -110,5 +115,26 @@ internal sealed class CloudflareWorkersTranscriptionService(
                 CancellationToken.None);
             throw;
         }
+
+        var providerEvidence = new AiProviderUsageEvidence(
+            ProviderName,
+            _options.TranscriptionModel,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+        await _recorder.CompleteAsync(
+            invocationId,
+            AiExecutionSource.Provider,
+            true,
+            _vstMeter.CountText(transcript),
+            providerEvidence,
+            AiCacheObservation.None,
+            cancellationToken);
+        return transcript;
     }
 }
