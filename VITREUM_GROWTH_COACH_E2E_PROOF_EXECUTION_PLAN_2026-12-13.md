@@ -6,6 +6,8 @@
 **Scope:** proof-first validation only; no architecture reopening, no AI-provider selection, no unauthorized live social writes
 **Current source authorities:** R9B E2E contract + R10 Gate-B architecture
 
+**Task-granularity amendment (2026-12-13):** Shrimp is now consolidated to five execution tasks. The E0-E7 sections below remain conceptual proof gates, not separate Shrimp tasks. Canonical execution is: `P0 test bed + real inputs -> P1 A01-A20 -> P2 B01-B19 + Content -> P3 C01-C14 execution -> P4 D01-D12 + final 65/15 certification`. This five-task grouping supersedes the earlier eight-task/chunk scheduling language wherever the document discusses task granularity; the underlying proof requirements, route ownership and authorization rules are unchanged.
+
 ---
 
 ## 1. Owner objective
