@@ -92,6 +92,35 @@
         }
       }
     },
+    "/api/dashboard": {
+      "get": {
+        "tags": [
+          "CustomerDashboard"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.CustomerDashboardResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.CustomerDashboardResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Host.CustomerDashboardResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/google/start": {
       "get": {
         "tags": [
@@ -629,6 +658,178 @@
   },
   "components": {
     "schemas": {
+      "Vitreum.AI.AiUsageTotals": {
+        "type": "object",
+        "properties": {
+          "invocationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "providerInvocationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vitreumCacheInvocationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingReconciliationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vstInputUnits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vstOutputUnits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "vstTotalUnits": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "audioInputMilliseconds": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "providerInputTokens": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "providerOutputTokens": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "providerTotalTokens": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "providerCachedInputTokens": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "cacheHitCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cacheMissCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "providerCost": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CustomerAdminDashboardSummary": {
+        "type": "object",
+        "properties": {
+          "customerCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "conversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "aiOwnedConversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "humanOwnedConversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingAiConversationCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pendingFollowUpCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dueFollowUpCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "nextFollowUps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.CustomerDashboardFollowUp"
+            },
+            "nullable": true
+          },
+          "recentActivity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.CustomerDashboardActivity"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CustomerDashboardActivity": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CustomerDashboardFollowUp": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramPostUsage": {
         "type": "object",
         "properties": {
@@ -695,6 +896,98 @@
           "windowSeconds": {
             "type": "number",
             "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Host.CustomerDashboardAccount": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "platformOwner": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Host.CustomerDashboardAdminSection": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/Vitreum.Admin.CustomerAdminDashboardSummary"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Host.CustomerDashboardAiUsageSection": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromInclusive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "toExclusive": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiUsageTotals"
+          },
+          "tenant": {
+            "$ref": "#/components/schemas/Vitreum.AI.AiUsageTotals"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Host.CustomerDashboardResponse": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/Vitreum.Host.CustomerDashboardAccount"
+          },
+          "instagram": {
+            "$ref": "#/components/schemas/Vitreum.Social.CustomerInstagramDashboardSnapshot"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/Vitreum.Host.CustomerDashboardAdminSection"
+          },
+          "aiUsage": {
+            "$ref": "#/components/schemas/Vitreum.Host.CustomerDashboardAiUsageSection"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false
@@ -776,6 +1069,68 @@
             "type": "boolean"
           },
           "projectionPath": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.CustomerInstagramDashboardSnapshot": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "connectionState": {
+            "type": "string",
+            "nullable": true
+          },
+          "requiresReconnect": {
+            "type": "boolean"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.CustomerInstagramMetric"
+            },
+            "nullable": true
+          },
+          "recentContent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramResource"
+            },
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.CustomerInstagramMetric": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "freshness": {
             "type": "string",
             "nullable": true
           }
@@ -1285,6 +1640,9 @@
   "tags": [
     {
       "name": "AdvancedBrowser"
+    },
+    {
+      "name": "CustomerDashboard"
     },
     {
       "name": "GoogleAuth"
