@@ -286,6 +286,79 @@
         }
       }
     },
+    "/api/me": {
+      "get": {
+        "tags": [
+          "VitreumCurrentUser"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Identity.VitreumCurrentUser"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Identity.VitreumCurrentUser"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Identity.VitreumCurrentUser"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner/identity/users/{userId}/capabilities/platform-owner": {
+      "put": {
+        "tags": [
+          "VitreumOwnerIdentity"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "VitreumOwnerIdentity"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/auth/session": {
       "get": {
         "tags": [
@@ -438,6 +511,36 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Identity.VitreumCurrentUser": {
+        "type": "object",
+        "properties": {
+          "authenticated": {
+            "type": "boolean"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "platformOwner": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.AdvancedViewerStatus": {
         "type": "object",
         "properties": {
@@ -574,6 +677,12 @@
     },
     {
       "name": "SystemStatus"
+    },
+    {
+      "name": "VitreumCurrentUser"
+    },
+    {
+      "name": "VitreumOwnerIdentity"
     },
     {
       "name": "VitreumSession"
