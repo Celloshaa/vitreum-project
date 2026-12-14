@@ -24,7 +24,10 @@ const createMediaUpload = vi.hoisted(() => vi.fn().mockResolvedValue({
 const completeMediaUpload = vi.hoisted(() => vi.fn().mockResolvedValue({
   id: "upload_1", url: "https://media.example.test/photo.jpg", status: "completed"
 }));
-const createUploadLink = vi.hoisted(() => vi.fn().mockResolvedValue({
+const createUploadLink = vi.hoisted(() => vi.fn<() => Promise<{
+  id: string; uploadUrl: string | null; status: string; files: unknown[];
+  expiresAt: string; createdAt: string; completedAt: string | null;
+}>>().mockResolvedValue({
   id: "upload_link_1", uploadUrl: "https://uploads.example.test/link/1", status: "pending", files: [],
   expiresAt: "2026-12-14T12:30:00Z", createdAt: "2026-12-14T12:00:00Z", completedAt: null
 }));
@@ -304,6 +307,20 @@ it("creates a temporary upload page and adds completed files to the composer", a
   expect(screen.getByLabelText("Public HTTPS media URLs, one per line"))
     .toHaveValue("https://media.example.test/photo.jpg");
   expect(await screen.findByText(/Upload page status: completed/)).toBeInTheDocument();
+});
+
+it("fails closed when a temporary upload page has no URL", async () => {
+  createUploadLink.mockResolvedValueOnce({
+    id: "upload_link_missing", uploadUrl: null, status: "pending", files: [],
+    expiresAt: "2026-12-14T12:30:00Z", createdAt: "2026-12-14T12:00:00Z", completedAt: null
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: "Create temporary upload page" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("The temporary upload page is unavailable.");
+  expect(screen.queryByRole("link", { name: "Open temporary upload page" })).not.toBeInTheDocument();
 });
 
 it("changes and stops the repost schedule from an existing Instagram post", async () => {

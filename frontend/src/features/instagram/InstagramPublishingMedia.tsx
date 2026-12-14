@@ -124,6 +124,7 @@ export function InstagramMediaUploadLink({ onFiles }: { onFiles: (urls: string[]
     }
   });
   const current = refresh.data ?? link;
+  const uploadUrl = link?.uploadUrl?.trim() || undefined;
   return <div className="space-y-2 rounded-xl border border-white/15 p-3">
     <div>
       <p className="font-medium">Upload from this device</p>
@@ -133,13 +134,15 @@ export function InstagramMediaUploadLink({ onFiles }: { onFiles: (urls: string[]
       <ActionButton type="button" quiet disabled={create.isPending} onClick={() => create.mutate()}>
         Create temporary upload page
       </ActionButton>
-    ) : (
+    ) : uploadUrl ? (
       <div className="flex flex-wrap items-center gap-2">
-        <a href={link.uploadUrl} target="_blank" rel="noopener noreferrer" className="underline">Open temporary upload page</a>
+        <a href={uploadUrl} target="_blank" rel="noopener noreferrer" className="underline">Open temporary upload page</a>
         <ActionButton type="button" quiet disabled={refresh.isPending || !link.id} onClick={() => refresh.mutate()}>
           Use uploaded files
         </ActionButton>
       </div>
+    ) : (
+      <p role="alert">The temporary upload page is unavailable.</p>
     )}
     {create.isError && <p role="alert">{create.error.message}</p>}
     {refresh.isError && <p role="alert">{refresh.error.message}</p>}
