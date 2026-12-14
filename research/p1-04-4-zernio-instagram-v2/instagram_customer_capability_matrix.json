@@ -1193,10 +1193,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountBoost",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Boost an existing post as an ad in an ad account"
       },
-      "requestSha256": "c3caa49612523d02e03e8b8db21863a7224775f4bc3e4b93258d8cc807f13141",
+      "requestSha256": "44d5213446a88e1d83274e25e1f5a0a8f3ee86cebab33f26125f0338083486be",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -2767,10 +2767,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountCreative",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation"
       },
-      "requestSha256": "66b011bc30d3e375c98e57002af3cb45950f98b9bc71676d90a5bd765bf9cec8",
+      "requestSha256": "42a8a6c5e6f25309fe11bd36e3ced3bbf5e17ec4e1bf64dc48aebc4e05d67779",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -3046,10 +3046,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountMessagingAd",
-        "reviewedOpenApiVersion": "2.20261214.112013",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Create a click-to-message or click-to-call ad in a Meta ad account"
       },
-      "requestSha256": "779ac5430c4f6d9126236e7ddfc1ccb2cfd44c72d356d1155a6826b8205bc17f",
+      "requestSha256": "0bccbf780979f532e836b4f3a3e4427c10aa954a7adea3b9322b54048297827b",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -7178,6 +7178,37 @@
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "providerDescription": "The Instagram account the ad runs as (the creative's instagram_user_id), on create and with adSetId alike. Omitted, it is the Instagram account linked to the Page. Given, it is never swapped: one the ad account cannot use fails with insufficient_permissions on instagramAccountId. List the usable ones with GET /ad-accounts/{adAccountId}/instagram-identities."
+        },
+        {
+          "field": "conversionEvent",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "INITIATED_CHECKOUT",
+              "ADD_TO_CART",
+              "ADD_PAYMENT_INFO",
+              "ADD_TO_WISHLIST",
+              "COMPLETE_REGISTRATION",
+              "START_TRIAL",
+              "SUBSCRIBE",
+              "CONTENT_VIEW",
+              "SEARCH"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "Customer-selectable optimization event for OFFSITE_CONVERSIONS is present in the current provider contract but not yet bound through the typed Vitreum messaging-ad capability.",
+          "providerDescription": "The standard pixel event the ad set optimizes for. Required with optimizationGoal OFFSITE_CONVERSIONS, refused otherwise."
+        },
+        {
+          "field": "pixelId",
+          "schema": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "status": "missing_must_implement",
+          "reason": "Customer Meta pixel/dataset selection for OFFSITE_CONVERSIONS is present in the current provider contract but not yet bound through the typed Vitreum messaging-ad capability.",
+          "providerDescription": "The Meta pixel (dataset) that records the conversion. Required with optimizationGoal OFFSITE_CONVERSIONS, refused otherwise."
         }
       ]
     },
@@ -7193,10 +7224,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountPreview",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative"
       },
-      "requestSha256": "47d175367d1d7d215c3d4f7b542ae1ed144bd37f6dd36d62dc079e92b777822b",
+      "requestSha256": "feb68830bd2740ffbe6d188abe25d2cf83ecb764161f3bbfae38dbc41240f447",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13480,10 +13511,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountHealth",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp"
       },
-      "requestSha256": "b71017e278f3230543052c53065ef5ed4ab66e0af85edebf05609cb7091d2667",
+      "requestSha256": "1b48651d03c7e63390619ebf0fbd46a9349cba43396cc017fd44640d3358b2d8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13521,10 +13552,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountPartnershipContent",
-        "reviewedOpenApiVersion": "2.20261214.112013",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta"
       },
-      "requestSha256": "819c50a134346a4260f9c28bd18370d028c8ed43912a2a8fcf49125cf7681243",
+      "requestSha256": "ed80f1434816822963bf3d99a1e0f364d4c4423e29c910f1bcdef52ead11addb",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13557,6 +13588,16 @@
           "status": "missing_must_implement",
           "reason": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost.",
           "providerDescription": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost."
+        },
+        {
+          "field": "query.instagramAccountId",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "The current provider contract lets the customer disambiguate the Instagram account used for partnership-content reads, but Vitreum has not yet exposed this query binding.",
+          "providerDescription": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account."
         }
       ]
     },
@@ -16620,10 +16661,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountAds",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the ads of an ad account, newest created first"
       },
-      "requestSha256": "ce652492740a7dc26974fde75c2bbbab752ba3b81517f6782394f38532235386",
+      "requestSha256": "b59e00bc8b6d00b7932c4a583643db95a64abf3f7d186d983de7ba8139bb116e",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -16836,10 +16877,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountCampaigns",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the campaigns of an ad account with their metrics, ad sets and ads"
       },
-      "requestSha256": "6c48a905e67d2a273d14183b6e688ab0261dc808d4ad61ebb51b6ce6a7c12f15",
+      "requestSha256": "b232b744453147690e40d6eae98858ddb023d777e9cadc4f70b3a5ae68709f6a",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -17119,10 +17160,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountInstagramIdentities",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer"
       },
-      "requestSha256": "b71017e278f3230543052c53065ef5ed4ab66e0af85edebf05609cb7091d2667",
+      "requestSha256": "1b48651d03c7e63390619ebf0fbd46a9349cba43396cc017fd44640d3358b2d8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -17318,10 +17359,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomationRuns",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the runs of an automation"
       },
-      "requestSha256": "0114ac62771f0e1dd2085155a87980e0778d96f4617f4fa608d45b2f42c6f423",
+      "requestSha256": "e8e1f9e4fac0630132e1fcb2a498b8def7f903e169fbdf90e5d371c481c60c5c",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -17383,6 +17424,29 @@
           "reason": "For Instagram comment automations. The validated enum is mapped to the provider status name.",
           "providerDescription": "live: running or waiting. completed: done (for comment automations, the DM went out). exited: stopped early, with the reason in exitReason.",
           "vitreumField": "CommentAutomationRuns.Status"
+        },
+        {
+          "field": "query.since",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The current provider contract supports customer filtering of automation runs by start time, but the typed Vitreum run-history request has not yet bound this query.",
+          "providerDescription": "Runs started at or after this time; ISO 8601, date-only midnight UTC, or date/time without offset read in UTC."
+        },
+        {
+          "field": "query.checks",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "acted",
+              "all"
+            ],
+            "default": "acted"
+          },
+          "status": "missing_must_implement",
+          "reason": "The current provider contract lets customers include no-op ad-rule/event/scheduled automation checks, but the typed Vitreum run-history request has not yet bound this query.",
+          "providerDescription": "acted lists checks that acted or tried to; all also includes checks that did nothing with exit reasons."
         }
       ]
     },
@@ -26066,10 +26130,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateAdAccountCampaign",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks"
       },
-      "requestSha256": "357969e189c21ea75f3e4c2ba299c6d2bfd3574ee89e5aa3f3828ed6983c16a0",
+      "requestSha256": "0bb49c5e9fa5c34000a7c6ef4d1c1bad85a5af9a8e83da71b41938a4234abba0",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
