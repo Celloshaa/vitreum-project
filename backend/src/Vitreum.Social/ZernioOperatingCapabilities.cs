@@ -100,6 +100,8 @@ internal sealed partial class ZernioOperatingPort
             {
                 SendMessage send => send with { ConversationId = ownedId },
                 DeleteInboxCopy delete => delete with { ConversationId = ownedId },
+                MarkRead read => read with { ConversationId = ownedId },
+                SetConversationStatus status => status with { ConversationId = ownedId },
                 _ => command
             };
         }

@@ -13,6 +13,8 @@ public sealed record InstagramInboxMessage(string Id, string Direction, string? 
 public sealed record InstagramInboxRemoval(Guid RequestId, bool? Confirmed);
 public sealed record InstagramInboxSend(Guid RequestId, string? Text, string? AttachmentUrl, string? AttachmentType, InstagramMessageOptions? Options);
 public sealed record InstagramInboxReceipt(string State, long? DeletedMessages = null);
+public sealed record InstagramInboxConversationChange(Guid RequestId, InstagramInboxConversationAction? Action);
+public enum InstagramInboxConversationAction { MarkRead, Archive, Reopen }
 
 [ApiController]
 [Route("api/admin/instagram/inbox")]
@@ -101,6 +103,40 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
         {
             var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.inbox.send:{send.RequestId:N}",
                 new SendMessage(conversationId, send.Text ?? "", send.AttachmentUrl, send.AttachmentType, Options: send.Options), cancellationToken);
+            return new InstagramInboxReceipt(result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    [HttpPost("conversations/{conversationId}/actions")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramInboxReceipt>> ChangeConversation(string conversationId,
+        [FromBody] InstagramInboxConversationChange change, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidConversation(conversationId) || change.RequestId == Guid.Empty)
+            return BadRequest();
+        InstagramCommand? command = change.Action switch
+        {
+            InstagramInboxConversationAction.MarkRead => new MarkRead(conversationId),
+            InstagramInboxConversationAction.Archive => new SetConversationStatus(conversationId, "archived"),
+            InstagramInboxConversationAction.Reopen => new SetConversationStatus(conversationId, "active"),
+            _ => null
+        };
+        if (command is null)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.inbox.change:{change.RequestId:N}", command, cancellationToken);
             return new InstagramInboxReceipt(result.State);
         }
         catch (SocialProviderException error)

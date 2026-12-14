@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router";
-import { listInstagramInbox, listInstagramMessages, removeInstagramInboxCopy, sendInstagramMessage, type InstagramInboxSend } from "@/api/instagramInbox";
+import {
+  changeInstagramConversation, listInstagramInbox, listInstagramMessages, removeInstagramInboxCopy,
+  sendInstagramMessage, type InstagramInboxConversationAction, type InstagramInboxSend
+} from "@/api/instagramInbox";
 import { useInstagramStatus, useSession } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
@@ -12,13 +15,18 @@ const inboxKey = ["admin", "instagram", "inbox"] as const;
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
 const isConfirmed = (state?: string | null) => state === "succeeded" || state === "reconciled";
 
-function InstagramConversation({ id, onRemove }: { id: string; onRemove: () => void }) {
+function InstagramConversation({ id, archived, onClose }: {
+  id: string;
+  archived: boolean;
+  onClose: (message: string) => void;
+}) {
   const client = useQueryClient();
   const [cursor, setCursor] = useState<string>();
   const [removal, setRemoval] = useState<string>();
   const [intent, setIntent] = useState<{ fingerprint: string; requestId: string }>();
   const [composerVersion, setComposerVersion] = useState(0);
   const [composeError, setComposeError] = useState<string>();
+  const [changeIntent, setChangeIntent] = useState<{ action: InstagramInboxConversationAction; requestId: string }>();
   const messages = useQuery({
     queryKey: [...inboxKey, "messages", id, cursor],
     queryFn: () => listInstagramMessages(id, cursor)
@@ -30,12 +38,28 @@ function InstagramConversation({ id, onRemove }: { id: string; onRemove: () => v
     mutationFn: (requestId: string) => removeInstagramInboxCopy(id, requestId),
     onSuccess: async (result) => {
       if (isConfirmed(result.state)) {
-        onRemove();
+        onClose("The stored inbox copy was removed.");
         await client.invalidateQueries({ queryKey: inboxKey });
       }
     }
   });
+  const change = useMutation({
+    mutationFn: ({ action, requestId }: NonNullable<typeof changeIntent>) =>
+      changeInstagramConversation(id, action, requestId),
+    onSuccess: async (result, { action }) => {
+      if (!isConfirmed(result.state)) return;
+      setChangeIntent(undefined);
+      if (action !== 0) onClose(action === 1 ? "Conversation archived." : "Conversation reopened.");
+      await client.invalidateQueries({ queryKey: inboxKey });
+    }
+  });
   const nextCursor = messages.data?.nextCursor;
+
+  function applyConversationAction(action: InstagramInboxConversationAction) {
+    const request = changeIntent?.action === action ? changeIntent : { action, requestId: crypto.randomUUID() };
+    setChangeIntent(request);
+    change.mutate(request);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,6 +97,15 @@ function InstagramConversation({ id, onRemove }: { id: string; onRemove: () => v
   return <SurfaceCard>
     <SurfaceCard.Header><SurfaceCard.Title>Messages</SurfaceCard.Title></SurfaceCard.Header>
     <SurfaceCard.Content className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <ActionButton type="button" quiet disabled={change.isPending} onClick={() => applyConversationAction(0)}>Mark as read</ActionButton>
+        <ActionButton type="button" quiet disabled={change.isPending} onClick={() => applyConversationAction(archived ? 2 : 1)}>
+          {archived ? "Reopen conversation" : "Archive conversation"}
+        </ActionButton>
+      </div>
+      {change.isError && <p role="alert">{change.error.message}</p>}
+      {change.isSuccess && <p role="status">{isConfirmed(change.data.state)
+        ? "Conversation marked as read." : "Conversation change is unconfirmed."}</p>}
       {messages.isPending && <p role="status">Loading messages…</p>}
       {messages.isError && <p role="alert">{messages.error.message}</p>}
       {messages.data?.items?.length === 0 && <p>No messages in this conversation.</p>}
@@ -129,7 +162,7 @@ export default function InstagramInboxPage() {
   const [unread, setUnread] = useState(false);
   const [archived, setArchived] = useState(false);
   const [selected, setSelected] = useState<string>();
-  const [removed, setRemoved] = useState(false);
+  const [notice, setNotice] = useState<string>();
   const connected = session.data?.authenticated === true && status.data?.state === "connected";
   const inbox = useQuery({
     queryKey: [...inboxKey, "threads", cursor, unread, archived],
@@ -160,13 +193,13 @@ export default function InstagramInboxPage() {
           {inbox.isPending && <p role="status">Loading conversations…</p>}
           {inbox.isError && <p role="alert">{inbox.error.message}</p>}
           {inbox.data?.items?.length === 0 && <p>No conversations in this view.</p>}
-          {removed && <p role="status">The stored inbox copy was removed.</p>}
+          {notice && <p role="status">{notice}</p>}
           <ul className="space-y-2">
             {inbox.data?.items?.map((thread, index) => {
               const label = thread.participantUsername ? `@${thread.participantUsername}` : thread.participantName || "Instagram conversation";
               return <li key={thread.id ?? index} className="rounded-xl border border-white/15 p-3">
                 {thread.id ? <button className="text-left font-medium underline" type="button" aria-pressed={selected === thread.id}
-                  onClick={() => { setSelected(thread.id ?? undefined); setRemoved(false); }}>{label}</button>
+                  onClick={() => { setSelected(thread.id ?? undefined); setNotice(undefined); }}>{label}</button>
                   : <p>{label}</p>}
                 <p className="text-sm text-foreground/65">{thread.contentNotRetained ? "Message content is unavailable." : thread.lastMessage}</p>
               </li>;
@@ -176,7 +209,8 @@ export default function InstagramInboxPage() {
           {cursor && <ActionButton type="button" quiet onClick={() => setCursor(undefined)}>First page</ActionButton>}
         </SurfaceCard.Content>
       </SurfaceCard>
-      {selected && <InstagramConversation key={selected} id={selected} onRemove={() => { setSelected(undefined); setRemoved(true); }} />}
+      {selected && <InstagramConversation key={selected} id={selected} archived={archived}
+        onClose={(message) => { setSelected(undefined); setNotice(message); }} />}
     </div> : <p role="status">Checking your Instagram account…</p>}
   </ProductShell>;
 }

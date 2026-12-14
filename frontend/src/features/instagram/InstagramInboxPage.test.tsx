@@ -6,6 +6,7 @@ import InstagramInboxPage from "./InstagramInboxPage";
 
 const send = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
@@ -13,10 +14,27 @@ vi.mock("@/api/instagramInbox", () => ({
   listInstagramInbox: vi.fn().mockResolvedValue({ items: [{ id: "thread", participantUsername: "visitor" }] }),
   listInstagramMessages: vi.fn().mockResolvedValue({ items: [{ id: "message", direction: "incoming", text: "Hello" }] }),
   sendInstagramMessage: send,
-  removeInstagramInboxCopy: remove
+  removeInstagramInboxCopy: remove,
+  changeInstagramConversation: change
 }));
 
 afterEach(cleanup);
+
+it("marks a viewed conversation read and archives it through explicit customer actions", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter><InstagramInboxPage /></MemoryRouter>
+    </QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+  expect(await screen.findByText("Conversation marked as read.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Archive conversation" }));
+  expect(await screen.findByText("Conversation archived.")).toBeInTheDocument();
+  expect(change).toHaveBeenNthCalledWith(1, "thread", 0, expect.any(String));
+  expect(change).toHaveBeenNthCalledWith(2, "thread", 1, expect.any(String));
+});
 
 it("sends a composed message and requires explicit confirmation before removing the provider copy", async () => {
   render(

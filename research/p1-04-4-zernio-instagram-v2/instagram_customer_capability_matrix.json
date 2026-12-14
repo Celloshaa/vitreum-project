@@ -8709,8 +8709,8 @@
       "path": "/conversations/{conversationId}/reads",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The customer can mark a viewed conversation read. Zernio attempts the Instagram read receipt on a best-effort basis.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConversationRead"
@@ -8722,17 +8722,20 @@
           "entryPoint": "MarkRead"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.ChangeConversation via AdminInstagramOperations",
+      "productReachability": "InstagramInboxPage, selected bound conversation controls",
+      "tests": [
+        "AdminInstagramOperationsTests.InboxCustomerActionsUseSeparateIdempotentCommands",
+        "InstagramInboxPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "status": "implemented",
+          "reason": "The adapter verifies the conversation against the bound Instagram account and uses the canonical provider ID.",
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
         }
       ]
@@ -12201,7 +12204,7 @@
       "adminReachability": "InstagramInboxController.RemoveProviderCopy via AdminInstagramOperations",
       "productReachability": "Instagram inbox → Remove provider inbox copy → POST /api/admin/instagram/inbox/conversations/{conversationId}/remove-provider-copy",
       "tests": [
-        "AdminInstagramOperationsTests.InboxCustomerSendAndProviderCopyRemovalUseSeparateIdempotentCommands",
+        "AdminInstagramOperationsTests.InboxCustomerActionsUseSeparateIdempotentCommands",
         "InstagramInboxPage.test.tsx"
       ],
       "payload": [
@@ -19056,7 +19059,7 @@
       "adminReachability": "InstagramInboxController.Send via AdminInstagramOperations",
       "productReachability": "InstagramInboxPage and InstagramMessageOptions, for existing bound conversations",
       "tests": [
-        "AdminInstagramOperationsTests.InboxCustomerSendAndProviderCopyRemovalUseSeparateIdempotentCommands",
+        "AdminInstagramOperationsTests.InboxCustomerActionsUseSeparateIdempotentCommands",
         "InstagramInboxPage.test.tsx"
       ],
       "payload": [
@@ -23295,8 +23298,8 @@
       "path": "/conversations/{conversationId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Archive and reopen map explicitly to archived and active.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateConversation"
@@ -23308,17 +23311,20 @@
           "entryPoint": "SetConversationStatus"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.ChangeConversation via AdminInstagramOperations",
+      "productReachability": "InstagramInboxPage, selected bound conversation controls",
+      "tests": [
+        "AdminInstagramOperationsTests.InboxCustomerActionsUseSeparateIdempotentCommands",
+        "InstagramInboxPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "status": "implemented",
+          "reason": "The adapter verifies the conversation against the bound Instagram account and uses the canonical provider ID.",
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
         },
         {
@@ -23330,8 +23336,8 @@
               "archived"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "implemented",
+          "reason": "Archive and reopen map explicitly to archived and active.",
           "providerDescription": "Gmail and Outlook threads are archived or reopened in the mailbox first, so a provider refusal leaves the conversation unchanged. To mark a conversation read, use POST /conversations/{conversationId}/reads."
         }
       ]

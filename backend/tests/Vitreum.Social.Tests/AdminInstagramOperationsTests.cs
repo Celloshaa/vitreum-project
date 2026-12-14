@@ -226,7 +226,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
-    public async Task InboxCustomerSendAndProviderCopyRemovalUseSeparateIdempotentCommands()
+    public async Task InboxCustomerActionsUseSeparateIdempotentCommands()
     {
         var ct = TestContext.Current.CancellationToken;
         var identity = GetRequiredService<VitreumIdentityService>();
@@ -250,6 +250,19 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.Equal("confirmed", send.Value?.State);
         Assert.Equal(new SendMessage("thread_42", "Hello", Options: options), probe.Command);
         Assert.Equal($"admin.customer.inbox.send:{commandId:N}", probe.CommandIdentity);
+
+        var archive = new InstagramInboxConversationChange(commandId, InstagramInboxConversationAction.Archive);
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.ChangeConversation("thread_42", archive, ct)).Result).StatusCode);
+        Assert.IsType<SendMessage>(probe.Command);
+        controller.Request.Headers.Remove("Sec-Fetch-Site");
+        Assert.Equal("confirmed", (await controller.ChangeConversation("thread_42", archive, ct)).Value?.State);
+        Assert.Equal(new SetConversationStatus("thread_42", "archived"), probe.Command);
+        Assert.Equal($"admin.customer.inbox.change:{commandId:N}", probe.CommandIdentity);
+        var read = new InstagramInboxConversationChange(Guid.NewGuid(), InstagramInboxConversationAction.MarkRead);
+        Assert.Equal("confirmed", (await controller.ChangeConversation("thread_42", read, ct)).Value?.State);
+        Assert.Equal(new MarkRead("thread_42"), probe.Command);
+        Assert.Equal($"admin.customer.inbox.change:{read.RequestId:N}", probe.CommandIdentity);
 
         var result = await controller.RemoveProviderCopy("thread_42", removal with { Confirmed = true }, ct);
         Assert.Equal("confirmed", result.Value?.State);
