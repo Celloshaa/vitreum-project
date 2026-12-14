@@ -180,16 +180,19 @@ public sealed class InstagramPublishingController(
 
         var filename = request.Filename?.Trim();
         var contentType = request.ContentType?.Trim().ToLowerInvariant();
+        var size = request.Size;
         if (request.RequestId == Guid.Empty || string.IsNullOrWhiteSpace(filename) ||
             contentType is null || !AllowedMediaUploadContentTypes.Contains(contentType) ||
-            request.Size is < 0 or > MaxMediaUploadBytes)
+            size is < 0 or > MaxMediaUploadBytes ||
+            size is { } requestedSize && requestedSize != decimal.Truncate(requestedSize))
             return BadRequest();
+        var byteSize = size is { } validSize ? decimal.ToInt64(validSize) : (long?)null;
 
         try
         {
             var result = await operations.ExecuteAsync(principal.Value.TenantId,
                 $"admin.customer.media-upload:{request.RequestId:N}",
-                new BeginUpload(filename, contentType, request.Size), cancellationToken);
+                new BeginUpload(filename, contentType, byteSize), cancellationToken);
             if (result.Result?.Payload is not InstagramProviderMediaUpload upload ||
                 string.IsNullOrWhiteSpace(upload.Id) || !ValidHttpsUrl(upload.UploadUrl) ||
                 !ValidHttpsUrl(upload.Url) || upload.ExpiresIn < 0)

@@ -121,6 +121,8 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
         Assert.IsType<BadRequestResult>((await controller.CreateMediaUpload(
             new(Guid.NewGuid(), "photo.bin", "application/octet-stream", 123m), ct)).Result);
+        Assert.IsType<BadRequestResult>((await controller.CreateMediaUpload(
+            new(Guid.NewGuid(), "photo.jpg", "image/jpeg", 123.5m), ct)).Result);
 
         using var createJson = JsonDocument.Parse("""
             {"id":"upload_1","uploadUrl":"https://uploads.example.test/direct/1",
@@ -133,7 +135,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.Equal("https://uploads.example.test/direct/1", ticket?.UploadUrl);
         Assert.Equal("https://media.example.test/photo.jpg", ticket?.Url);
         Assert.Equal(3600m, ticket?.ExpiresIn);
-        Assert.Equal(new BeginUpload("photo.jpg", "image/jpeg", 123m), probe.Command);
+        Assert.Equal(new BeginUpload("photo.jpg", "image/jpeg", 123L), probe.Command);
         Assert.Equal($"admin.customer.media-upload:{createId:N}", probe.CommandIdentity);
 
         var completeId = Guid.NewGuid();
