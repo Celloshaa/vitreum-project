@@ -1052,7 +1052,7 @@ internal sealed partial class ZernioOperatingPort
     private static string? ResourceId(JsonElement value) =>
         Read(value, "id") ?? Read(value, "jobId") ?? Read(value, "uploadId") ?? Read(value, "windowId") ?? Read(value, "messageId");
 
-    private static object UpdateBody(string accountId, string profileId, UpdatePost request)
+    private static Dictionary<string, JsonElement> UpdateBody(string accountId, string profileId, UpdatePost request)
     {
         if (request.Post is { } post && request.Changes is null)
             return JsonSerializer.SerializeToElement(PostBody(accountId, profileId, post), ZernioV2Client.JsonOptions)
@@ -1066,7 +1066,7 @@ internal sealed partial class ZernioOperatingPort
             changes.Text?.Length > 2200 || changes.Title?.Length > 2200 || !ValidPublicationMetadata(changes.TimeZone,
                 changes.Tags, changes.Hashtags, changes.Mentions))
             throw Refused("instagram_post_invalid_changes");
-        return new
+        var body = new
         {
             content = changes.Text,
             title = changes.Title,
@@ -1078,6 +1078,8 @@ internal sealed partial class ZernioOperatingPort
             hashtags = changes.Hashtags,
             mentions = changes.Mentions
         };
+        return JsonSerializer.SerializeToElement(body, ZernioV2Client.JsonOptions)
+            .EnumerateObject().ToDictionary(field => field.Name, field => field.Value.Clone());
     }
     private static string Escape(object value) => Uri.EscapeDataString(value.ToString()!);
     private static SocialProviderException Neutral(ZernioGatewayException e) => new(e.Code, new(e.Code, e.ProviderRequestId, e.RetryAfter));

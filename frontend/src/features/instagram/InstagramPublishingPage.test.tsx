@@ -339,10 +339,13 @@ it("reports validation issues from the current composer without publishing", asy
     target: { value: "https://example.test/photo.jpg" }
   });
   fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Check this" } });
-  fireEvent.change(screen.getByLabelText("Publishing title"), { target: { value: "Winter launch" } });
-  fireEvent.change(screen.getByLabelText("Publication tags (comma-separated)"), { target: { value: "Campaign, Winter" } });
-  fireEvent.change(screen.getByLabelText("Hashtag labels (comma-separated)"), { target: { value: "snow" } });
-  fireEvent.change(screen.getByLabelText("Mention labels (comma-separated)"), { target: { value: "creator" } });
+  const options = screen.getByText("Instagram post options").closest("details");
+  if (!options) throw new Error("Missing Instagram post options");
+  const composer = within(options);
+  fireEvent.change(composer.getByLabelText("Publishing title"), { target: { value: "Winter launch" } });
+  fireEvent.change(composer.getByLabelText("Publication tags (comma-separated)"), { target: { value: "Campaign, Winter" } });
+  fireEvent.change(composer.getByLabelText("Hashtag labels (comma-separated)"), { target: { value: "snow" } });
+  fireEvent.change(composer.getByLabelText("Mention labels (comma-separated)"), { target: { value: "creator" } });
   fireEvent.click(screen.getByRole("button", { name: "Validate post" }));
   expect(await screen.findByText("error Media could not be published.")).toBeInTheDocument();
   expect(screen.getByText("Caption length 44 of 2200")).toBeInTheDocument();
