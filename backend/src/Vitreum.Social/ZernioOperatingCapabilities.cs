@@ -703,9 +703,9 @@ internal sealed partial class ZernioOperatingPort
             {
                 if (runParent?.Kind.Value != "workflow")
                     throw Refused("instagram_automation_events_require_workflow");
-                var detail = client.Send<JsonElement>(HttpMethod.Get,
+                var runDetail = client.Send<JsonElement>(HttpMethod.Get,
                     $"/automations/{Escape(runEvents.AutomationId)}/runs/{Escape(runEvents.RunId)}", "getAutomationRun");
-                RequireMatchingAutomationRun(ProjectResponse("getAutomationRun", detail)
+                RequireMatchingAutomationRun(ProjectResponse("getAutomationRun", runDetail)
                     .RequirePayload<InstagramProviderAutomationRunDetail>(), runEvents.AutomationId, runEvents.RunId, "workflow");
             }
             var conversationId = request switch
@@ -927,7 +927,7 @@ internal sealed partial class ZernioOperatingPort
                     Payload = new InstagramProviderListAutomationsResponse
                     {
                         Data = pageOfAutomations.Data.Where(item => OwnsInstagramAutomation(item, accountId, profileId) &&
-                            item.Kind.Value == ((CommentAutomations)request).Kind.ToString().ToLowerInvariant()).ToList(),
+                            string.Equals(item.Kind.Value, ((CommentAutomations)request).Kind.ToString(), StringComparison.OrdinalIgnoreCase)).ToList(),
                         Pagination = pageOfAutomations.Pagination
                     }
                 };

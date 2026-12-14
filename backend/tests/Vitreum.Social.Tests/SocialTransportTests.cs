@@ -161,7 +161,8 @@ public sealed class SocialTransportTests
             }
         };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var read = new CommentAutomationRuns("target", InstagramAutomationRunStatus.Completed);
+        var read = new CommentAutomationRuns("target", InstagramAutomationRunStatus.Completed,
+            DateTimeOffset.Parse("2026-12-01T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture), true);
         if (returnedParent == "target")
         {
             var result = adapter.Read("mine", "profile", read, new("more", 25))
@@ -176,6 +177,8 @@ public sealed class SocialTransportTests
         Assert.Equal(2, handler.Calls);
         Assert.Contains("/automations/target/runs?", handler.Path);
         Assert.Contains("status=completed", handler.Path);
+        Assert.Contains("since=2026-12-01", handler.Path);
+        Assert.Contains("checks=true", handler.Path);
         Assert.Contains("cursor=more", handler.Path);
     }
 

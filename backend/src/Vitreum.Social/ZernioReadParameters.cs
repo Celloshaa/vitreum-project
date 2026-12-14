@@ -42,7 +42,7 @@ internal static class ZernioReadParameters
         "getAutomationCatalog" => [],
         "listAutomations" => ["limit", "cursor", "kind", "profileId", "q"],
         "getAutomation" => ["include"],
-        "listAutomationRuns" => ["limit", "cursor", "status"],
+        "listAutomationRuns" => ["limit", "cursor", "status", "since", "checks"],
         "getAutomationRun" => [],
         "listAutomationRunEvents" => ["limit"],
         "listCommentedPosts" => ["limit", "cursor", "profileId", "accountId", "platform", "minComments", "since", "sort"],

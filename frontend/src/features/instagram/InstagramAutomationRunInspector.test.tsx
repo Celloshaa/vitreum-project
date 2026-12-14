@@ -19,13 +19,13 @@ it("loads the selected run and its workflow events only when opened", async () =
   expect(reads.run).not.toHaveBeenCalled();
   const inspector = screen.getByText("Inspect run").closest("details");
   if (!inspector) throw new Error("Missing run inspector");
-  inspector.open = true; fireEvent.toggle(inspector);
+  inspector.open = true; fireEvent(inspector, new Event("toggle"));
   await screen.findByText("node completed Delivery confirmed");
   expect(reads.run).toHaveBeenCalledWith("owned", "run-1");
   expect(reads.events).not.toHaveBeenCalled();
   const history = screen.getByText("Workflow events").closest("details");
   if (!history) throw new Error("Missing event history");
-  history.open = true; fireEvent.toggle(history);
+  history.open = true; fireEvent(history, new Event("toggle"));
   await waitFor(() => expect(reads.events).toHaveBeenCalledWith("owned", "run-1"));
   await screen.findByText(/node_executed matched/);
 });
