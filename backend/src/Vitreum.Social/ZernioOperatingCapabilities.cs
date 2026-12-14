@@ -242,7 +242,7 @@ internal sealed partial class ZernioOperatingPort
         CheckAccountHealth => ($"/accounts/{Escape(accountId)}/health-checks", "createAccountHealthCheck"),
         AccountPosts => ($"/accounts/{Escape(accountId)}/posts", "listAccountPosts"),
         AccountStories => ($"/accounts/{Escape(accountId)}/stories", "listAccountStories"),
-        AccountRelationship c => ($"/accounts/{Escape(accountId)}/relationships/{Escape(c.UserId)}", "getAccountRelationship"),
+        AccountRelationship { UserId: { } userId } => ($"/accounts/{Escape(accountId)}/relationships/{Escape(userId)}", "getAccountRelationship"),
         AccountMention c => ($"/accounts/{Escape(accountId)}/mentions/{Escape(c.MentionId)}", "getAccountMention"),
         AccountMentions => ($"/accounts/{Escape(accountId)}/mentions", "listAccountMentions"),
         AccountProfileLookup => ($"/accounts/{Escape(accountId)}/profile-lookups", "getProfileLookup"),
@@ -293,6 +293,21 @@ internal sealed partial class ZernioOperatingPort
     public InstagramProviderResult Read(string accountId, string profileId, InstagramRead request, SocialPageRequest page)
     {
         page.Validate();
+        if (request is AccountRelationship relationshipRequest)
+        {
+            if (relationshipRequest.ConversationId is { } conversation)
+            {
+                if (relationshipRequest.UserId is not null)
+                    throw Refused("instagram_relationship_invalid_scope");
+                var thread = Read(accountId, profileId, new Conversation(conversation), new())
+                    .RequirePayload<InstagramProviderConversationDetail>();
+                if (string.IsNullOrWhiteSpace(thread.ParticipantId))
+                    throw Refused("instagram_relationship_participant_unavailable");
+                request = relationshipRequest with { UserId = thread.ParticipantId, ConversationId = null };
+            }
+            else if (string.IsNullOrWhiteSpace(relationshipRequest.UserId))
+                throw Refused("instagram_relationship_invalid_scope");
+        }
         var mapped = MapRead(accountId, profileId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
         if ((request is Posts or Conversations) && !string.IsNullOrEmpty(profileId)) query["profileId"] = profileId;
@@ -411,6 +426,12 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is AccountRelationship person)
+            {
+                var relationshipResult = projected.RequirePayload<InstagramProviderAccountRelationship>();
+                if (relationshipResult.AccountId != accountId || relationshipResult.UserId != person.UserId)
+                    throw Refused("instagram_relationship_scope_mismatch");
+            }
             var wrongQueue = (request, projected.Payload) switch
             {
                 (PublishingQueues, InstagramProviderListQueuesResponse queues) => queues.Data.Any(queue => queue.ProfileId != profileId),

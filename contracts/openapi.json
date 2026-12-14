@@ -1206,6 +1206,53 @@
         }
       }
     },
+    "/api/admin/instagram/inbox/conversations/{conversationId}/contact": {
+      "get": {
+        "tags": [
+          "InstagramInbox"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxContact"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxContact"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxContact"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/inbox/conversations/{conversationId}/messages": {
       "get": {
         "tags": [
@@ -4034,6 +4081,41 @@
           },
           "requiresExternalView": {
             "type": "boolean",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramInboxContact": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "isFollower": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "isFollowedByAccount": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "followerCount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "isVerified": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "unavailableReason": {
+            "type": "string",
             "nullable": true
           }
         },

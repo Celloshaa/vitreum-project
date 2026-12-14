@@ -13,6 +13,7 @@ const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }
 const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const react = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const refresh = vi.hoisted(() => vi.fn().mockResolvedValue({ url: "https://example.test/attachment" }));
+const contact = vi.hoisted(() => vi.fn().mockResolvedValue({ username: "contact", isFollower: true, followerCount: 23 }));
 const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
   { conversationId: "thread", username: "found-visitor", text: "Last message", archived: false }
 ] }));
@@ -42,10 +43,21 @@ vi.mock("@/api/instagramInbox", () => ({
   changeInstagramConversation: change,
   reactToInstagramMessage: react,
   refreshInstagramAttachment: refresh,
+  readInstagramInboxContact: contact,
   searchInstagramInbox: search
 }));
 
 afterEach(cleanup);
+
+it("loads and refreshes the relationship for the selected Instagram conversation", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramInboxPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check Instagram contact relationship" }));
+  expect(await screen.findByText("Follows your Instagram account")).toBeInTheDocument();
+  expect(contact).toHaveBeenLastCalledWith("thread", false);
+  fireEvent.click(screen.getByRole("button", { name: "Refresh Instagram contact relationship" }));
+  await waitFor(() => expect(contact).toHaveBeenLastCalledWith("thread", true));
+});
 
 it("replies to Instagram mentions through the Admin API with the active page scope", async () => {
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramInboxPage /></MemoryRouter></QueryClientProvider>);

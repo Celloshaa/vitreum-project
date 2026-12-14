@@ -521,6 +521,41 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InstagramContactRelationshipResolvesTheParticipantWithinTheSameBoundAccount()
+    {
+        var calls = new List<string>();
+        var handler = new Handler
+        {
+            Respond = request =>
+            {
+                var location = request.RequestUri!.AbsoluteUri;
+                calls.Add(location);
+                var payload = location.Contains("/conversations/", StringComparison.Ordinal)
+                    ? """
+                      {"id":"thread","platformConversationId":"native-thread","accountId":"own","accountUsername":"shop","pageId":null,
+                       "platform":"instagram","status":"active","participantId":"ig-person","participantUsername":"person",
+                       "participantPicture":null,"participants":[],"adAttribution":null}
+                      """
+                    : """
+                      {"userId":"ig-person","accountId":"own","isFollower":true,"isFollowedByAccount":false,"followerCount":23,
+                       "isVerified":false,"username":"person","name":"Person","unavailableReason":null}
+                      """;
+                return new(HttpStatusCode.OK) { Content = new StringContent(payload) };
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var query = new AccountRelationship(Refresh: true, ConversationId: "thread");
+        var denied = Assert.Throws<SocialProviderException>(() => adapter.Read("other", "profile", query, new()));
+        Assert.Equal("instagram_conversation_not_found", denied.Code);
+        Assert.Single(calls);
+
+        var relationship = adapter.Read("own", "profile", query, new()).RequirePayload<InstagramProviderAccountRelationship>();
+        Assert.True(relationship.IsFollower);
+        Assert.Equal(23m, relationship.FollowerCount);
+        Assert.EndsWith("/accounts/own/relationships/ig-person?refresh=true", calls[^1]);
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

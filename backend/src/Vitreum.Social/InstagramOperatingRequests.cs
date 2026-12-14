@@ -11,7 +11,7 @@ public sealed record AccountPosts() : InstagramRead;
 public enum InstagramStoryFeed { Story, Live }
 public sealed record AccountStories(InstagramStoryFeed Feed = InstagramStoryFeed.Story, bool IncludeExpired = false,
     int? RetainedLimit = null) : InstagramRead;
-public sealed record AccountRelationship(string UserId, bool Refresh = false) : InstagramRead;
+public sealed record AccountRelationship(string? UserId = null, bool Refresh = false, string? ConversationId = null) : InstagramRead;
 public sealed record AccountMention(string MentionId, string Kind) : InstagramRead;
 public sealed record AccountMentions() : InstagramRead;
 public sealed record AccountProfileLookup(string Username) : InstagramRead;

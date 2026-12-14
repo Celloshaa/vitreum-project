@@ -13362,7 +13362,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Inbox conversations can resolve an account-scoped participant relationship and refresh it. The provider also accepts comment author IDs from Instagram webhooks, but the standalone comment-activity path is still open. Meta only supplies a relationship when the person has messaged the connected account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountRelationship"
@@ -13374,17 +13374,21 @@
           "entryPoint": "AccountRelationship"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.Contact → AdminInstagramOperations → AccountRelationship",
+      "productReachability": "Inbox → selected conversation → Check Instagram contact relationship",
+      "tests": [
+        "SocialTransportTests.InstagramContactRelationshipResolvesTheParticipantWithinTheSameBoundAccount",
+        "InstagramInboxPage.test.tsx loads and refreshes the relationship for the selected Instagram conversation"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "path.userId",
@@ -13393,17 +13397,19 @@
             "pattern": "^[0-9]{1,30}$"
           },
           "status": "missing_must_implement",
-          "reason": "The Instagram-scoped id (IGSID) a webhook carries: sender.id of a message, author.id of a comment.",
-          "providerDescription": "The Instagram-scoped id (IGSID) a webhook carries: sender.id of a message, author.id of a comment."
+          "reason": "Conversation participants are implemented. The standalone comment-activity path is still open.",
+          "providerDescription": "The Instagram-scoped id (IGSID) a webhook carries: sender.id of a message, author.id of a comment.",
+          "vitreumField": "AccountRelationship.ConversationId resolves scoped ParticipantId"
         },
         {
           "field": "query.refresh",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow.",
-          "providerDescription": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow."
+          "providerDescription": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow.",
+          "vitreumField": "AccountRelationship.Refresh"
         }
       ]
     },

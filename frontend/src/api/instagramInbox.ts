@@ -21,6 +21,12 @@ export function listInstagramMessages(conversationId: string, cursor?: string) {
   }), "Messages in this conversation could not be loaded.");
 }
 
+export function readInstagramInboxContact(conversationId: string, refresh = false) {
+  return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/contact", {
+    params: { path: { conversationId }, query: { refresh } }
+  }), "The Instagram contact relationship could not be checked.");
+}
+
 export function searchInstagramInbox(body: InstagramInboxSearch) {
   return requireData(api.POST("/api/admin/instagram/inbox/search", { body }), "The Instagram inbox search could not be completed.");
 }

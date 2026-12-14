@@ -8,6 +8,8 @@ namespace Vitreum.Admin;
 public sealed record InstagramInboxThread(string? Id, string? ParticipantName, string? ParticipantUsername,
     string? LastMessage, string UpdatedTime, string Status, decimal? UnreadCount, bool? ContentNotRetained, string? UpdatedAt = null);
 public sealed record InstagramInboxConversationTotal(long Count, bool AtLeast);
+public sealed record InstagramInboxContact(string? Username, string? Name, bool? IsFollower, bool? IsFollowedByAccount, decimal? FollowerCount,
+    bool? IsVerified, string? UnavailableReason);
 public sealed record InstagramInboxConversationPage(IReadOnlyList<InstagramInboxThread> Items, string? NextCursor,
     InstagramInboxConversationTotal? Total, string? NextUpdatedSince);
 public sealed record InstagramInboxAttachment(string Type, string? Url, string? Name, bool? RequiresExternalView);
@@ -107,6 +109,36 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
                     page.Pagination.HasMore ? page.Pagination.NextCursor : null, page.Meta.ContentNotRetained),
                 _ => StatusCode(503)
             };
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    [HttpGet("conversations/{conversationId}/contact")]
+    public async Task<ActionResult<InstagramInboxContact>> Contact(string conversationId, [FromQuery] bool refresh = false,
+        CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidConversation(conversationId))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new AccountRelationship(Refresh: refresh, ConversationId: conversationId), cancellationToken: cancellationToken);
+            var contact = result.RequirePayload<InstagramProviderAccountRelationship>();
+            return new InstagramInboxContact(contact.Username, contact.Name, contact.IsFollower, contact.IsFollowedByAccount,
+                contact.FollowerCount, contact.IsVerified, contact.UnavailableReason);
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_relationship_participant_unavailable")
+        {
+            return new InstagramInboxContact(null, null, null, null, null, null, "participant_unavailable");
         }
         catch (SocialProviderException error)
         {
@@ -306,6 +338,7 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
         "command_intent_conflict" or "instagram_connection_required" or "reconnect_required" => 409,
         "instagram_conversation_not_found" or "resource_not_found" or "message_not_found" or "attachment_not_found" => 404,
         "instagram_inbox_scope_mismatch" => 503,
+        "instagram_relationship_scope_mismatch" => 503,
         "insufficient_permissions" => 403,
         "rate_limited" => 429,
         _ => error.Details?.RefusedBeforeExecution == true ? 400 : 503

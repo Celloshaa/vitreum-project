@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router";
 import {
-  changeInstagramConversation, listInstagramInbox, listInstagramMessages, removeInstagramInboxCopy,
+  changeInstagramConversation, listInstagramInbox, listInstagramMessages, readInstagramInboxContact, removeInstagramInboxCopy,
   sendInstagramMessage, type InstagramInboxConversationAction, type InstagramInboxSend
 } from "@/api/instagramInbox";
 import { useInstagramStatus, useSession } from "@/api/queries";
@@ -28,6 +28,7 @@ function InstagramConversation({ id, archived, onClose }: {
   const [cursor, setCursor] = useState<string>();
   const [removal, setRemoval] = useState<string>();
   const [intent, setIntent] = useState<{ fingerprint: string; requestId: string }>();
+  const contact = useMutation({ mutationFn: (refresh: boolean) => readInstagramInboxContact(id, refresh) });
   const [composerVersion, setComposerVersion] = useState(0);
   const [composeError, setComposeError] = useState<string>();
   const [changeIntent, setChangeIntent] = useState<{ action: InstagramInboxConversationAction; requestId: string }>();
@@ -101,6 +102,20 @@ function InstagramConversation({ id, archived, onClose }: {
   return <SurfaceCard>
     <SurfaceCard.Header><SurfaceCard.Title>Messages</SurfaceCard.Title></SurfaceCard.Header>
     <SurfaceCard.Content className="space-y-4">
+      <div>
+        <ActionButton type="button" quiet disabled={contact.isPending} onClick={() => contact.mutate(Boolean(contact.data))}>
+          {contact.isSuccess ? "Refresh Instagram contact relationship" : "Check Instagram contact relationship"}
+        </ActionButton>
+        {contact.isError && <p role="alert">{contact.error.message}</p>}
+        {contact.data && <div role="status">
+          {(contact.data.username || contact.data.name) && <p>{contact.data.username ? `@${contact.data.username}` : contact.data.name}
+            {contact.data.isVerified && " · Verified"}</p>}
+          {contact.data.isFollower != null && <p>{contact.data.isFollower ? "Follows your Instagram account" : "Does not follow your Instagram account"}</p>}
+          {contact.data.isFollowedByAccount != null && <p>{contact.data.isFollowedByAccount ? "You follow this contact" : "You do not follow this contact"}</p>}
+          {contact.data.followerCount != null && <p>{contact.data.followerCount.toLocaleString()} followers</p>}
+          {contact.data.unavailableReason && <p>Relationship unavailable ({contact.data.unavailableReason.replaceAll("_", " ")})</p>}
+        </div>}
+      </div>
       <div className="flex flex-wrap gap-2">
         <ActionButton type="button" quiet disabled={change.isPending} onClick={() => applyConversationAction(0)}>Mark as read</ActionButton>
         {archived !== true && <ActionButton type="button" quiet disabled={change.isPending}
