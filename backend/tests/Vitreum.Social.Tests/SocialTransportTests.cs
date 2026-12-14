@@ -94,6 +94,27 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InboxFilteringRequestsCountsAndKeepsTheInstagramAccountScope()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.NotFound) { Content = new StringContent("{}") }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile",
+            new Conversations(InstagramInboxStatus.Active, OnlyUnread: true, Tags: ["lead", "repeat"],
+                OldestFirst: true, IncludeTotal: true, IncludeUnreadCount: true), new("opaque", 25)));
+        Assert.Contains("profileId=profile", handler.Path);
+        Assert.Contains("accountId=mine", handler.Path);
+        Assert.Contains("platform=instagram", handler.Path);
+        Assert.Contains("status=active", handler.Path);
+        Assert.Contains("tags=lead%2Crepeat", handler.Path);
+        Assert.Contains("unread=true", handler.Path);
+        Assert.Contains("sort=last-message-asc", handler.Path);
+        Assert.Contains("include=total%2CunreadCount", handler.Path);
+    }
+
+    [Fact]
     public void MessageToAnotherBoundAccountStopsBeforeProviderWrite()
     {
         var handler = new Handler

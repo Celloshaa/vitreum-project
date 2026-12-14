@@ -6,7 +6,10 @@ using Volo.Abp.AspNetCore.Mvc;
 namespace Vitreum.Admin;
 
 public sealed record InstagramInboxThread(string? Id, string? ParticipantName, string? ParticipantUsername,
-    string? LastMessage, string UpdatedTime, string Status, decimal? UnreadCount, bool? ContentNotRetained);
+    string? LastMessage, string UpdatedTime, string Status, decimal? UnreadCount, bool? ContentNotRetained, string? UpdatedAt = null);
+public sealed record InstagramInboxConversationTotal(long Count, bool AtLeast);
+public sealed record InstagramInboxConversationPage(IReadOnlyList<InstagramInboxThread> Items, string? NextCursor,
+    InstagramInboxConversationTotal? Total, string? NextUpdatedSince);
 public sealed record InstagramInboxAttachment(string Type, string? Url, string? Name, bool? RequiresExternalView);
 public sealed record InstagramInboxMessage(string Id, string Direction, string? Text, string? Timestamp, string? DeliveryStatus,
     bool? Deleted, bool? ContentNotRetained, IReadOnlyList<InstagramInboxAttachment> Attachments);
@@ -29,8 +32,10 @@ public sealed record InstagramInboxSearchPage(IReadOnlyList<InstagramInboxSearch
 public sealed class InstagramInboxController(VitreumRequestSession sessions, AdminInstagramOperations operations) : AbpControllerBase
 {
     [HttpGet("conversations")]
-    public async Task<ActionResult<SocialPage<InstagramInboxThread>>> Conversations([FromQuery] string? cursor,
+    public async Task<ActionResult<InstagramInboxConversationPage>> Conversations([FromQuery] string? cursor,
         [FromQuery] int limit = 25, [FromQuery] bool unread = false, [FromQuery] bool archived = false,
+        [FromQuery] string? tags = null, [FromQuery] DateTimeOffset? updatedSince = null,
+        [FromQuery] bool oldestFirst = false, [FromQuery] bool includeTotal = false,
         CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = "no-store";
@@ -39,19 +44,24 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
             return Unauthorized();
         if (CrossSite())
             return StatusCode(403);
-        if (!ValidPage(cursor, limit))
+        var tagFilter = tags?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (!ValidPage(cursor, limit) || tags?.Length > 2048 || tagFilter?.Length > 20 ||
+            updatedSince is not null && (unread || oldestFirst || includeTotal))
             return BadRequest();
         try
         {
             var result = await operations.ReadAsync(principal.Value.TenantId,
-                new Conversations(archived ? InstagramInboxStatus.Archived : InstagramInboxStatus.Active, unread),
+                new Conversations(archived ? InstagramInboxStatus.Archived : InstagramInboxStatus.Active, unread,
+                    tagFilter, updatedSince, oldestFirst, includeTotal, IncludeUnreadCount: true),
                 new(cursor, limit), cancellationToken);
-            if (result.Payload is not InstagramProviderListConversationsResponse page)
+            if (result.Payload is not InstagramProviderListConversationsResponse page || page.Meta.AccountsFailed > 0)
                 return StatusCode(503);
-            return new SocialPage<InstagramInboxThread>(page.Data.Select(thread =>
+            return new InstagramInboxConversationPage(page.Data.Select(thread =>
                 new InstagramInboxThread(thread.Id, thread.ParticipantName, thread.ParticipantUsername, thread.LastMessage,
-                    thread.UpdatedTime, thread.Status.Value, thread.UnreadCount, thread.ContentNotRetained)).ToArray(),
-                page.Pagination.HasMore ? page.Pagination.NextCursor : null);
+                    thread.UpdatedTime, thread.Status.Value, thread.UnreadCount, thread.ContentNotRetained, thread.UpdatedAt)).ToArray(),
+                page.Pagination.HasMore ? page.Pagination.NextCursor : null,
+                page.Pagination.Total is { } total ? new(total.Count, total.Precision.Value == "atLeast") : null,
+                page.Pagination.HasMore ? null : page.Sync?.NextUpdatedSince);
         }
         catch (SocialProviderException error)
         {

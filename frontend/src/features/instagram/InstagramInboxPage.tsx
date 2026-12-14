@@ -167,13 +167,15 @@ export default function InstagramInboxPage() {
   const [cursor, setCursor] = useState<string>();
   const [unread, setUnread] = useState(false);
   const [archived, setArchived] = useState(false);
+  const [tags, setTags] = useState("");
+  const [oldestFirst, setOldestFirst] = useState(false);
   const [selected, setSelected] = useState<string>();
   const [selectedArchived, setSelectedArchived] = useState<boolean>();
   const [notice, setNotice] = useState<string>();
   const connected = session.data?.authenticated === true && status.data?.state === "connected";
   const inbox = useQuery({
-    queryKey: [...inboxKey, "threads", cursor, unread, archived],
-    queryFn: () => listInstagramInbox(cursor, unread, archived),
+    queryKey: [...inboxKey, "threads", cursor, unread, archived, tags, oldestFirst],
+    queryFn: () => listInstagramInbox(cursor, unread, archived, tags, oldestFirst),
     enabled: connected
   });
   const nextCursor = inbox.data?.nextCursor;
@@ -201,6 +203,22 @@ export default function InstagramInboxPage() {
               setArchived(event.target.checked); setCursor(undefined); setSelected(undefined);
             }} /> Archived</label>
           </div>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+            event.preventDefault();
+            const filter = new FormData(event.currentTarget).get("tags");
+            setTags(String(filter ?? "").trim());
+            setCursor(undefined);
+            setSelected(undefined);
+          }}>
+            <label className="block">Contact tags (comma-separated)
+              <input name="tags" type="text" maxLength={2048} className={fieldClass} />
+            </label>
+            <ActionButton type="submit" quiet>Filter conversations</ActionButton>
+          </form>
+          <label><input type="checkbox" checked={oldestFirst} onChange={event => {
+            setOldestFirst(event.target.checked); setCursor(undefined); setSelected(undefined);
+          }} /> Oldest message first</label>
+          {inbox.data?.total && <p>{inbox.data.total.atLeast ? "At least " : ""}{inbox.data.total.count} conversations</p>}
           {inbox.isPending && <p role="status">Loading conversations…</p>}
           {inbox.isError && <p role="alert">{inbox.error.message}</p>}
           {inbox.data?.items?.length === 0 && <p>No conversations in this view.</p>}
@@ -212,6 +230,7 @@ export default function InstagramInboxPage() {
                 {thread.id ? <button className="text-left font-medium underline" type="button" aria-pressed={selected === thread.id}
                   onClick={() => { setSelected(thread.id ?? undefined); setSelectedArchived(archived); setNotice(undefined); }}>{label}</button>
                   : <p>{label}</p>}
+                {!!thread.unreadCount && <p className="text-sm">{thread.unreadCount} unread</p>}
                 <p className="text-sm text-foreground/65">{thread.contentNotRetained ? "Message content is unavailable." : thread.lastMessage}</p>
               </li>;
             })}

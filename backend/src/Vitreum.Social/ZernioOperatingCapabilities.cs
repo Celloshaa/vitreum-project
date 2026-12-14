@@ -199,7 +199,7 @@ internal sealed partial class ZernioOperatingPort
         page.Validate();
         var mapped = MapRead(accountId, profileId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
-        if (request is Posts && !string.IsNullOrEmpty(profileId)) query["profileId"] = profileId;
+        if ((request is Posts or Conversations) && !string.IsNullOrEmpty(profileId)) query["profileId"] = profileId;
         if (request is AccountHealth health) { query["profileId"] = profileId; query["status"] = health.Status; query["include"] = health.IncludeSummary ? "summary" : null; }
         if (request is AccountStories stories) { query["type"] = stories.Type; query["includeExpired"] = stories.IncludeExpired ? "true" : null; }
         if (request is AccountRelationship relationship) query["refresh"] = relationship.Refresh ? "true" : null;
@@ -290,7 +290,13 @@ internal sealed partial class ZernioOperatingPort
                 query["updatedSince"] = conversations.UpdatedSince?.ToString("O");
                 query["unread"] = conversations.OnlyUnread ? "true" : null;
                 query["sort"] = conversations.OldestFirst ? "last-message-asc" : null;
-                query["include"] = conversations.IncludeTotal ? "total" : null;
+                query["include"] = (conversations.IncludeTotal, conversations.IncludeUnreadCount) switch
+                {
+                    (true, true) => "total,unreadCount",
+                    (true, false) => "total",
+                    (false, true) => "unreadCount",
+                    _ => null
+                };
                 query["tags"] = conversations.Tags is { Count: > 0 } tags ? string.Join(',', tags) : null;
                 break;
             case Messages messages:

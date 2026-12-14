@@ -17760,7 +17760,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Committed customer inbox path exists. Additional provider inbox filters or message variants remain open at the payload level.",
+      "reason": "The inbox supports page size, cursor, status, contact tags, unread filtering, order, counts, and incremental reads through Admin. Meta ad attribution still needs a typed product projection.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConversations"
@@ -17772,10 +17772,12 @@
           "entryPoint": "Conversations"
         }
       ],
-      "adminReachability": "InstagramInboxController.Conversations via AdminInstagramOperations",
-      "productReachability": "Instagram inbox (partial request and feature coverage; open payload fields remain)",
+      "adminReachability": "InstagramInboxController.Conversations → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram inbox",
       "tests": [
-        "InstagramInboxPage.test.tsx"
+        "InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter",
+        "InboxFilteringRequestsCountsAndKeepsTheInstagramAccountScope",
+        "filters conversations and distinguishes a lower-bound total"
       ],
       "payload": [
         {
@@ -17805,8 +17807,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Adapter sets the profile from the account binding.",
+          "vitreumField": "InstagramAccountBinding.ProviderProfileId"
         },
         {
           "field": "query.accountId",
@@ -17922,9 +17925,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "Conversations.IncludeTotal"
+          "status": "missing_must_implement",
+          "reason": "Vitreum requests total and unreadCount. The provider schema documents adAttribution without a response shape. Typed attribution remains open.",
+          "vitreumField": "Conversations.IncludeTotal / IncludeUnreadCount"
         }
       ]
     },

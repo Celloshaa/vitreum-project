@@ -34,7 +34,7 @@ public enum InstagramInboxDirection { Incoming, Outgoing }
 public enum InstagramCommentedPostSort { Newest, Oldest, MostComments, FewestComments }
 public sealed record Conversations(InstagramInboxStatus? Status = null, bool OnlyUnread = false,
     IReadOnlyList<string>? Tags = null, DateTimeOffset? UpdatedSince = null,
-    bool OldestFirst = false, bool IncludeTotal = false) : InstagramRead;
+    bool OldestFirst = false, bool IncludeTotal = false, bool IncludeUnreadCount = false) : InstagramRead;
 public sealed record FindConversations(string Search) : InstagramRead;
 public sealed record Conversation(string ConversationId) : InstagramRead;
 public sealed record Messages(string ConversationId, bool NewestFirst = false) : InstagramRead;

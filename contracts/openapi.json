@@ -653,6 +653,37 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "tags",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updatedSince",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "oldestFirst",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "includeTotal",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -661,17 +692,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramInboxThread"
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxConversationPage"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramInboxThread"
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxConversationPage"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramInboxThread"
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxConversationPage"
                 }
               }
             }
@@ -1991,6 +2022,43 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramInboxConversationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxThread"
+            },
+            "nullable": true
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxConversationTotal"
+          },
+          "nextUpdatedSince": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramInboxConversationTotal": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "atLeast": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramInboxMediaLink": {
         "type": "object",
         "properties": {
@@ -2248,6 +2316,10 @@
           },
           "contentNotRetained": {
             "type": "boolean",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -3286,23 +3358,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxMessage"
-            },
-            "nullable": true
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Social.SocialPageOfVitreum.Admin.InstagramInboxThread": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxThread"
             },
             "nullable": true
           },

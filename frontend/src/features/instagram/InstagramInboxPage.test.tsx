@@ -1,9 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import InstagramInboxPage from "./InstagramInboxPage";
 
+const listInbox = vi.hoisted(() => vi.fn().mockResolvedValue({
+  items: [{ id: "thread", participantUsername: "visitor", unreadCount: 2 }],
+  total: { count: 10000, atLeast: true }
+}));
 const send = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
@@ -16,7 +20,7 @@ const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
 vi.mock("@/api/instagramInbox", () => ({
-  listInstagramInbox: vi.fn().mockResolvedValue({ items: [{ id: "thread", participantUsername: "visitor" }] }),
+  listInstagramInbox: listInbox,
   listInstagramMessages: vi.fn().mockResolvedValue({ items: [
     { id: "message", direction: "incoming", text: "Hello", attachments: [{ name: "photo" }] }
   ] }),
@@ -29,6 +33,18 @@ vi.mock("@/api/instagramInbox", () => ({
 }));
 
 afterEach(cleanup);
+
+it("filters conversations and distinguishes a lower-bound total", async () => {
+  render(<QueryClientProvider client={new QueryClient()}>
+    <MemoryRouter><InstagramInboxPage /></MemoryRouter>
+  </QueryClientProvider>);
+  expect(await screen.findByText("At least 10000 conversations")).toBeInTheDocument();
+  expect(screen.getByText("2 unread")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Contact tags (comma-separated)"), { target: { value: "lead, repeat" } });
+  fireEvent.click(screen.getByRole("button", { name: "Filter conversations" }));
+  fireEvent.click(screen.getByLabelText("Oldest message first"));
+  await waitFor(() => expect(listInbox).toHaveBeenLastCalledWith(undefined, false, false, "lead, repeat", true));
+});
 
 it("refreshes media on demand and applies a reaction to the selected message", async () => {
   const view = render(<QueryClientProvider client={new QueryClient()}>
