@@ -66,9 +66,11 @@ it("changes published Instagram comment settings through the post action", async
   render(
     <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
   );
-  const manage = (await screen.findAllByText("Manage post"))[1]!;
+  const manage = (await screen.findAllByText("Manage post"))[1];
+  const details = manage?.closest("details");
+  if (!manage || !details) throw new Error("Published post controls are missing");
   fireEvent.click(manage);
-  const post = within(manage.closest("details")!);
+  const post = within(details);
   fireEvent.change(post.getByLabelText("Post action"), { target: { value: "4" } });
   fireEvent.click(post.getByRole("button", { name: "Apply post action" }));
   expect(await post.findByText("Post action accepted.")).toBeInTheDocument();
