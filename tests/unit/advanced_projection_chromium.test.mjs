@@ -72,7 +72,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     if (request.url === "/next") {
       nextPageRequests++;
       html(response, `<title>Site controls</title><h1>Next page</h1>
-        <button id="site-back" style="position:fixed;right:4px;bottom:4px;z-index:10" onclick="history.back()">Return to start</button>
+        <button id="site-back" onclick="history.back()">Return to start</button>
         <button id="state" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true');this.textContent='Selection saved'">Save selection</button>
         <button id="modal-open" onclick="modal.showModal()">Open site modal</button>
         <button id="popup-open" onclick="window.open('/popup')">Open site popup</button>
@@ -241,13 +241,13 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await tap(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   // Read the source viewport directly from Chromium.
-  async function sourceViewport() {
-    const { result } = await sourceCdp.send("Runtime.evaluate", {
-      expression: '({ width: innerWidth, height: innerHeight, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches })',
-      returnByValue: true,
-    });
+  async function readSource(expression) {
+    const { result } = await sourceCdp.send("Runtime.evaluate", { expression, returnByValue: true });
     return result.value;
   }
+  const sourceViewport = () => readSource(
+    '({ width: innerWidth, height: innerHeight, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches })');
+
   const beforeResize = await Promise.race([
     sourceViewport(),
     delay(5000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled before viewer resize")),
@@ -328,39 +328,6 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await viewer.setViewportSize({ width: 390, height: 600 });
   await eventually(async () => (await sourceViewport())?.height === 600,
     "The resumed source did not synchronize the current viewer viewport", 40);
-  const viewerCdp = await context.newCDPSession(viewer);
-  async function swipe(locator) {
-    const box = await locator.boundingBox();
-    assert.ok(box);
-    const x = box.x + box.width / 2;
-    const y = Math.min(550, box.y + box.height - 16);
-    assert.ok(y > box.y + 5, "Swipe starts within the visible target");
-    assert.ok(y > 110, "Swipe has room to move within the viewport");
-    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    for (let distance = 15; distance <= 105; distance += 15) {
-      await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
-      await delay(16);
-    }
-    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  }
-  touchActions.length = 0;
-  try {
-    await swipe(dom.locator("#nested"));
-    await eventually(() => source.evaluate(() => document.querySelector("#nested").scrollTop > 30),
-      "Touch swipe did not scroll the source nested container", 40);
-  } finally {
-    const scroll = await source.evaluate(() => ({
-      page: scrollY, nested: document.querySelector("#nested").scrollTop,
-      nativeTouch: document.querySelector("#nested").dataset.nativeTouch,
-    }));
-    t.diagnostic(`Source scroll after swipe: ${JSON.stringify(scroll)}, pointer phases: ${touchActions
-      .map(([phase, tab]) => `${phase}:${tab === targetInfo.targetId ? "source" : "other"}`).join(",")}`);
-  }
-  assert.equal(await source.locator("#nested").getAttribute("data-native-touch"), "true");
-  await swipe(dom.getByText("Page scrolling", { exact: true }));
-  await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
-  t.diagnostic("Source Chromium received native touch and scrolled both the nested container and the page");
-
   await tap(dom.locator("#site-back"));
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/");
@@ -380,6 +347,36 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   ]);
   assert.equal(new URL(source.url()).pathname, "/next");
   t.diagnostic("Source and projection completed site-driven forward navigation");
+
+  const viewerCdp = await context.newCDPSession(viewer);
+  async function swipe(locator) {
+    const box = await locator.boundingBox();
+    assert.ok(box);
+    const x = box.x + box.width / 2;
+    const y = Math.min(550, box.y + box.height - 16);
+    assert.ok(y > box.y + 5, "Swipe starts within the visible target");
+    assert.ok(y > 110, "Swipe has room to move within the viewport");
+    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let distance = 15; distance <= 105; distance += 15) {
+      await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
+      await delay(16);
+    }
+    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+  touchActions.length = 0;
+  try {
+    await swipe(dom.locator("#nested"));
+    await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
+      "Touch swipe did not scroll the source nested container", 40);
+  } finally {
+    const scroll = await readSource('({ page: scrollY, nested: document.querySelector("#nested").scrollTop, nativeTouch: document.querySelector("#nested").dataset.nativeTouch })');
+    t.diagnostic(`Source scroll after swipe: ${JSON.stringify(scroll)}, pointer phases: ${touchActions
+      .map(([phase, tab]) => `${phase}:${tab === targetInfo.targetId ? "source" : "other"}`).join(",")}`);
+  }
+  assert.equal(await readSource('document.querySelector("#nested").dataset.nativeTouch'), "true");
+  await swipe(dom.getByText("Page scrolling", { exact: true }));
+  await eventually(async () => await readSource("scrollY") > 30, "Touch swipe did not scroll the source document", 40);
+  t.diagnostic("Source Chromium received native touch and scrolled both the nested container and the page");
 
   if (revealError) throw revealError;
 });
