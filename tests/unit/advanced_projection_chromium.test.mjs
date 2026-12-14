@@ -74,7 +74,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
         <button id="popup-open" onclick="window.open('/popup')">Open site popup</button>
         <dialog id="modal"><button onclick="modal.close()">Close site modal</button></dialog>
         <iframe title="Same origin" src="/embedded" style="display:block;border:0;height:50px"></iframe>
-        <div id="nested" style="height:140px;overflow-y:auto;border:1px solid">
+        <div id="nested" ontouchstart="this.dataset.nativeTouch='true'" style="height:140px;overflow-y:auto;border:1px solid">
           <div style="height:800px">Nested scrolling</div>
         </div><div style="height:1000px">Page scrolling</div>`);
       return;
@@ -307,6 +307,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await swipe(dom.locator("#nested"));
   await eventually(() => source.evaluate(() => document.querySelector("#nested").scrollTop > 30),
     "Touch swipe did not scroll the source nested container", 40);
+  assert.equal(await source.locator("#nested").getAttribute("data-native-touch"), "true");
   await swipe(dom.getByText("Page scrolling", { exact: true }));
   await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
 

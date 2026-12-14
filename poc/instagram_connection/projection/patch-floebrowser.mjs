@@ -87,11 +87,75 @@ await patch("host/playwright-source.js", [
                     await page.setViewportSize(size);`],
 ]);
 
+// Upstream handles mobile taps through compatibility mouse events. Native touch
+// pointer input preserves Chromium's own scrolling, hit targets and site events.
+await patch("shared/protocol.js", [
+  ["kind: z.literal('pointer'),\n        phase:", "kind: z.literal('pointer'),\n        touch: z.literal(true).optional(),\n        phase:"],
+]);
+await patch("host/engine.js", [
+  ["            const captured = action.kind === 'pointer' && action.point.space === 'viewport';", `            const touch = action.kind === 'pointer' && action.touch === true;
+            const captured = action.kind === 'pointer' && action.point.space === 'viewport';
+            if (touch && (action.button !== 'left' || (action.phase === 'down' ? this.heldButtons.size : !this.pointerOrigin?.touch)))
+                throw new CommandError('target_changed');`],
+  ["            const point = await this.resolvePoint(action.point, action.kind === 'wheel' ? action : undefined, captured);",
+    "            const point = touch && action.phase === 'up' ? {} : await this.resolvePoint(action.point, action.kind === 'wheel' ? action : undefined, captured);"],
+  ["this.pointerOrigin = { node: action.point.node, epoch: command.epoch };",
+    "this.pointerOrigin = { node: action.point.node, epoch: command.epoch, touch };"],
+  ["            await this.cdp.send('Input.dispatchMouseEvent', {\n                type: action.phase === 'down'", `            if (touch) {
+                await this.cdp.send('Input.dispatchTouchEvent', {
+                    type: action.phase === 'down' ? 'touchStart' : action.phase === 'up' ? 'touchEnd' : 'touchMove',
+                    touchPoints: action.phase === 'up' ? [] : [point],
+                    modifiers: action.modifiers,
+                });
+            }
+            else await this.cdp.send('Input.dispatchMouseEvent', {
+                type: action.phase === 'down'`],
+  [`        if (this.heldButtons.size)
+            await release('Input.dispatchMouseEvent', {
+                type: 'mouseMoved',
+                x: -1,
+                y: -1,
+                button: 'none',
+            });
+        for (const button of this.heldButtons)
+            await release('Input.dispatchMouseEvent', {
+                type: 'mouseReleased',
+                button: button,
+                x: -1,
+                y: -1,
+            });`, `        if (this.pointerOrigin?.touch) {
+            await release('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+        }
+        else {
+            if (this.heldButtons.size)
+                await release('Input.dispatchMouseEvent', {
+                    type: 'mouseMoved',
+                    x: -1,
+                    y: -1,
+                    button: 'none',
+                });
+            for (const button of this.heldButtons)
+                await release('Input.dispatchMouseEvent', {
+                    type: 'mouseReleased',
+                    button: button,
+                    x: -1,
+                    y: -1,
+                });
+        }`],
+]);
+
+await copyFile(new URL("./touch-input.mjs", import.meta.url), join(upstream, "dist/viewer/touch-input.mjs"));
 await copyFile(new URL("./password-shadow.mjs", import.meta.url), join(upstream, "dist/viewer/password-shadow.mjs"));
 await patch("viewer/client.js", [
   ["export class DOMBrowserView {", `import { PasswordShadow } from './password-shadow.mjs';
+import { bindTouchInput } from './touch-input.mjs';
 export class DOMBrowserView {
     passwordShadow = new PasswordShadow();`],
+  ["    bindInput() {", "    bindInput() {\n        bindTouchInput(this);"],
+  ["            if (!drag?.active)\n                return;\n            const event = raw;",
+    "            if (!drag?.active || drag.touchID !== undefined)\n                return;\n            const event = raw;"],
+  ["            if (drag?.active) {\n                if (!event.buttons) {",
+    "            if (drag?.active) {\n                if (drag.touchID !== undefined) return;\n                if (!event.buttons) {"],
   ["            if (focused.type === 'password')", "            if (focused.type === 'password' || this.passwordShadow.has(focused))"],
   ["        styleInputProxy(proxy, element, this.container);", `        if (proxy.tagName === 'INPUT' && proxy.type !== element.type) proxy.type = element.type;
         styleInputProxy(proxy, element, this.container);`],

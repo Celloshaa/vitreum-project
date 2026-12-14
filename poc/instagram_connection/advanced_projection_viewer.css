@@ -43,4 +43,5 @@ body {
 
 .floe-input-surface {
   -webkit-tap-highlight-color: transparent;
+  touch-action: none;
 }
