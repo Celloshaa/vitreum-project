@@ -79,15 +79,18 @@ export function InstagramDirectMediaUpload({ onFiles }: { onFiles: (urls: string
         contentType,
         size: file.size
       });
+      if (!ticket.id || !ticket.uploadUrl) throw new Error("The media upload ticket was incomplete.");
       const response = await fetch(ticket.uploadUrl, {
         method: "PUT",
         headers: { "Content-Type": contentType },
         body: file
       });
       if (!response.ok) throw new Error("The file upload failed.");
-      return completeInstagramMediaUpload(ticket.id, crypto.randomUUID());
+      const completed = await completeInstagramMediaUpload(ticket.id, crypto.randomUUID());
+      if (!completed.url) throw new Error("The completed media upload did not return a public URL.");
+      return completed.url;
     },
-    onSuccess: result => onFiles([result.url])
+    onSuccess: url => onFiles([url])
   });
 
   return <div className="space-y-2 rounded-xl border border-white/15 p-3">
