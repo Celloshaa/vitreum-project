@@ -5,7 +5,7 @@ import {
   changeInstagramConversation, listInstagramInbox, listInstagramMessages, removeInstagramInboxCopy,
   sendInstagramMessage, type InstagramInboxConversationAction, type InstagramInboxSend
 } from "@/api/instagramInbox";
-import { useInstagramStatus, useSession } from "@/api/queries";
+import { useCurrentUser, useInstagramStatus, useSession } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
@@ -163,6 +163,7 @@ function InstagramConversation({ id, archived, onClose }: {
 
 export default function InstagramInboxPage() {
   const session = useSession();
+  const currentUser = useCurrentUser(Boolean(session.data?.authenticated));
   const status = useInstagramStatus();
   const [cursor, setCursor] = useState<string>();
   const [unread, setUnread] = useState(false);
@@ -183,7 +184,7 @@ export default function InstagramInboxPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  return <ProductShell instagramConnected={connected}>
+  return <ProductShell instagramConnected={connected} platformOwner={currentUser.data?.platformOwner === true}>
     <h1 className="mb-4 text-3xl font-semibold">Instagram inbox</h1>
     {connected && <div className="mb-4"><InstagramMessagingSettingsPanel /></div>}
     {connected ? <div className="grid gap-4 md:grid-cols-2">

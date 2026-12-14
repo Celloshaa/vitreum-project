@@ -5,10 +5,12 @@ import { useLogout } from "@/api/queries";
 
 export function ProductShell({
   children,
-  instagramConnected = false
+  instagramConnected = false,
+  platformOwner = false
 }: {
   children: ReactNode;
   instagramConnected?: boolean;
+  platformOwner?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const logout = useLogout();
@@ -71,6 +73,15 @@ export function ProductShell({
                   Advanced Interaction
                 </Link>
               </>
+            ) : null}
+            {platformOwner ? (
+              <Link
+                className="block rounded-xl px-3 py-3 text-sm font-medium text-accent hover:bg-white/[0.06]"
+                onClick={() => setOpen(false)}
+                to="/owner"
+              >
+                Owner Console
+              </Link>
             ) : null}
             <button
               className="block w-full rounded-xl px-3 py-3 text-left text-sm text-foreground/65 hover:bg-white/[0.06] hover:text-foreground"

@@ -5,6 +5,7 @@ import {
   startAdvancedViewer,
   stopAdvancedViewer
 } from "./advanced";
+import { getCurrentUser } from "./currentUser";
 import { getCustomerDashboard } from "./dashboard";
 import {
   completeInstagramConnect,
@@ -13,9 +14,11 @@ import {
   prepareInstagramConnect
 } from "./instagram";
 import { instagramPublishingKey } from "./instagramPublishing";
+import { ownerQueryRoot } from "./ownerQueries";
 import { getSession, logout, startSession } from "./session";
 
 export const sessionQueryKey = ["identity", "session"] as const;
+export const currentUserQueryKey = ["identity", "current-user"] as const;
 export const customerDashboardQueryKey = ["dashboard", "customer"] as const;
 export const instagramStatusQueryKey = ["social", "instagram", "status"] as const;
 export const advancedViewerStatusQueryKey = ["social", "advanced", "viewer", "status"] as const;
@@ -25,6 +28,15 @@ export function useSession() {
     queryKey: sessionQueryKey,
     queryFn: getSession,
     staleTime: 0
+  });
+}
+
+export function useCurrentUser(enabled = true) {
+  return useQuery({
+    queryKey: currentUserQueryKey,
+    queryFn: getCurrentUser,
+    enabled,
+    staleTime: 30_000
   });
 }
 
@@ -44,6 +56,7 @@ export function useStartSession() {
     onSuccess: async (session) => {
       queryClient.setQueryData(sessionQueryKey, session);
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: currentUserQueryKey }),
         queryClient.invalidateQueries({ queryKey: customerDashboardQueryKey }),
         queryClient.invalidateQueries({ queryKey: instagramStatusQueryKey })
       ]);
@@ -57,10 +70,12 @@ export function useLogout() {
     mutationFn: logout,
     onSuccess: () => {
       queryClient.setQueryData(sessionQueryKey, { authenticated: false });
+      queryClient.removeQueries({ queryKey: currentUserQueryKey });
       queryClient.removeQueries({ queryKey: customerDashboardQueryKey });
       queryClient.removeQueries({ queryKey: instagramStatusQueryKey });
       queryClient.removeQueries({ queryKey: advancedViewerStatusQueryKey });
       queryClient.removeQueries({ queryKey: instagramPublishingKey });
+      queryClient.removeQueries({ queryKey: ownerQueryRoot });
     }
   });
 }
@@ -89,7 +104,8 @@ export function useCompleteInstagramConnect() {
       queryClient.setQueryData(instagramStatusQueryKey, status);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: customerDashboardQueryKey }),
-        queryClient.invalidateQueries({ queryKey: instagramStatusQueryKey })
+        queryClient.invalidateQueries({ queryKey: instagramStatusQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ownerQueryRoot })
       ]);
     }
   });
@@ -102,7 +118,8 @@ export function useDisconnectInstagram() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: customerDashboardQueryKey }),
-        queryClient.invalidateQueries({ queryKey: instagramStatusQueryKey })
+        queryClient.invalidateQueries({ queryKey: instagramStatusQueryKey }),
+        queryClient.invalidateQueries({ queryKey: ownerQueryRoot })
       ]);
     }
   });

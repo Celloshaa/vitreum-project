@@ -15,7 +15,7 @@ import {
   type InstagramPublishRequest,
   type InstagramReelSound
 } from "@/api/instagramPublishing";
-import { useInstagramStatus, useSession } from "@/api/queries";
+import { useCurrentUser, useInstagramStatus, useSession } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
@@ -208,6 +208,7 @@ function InstagramPostReview({ postId }: { postId: string }) {
 
 export default function InstagramPublishingPage() {
   const session = useSession();
+  const currentUser = useCurrentUser(Boolean(session.data?.authenticated));
   const status = useInstagramStatus(Boolean(session.data?.authenticated));
   const connected = status.data?.state === "connected";
   const [kind, setKind] = useState("feed");
@@ -324,7 +325,7 @@ export default function InstagramPublishingPage() {
   }
 
   return (
-    <ProductShell instagramConnected={connected}>
+    <ProductShell instagramConnected={connected} platformOwner={currentUser.data?.platformOwner === true}>
       {connected ? (
         <div className="space-y-5">
           <SurfaceCard>

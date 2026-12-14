@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from "react-router";
 
 import {
   useAdvancedViewerStatus,
+  useCurrentUser,
   useInstagramStatus,
   useSession,
   useStartAdvancedViewer,
@@ -56,6 +57,7 @@ function viewerChip(state: string | null | undefined) {
 export default function AdvancedPage() {
   const navigate = useNavigate();
   const session = useSession();
+  const currentUser = useCurrentUser(Boolean(session.data?.authenticated));
   const instagram = useInstagramStatus(Boolean(session.data?.authenticated));
   const officialReady = instagram.data?.state === "connected";
   const viewer = useAdvancedViewerStatus(Boolean(session.data?.authenticated && officialReady));
@@ -181,7 +183,7 @@ export default function AdvancedPage() {
   }
 
   return (
-    <ProductShell instagramConnected>
+    <ProductShell instagramConnected platformOwner={currentUser.data?.platformOwner === true}>
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <p className="text-sm font-medium text-accent">Advanced Interaction</p>

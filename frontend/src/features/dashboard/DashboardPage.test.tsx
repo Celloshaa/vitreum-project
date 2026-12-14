@@ -9,6 +9,7 @@ import DashboardPage from "./DashboardPage";
 
 const hooks = {
   session: vi.fn(),
+  currentUser: vi.fn(),
   dashboard: vi.fn(),
   prepare: vi.fn(),
   disconnect: vi.fn(),
@@ -17,6 +18,7 @@ const hooks = {
 
 vi.mock("@/api/queries", () => ({
   useSession: () => hooks.session(),
+  useCurrentUser: () => hooks.currentUser(),
   useCustomerDashboard: () => hooks.dashboard(),
   usePrepareInstagramConnect: () => hooks.prepare(),
   useDisconnectInstagram: () => hooks.disconnect(),
@@ -154,11 +156,13 @@ describe("DashboardPage", () => {
 
   beforeEach(() => {
     hooks.session.mockReset();
+    hooks.currentUser.mockReset();
     hooks.dashboard.mockReset();
     hooks.prepare.mockReset();
     hooks.disconnect.mockReset();
     hooks.logout.mockReset();
     hooks.session.mockReturnValue({ isPending: false, data: { authenticated: true } });
+    hooks.currentUser.mockReturnValue({ isPending: false, data: { authenticated: true, platformOwner: false } });
     hooks.dashboard.mockReturnValue(dashboardQuery());
     hooks.prepare.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
     hooks.disconnect.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
@@ -265,6 +269,13 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Reconnect needed")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reconnect Instagram" })).toBeInTheDocument();
     expect(screen.getAllByText("Reconnect Instagram").length).toBeGreaterThan(0);
+  });
+
+  it("shows Owner Console navigation only for PlatformOwner", () => {
+    hooks.currentUser.mockReturnValue({ isPending: false, data: { authenticated: true, platformOwner: true } });
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("link", { name: "Owner Console" })).toBeInTheDocument();
   });
 
   it("turns provider capacity failures into a business-facing connection message", () => {

@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/api/queries", () => ({
   useSession: () => ({ isPending: false, data: { authenticated: true } }),
+  useCurrentUser: () => ({ isPending: false, data: { authenticated: true, platformOwner: false } }),
   useInstagramStatus: () => ({
     isPending: false,
     data: { state: "connected", username: "vitreum_test" }

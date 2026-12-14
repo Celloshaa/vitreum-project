@@ -11,6 +11,7 @@ import type {
 } from "@/api/dashboard";
 import { AppError } from "@/api/errors";
 import {
+  useCurrentUser,
   useCustomerDashboard,
   useDisconnectInstagram,
   usePrepareInstagramConnect,
@@ -353,6 +354,7 @@ function AiUsageSection({ data }: { data: CustomerDashboard }) {
 
 export default function DashboardPage() {
   const session = useSession();
+  const currentUser = useCurrentUser(Boolean(session.data?.authenticated));
   const dashboard = useCustomerDashboard(Boolean(session.data?.authenticated));
   const prepare = usePrepareInstagramConnect();
   const disconnect = useDisconnectInstagram();
@@ -365,6 +367,7 @@ export default function DashboardPage() {
   const connected = instagram?.connectionState === "connected" || instagram?.state === "connected" || (instagram?.state === "partial" && instagram?.connectionState === "connected");
   const needsReconnect = Boolean(instagram?.requiresReconnect || instagram?.connectionState === "needs_reconnect" || instagram?.state === "needs_reconnect");
   const errorMessage = connectionMessage(localError ?? prepare.error ?? disconnect.error);
+  const platformOwner = currentUser.data?.platformOwner === true;
 
   async function startInstagramConnect() {
     setLocalError(null);
@@ -378,12 +381,12 @@ export default function DashboardPage() {
   }
 
   if ((session.isPending || dashboard.isPending) && !data) {
-    return <ProductShell><DashboardSkeleton /></ProductShell>;
+    return <ProductShell platformOwner={platformOwner}><DashboardSkeleton /></ProductShell>;
   }
 
   if (dashboard.error && !data) {
     return (
-      <ProductShell>
+      <ProductShell platformOwner={platformOwner}>
         <div className="mx-auto max-w-2xl">
           <SurfaceCard>
             <SurfaceCard.Header>
@@ -404,7 +407,7 @@ export default function DashboardPage() {
   const displayName = data.account?.displayName?.trim();
 
   return (
-    <ProductShell instagramConnected={connected}>
+    <ProductShell instagramConnected={connected} platformOwner={platformOwner}>
       <div className="space-y-6 lg:space-y-8">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
