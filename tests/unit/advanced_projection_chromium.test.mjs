@@ -196,7 +196,8 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   assert.equal(await viewer.locator("#browser-actions, #browser-tabs").count(), 0);
   assert.equal(await viewer.getByRole("button", { name: /^(Back|Forward|Refresh)$/ }).count(), 0);
   assert.equal(await viewer.locator("#projection canvas").count(), 0);
-  const dom = viewer.frameLocator("#projection iframe").first();
+  const projectedDom = () => viewer.frameLocator("#projection iframe").first();
+  const dom = projectedDom();
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
   assert.equal(receivedDOM, true);
 
@@ -372,9 +373,12 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     "Closing the popup did not restore the original source controller");
 
   const viewerCdp = await context.newCDPSession(viewer);
-  async function swipe(locator) {
-    await locator.scrollIntoViewIfNeeded();
-    const box = await locator.boundingBox();
+  async function swipe(locatorFactory) {
+    const box = await eventually(async () => {
+      const locator = locatorFactory();
+      await locator.scrollIntoViewIfNeeded({ timeout: 500 });
+      return locator.boundingBox({ timeout: 500 });
+    }, "Projected touch target did not settle in the current viewer frame", 5000);
     assert.ok(box);
     const x = box.x + box.width / 2;
     const y = Math.min(465, box.y + box.height - 5);
@@ -385,11 +389,11 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     }
     await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
-  await swipe(dom.locator("#nested"));
+  await swipe(() => projectedDom().locator("#nested"));
   await eventually(async () => (await sourceScrollState()).nestedScrollTop > 30,
     "Touch swipe did not scroll the source nested container", 4000);
   assert.equal((await sourceScrollState()).nativeTouch, "true");
-  await swipe(dom.getByText("Page scrolling", { exact: true }));
+  await swipe(() => projectedDom().getByText("Page scrolling", { exact: true }));
   await eventually(async () => (await sourceScrollState()).pageScrollY > 30,
     "Touch swipe did not scroll the source page", 8000);
   t.diagnostic("Source Chromium received native touch and scrolled both the nested container and the page");
