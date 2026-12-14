@@ -74,6 +74,7 @@ public enum InstagramAutomationRunStatus { Live, Paused, Completed, Exited, Fail
 public sealed record CommentAutomationRuns(string AutomationId, InstagramAutomationRunStatus? Status = null,
     DateTimeOffset? Since = null, bool IncludeChecks = false) : InstagramRead;
 public sealed record AutomationRun(string AutomationId, string RunId) : InstagramRead;
+public sealed record AutomationJob(string JobId) : InstagramRead;
 public sealed record AutomationRunEvents(string AutomationId, string RunId, int Limit = 500) : InstagramRead;
 public enum InstagramMetricArea { Accounts, Posts, Insights, Inbox }
 public enum InstagramMetricPeriod { Total, Day, Week, Month }

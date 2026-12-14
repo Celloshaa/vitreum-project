@@ -378,6 +378,45 @@
         }
       }
     },
+    "/api/admin/instagram/automations/jobs/{jobId}": {
+      "get": {
+        "tags": [
+          "InstagramAutomations"
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationJobDetail"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationJobDetail"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationJobDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/automations/{automationId}/runs/{runId}": {
       "get": {
         "tags": [
@@ -5460,6 +5499,66 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramAutomationJobDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "done": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "enrolled": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationJobFailure"
+            },
+            "nullable": true
+          },
+          "rewind": {
+            "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationRewindResult"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramAutomationJobFailure": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramAutomationKeywordMiss": {
         "type": "object",
         "properties": {
@@ -5477,6 +5576,66 @@
           },
           "at": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramAutomationRewindResult": {
+        "type": "object",
+        "properties": {
+          "automationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "activatedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "skipped": {
+            "type": "string",
+            "nullable": true
+          },
+          "windowStart": {
+            "type": "string",
+            "nullable": true
+          },
+          "postsRead": {
+            "type": "number",
+            "format": "double"
+          },
+          "readFailures": {
+            "type": "number",
+            "format": "double"
+          },
+          "commentsRead": {
+            "type": "number",
+            "format": "double"
+          },
+          "alreadyAnswered": {
+            "type": "number",
+            "format": "double"
+          },
+          "dmsQueued": {
+            "type": "number",
+            "format": "double"
+          },
+          "keywordMisses": {
+            "type": "number",
+            "format": "double"
+          },
+          "otherSkips": {
+            "type": "number",
+            "format": "double"
+          },
+          "capped": {
+            "type": "boolean"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "alreadyRewound": {
+            "type": "boolean",
             "nullable": true
           }
         },

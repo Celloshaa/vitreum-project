@@ -5,6 +5,7 @@ import {
   changeInstagramAutomation, createInstagramKeywordAutomation, listInstagramAutomationRuns, listInstagramAutomations,
   readInstagramAutomation, type InstagramAutomationActionOptions, type InstagramAutomationKind, type InstagramAutomationAction, type InstagramAutomationRunStatus, type InstagramKeywordAutomationRequest
 } from "@/api/instagramAutomations";
+import { InstagramAutomationJobStatus } from "./InstagramAutomationJobStatus";
 import { InstagramAutomationRunInspector } from "./InstagramAutomationRunInspector";
 import { ActionButton } from "@/shared/ActionButton";
 
@@ -112,7 +113,7 @@ function CreateKeywordAutomation({ fieldClass, posts }: { fieldClass: string; po
 function AutomationDetails({ id, fieldClass, onDelete }: { id: string; fieldClass: string; onDelete: () => void }) {
   const client = useQueryClient();
   const [selectedAction, setSelectedAction] = useState("");
-  const [submitted, setSubmitted] = useState<{ action: InstagramAutomationAction; requestId: string; copyName: string | undefined; options?: InstagramAutomationActionOptions; intent: string }>();
+  const [submitted, setSubmitted] = useState<{ action: InstagramAutomationAction; requestId: string; copyName: string | undefined; options: InstagramAutomationActionOptions | undefined; intent: string }>();
   const detail = useQuery({ queryKey: [...queryKey, "detail", id], queryFn: () => readInstagramAutomation(id) });
   const change = useMutation({
     mutationFn: ({ action, requestId, copyName, options }: NonNullable<typeof submitted>) => options
@@ -185,6 +186,7 @@ function AutomationDetails({ id, fieldClass, onDelete }: { id: string; fieldClas
         ? change.variables?.action === 3 ? "Paused copy created." : "Automation updated."
         : "The provider has yet to confirm the change."}</p>}
       {change.isSuccess && change.data.resourceId && <p>Provider result: {change.data.resourceId}</p>}
+      {change.isSuccess && change.data.resourceId && (change.variables?.action === 7 || change.variables?.options?.rewind?.enabled) && <InstagramAutomationJobStatus jobId={change.data.resourceId} />}
     </form>
     <AutomationRuns id={id} fieldClass={fieldClass} />
   </section>;

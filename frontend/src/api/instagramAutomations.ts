@@ -48,3 +48,9 @@ export function listInstagramAutomationRunEvents(automationId: string, runId: st
     params: { path: { automationId, runId }, query: { limit } }
   }), "The workflow events could not be loaded.");
 }
+
+export function readInstagramAutomationJob(jobId: string) {
+  return requireData(api.GET("/api/admin/instagram/automations/jobs/{jobId}", {
+    params: { path: { jobId } }
+  }), "The automation job could not be loaded.");
+}

@@ -341,6 +341,8 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         {
             await executor.ExecuteAsync(owner.TenantId, "external-sync", owner.AccountId, new SyncExternalPosts(),
                 _ => new(jobId, "succeeded"), ct);
+            await executor.ExecuteAsync(owner.TenantId, "automation-job", owner.AccountId, new EnrollAutomationContacts("automation", ["contact"]),
+                _ => new("foreign-enrollment", "succeeded"), ct);
             await executor.ExecuteAsync(owner.TenantId, "queue-job", owner.AccountId, new RescheduleQueuedPosts("queue"),
                 _ => new("job-for-other-tenant", "succeeded"), ct);
             await executor.ExecuteAsync(owner.TenantId, "preparation", owner.AccountId, new PrepareMedia("https://media.example/image.jpg"),
@@ -376,6 +378,12 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
                 var foreignJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
                     plane.ReadAsync(new PublishingQueueJob(id), cancellationToken: ct));
                 Assert.Equal("instagram_queue_job_not_found", foreignJob.Code);
+            }
+            foreach (var id in new[] { "foreign-enrollment", "job-for-previous-account", "publishing-job" })
+            {
+                var invalidAutomationJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                    plane.ReadAsync(new AutomationJob(id), cancellationToken: ct));
+                Assert.Equal("instagram_automation_job_not_found", invalidAutomationJob.Code);
             }
             foreach (var id in new[] { "foreign-preparation", "publishing-job" })
             {

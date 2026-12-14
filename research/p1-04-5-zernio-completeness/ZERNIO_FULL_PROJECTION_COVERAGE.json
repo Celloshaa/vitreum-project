@@ -1659,8 +1659,8 @@
       "requestBodySchemaClosureSha256": null,
       "responseType": "InstagramProviderGetInsightsMetricsResponse",
       "itemType": "InstagramProviderInsightMetricRow",
-      "responseSchemaSha256": "3512d93f86251d3be659185bfce4e36e0997078580560d1663085aa72d4f0600",
-      "responseSchemaClosureSha256": "c8a1f6e334515f3ba563199d135095c576c50c8449193fc18c68da9a25ab7e83",
+      "responseSchemaSha256": "e2c6f772e1e0dffd646209ef69878911bbdbbfcfdd562cf8f04eae86c1bf07f2",
+      "responseSchemaClosureSha256": "81ccd7f7e01e934ce36d1e42d00fdcfa70652000598eb602e77ce156ed5c2641",
       "itemSchemaSha256": "f3c481913407ac120ada8026f020536cd98a5a65581691bd8a3c1a2a8607d5d2",
       "itemSchemaClosureSha256": "534d18f87dd568ebb969b089251921d0ca7c232edfc131641a1bb990be21f0b1"
     },
@@ -54509,8 +54509,8 @@
       "vitreumProperty": "Meta",
       "csharpType": "InstagramProviderGetInsightsMetricsResponseMeta",
       "required": true,
-      "schemaSha256": "43137ee59c0770353e63c05d3c8b2a0b66e1f18573cde9155f7a4edb2c11e09e",
-      "schemaClosureSha256": "4f9253ef1804b91007a5d3972052da9a50bf06d56921c10337d70a7bf5d04565",
+      "schemaSha256": "03fd22b2ebc25c50c14fff2f79ac9ac8f809f915d54a1a8382fb80cc9a5258b2",
+      "schemaClosureSha256": "08b548d7b8ad83f41bfea6b97fc469e551a11a74f0a8dc49c01af1f26849fb73",
       "rawFallback": false
     },
     {
@@ -54575,8 +54575,8 @@
       "vitreumProperty": "FromDate",
       "csharpType": "string?",
       "required": true,
-      "schemaSha256": "299638f7a59d1965b778c59b0beafc962a0824ac619dc41c08062747e1f05435",
-      "schemaClosureSha256": "e706660d2e7a27c253280ca26169878694174c55a61db282cf7e36f0d6e817cd",
+      "schemaSha256": "73fc448a47c0ce06371ff33d15b9d475db4ec21cded28eeeb603898117dfd4fa",
+      "schemaClosureSha256": "ca75803efe580e61b4dd560738c832d65b307f90317d73e3c7fad6755b302739",
       "rawFallback": false
     },
     {
@@ -54641,8 +54641,8 @@
       "vitreumProperty": "ProvisionalSince",
       "csharpType": "string?",
       "required": true,
-      "schemaSha256": "c10f7a5d72daa48b6f19265cbe87c51997b5baefe8542ab70b7cd785edfb9c30",
-      "schemaClosureSha256": "8f45562395af1d8e3d6002c39181ddd1f89947196593bb5c2761173ea6b13c2e",
+      "schemaSha256": "2a11b6b77e3dc9294f84d5968ba08a017b18dd1031526dd5c208ac652b6d7523",
+      "schemaClosureSha256": "4c2ffe27c8f73beac00a0d782286909d75e21c4e959cc287be321efd14744cca",
       "rawFallback": false
     },
     {
@@ -54740,8 +54740,8 @@
       "vitreumProperty": "Video",
       "csharpType": "InstagramProviderGetInsightsMetricsResponseMetaVideo?",
       "required": false,
-      "schemaSha256": "d8e6b0384063c215dc209d44c407efeeb287258280aa21bd6cf8a142003ffbb2",
-      "schemaClosureSha256": "2149b6a55736c2fad8568111e660fb7472c3781e8e137db3e9fb40e1c12a2cb7",
+      "schemaSha256": "b148216f694e7e970f57233838fde1975781727fadddf4854f73d85fb8227d88",
+      "schemaClosureSha256": "74f46ffe95d6298a005a79f23383818b87d466983165c3ebee4853f09c5f5e41",
       "rawFallback": false
     },
     {
@@ -60256,6 +60256,6 @@
       "rawFallback": false
     }
   ],
-  "generatedSourceSha256": "97041d170cebe36f5599f85c63af16cbd1256c7ccd86e512842b47baf1cb74b4",
-  "selectedSchemaAggregateSha256": "136d0119ea6ef92b4d278ab7665515502c7336867994fa9ced94593987058501"
+  "generatedSourceSha256": "db5e24b8393d79a95d58a3379d1f103dbb9bfce4f9582efcd3003d89b30d8026",
+  "selectedSchemaAggregateSha256": "7f541ed7e28cfa9f85057941ad75b4e9729186c3250dcd64ed3afb13639b5ba2"
 }

@@ -330,6 +330,19 @@ public sealed class SocialTransportTests
         else Assert.Equal("instagram_automation_takeover_unconfirmed", Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", new TakeOverAutomation("target"), "intent")).Code);
     }
 
+    [Fact]
+    public void SequenceEnrollmentPreservesChannelsAndReturnsConfirmedJob()
+    {
+        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get
+            ? Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"sequence\"", StringComparison.Ordinal)
+            : """{"id":"enrollment-job","type":"sequence_enrollment","status":"queued","progress":{"done":0,"total":1},"result":null,"errors":[]}""") } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Equal("enrollment-job", adapter.Execute("mine", "profile", new EnrollAutomationContacts("target", ["contact"], ["channel"]), "enrollment-intent").ResourceId);
+        Assert.Contains("\"contactIds\":[\"contact\"]", handler.Body);
+        Assert.Contains("\"channelIds\":[\"channel\"]", handler.Body);
+        Assert.Equal("enrollment-intent", handler.Key);
+    }
+
     private static string Automation(string id, string accountId, string profileId) => $$"""
         {"id":"{{id}}","kind":"comment","name":"Shop","status":"active","version":"v1",
         "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",

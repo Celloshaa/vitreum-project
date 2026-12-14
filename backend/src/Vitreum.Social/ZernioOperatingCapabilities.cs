@@ -603,6 +603,10 @@ internal sealed partial class ZernioOperatingPort
         InboxMetrics c => ($"/metrics/inbox", "getInboxMetrics"),
         PostWindow c => ($"/metrics/post-windows/{Escape(c.WindowId)}", "getPostWindow"),
         PostWindows => ("/metrics/post-windows", "listPostWindows"),
+        // Zernio: getJob — GET /jobs/{jobId}.
+        // Use: Observe enrollment/explicit rewind jobs after the operating plane verifies the exact successful tenant/account command receipt.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getJob
+        AutomationJob c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         Job c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         _ => throw new ArgumentException("Unsupported Instagram read.")
     };
@@ -986,7 +990,7 @@ internal sealed partial class ZernioOperatingPort
                     item => item.AccountId != accountId || item.Platform.Value != "instagram"))
                 throw Refused("instagram_mention_scope_mismatch");
             if (request is MentionsSyncStatus mentionSync &&
-                (projected.RequirePayload<InstagramProviderJob>().Option42 is not { } mentionJob ||
+                (projected.RequirePayload<InstagramProviderJob>().Option43 is not { } mentionJob ||
                  mentionJob.Id != mentionSync.JobId || mentionJob.Type != "mentions_sync" ||
                  (mentionJob.Result is not null && mentionJob.Result.AccountId != accountId)))
                 throw Refused("instagram_mention_sync_not_found");

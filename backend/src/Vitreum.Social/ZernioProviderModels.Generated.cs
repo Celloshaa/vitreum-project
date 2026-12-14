@@ -8420,7 +8420,7 @@ public sealed class InstagramProviderAutomationCatalog : InstagramProviderObject
 {
     [JsonPropertyName("schema")]
     [JsonRequired]
-    public JsonElement Schema { get; init; } = default!;
+    public JsonElement Schema { get; init; }
 
     [JsonPropertyName("triggers")]
     [JsonRequired]
@@ -15395,7 +15395,7 @@ public sealed class InstagramProviderCreateMetricReportRequestFilteringItem : In
 
     [JsonPropertyName("value")]
     [JsonRequired]
-    public JsonElement Value { get; init; } = default!;
+    public JsonElement Value { get; init; }
 
 }
 
@@ -20394,7 +20394,7 @@ public sealed class InstagramProviderMessageOutputEditHistoryItem : InstagramPro
 
     [JsonPropertyName("editedAt")]
     [JsonRequired]
-    public JsonElement EditedAt { get; init; } = default!;
+    public JsonElement EditedAt { get; init; }
 
 }
 
@@ -28594,7 +28594,7 @@ internal sealed class InstagramProviderAutomationGraphFieldJsonConverter : JsonC
             try
             {
                 var value = JsonSerializer.Deserialize<JsonElement>(evidence.GetRawText(), options);
-                if (value is not null) return InstagramProviderAutomationGraphField.FromOption2(value);
+                return InstagramProviderAutomationGraphField.FromOption2(value);
             }
             catch (JsonException) { }
         }
@@ -29058,7 +29058,7 @@ internal sealed class InstagramProviderAutomationOrTriggersFieldJsonConverter : 
             try
             {
                 var value = JsonSerializer.Deserialize<JsonElement>(evidence.GetRawText(), options);
-                if (value is not null) return InstagramProviderAutomationOrTriggersField.FromOption2(value);
+                return InstagramProviderAutomationOrTriggersField.FromOption2(value);
             }
             catch (JsonException) { }
         }
@@ -29118,7 +29118,7 @@ internal sealed class InstagramProviderAutomationTriggerFieldJsonConverter : Jso
             try
             {
                 var value = JsonSerializer.Deserialize<JsonElement>(evidence.GetRawText(), options);
-                if (value is not null) return InstagramProviderAutomationTriggerField.FromOption2(value);
+                return InstagramProviderAutomationTriggerField.FromOption2(value);
             }
             catch (JsonException) { }
         }

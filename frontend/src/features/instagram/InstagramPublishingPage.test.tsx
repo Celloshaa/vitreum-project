@@ -105,7 +105,7 @@ vi.mock("@/api/instagramAutomations", () => ({
   changeInstagramAutomation: changeAutomation,
   createInstagramKeywordAutomation: createAutomation,
   listInstagramAutomationRuns: automationRuns,
-  readInstagramAutomationRun: vi.fn(), listInstagramAutomationRunEvents: vi.fn()
+  readInstagramAutomationRun: vi.fn(), listInstagramAutomationRunEvents: vi.fn(), readInstagramAutomationJob: vi.fn()
 }));
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({

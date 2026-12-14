@@ -31,6 +31,9 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
             await RequireBoundJobAsync(account, media.JobId, [nameof(PrepareMedia)], "instagram_media_preparation_not_found", cancellationToken);
         if (request is MediaUploadLink link)
             await RequireBoundJobAsync(account, link.UploadLinkId, [nameof(CreateMediaUploadLink)], "instagram_media_upload_not_found", cancellationToken);
+        if (request is AutomationJob automationJob)
+            await RequireBoundJobAsync(account, automationJob.JobId, [nameof(EnrollAutomationContacts), nameof(ActivateCommentAutomation)],
+                "instagram_automation_job_not_found", cancellationToken);
         if (request is WebhookSubscription subscription)
             request = subscription with { ExpectedPlatformUserId = account.PlatformUserId };
         using var scope = SocialProviderCallContext.Enter(TenantId);

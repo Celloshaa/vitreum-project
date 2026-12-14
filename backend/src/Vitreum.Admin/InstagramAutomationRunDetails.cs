@@ -11,8 +11,45 @@ public sealed record InstagramAutomationRunDetail(string Id, string AutomationId
 public sealed record InstagramAutomationRunEvent(string Action, string? Status, string? NodeId, string? NodeType,
     string? SourceHandle, decimal? DurationMilliseconds, string? Error, string? Platform, string? At, bool MetadataAvailable);
 
+public sealed record InstagramAutomationJobFailure(decimal? Index, string Code, string? Message);
+public sealed record InstagramAutomationRewindResult(string AutomationId, string? ActivatedAt, string? Skipped,
+    string? WindowStart, decimal PostsRead, decimal ReadFailures, decimal CommentsRead, decimal AlreadyAnswered,
+    decimal DmsQueued, decimal KeywordMisses, decimal OtherSkips, bool Capped, bool Complete, bool? AlreadyRewound);
+public sealed record InstagramAutomationJobDetail(string Id, string Kind, string Status, decimal Done, decimal Total,
+    decimal? Enrolled, IReadOnlyList<InstagramAutomationJobFailure> Failures, InstagramAutomationRewindResult? Rewind);
+
 public sealed partial class InstagramAutomationsController
 {
+    [HttpGet("jobs/{jobId}")]
+    public async Task<ActionResult<InstagramAutomationJobDetail>> Job(string jobId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null) return Unauthorized();
+        if (CrossSite()) return StatusCode(403);
+        if (!ValidId(jobId)) return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new AutomationJob(jobId), cancellationToken: cancellationToken);
+            var job = result.RequirePayload<InstagramProviderJob>();
+            if (job.Option9 is { } enrollment && enrollment.Id == jobId)
+                return new InstagramAutomationJobDetail(enrollment.Id, enrollment.Type, enrollment.Status.Value,
+                    enrollment.Progress.Done, enrollment.Progress.Total, enrollment.Result?.Enrolled,
+                    enrollment.Errors.Select(error => new InstagramAutomationJobFailure(null, error.Code, error.Message))
+                        .Concat(enrollment.Result?.Failed.Select(failed => new InstagramAutomationJobFailure(failed.Index, failed.Reason.Value, null)) ?? []).ToArray(), null);
+            if (job.Option50 is { } rewind && rewind.Id == jobId)
+                return new InstagramAutomationJobDetail(rewind.Id, rewind.Type, rewind.Status.Value,
+                    rewind.Progress.Done, rewind.Progress.Total, null,
+                    rewind.Errors.Select(error => new InstagramAutomationJobFailure(null, error.Code, error.Message)).ToArray(),
+                    rewind.Result is { } value ? new InstagramAutomationRewindResult(value.AutomationId, value.ActivatedAt,
+                        value.Skipped, value.WindowStart, value.PostsRead, value.ReadFailures, value.CommentsRead,
+                        value.AlreadyAnswered, value.DmsQueued, value.KeywordMisses, value.OtherSkips, value.Capped,
+                        value.Complete, value.AlreadyRewound) : null);
+            return StatusCode(503);
+        }
+        catch (SocialProviderException error) { return StatusCode(ProviderStatus(error.Code)); }
+    }
+
     [HttpGet("{automationId}/runs/{runId}")]
     public async Task<ActionResult<InstagramAutomationRunDetail>> Run(string automationId, string runId,
         CancellationToken cancellationToken)
