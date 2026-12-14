@@ -198,11 +198,11 @@ public sealed class SocialTransportTests
         var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         if (owned)
-            Assert.Equal("target", adapter.Read("mine", "profile", new CommentAutomation("target"))
+            Assert.Equal("target", adapter.Read("mine", "profile", new CommentAutomation("target"), new())
                 .RequirePayload<InstagramProviderAutomation>().Id);
         else
             Assert.Equal("instagram_automation_not_found", Assert.Throws<SocialProviderException>(() =>
-                adapter.Read("mine", "profile", new CommentAutomation("target"))).Code);
+                adapter.Read("mine", "profile", new CommentAutomation("target"), new())).Code);
         Assert.Equal(1, handler.Calls);
     }
 
@@ -229,7 +229,7 @@ public sealed class SocialTransportTests
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         if (matches)
         {
-            var events = adapter.Read("mine", "profile", new AutomationRunEvents("target", "run", 123))
+            var events = adapter.Read("mine", "profile", new AutomationRunEvents("target", "run", 123), new())
                 .RequirePayload<InstagramProviderListAutomationRunEventsResponse>();
             Assert.Equal("yes", Assert.Single(events.Data).SourceHandle);
             Assert.Contains("limit=123", handler.Path);
@@ -238,7 +238,7 @@ public sealed class SocialTransportTests
         else
         {
             Assert.Equal("instagram_automation_run_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
-                adapter.Read("mine", "profile", new AutomationRunEvents("target", "run"))).Code);
+                adapter.Read("mine", "profile", new AutomationRunEvents("target", "run"), new())).Code);
             Assert.Equal(2, handler.Calls);
         }
     }
