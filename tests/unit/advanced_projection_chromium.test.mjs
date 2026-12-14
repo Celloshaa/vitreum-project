@@ -269,6 +269,15 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     });
     return result.value;
   }
+
+  async function sourceEmbeddedValue() {
+    const { result, exceptionDetails } = await sourceCdp.send("Runtime.evaluate", {
+      expression: `document.querySelector('iframe[title="Same origin"]')?.contentDocument?.querySelector('#embedded-text')?.value`,
+      returnByValue: true,
+    });
+    assert.equal(exceptionDetails, undefined, "Chromium could not inspect the current same-origin frame document");
+    return result.value;
+  }
   const beforeResize = await Promise.race([
     sourceViewport(),
     delay(5000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled after BFCache restore")),
@@ -298,8 +307,8 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await viewer.waitForFunction(() => document.activeElement?.type === "text", {}, { timeout: 8000 });
   t.diagnostic("Same-origin projected input focused");
   await viewer.keyboard.type("Same-origin input");
-  await eventually(async () => (await source.frameLocator('iframe[title="Same origin"]')
-    .locator("#embedded-text").inputValue({ timeout: 1000 })) === "Same-origin input", "Source frame did not receive normal text input");
+  await eventually(async () => (await sourceEmbeddedValue()) === "Same-origin input",
+    "Source frame did not receive normal text input");
   t.diagnostic("Same-origin source input synchronized");
 
   t.diagnostic("Live modal, viewport resize and same-origin input completed");
@@ -308,8 +317,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await viewer.keyboard.press("Home");
   await viewer.keyboard.type("Edited: ");
   const editedText = "Edited: Same-origin input";
-  const sourceInput = source.frameLocator('iframe[title="Same origin"]').locator("#embedded-text");
-  await eventually(async () => (await sourceInput.inputValue({ timeout: 1000 })) === editedText,
+  await eventually(async () => (await sourceEmbeddedValue()) === editedText,
     "Projected keyboard editing did not use the source caret");
 
   t.diagnostic("Source received caret-relative editing");
@@ -322,7 +330,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   t.diagnostic("Viewer document reloaded");
   await savedSelection.waitFor({ timeout: 8000 });
   assert.equal(nextPageRequests, requestsBeforeRefresh);
-  assert.equal(await sourceInput.inputValue(), editedText);
+  assert.equal(await sourceEmbeddedValue(), editedText);
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Viewer refresh did not reacquire the original source controller");
 
