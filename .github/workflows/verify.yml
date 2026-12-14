@@ -28,6 +28,7 @@ on:
           - product
           - zernio
           - community
+          - zernio-projections
       build_artifacts:
         description: Build canonical production artifacts after a successful full verification
         required: true
@@ -48,6 +49,29 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' && !inputs.build_artifacts }}
 
 jobs:
+  zernio-projections:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio-projections' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v6
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Refresh reviewed Zernio projections
+        run: python3 ops/verification/zernio_v2_projection.py --write
+      - name: Retain generated source for review and commit
+        uses: actions/upload-artifact@v7
+        with:
+          name: zernio-projections-${{ github.sha }}
+          path: |
+            backend/src/Vitreum.Social/ZernioProviderModels.Generated.cs
+            research/p1-04-5-zernio-completeness/ZERNIO_FULL_PROJECTION_COVERAGE.json
+          if-no-files-found: error
+          retention-days: 3
+
   backend-verify:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'backend' || inputs.scope == 'zernio' }}
     runs-on: ubuntu-latest
