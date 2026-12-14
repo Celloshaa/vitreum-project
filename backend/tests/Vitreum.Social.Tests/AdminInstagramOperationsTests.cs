@@ -226,6 +226,38 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task InboxCustomerSendAndProviderCopyRemovalUseSeparateIdempotentCommands()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramInboxController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var commandId = Guid.NewGuid();
+        var removal = new InstagramInboxRemoval(commandId, false);
+        Assert.IsType<UnauthorizedResult>((await controller.RemoveProviderCopy("thread_42", removal, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.IsType<BadRequestResult>((await controller.RemoveProviderCopy("thread_42", removal, ct)).Result);
+        Assert.Null(probe.Command);
+
+        var options = new InstagramMessageOptions(Interactive: new(QuickReplies: [new("More", "more")]));
+        var send = await controller.Send("thread_42", new(commandId, "Hello", null, null, options), ct);
+        Assert.Equal("confirmed", send.Value?.State);
+        Assert.Equal(new SendMessage("thread_42", "Hello", Options: options), probe.Command);
+        Assert.Equal($"admin.customer.inbox.send:{commandId:N}", probe.CommandIdentity);
+
+        var result = await controller.RemoveProviderCopy("thread_42", removal with { Confirmed = true }, ct);
+        Assert.Equal("confirmed", result.Value?.State);
+        Assert.Equal(new DeleteInboxCopy("thread_42"), probe.Command);
+        Assert.Equal($"admin.customer.inbox.remove-copy:{commandId:N}", probe.CommandIdentity);
+    }
+
+    [Fact]
     public async Task PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota()
     {
         var ct = TestContext.Current.CancellationToken;

@@ -1,0 +1,154 @@
+using Microsoft.AspNetCore.Mvc;
+using Vitreum.Identity;
+using Vitreum.Social;
+using Volo.Abp.AspNetCore.Mvc;
+
+namespace Vitreum.Admin;
+
+public sealed record InstagramInboxThread(string? Id, string? ParticipantName, string? ParticipantUsername,
+    string? LastMessage, string UpdatedTime, string Status, decimal? UnreadCount, bool? ContentNotRetained);
+public sealed record InstagramInboxAttachment(string Type, string? Url, string? Name, bool? RequiresExternalView);
+public sealed record InstagramInboxMessage(string Id, string Direction, string? Text, string? Timestamp, string? DeliveryStatus,
+    bool? Deleted, bool? ContentNotRetained, IReadOnlyList<InstagramInboxAttachment> Attachments);
+public sealed record InstagramInboxRemoval(Guid RequestId, bool? Confirmed);
+public sealed record InstagramInboxSend(Guid RequestId, string? Text, string? AttachmentUrl, string? AttachmentType, InstagramMessageOptions? Options);
+public sealed record InstagramInboxReceipt(string State, long? DeletedMessages = null);
+
+[ApiController]
+[Route("api/admin/instagram/inbox")]
+public sealed class InstagramInboxController(VitreumRequestSession sessions, AdminInstagramOperations operations) : AbpControllerBase
+{
+    [HttpGet("conversations")]
+    public async Task<ActionResult<SocialPage<InstagramInboxThread>>> Conversations([FromQuery] string? cursor,
+        [FromQuery] int limit = 25, [FromQuery] bool unread = false, [FromQuery] bool archived = false,
+        CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidPage(cursor, limit))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new Conversations(archived ? InstagramInboxStatus.Archived : InstagramInboxStatus.Active, unread),
+                new(cursor, limit), cancellationToken);
+            if (result.Payload is not InstagramProviderListConversationsResponse page)
+                return StatusCode(503);
+            return new SocialPage<InstagramInboxThread>(page.Data.Select(thread =>
+                new InstagramInboxThread(thread.Id, thread.ParticipantName, thread.ParticipantUsername, thread.LastMessage,
+                    thread.UpdatedTime, thread.Status.Value, thread.UnreadCount, thread.ContentNotRetained)).ToArray(),
+                page.Pagination.HasMore ? page.Pagination.NextCursor : null);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    [HttpGet("conversations/{conversationId}/messages")]
+    public async Task<ActionResult<SocialPage<InstagramInboxMessage>>> Messages(string conversationId, [FromQuery] string? cursor,
+        [FromQuery] int limit = 25, [FromQuery] bool newestFirst = true, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidConversation(conversationId) || !ValidPage(cursor, limit))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new Messages(conversationId, newestFirst),
+                new(cursor, limit), cancellationToken);
+            if (result.Payload is not InstagramProviderListConversationMessagesResponse page)
+                return StatusCode(503);
+            return new SocialPage<InstagramInboxMessage>(page.Data.Select(message =>
+                new InstagramInboxMessage(message.Id, message.Direction.Value, message.Message, message.CreatedAt ?? message.SentAt,
+                    message.DeliveryStatus?.Value, message.IsDeleted, message.ContentNotRetained,
+                    message.Attachments?.Select(attachment => new InstagramInboxAttachment(
+                        attachment.Type, attachment.Url, attachment.Name, attachment.RequiresExternalView)).ToArray() ?? [])).ToArray(),
+                page.Pagination.HasMore ? page.Pagination.NextCursor : null);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    [HttpPost("conversations/{conversationId}/messages")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramInboxReceipt>> Send(string conversationId, [FromBody] InstagramInboxSend send,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidConversation(conversationId) || send.RequestId == Guid.Empty || send.Text?.Length > 1000 ||
+            (string.IsNullOrWhiteSpace(send.Text) && send.AttachmentUrl is null && send.Options?.Cards is null) ||
+            (send.AttachmentUrl is { } url && (!Uri.TryCreate(url, UriKind.Absolute, out var attachment) ||
+                attachment.Scheme != Uri.UriSchemeHttps || attachment.UserInfo.Length != 0)) ||
+            (send.AttachmentType is not null && send.AttachmentUrl is null))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.inbox.send:{send.RequestId:N}",
+                new SendMessage(conversationId, send.Text ?? "", send.AttachmentUrl, send.AttachmentType, Options: send.Options), cancellationToken);
+            return new InstagramInboxReceipt(result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    [HttpPost("conversations/{conversationId}/remove-provider-copy")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramInboxReceipt>> RemoveProviderCopy(string conversationId, [FromBody] InstagramInboxRemoval removal,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidConversation(conversationId) || removal.RequestId == Guid.Empty || removal.Confirmed != true)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.inbox.remove-copy:{removal.RequestId:N}",
+                new DeleteInboxCopy(conversationId), cancellationToken);
+            var removed = result.Result?.Payload as InstagramProviderDeletedConversation;
+            return new InstagramInboxReceipt(result.State, removed is { Deleted: true } ? removed.DeletedMessages : null);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    private bool CrossSite() => Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site";
+
+    private static bool ValidPage(string? cursor, int limit) => cursor?.Length is not > 4096 && limit is >= 1 and <= 100;
+
+    private static bool ValidConversation(string id) =>
+        id.Length is >= 1 and <= 256 && id.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-' or '.');
+
+    private static int ProviderStatus(SocialProviderException error) => error.Code switch
+    {
+        "command_intent_conflict" or "instagram_connection_required" or "reconnect_required" => 409,
+        "instagram_conversation_not_found" or "resource_not_found" => 404,
+        "instagram_inbox_scope_mismatch" => 503,
+        "insufficient_permissions" => 403,
+        "rate_limited" => 429,
+        _ => error.Details?.RefusedBeforeExecution == true ? 400 : 503
+    };
+}

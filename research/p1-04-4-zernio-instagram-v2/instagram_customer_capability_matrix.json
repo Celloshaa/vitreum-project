@@ -12185,8 +12185,8 @@
       "path": "/conversations/{conversationId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider deletes the stored inbox copy and unlinks the contact channel. Instagram retains its thread. The typed DeleteInboxCopy command exists; customer confirmation and product reachability are still open.",
+      "status": "implemented",
+      "reason": "Explicit tenant-bound customer removal of the provider inbox copy, with a confirmation and a stable command identity. Zernio does not delete the Instagram conversation and may reimport it.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteConversation"
@@ -12198,18 +12198,22 @@
           "entryPoint": "DeleteInboxCopy"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.RemoveProviderCopy via AdminInstagramOperations",
+      "productReachability": "Instagram inbox → Remove provider inbox copy → POST /api/admin/instagram/inbox/conversations/{conversationId}/remove-provider-copy",
+      "tests": [
+        "AdminInstagramOperationsTests.InboxCustomerSendAndProviderCopyRemovalUseSeparateIdempotentCommands",
+        "InstagramInboxPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "DeleteInboxCopy.ConversationId → bound Zernio conversation ID"
         }
       ]
     },
@@ -17458,7 +17462,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Committed customer inbox path exists. Additional provider inbox filters or message variants remain open at the payload level.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConversationMessages"
@@ -17470,18 +17474,21 @@
           "entryPoint": "Messages"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.Messages via AdminInstagramOperations",
+      "productReachability": "Instagram inbox (partial request and feature coverage; open payload fields remain)",
+      "tests": [
+        "InstagramInboxPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "Messages.ConversationId"
         },
         {
           "field": "query.limit",
@@ -17489,9 +17496,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17499,9 +17507,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.sort",
@@ -17535,7 +17544,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Committed customer inbox path exists. Additional provider inbox filters or message variants remain open at the payload level.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConversations"
@@ -17547,10 +17556,10 @@
           "entryPoint": "Conversations"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "adminReachability": "InstagramInboxController.Conversations via AdminInstagramOperations",
+      "productReachability": "Instagram inbox (partial request and feature coverage; open payload fields remain)",
       "tests": [
-        "SocialTransportTests.InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter"
+        "InstagramInboxPage.test.tsx"
       ],
       "payload": [
         {
@@ -17559,9 +17568,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17569,9 +17579,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.profileId",
@@ -17586,8 +17597,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.platform",
@@ -17613,8 +17625,9 @@
               "imap"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram platform"
         },
         {
           "field": "query.status",
@@ -17638,10 +17651,9 @@
               "requests"
             ]
           },
-          "status": "implemented_equivalent",
-          "reason": "Zernio reads the inbox by default. It returns 400 platform_limitation for the requests folder on Instagram.",
-          "providerDescription": "requests: Facebook Page message requests, read live, one page and no cursor. An Instagram accountId answers 400 platform_limitation.",
-          "vitreumField": "Conversations"
+          "status": "missing_must_implement",
+          "reason": "Current Zernio Instagram contract exposes the requests folder and supports acceptance by reply. Customer inbox request selection is still open.",
+          "providerDescription": "requests: Facebook Page message requests, read live, one page and no cursor. An Instagram accountId answers 400 platform_limitation."
         },
         {
           "field": "query.tags",
@@ -19025,7 +19037,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Committed customer inbox path exists. Additional provider inbox filters or message variants remain open at the payload level.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "sendMessage"
@@ -19041,11 +19053,11 @@
           "entryPoint": "ReplyToMessageRequest"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "adminReachability": "InstagramInboxController.Send via AdminInstagramOperations",
+      "productReachability": "Instagram inbox (partial request and feature coverage; open payload fields remain)",
       "tests": [
-        "InstagramCapabilityMappingTests.RichInstagramMessagesSeparateConversationAndRequestAddressing",
-        "SocialTransportTests.MessageToAnotherBoundAccountStopsBeforeProviderWrite"
+        "AdminInstagramOperationsTests.InboxCustomerSendAndProviderCopyRemovalUseSeparateIdempotentCommands",
+        "InstagramInboxPage.test.tsx"
       ],
       "payload": [
         {
@@ -19055,8 +19067,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Tenant-scoped command identity → SocialOutboundCommand.Key"
         },
         {
           "field": "conversationId",
@@ -19128,7 +19141,8 @@
           },
           "status": "implemented",
           "reason": "Mapped through the existing typed command.",
-          "vitreumField": "SendMessage.Text"
+          "vitreumField": "SendMessage.Text",
+          "productReachability": "Customer composer sends typed text, image, audio and video in an existing conversation."
         },
         {
           "field": "attachmentUrl",
@@ -19138,7 +19152,8 @@
           },
           "status": "implemented",
           "reason": "Mapped through the existing typed command.",
-          "vitreumField": "SendMessage.AttachmentUrl"
+          "vitreumField": "SendMessage.AttachmentUrl",
+          "productReachability": "Customer composer sends typed text, image, audio and video in an existing conversation."
         },
         {
           "field": "attachmentType",
@@ -19154,7 +19169,8 @@
           },
           "status": "implemented",
           "reason": "Mapped through the existing typed command.",
-          "vitreumField": "SendMessage.AttachmentType"
+          "vitreumField": "SendMessage.AttachmentType",
+          "productReachability": "Customer composer sends typed text, image, audio and video in an existing conversation."
         },
         {
           "field": "attachmentName",

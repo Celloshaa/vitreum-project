@@ -1,0 +1,29 @@
+import { api } from "./client";
+import type { components } from "./generated/schema";
+import { requireData } from "./requireData";
+
+export type InstagramInboxSend = components["schemas"]["Vitreum.Admin.InstagramInboxSend"];
+
+export function listInstagramInbox(cursor: string | undefined, unread: boolean, archived: boolean) {
+  return requireData(api.GET("/api/admin/instagram/inbox/conversations", {
+    params: { query: { cursor, unread, archived } }
+  }), "The Instagram inbox could not be loaded.");
+}
+
+export function listInstagramMessages(conversationId: string, cursor?: string) {
+  return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/messages", {
+    params: { path: { conversationId }, query: { cursor } }
+  }), "Messages in this conversation could not be loaded.");
+}
+
+export function sendInstagramMessage(conversationId: string, body: InstagramInboxSend) {
+  return requireData(api.POST("/api/admin/instagram/inbox/conversations/{conversationId}/messages", {
+    params: { path: { conversationId } }, body
+  }), "Instagram has yet to confirm whether the message was sent.");
+}
+
+export function removeInstagramInboxCopy(conversationId: string, requestId: string) {
+  return requireData(api.POST("/api/admin/instagram/inbox/conversations/{conversationId}/remove-provider-copy", {
+    params: { path: { conversationId } }, body: { requestId, confirmed: true }
+  }), "The provider has yet to confirm whether the stored copy was removed.");
+}

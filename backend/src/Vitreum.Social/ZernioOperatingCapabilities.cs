@@ -232,7 +232,13 @@ internal sealed partial class ZernioOperatingPort
                 OwnedConversationId(response, accountId);
             if (request is Post)
                 RequireOwnedPost(response, accountId);
-            return ProjectResponse(mapped.Operation, response);
+            var projected = ProjectResponse(mapped.Operation, response);
+            if ((projected.Payload is InstagramProviderListConversationsResponse conversations &&
+                 conversations.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
+                (projected.Payload is InstagramProviderListConversationMessagesResponse messagesPage &&
+                 messagesPage.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")))
+                throw Refused("instagram_inbox_scope_mismatch");
+            return projected;
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }
