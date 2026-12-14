@@ -1379,9 +1379,9 @@
       "classification": "outside_instagram_binding",
       "reason": "Provider notification delivery.",
       "v1Subscription": true,
-      "v2Subscription": false,
-      "providerSummary": "Notification sent event",
-      "providerPayload": "#/components/schemas/WebhookPayloadNotificationSent"
+      "v2Subscription": true,
+      "providerSummary": "Zernio sent, or would send, a notification email to the user",
+      "providerPayload": "#/components/schemas/NotificationSentWebhook"
     },
     {
       "event": "phone_number.stock_available",

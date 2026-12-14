@@ -1299,6 +1299,7 @@ public readonly record struct InstagramProviderCreateConnectionRequestUnionOptio
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Youtube = new("youtube");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Twitter = new("twitter");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Threads = new("threads");
+    public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Reddit = new("reddit");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Linkedin = new("linkedin");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Snapchat = new("snapchat");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Pinterest = new("pinterest");
@@ -2088,6 +2089,7 @@ public readonly record struct InstagramProviderCreatePostPlatformDeletionRequest
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Twitter = new("twitter");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Threads = new("threads");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Pinterest = new("pinterest");
+    public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Reddit = new("reddit");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Bluesky = new("bluesky");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Googlebusiness = new("googlebusiness");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Telegram = new("telegram");
@@ -2248,6 +2250,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue FileCreated = new("file.created");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue FileUpdated = new("file.updated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue FileDeleted = new("file.deleted");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue FilePicked = new("file.picked");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CalendarEventCreated = new("calendar.event.created");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CalendarEventUpdated = new("calendar.event.updated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CalendarEventDeleted = new("calendar.event.deleted");
@@ -2339,6 +2342,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CommerceOrderUpdated = new("commerce.order.updated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CommerceOrderRefunded = new("commerce.order.refunded");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ApiChangelogPublished = new("api.changelog.published");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue NotificationSent = new("notification.sent");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue JobSucceeded = new("job.succeeded");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue JobFailed = new("job.failed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationRunCompleted = new("automation.run.completed");
@@ -2348,6 +2352,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeStaged = new("ad_change.staged");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeConfirmed = new("ad_change.confirmed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeFailed = new("ad_change.failed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderCreateWebhookTestRequestEventValue>))]
@@ -4226,6 +4231,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue FileCreated = new("file.created");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue FileUpdated = new("file.updated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue FileDeleted = new("file.deleted");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue FilePicked = new("file.picked");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CalendarEventCreated = new("calendar.event.created");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CalendarEventUpdated = new("calendar.event.updated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CalendarEventDeleted = new("calendar.event.deleted");
@@ -4317,6 +4323,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CommerceOrderUpdated = new("commerce.order.updated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CommerceOrderRefunded = new("commerce.order.refunded");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ApiChangelogPublished = new("api.changelog.published");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue NotificationSent = new("notification.sent");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue JobSucceeded = new("job.succeeded");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue JobFailed = new("job.failed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationRunCompleted = new("automation.run.completed");
@@ -4326,6 +4333,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeStaged = new("ad_change.staged");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeConfirmed = new("ad_change.confirmed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeFailed = new("ad_change.failed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderUpdatedConversationStatusValue>))]
@@ -6047,6 +6055,9 @@ public sealed class InstagramProviderAccountPost : InstagramProviderObject
     [JsonPropertyName("platform")]
     [JsonRequired]
     public string Platform { get; init; } = default!;
+
+    [JsonPropertyName("subreddit")]
+    public string? Subreddit { get; init; }
 
     [JsonPropertyName("title")]
     public string? Title { get; init; }
@@ -8866,6 +8877,9 @@ public sealed class InstagramProviderCommentedPost : InstagramProviderObject
     [JsonPropertyName("likeCount")]
     [JsonRequired]
     public decimal LikeCount { get; init; }
+
+    [JsonPropertyName("subreddit")]
+    public string? Subreddit { get; init; }
 
     [JsonPropertyName("cid")]
     public string? Cid { get; init; }
@@ -18355,6 +18369,10 @@ public sealed class InstagramProviderPostMetricBreakdown : InstagramProviderObje
 
 public sealed class InstagramProviderPostMetricChange : InstagramProviderObject
 {
+    [JsonPropertyName("externalPostId")]
+    [JsonRequired]
+    public string ExternalPostId { get; init; } = default!;
+
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
@@ -20042,6 +20060,30 @@ public sealed class InstagramProviderRcsSuggestionOption6 : InstagramProviderObj
 
     [JsonPropertyName("postbackData")]
     public string? PostbackData { get; init; }
+
+}
+
+public sealed class InstagramProviderRedditDestination : InstagramProviderObject
+{
+    [JsonPropertyName("platform")]
+    [JsonRequired]
+    public string Platform { get; init; } = default!;
+
+    [JsonPropertyName("accountId")]
+    [JsonRequired]
+    public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("customContent")]
+    public string? CustomContent { get; init; }
+
+    [JsonPropertyName("customMedia")]
+    public List<InstagramProviderMediaItem>? CustomMedia { get; init; }
+
+    [JsonPropertyName("scheduledFor")]
+    public string? ScheduledFor { get; init; }
+
+    [JsonPropertyName("platformOptions")]
+    public InstagramProviderRedditPlatformOptions? PlatformOptions { get; init; }
 
 }
 
@@ -22608,6 +22650,9 @@ public sealed class InstagramProviderUpdateCommentRequest : InstagramProviderObj
     [JsonPropertyName("banAuthor")]
     public bool? BanAuthor { get; init; }
 
+    [JsonPropertyName("text")]
+    public string? Text { get; init; }
+
 }
 
 public sealed class InstagramProviderUpdateConnectionDomainRequest : InstagramProviderObject
@@ -25105,13 +25150,14 @@ public sealed class InstagramProviderCreatePostRequestPlatformsItemUnion : IInst
     public InstagramProviderTwitterDestination? Option6 { get; private init; }
     public InstagramProviderThreadsDestination? Option7 { get; private init; }
     public InstagramProviderPinterestDestination? Option8 { get; private init; }
-    public InstagramProviderBlueskyDestination? Option9 { get; private init; }
-    public InstagramProviderGooglebusinessDestination? Option10 { get; private init; }
-    public InstagramProviderTelegramDestination? Option11 { get; private init; }
-    public InstagramProviderSnapchatDestination? Option12 { get; private init; }
-    public InstagramProviderWhatsappDestination? Option13 { get; private init; }
-    public InstagramProviderDiscordDestination? Option14 { get; private init; }
-    public InstagramProviderSlackDestination? Option15 { get; private init; }
+    public InstagramProviderRedditDestination? Option9 { get; private init; }
+    public InstagramProviderBlueskyDestination? Option10 { get; private init; }
+    public InstagramProviderGooglebusinessDestination? Option11 { get; private init; }
+    public InstagramProviderTelegramDestination? Option12 { get; private init; }
+    public InstagramProviderSnapchatDestination? Option13 { get; private init; }
+    public InstagramProviderWhatsappDestination? Option14 { get; private init; }
+    public InstagramProviderDiscordDestination? Option15 { get; private init; }
+    public InstagramProviderSlackDestination? Option16 { get; private init; }
     public JsonElement? Unknown { get; private init; }
 
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption1(InstagramProviderTiktokDestination value) => new() { Option1 = value };
@@ -25122,13 +25168,14 @@ public sealed class InstagramProviderCreatePostRequestPlatformsItemUnion : IInst
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption6(InstagramProviderTwitterDestination value) => new() { Option6 = value };
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption7(InstagramProviderThreadsDestination value) => new() { Option7 = value };
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption8(InstagramProviderPinterestDestination value) => new() { Option8 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption9(InstagramProviderBlueskyDestination value) => new() { Option9 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption10(InstagramProviderGooglebusinessDestination value) => new() { Option10 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption11(InstagramProviderTelegramDestination value) => new() { Option11 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption12(InstagramProviderSnapchatDestination value) => new() { Option12 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption13(InstagramProviderWhatsappDestination value) => new() { Option13 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption14(InstagramProviderDiscordDestination value) => new() { Option14 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption15(InstagramProviderSlackDestination value) => new() { Option15 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption9(InstagramProviderRedditDestination value) => new() { Option9 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption10(InstagramProviderBlueskyDestination value) => new() { Option10 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption11(InstagramProviderGooglebusinessDestination value) => new() { Option11 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption12(InstagramProviderTelegramDestination value) => new() { Option12 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption13(InstagramProviderSnapchatDestination value) => new() { Option13 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption14(InstagramProviderWhatsappDestination value) => new() { Option14 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption15(InstagramProviderDiscordDestination value) => new() { Option15 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption16(InstagramProviderSlackDestination value) => new() { Option16 = value };
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromUnknown(JsonElement value) => new() { Unknown = value };
 }
 
@@ -25158,20 +25205,22 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
                     return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption7(JsonSerializer.Deserialize<InstagramProviderThreadsDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "pinterest":
                     return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption8(JsonSerializer.Deserialize<InstagramProviderPinterestDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "reddit":
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "bluesky":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "googlebusiness":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "telegram":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "snapchat":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "whatsapp":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "discord":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "slack":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption16(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
             }
         }
         if (evidence.ValueKind is JsonValueKind.Object)
@@ -25250,7 +25299,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption9(value);
             }
             catch (JsonException) { }
@@ -25259,7 +25308,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption10(value);
             }
             catch (JsonException) { }
@@ -25268,7 +25317,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption11(value);
             }
             catch (JsonException) { }
@@ -25277,7 +25326,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption12(value);
             }
             catch (JsonException) { }
@@ -25286,7 +25335,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption13(value);
             }
             catch (JsonException) { }
@@ -25295,7 +25344,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption14(value);
             }
             catch (JsonException) { }
@@ -25304,8 +25353,17 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption15(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption16(value);
             }
             catch (JsonException) { }
         }
@@ -25387,6 +25445,11 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         if (value.Option15 is { } option15)
         {
             JsonSerializer.Serialize(writer, option15, options);
+            return;
+        }
+        if (value.Option16 is { } option16)
+        {
+            JsonSerializer.Serialize(writer, option16, options);
             return;
         }
         if (value.Unknown is { } unknown)
@@ -27885,13 +27948,14 @@ public sealed class InstagramProviderUpdatePostRequestPlatformsItemUnion : IInst
     public InstagramProviderTwitterDestination? Option6 { get; private init; }
     public InstagramProviderThreadsDestination? Option7 { get; private init; }
     public InstagramProviderPinterestDestination? Option8 { get; private init; }
-    public InstagramProviderBlueskyDestination? Option9 { get; private init; }
-    public InstagramProviderGooglebusinessDestination? Option10 { get; private init; }
-    public InstagramProviderTelegramDestination? Option11 { get; private init; }
-    public InstagramProviderSnapchatDestination? Option12 { get; private init; }
-    public InstagramProviderWhatsappDestination? Option13 { get; private init; }
-    public InstagramProviderDiscordDestination? Option14 { get; private init; }
-    public InstagramProviderSlackDestination? Option15 { get; private init; }
+    public InstagramProviderRedditDestination? Option9 { get; private init; }
+    public InstagramProviderBlueskyDestination? Option10 { get; private init; }
+    public InstagramProviderGooglebusinessDestination? Option11 { get; private init; }
+    public InstagramProviderTelegramDestination? Option12 { get; private init; }
+    public InstagramProviderSnapchatDestination? Option13 { get; private init; }
+    public InstagramProviderWhatsappDestination? Option14 { get; private init; }
+    public InstagramProviderDiscordDestination? Option15 { get; private init; }
+    public InstagramProviderSlackDestination? Option16 { get; private init; }
     public JsonElement? Unknown { get; private init; }
 
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption1(InstagramProviderTiktokDestination value) => new() { Option1 = value };
@@ -27902,13 +27966,14 @@ public sealed class InstagramProviderUpdatePostRequestPlatformsItemUnion : IInst
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption6(InstagramProviderTwitterDestination value) => new() { Option6 = value };
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption7(InstagramProviderThreadsDestination value) => new() { Option7 = value };
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption8(InstagramProviderPinterestDestination value) => new() { Option8 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption9(InstagramProviderBlueskyDestination value) => new() { Option9 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption10(InstagramProviderGooglebusinessDestination value) => new() { Option10 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption11(InstagramProviderTelegramDestination value) => new() { Option11 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption12(InstagramProviderSnapchatDestination value) => new() { Option12 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption13(InstagramProviderWhatsappDestination value) => new() { Option13 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption14(InstagramProviderDiscordDestination value) => new() { Option14 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption15(InstagramProviderSlackDestination value) => new() { Option15 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption9(InstagramProviderRedditDestination value) => new() { Option9 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption10(InstagramProviderBlueskyDestination value) => new() { Option10 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption11(InstagramProviderGooglebusinessDestination value) => new() { Option11 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption12(InstagramProviderTelegramDestination value) => new() { Option12 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption13(InstagramProviderSnapchatDestination value) => new() { Option13 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption14(InstagramProviderWhatsappDestination value) => new() { Option14 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption15(InstagramProviderDiscordDestination value) => new() { Option15 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption16(InstagramProviderSlackDestination value) => new() { Option16 = value };
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromUnknown(JsonElement value) => new() { Unknown = value };
 }
 
@@ -27938,20 +28003,22 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
                     return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption7(JsonSerializer.Deserialize<InstagramProviderThreadsDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "pinterest":
                     return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption8(JsonSerializer.Deserialize<InstagramProviderPinterestDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "reddit":
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "bluesky":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "googlebusiness":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "telegram":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "snapchat":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "whatsapp":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "discord":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "slack":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption16(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
             }
         }
         if (evidence.ValueKind is JsonValueKind.Object)
@@ -28030,7 +28097,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption9(value);
             }
             catch (JsonException) { }
@@ -28039,7 +28106,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption10(value);
             }
             catch (JsonException) { }
@@ -28048,7 +28115,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption11(value);
             }
             catch (JsonException) { }
@@ -28057,7 +28124,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption12(value);
             }
             catch (JsonException) { }
@@ -28066,7 +28133,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption13(value);
             }
             catch (JsonException) { }
@@ -28075,7 +28142,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption14(value);
             }
             catch (JsonException) { }
@@ -28084,8 +28151,17 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption15(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption16(value);
             }
             catch (JsonException) { }
         }
@@ -28169,6 +28245,11 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
             JsonSerializer.Serialize(writer, option15, options);
             return;
         }
+        if (value.Option16 is { } option16)
+        {
+            JsonSerializer.Serialize(writer, option16, options);
+            return;
+        }
         if (value.Unknown is { } unknown)
         {
             unknown.WriteTo(writer);
@@ -28189,13 +28270,14 @@ public sealed class InstagramProviderValidatePostRequestPlatformsItemUnion : IIn
     public InstagramProviderTwitterDestination? Option6 { get; private init; }
     public InstagramProviderThreadsDestination? Option7 { get; private init; }
     public InstagramProviderPinterestDestination? Option8 { get; private init; }
-    public InstagramProviderBlueskyDestination? Option9 { get; private init; }
-    public InstagramProviderGooglebusinessDestination? Option10 { get; private init; }
-    public InstagramProviderTelegramDestination? Option11 { get; private init; }
-    public InstagramProviderSnapchatDestination? Option12 { get; private init; }
-    public InstagramProviderWhatsappDestination? Option13 { get; private init; }
-    public InstagramProviderDiscordDestination? Option14 { get; private init; }
-    public InstagramProviderSlackDestination? Option15 { get; private init; }
+    public InstagramProviderRedditDestination? Option9 { get; private init; }
+    public InstagramProviderBlueskyDestination? Option10 { get; private init; }
+    public InstagramProviderGooglebusinessDestination? Option11 { get; private init; }
+    public InstagramProviderTelegramDestination? Option12 { get; private init; }
+    public InstagramProviderSnapchatDestination? Option13 { get; private init; }
+    public InstagramProviderWhatsappDestination? Option14 { get; private init; }
+    public InstagramProviderDiscordDestination? Option15 { get; private init; }
+    public InstagramProviderSlackDestination? Option16 { get; private init; }
     public JsonElement? Unknown { get; private init; }
 
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption1(InstagramProviderTiktokDestination value) => new() { Option1 = value };
@@ -28206,13 +28288,14 @@ public sealed class InstagramProviderValidatePostRequestPlatformsItemUnion : IIn
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption6(InstagramProviderTwitterDestination value) => new() { Option6 = value };
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption7(InstagramProviderThreadsDestination value) => new() { Option7 = value };
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption8(InstagramProviderPinterestDestination value) => new() { Option8 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption9(InstagramProviderBlueskyDestination value) => new() { Option9 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption10(InstagramProviderGooglebusinessDestination value) => new() { Option10 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption11(InstagramProviderTelegramDestination value) => new() { Option11 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption12(InstagramProviderSnapchatDestination value) => new() { Option12 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption13(InstagramProviderWhatsappDestination value) => new() { Option13 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption14(InstagramProviderDiscordDestination value) => new() { Option14 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption15(InstagramProviderSlackDestination value) => new() { Option15 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption9(InstagramProviderRedditDestination value) => new() { Option9 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption10(InstagramProviderBlueskyDestination value) => new() { Option10 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption11(InstagramProviderGooglebusinessDestination value) => new() { Option11 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption12(InstagramProviderTelegramDestination value) => new() { Option12 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption13(InstagramProviderSnapchatDestination value) => new() { Option13 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption14(InstagramProviderWhatsappDestination value) => new() { Option14 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption15(InstagramProviderDiscordDestination value) => new() { Option15 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption16(InstagramProviderSlackDestination value) => new() { Option16 = value };
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromUnknown(JsonElement value) => new() { Unknown = value };
 }
 
@@ -28242,20 +28325,22 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
                     return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption7(JsonSerializer.Deserialize<InstagramProviderThreadsDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "pinterest":
                     return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption8(JsonSerializer.Deserialize<InstagramProviderPinterestDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "reddit":
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "bluesky":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "googlebusiness":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "telegram":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "snapchat":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "whatsapp":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "discord":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "slack":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption16(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
             }
         }
         if (evidence.ValueKind is JsonValueKind.Object)
@@ -28334,7 +28419,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption9(value);
             }
             catch (JsonException) { }
@@ -28343,7 +28428,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption10(value);
             }
             catch (JsonException) { }
@@ -28352,7 +28437,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption11(value);
             }
             catch (JsonException) { }
@@ -28361,7 +28446,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption12(value);
             }
             catch (JsonException) { }
@@ -28370,7 +28455,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption13(value);
             }
             catch (JsonException) { }
@@ -28379,7 +28464,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption14(value);
             }
             catch (JsonException) { }
@@ -28388,8 +28473,17 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption15(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption16(value);
             }
             catch (JsonException) { }
         }
@@ -28471,6 +28565,11 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         if (value.Option15 is { } option15)
         {
             JsonSerializer.Serialize(writer, option15, options);
+            return;
+        }
+        if (value.Option16 is { } option16)
+        {
+            JsonSerializer.Serialize(writer, option16, options);
             return;
         }
         if (value.Unknown is { } unknown)

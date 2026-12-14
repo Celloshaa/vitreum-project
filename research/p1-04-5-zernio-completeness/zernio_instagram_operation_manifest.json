@@ -1907,6 +1907,16 @@
       "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
     },
     {
+      "operationId": "getAd",
+      "method": "GET",
+      "path": "/ads/{adId}",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Get one ad with the fields needed to manage it",
+      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
       "operationId": "getAdAccountHealth",
       "method": "GET",
       "path": "/ad-accounts/{adAccountId}/health",
@@ -1917,13 +1927,13 @@
       "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
     },
     {
-      "operationId": "getAd",
+      "operationId": "getAdAccountPartnershipContent",
       "method": "GET",
-      "path": "/ads/{adId}",
+      "path": "/ad-accounts/{adAccountId}/partnership-ads/content",
       "tags": [
         "Ads"
       ],
-      "summary": "Get one ad with the fields needed to manage it",
+      "summary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta",
       "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
     },
     {
