@@ -241,10 +241,15 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await continueButton.waitFor({ timeout: 8000 });
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Original source controller did not resume after site history", 40);
-  console.info("The restored document exposes the site's continue button");
-  await tap(continueButton);
-  await source.waitForURL(url => url.pathname === "/next", { timeout: 8000, waitUntil: "commit" });
-  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  const continueBox = await continueButton.boundingBox({ timeout: 5000 });
+  assert.ok(continueBox, "The restored document exposes a visible continue button");
+  const continueTap = viewer.touchscreen.tap(
+    continueBox.x + continueBox.width / 2, continueBox.y + continueBox.height / 2);
+  const continueNavigation = dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  await Promise.race([
+    Promise.all([continueTap, continueNavigation]),
+    delay(10000, undefined, { ref: false }).then(() => assert.fail("Site forward tap or projection did not finish")),
+  ]);
   assert.equal(new URL(source.url()).pathname, "/next");
   t.diagnostic("Source and projection completed site-driven forward navigation");
 
