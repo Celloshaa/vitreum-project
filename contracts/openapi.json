@@ -232,6 +232,68 @@
         }
       }
     },
+    "/api/admin/instagram/automations/{automationId}/runs": {
+      "get": {
+        "tags": [
+          "InstagramAutomations"
+        ],
+        "parameters": [
+          {
+            "name": "automationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramAutomationRunStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramCommentAutomationRun"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramCommentAutomationRun"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramCommentAutomationRun"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/automations/{automationId}/actions": {
       "post": {
         "tags": [
@@ -1888,7 +1950,8 @@
         "enum": [
           0,
           1,
-          2
+          2,
+          3
         ],
         "type": "integer",
         "format": "int32"
@@ -1902,6 +1965,10 @@
           },
           "action": {
             "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationAction"
+          },
+          "copyName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2043,6 +2110,40 @@
             "items": {
               "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationKeywordMiss"
             },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramCommentAutomationRun": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "startedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "endedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "commenter": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "exitReason": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -2959,6 +3060,17 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.InstagramAutomationRunStatus": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
       "Vitreum.Social.InstagramCatalogAudio": {
         "type": "object",
         "properties": {
@@ -3651,6 +3763,23 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.SocialPageOfVitreum.Admin.InstagramCommentAutomationRun": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramCommentAutomationRun"
+            },
+            "nullable": true
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.SocialPageOfVitreum.Admin.InstagramCommentAutomationSummary": {
         "type": "object",
         "properties": {
@@ -3769,6 +3898,9 @@
     },
     {
       "name": "GoogleAuth"
+    },
+    {
+      "name": "InstagramAutomations"
     },
     {
       "name": "InstagramCollaborations"

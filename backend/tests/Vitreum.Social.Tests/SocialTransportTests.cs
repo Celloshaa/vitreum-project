@@ -140,6 +140,45 @@ public sealed class SocialTransportTests
         Assert.EndsWith("/automations/target", handler.Path);
     }
 
+    [Theory]
+    [InlineData("target")]
+    [InlineData("different")]
+    public void CommentAutomationRunPagesRequireAnOwnedParentAndMatchingRunIds(string returnedParent)
+    {
+        var handler = new Handler
+        {
+            Respond = request => new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.RequestUri!.AbsolutePath.EndsWith("/runs", StringComparison.Ordinal)
+                    ? $$"""
+                        {"data":[{"id":"run","automationId":"{{returnedParent}}","kind":"comment","status":"completed",
+                          "subject":{"type":"commenter","id":"123","name":null,"handle":"customer"},"startedAt":"2026-12-01T00:00:00Z",
+                          "endedAt":null,"exitReason":null,"error":null,"steps":{"done":1,"currentNodeId":null}
+                        }],"pagination":{"nextCursor":null,"hasMore":false}
+                        }
+                        """
+                    : Automation("target", "mine", "profile"))
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var read = new CommentAutomationRuns("target", InstagramAutomationRunStatus.Completed);
+        if (returnedParent == "target")
+        {
+            var result = adapter.Read("mine", "profile", read, new("more", 25))
+                .RequirePayload<InstagramProviderListAutomationRunsResponse>();
+            Assert.Equal("customer", Assert.Single(result.Data).Subject?.Handle);
+        }
+        else
+        {
+            var error = Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", read, new("more", 25)));
+            Assert.Equal("instagram_automation_run_scope_mismatch", error.Code);
+        }
+        Assert.Equal(2, handler.Calls);
+        Assert.Contains("/automations/target/runs?", handler.Path);
+        Assert.Contains("status=completed", handler.Path);
+        Assert.Contains("cursor=more", handler.Path);
+    }
+
     private static string Automation(string id, string accountId, string profileId) => $$"""
         {"id":"{{id}}","kind":"comment","name":"Shop","status":"active","version":"v1",
         "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",
@@ -244,12 +283,13 @@ public sealed class SocialTransportTests
     private sealed class Handler : HttpMessageHandler
     {
         internal int Calls; internal string? Body; internal string? Path; internal string? Key;
+        internal Func<HttpRequestMessage, HttpResponseMessage>? Respond;
         internal HttpResponseMessage Response = new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"resource\"}") };
         protected override HttpResponseMessage Send(HttpRequestMessage request,CancellationToken cancellationToken)
         {
             Calls++; Path = request.RequestUri!.AbsoluteUri; Body = request.Content?.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
             Key = request.Headers.TryGetValues("Idempotency-Key",out var values) ? values.Single() : null;
-            return Response;
+            return Respond?.Invoke(request) ?? Response;
         }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken) => Task.FromResult(Send(request,cancellationToken));
     }

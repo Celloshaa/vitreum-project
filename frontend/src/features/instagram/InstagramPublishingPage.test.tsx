@@ -28,13 +28,17 @@ const readAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({
   recentMisses: [{ author: "customer", text: "Can I order?" }]
 }));
 const changeAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const automationRuns = vi.hoisted(() => vi.fn().mockResolvedValue({
+  items: [{ id: "run-1", commenter: "instagram_user", status: "completed", outcome: "sent" }]
+}));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
 vi.mock("@/api/instagramAutomations", () => ({
   listInstagramAutomations: listAutomations,
   readInstagramAutomation: readAutomation,
-  changeInstagramAutomation: changeAutomation
+  changeInstagramAutomation: changeAutomation,
+  listInstagramAutomationRuns: automationRuns
 }));
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
@@ -75,7 +79,19 @@ it("reads comment automation misses and pauses only the selected automation", as
   fireEvent.change(screen.getByLabelText("Automation action"), { target: { value: "1" } });
   fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
   expect(await screen.findByText("Automation updated.")).toBeInTheDocument();
-  expect(changeAutomation).toHaveBeenLastCalledWith("auto-1", 1, expect.any(String));
+  expect(changeAutomation).toHaveBeenLastCalledWith("auto-1", 1, expect.any(String), undefined);
+  const history = screen.getByText("Automation run history").closest("details");
+  if (!history) throw new Error("Missing automation history disclosure");
+  history.open = true;
+  fireEvent(history, new Event("toggle"));
+  expect(await screen.findByText("instagram_user")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Run status"), { target: { value: "2" } });
+  await waitFor(() => expect(automationRuns).toHaveBeenLastCalledWith("auto-1", undefined, 2));
+  fireEvent.change(screen.getByLabelText("Automation action"), { target: { value: "3" } });
+  fireEvent.change(screen.getByLabelText("Copy name"), { target: { value: "Welcome replies" } });
+  fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
+  expect(await screen.findByText("Paused copy created.")).toBeInTheDocument();
+  expect(changeAutomation).toHaveBeenLastCalledWith("auto-1", 3, expect.any(String), "Welcome replies");
 });
 
 it("checks a media item without publishing it", async () => {

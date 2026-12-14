@@ -9,8 +9,10 @@ public sealed record InstagramCommentAutomationSummary(string Id, string Name, s
 public sealed record InstagramAutomationKeywordMiss(string? Text, string? Author, string? Reason, string? At);
 public sealed record InstagramCommentAutomationDetail(string Id, string Name, string Status, decimal? UnmatchedComments,
     IReadOnlyList<InstagramAutomationKeywordMiss> RecentMisses);
-public enum InstagramAutomationAction { Activate, Pause, Delete }
-public sealed record InstagramAutomationActionRequest(Guid RequestId, InstagramAutomationAction? Action);
+public sealed record InstagramCommentAutomationRun(string Id, string Status, string StartedAt, string? EndedAt,
+    string? Commenter, string? Outcome, string? ExitReason);
+public enum InstagramAutomationAction { Activate, Pause, Delete, Duplicate }
+public sealed record InstagramAutomationActionRequest(Guid RequestId, InstagramAutomationAction? Action, string? CopyName);
 
 [ApiController]
 [Route("api/admin/instagram/automations")]
@@ -68,6 +70,34 @@ public sealed class InstagramAutomationsController(VitreumRequestSession session
         }
     }
 
+    [HttpGet("{automationId}/runs")]
+    public async Task<ActionResult<SocialPage<InstagramCommentAutomationRun>>> Runs(string automationId, [FromQuery] string? cursor,
+        [FromQuery] InstagramAutomationRunStatus? status, [FromQuery] int limit = 25, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidId(automationId) || cursor?.Length > 4096 || limit is < 1 or > 100 ||
+            (status.HasValue && !Enum.IsDefined(status.Value)))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new CommentAutomationRuns(automationId, status),
+                new(cursor, limit), cancellationToken);
+            var page = result.RequirePayload<InstagramProviderListAutomationRunsResponse>();
+            return new SocialPage<InstagramCommentAutomationRun>(page.Data.Select(row => new InstagramCommentAutomationRun(
+                row.Id, row.Status.Value, row.StartedAt, row.EndedAt, row.Subject?.Handle ?? row.Subject?.Name,
+                row.Comment?.Outcome.Value, row.ExitReason)).ToArray(), page.Pagination.HasMore ? page.Pagination.NextCursor : null);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
     [HttpPost("{automationId}/actions")]
     [Consumes("application/json")]
     public async Task<ActionResult<InstagramPublishReceipt>> Change(string automationId,
@@ -79,13 +109,16 @@ public sealed class InstagramAutomationsController(VitreumRequestSession session
             return Unauthorized();
         if (CrossSite())
             return StatusCode(403);
-        if (request.RequestId == Guid.Empty || !ValidId(automationId))
+        if (request.RequestId == Guid.Empty || !ValidId(automationId) ||
+            request.CopyName is { } copyName && (request.Action != InstagramAutomationAction.Duplicate ||
+                                                string.IsNullOrWhiteSpace(copyName) || copyName.Length > 200))
             return BadRequest();
         InstagramCommand? command = request.Action switch
         {
             InstagramAutomationAction.Activate => new ActivateCommentAutomation(automationId),
             InstagramAutomationAction.Pause => new PauseCommentAutomation(automationId),
             InstagramAutomationAction.Delete => new DeleteCommentAutomation(automationId),
+            InstagramAutomationAction.Duplicate => new DuplicateCommentAutomation(automationId, request.CopyName),
             _ => null
         };
         if (command is null)

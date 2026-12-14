@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { changeInstagramAutomation, listInstagramAutomations, readInstagramAutomation, type InstagramAutomationAction } from "@/api/instagramAutomations";
+import {
+  changeInstagramAutomation, listInstagramAutomationRuns, listInstagramAutomations, readInstagramAutomation,
+  type InstagramAutomationAction, type InstagramAutomationRunStatus
+} from "@/api/instagramAutomations";
 import { ActionButton } from "@/shared/ActionButton";
 
 const queryKey = ["admin", "instagram", "comment-automations"] as const;
@@ -49,10 +52,11 @@ export function InstagramCommentAutomations({ fieldClass }: { fieldClass: string
 
 function AutomationDetails({ id, fieldClass, onDelete }: { id: string; fieldClass: string; onDelete: () => void }) {
   const client = useQueryClient();
-  const [submitted, setSubmitted] = useState<{ action: InstagramAutomationAction; requestId: string }>();
+  const [selectedAction, setSelectedAction] = useState("");
+  const [submitted, setSubmitted] = useState<{ action: InstagramAutomationAction; requestId: string; copyName: string | undefined }>();
   const detail = useQuery({ queryKey: [...queryKey, "detail", id], queryFn: () => readInstagramAutomation(id) });
   const change = useMutation({
-    mutationFn: ({ action, requestId }: NonNullable<typeof submitted>) => changeInstagramAutomation(id, action, requestId),
+    mutationFn: ({ action, requestId, copyName }: NonNullable<typeof submitted>) => changeInstagramAutomation(id, action, requestId, copyName),
     onSuccess: async (result, request) => {
       if (result.state === "succeeded" || result.state === "reconciled") {
         setSubmitted(undefined);
@@ -71,22 +75,66 @@ function AutomationDetails({ id, fieldClass, onDelete }: { id: string; fieldClas
     </ul>
     <form className="space-y-2" onSubmit={event => {
       event.preventDefault();
-      const value = new FormData(event.currentTarget).get("action");
-      if (value !== "0" && value !== "1" && value !== "2") return;
+      const fields = new FormData(event.currentTarget);
+      const value = fields.get("action");
+      if (value !== "0" && value !== "1" && value !== "2" && value !== "3") return;
       const action = Number(value) as InstagramAutomationAction;
-      const request = submitted?.action === action ? submitted : { action, requestId: crypto.randomUUID() };
+      const copyName = action === 3 ? String(fields.get("copyName") ?? "").trim() || undefined : undefined;
+      const request = submitted?.action === action && submitted.copyName === copyName
+        ? submitted : { action, copyName, requestId: crypto.randomUUID() };
       setSubmitted(request);
       change.mutate(request);
     }}>
-      <label>Automation action <select name="action" required defaultValue="" className={fieldClass}>
+      <label>Automation action <select name="action" required value={selectedAction}
+        onChange={event => setSelectedAction(event.target.value)} className={fieldClass}>
         <option value="">Choose an action</option>
         {detail.data.status === "active" ? <option value="1">Pause automation</option> : <option value="0">Activate for new comments</option>}
         <option value="2">Permanently delete automation</option>
+        <option value="3">Duplicate as a paused automation</option>
       </select></label>
+      {selectedAction === "3" && <label>Copy name <input name="copyName" maxLength={200} className={fieldClass} /></label>}
       <ActionButton type="submit" disabled={change.isPending}>Apply automation action</ActionButton>
       {change.isError && <p role="alert">{change.error.message}</p>}
       {change.isSuccess && <p role="status">{["succeeded", "reconciled"].includes(change.data.state ?? "")
-        ? "Automation updated." : "The provider has yet to confirm the change."}</p>}
+        ? change.variables?.action === 3 ? "Paused copy created." : "Automation updated."
+        : "The provider has yet to confirm the change."}</p>}
     </form>
+    <AutomationRuns id={id} fieldClass={fieldClass} />
   </section>;
+}
+
+const runStatuses = ["Live", "Paused", "Completed", "Exited", "Failed"] as const;
+
+function AutomationRuns({ id, fieldClass }: { id: string; fieldClass: string }) {
+  const [open, setOpen] = useState(false);
+  const [cursor, setCursor] = useState<string>();
+  const [status, setStatus] = useState<InstagramAutomationRunStatus>();
+  const runs = useQuery({
+    queryKey: [...queryKey, "runs", id, cursor, status],
+    queryFn: () => listInstagramAutomationRuns(id, cursor, status),
+    enabled: open
+  });
+  return <details onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="cursor-pointer">Automation run history</summary>
+    <label>Run status <select className={fieldClass} value={status ?? ""} onChange={event => {
+      setCursor(undefined);
+      setStatus(event.target.value === "" ? undefined : Number(event.target.value) as InstagramAutomationRunStatus);
+    }}>
+      <option value="">All runs</option>
+      {runStatuses.map((label, value) => <option key={label} value={value}>{label}</option>)}
+    </select></label>
+    {runs.isFetching && <p role="status">Loading runs…</p>}
+    {runs.isError && <p role="alert">{runs.error.message}</p>}
+    {runs.data?.items?.length === 0 && <p>No automation runs on this page.</p>}
+    <ul className="space-y-2">
+      {runs.data?.items?.map(run => <li key={run.id}>
+        {run.commenter && <strong>{run.commenter} </strong>}
+        {run.status}{run.outcome && ` · ${run.outcome}`}{run.exitReason && ` · ${run.exitReason}`}
+        {run.startedAt && <><span> · </span><time dateTime={run.startedAt}>{new Date(run.startedAt).toLocaleString()}</time></>}
+      </li>)}
+    </ul>
+    {runs.data?.nextCursor && <ActionButton type="button" quiet
+      onClick={() => setCursor(runs.data?.nextCursor ?? undefined)}>Next runs</ActionButton>}
+    {cursor && <ActionButton type="button" quiet onClick={() => setCursor(undefined)}>First page of runs</ActionButton>}
+  </details>;
 }

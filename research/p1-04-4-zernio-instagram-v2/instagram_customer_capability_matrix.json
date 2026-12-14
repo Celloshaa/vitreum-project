@@ -46,8 +46,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         },
         {
           "field": "rewind",
@@ -12138,8 +12139,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         }
       ]
     },
@@ -12775,7 +12777,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Copy an automation, paused (a workflow or a sequence as a draft). The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Duplicates a bound Instagram comment automation as a paused copy. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "duplicateAutomation",
@@ -12783,18 +12785,28 @@
         "operationSummary": "Copy an automation, paused (a workflow or a sequence as a draft)"
       },
       "requestSha256": "68f6350fd50a1e01a68487c7065c89200e94e74d3e4fe533a753bb2f4cc9b731",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "DuplicateCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "InstagramCapabilityMappingTests.CommandsMapToCuratedPathAndBody",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         },
         {
           "field": "header.idempotency-key",
@@ -12803,8 +12815,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The existing command executor derives the provider idempotency key and rejects changed intent.",
+          "vitreumField": "InstagramAutomationActionRequest.RequestId"
         },
         {
           "field": "name",
@@ -12813,9 +12826,10 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The copy's name; \"<name> (copy)\" by default."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the optional copy name with the provider's 200 character limit.",
+          "providerDescription": "The copy's name; \"<name> (copy)\" by default.",
+          "vitreumField": "DuplicateCommentAutomation.Name"
         }
       ]
     },
@@ -13699,17 +13713,19 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "keywordMisses: comment automations only.",
-          "providerDescription": "keywordMisses: comment automations only."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin requests the keyword miss count and samples using the provider's include value.",
+          "providerDescription": "keywordMisses: comment automations only.",
+          "vitreumField": "CommentAutomation.IncludeKeywordMisses"
         }
       ]
     },
@@ -17069,7 +17085,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "List the runs of an automation. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Shows the bound Instagram comment automation run history. Other applicable automation kinds and their run data still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomationRuns",
@@ -17077,18 +17093,28 @@
         "operationSummary": "List the runs of an automation"
       },
       "requestSha256": "0114ac62771f0e1dd2085155a87980e0778d96f4617f4fa608d45b2f42c6f423",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CommentAutomationRuns"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Runs via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/runs",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationRunPagesRequireAnOwnedParentAndMatchingRunIds",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         },
         {
           "field": "query.limit",
@@ -17096,9 +17122,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the requested page size and the provider applies it.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17106,9 +17133,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The provider continuation is carried unchanged.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.status",
@@ -17122,9 +17150,10 @@
               "failed"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "live: running or waiting. completed: done (for comment automations, the DM went out). exited: stopped early, with the reason in exitReason.",
-          "providerDescription": "live: running or waiting. completed: done (for comment automations, the DM went out). exited: stopped early, with the reason in exitReason."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The validated enum is mapped to the provider status name.",
+          "providerDescription": "live: running or waiting. completed: done (for comment automations, the DM went out). exited: stopped early, with the reason in exitReason.",
+          "vitreumField": "CommentAutomationRuns.Status"
         }
       ]
     },
@@ -17220,9 +17249,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the requested page size and the provider applies it.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17230,9 +17260,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The provider continuation is carried unchanged.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.kind",
@@ -17256,8 +17287,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The provider profile is selected from the current connected tenant binding.",
+          "vitreumField": "InstagramAccountBinding.ProviderProfileId"
         },
         {
           "field": "query.q",
@@ -17266,9 +17298,10 @@
             "maxLength": 100,
             "minLength": 2
           },
-          "status": "missing_must_implement",
-          "reason": "Only automations whose name contains this text, case ignored.",
-          "providerDescription": "Only automations whose name contains this text, case ignored."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the name search length and maps it to q.",
+          "providerDescription": "Only automations whose name contains this text, case ignored.",
+          "vitreumField": "CommentAutomations.Search"
         }
       ]
     },
@@ -18981,8 +19014,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         }
       ]
     },
