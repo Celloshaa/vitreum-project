@@ -1698,6 +1698,17 @@
       "pagination": "none",
       "runtimeRole": "core",
       "summary": "Take a contact out of a sequence"
+    },
+    {
+      "operationId": "createAutomationEnrollment",
+      "method": "POST",
+      "path": "/automations/{automationId}/enrollments",
+      "summary": "Enroll contacts in a sequence",
+      "area": "automation_primitives",
+      "costClass": "write",
+      "idempotency": "header",
+      "pagination": "none",
+      "runtimeRole": "core"
     }
   ],
   "excludedOperations": [
@@ -2290,6 +2301,56 @@
       ],
       "summary": "Read the uploaded results summed across ad accounts over a range, and the daily delivery of one ad account",
       "exclusionReason": "This reads a Meta ads account rather than an Instagram Social account. The customer and Owner capability matrix tracks the tenant-scoped Ads integration as open."
+    },
+    {
+      "operationId": "updateAd",
+      "method": "PATCH",
+      "path": "/ads/{adId}",
+      "summary": "Change an ad: its status (active or paused), name, budget, targeting or creative, and the Google responsive search ad, asset group and Demand Gen fields; fields left out are kept. Answers the ad as stored after the change",
+      "tags": [
+        "Ads"
+      ],
+      "exclusionReason": "Requires a separately connected advertising account and platform ad resource, not the Instagram Social connection. Current official OpenAPI PATCH /ads/{adId} describes network ad management."
+    },
+    {
+      "operationId": "deleteAd",
+      "method": "DELETE",
+      "path": "/ads/{adId}",
+      "summary": "Delete an ad on the platform when it was published there, and cancel it in Zernio",
+      "tags": [
+        "Ads"
+      ],
+      "exclusionReason": "Requires a separately connected advertising account and platform ad resource, not the Instagram Social connection. Current official OpenAPI DELETE /ads/{adId} describes network ad management."
+    },
+    {
+      "operationId": "getAdLiveStatus",
+      "method": "GET",
+      "path": "/ads/{adId}/live-status",
+      "summary": "Read an ad's statuses, review status and issues from the platform now, with its ad set and campaign statuses where the platform returns them",
+      "tags": [
+        "Ads"
+      ],
+      "exclusionReason": "Requires a separately connected advertising account and platform ad resource, not the Instagram Social connection. Current official OpenAPI GET /ads/{adId}/live-status describes network ad management."
+    },
+    {
+      "operationId": "validateAdUpdate",
+      "method": "POST",
+      "path": "/ads/{adId}/validations",
+      "summary": "Check a change of a Meta ad with Meta without applying it: the same body as PATCH /v2/ads/{adId}; a creative is checked by creative.existingCreativeId only",
+      "tags": [
+        "Ads"
+      ],
+      "exclusionReason": "Requires a separately connected advertising account and platform ad resource, not the Instagram Social connection. Current official OpenAPI POST /ads/{adId}/validations describes network ad management."
+    },
+    {
+      "operationId": "createAdReviewCheck",
+      "method": "POST",
+      "path": "/ads/{adId}/review-checks",
+      "summary": "Read an ad's review verdict from the platform now (Meta, Google Ads, TikTok); the stored reviewStatus on the ad is what the last sync or check saw",
+      "tags": [
+        "Ads"
+      ],
+      "exclusionReason": "Requires a separately connected advertising account and platform ad resource, not the Instagram Social connection. Current official OpenAPI POST /ads/{adId}/review-checks describes network ad management."
     }
   ]
 }
