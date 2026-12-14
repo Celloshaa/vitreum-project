@@ -18,11 +18,7 @@ const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, 
 const respondToInvite = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 
-vi.mock("@/api/queries", () => ({
-  useSession: () => ({ isPending: false, data: { authenticated: true } }),
-  useInstagramStatus: () => ({ isPending: false, data: { state: "connected" } }),
-  useLogout: () => ({ isPending: false, mutateAsync: vi.fn() })
-}));
+vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
@@ -103,9 +99,15 @@ it("submits Reel publishing options through the existing Instagram product API",
     </QueryClientProvider>
   );
 
-  fireEvent.change(screen.getByLabelText("First comment"), { target: { value: "Feed only" } });
-  fireEvent.change(screen.getByLabelText("Post type"), { target: { value: "reel" } });
+  fireEvent.change(screen.getByLabelText("Post type"), { target: { value: "story" } });
   expect(screen.queryByLabelText("First comment")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Post type"), { target: { value: "reel" } });
+  fireEvent.change(screen.getByLabelText("First comment"), { target: { value: "More about this Reel" } });
+  fireEvent.change(screen.getByLabelText("Collaborator usernames (up to three)"), { target: { value: "@creator, @editor" } });
+  fireEvent.change(screen.getByLabelText("Sponsor usernames or professional account IDs (up to two)"), {
+    target: { value: "@sponsor, 12345" }
+  });
+  fireEvent.change(screen.getByLabelText("Original Reel audio name"), { target: { value: "Studio track" } });
   fireEvent.click(screen.getByText("Instagram Reel audio catalog"));
   fireEvent.change(screen.getByLabelText("Audio type"), { target: { value: "original" } });
   fireEvent.change(screen.getByLabelText("Search audio or leave blank for trending"), { target: { value: "catalog" } });
@@ -138,6 +140,11 @@ it("submits Reel publishing options through the existing Instagram product API",
       media: [{ url: "https://example.com/reel.mp4", contentType: "video/mp4" }],
       options: {
         trialGraduation: 0,
+        firstComment: "More about this Reel",
+        collaborators: ["creator", "editor"],
+        brandedContentSponsors: ["sponsor", "12345"],
+        isPaidPartnership: true,
+        audioName: "Studio track",
         coverImageUrl: "https://example.com/cover.jpg",
         shareReelToFeed: false,
         commentsEnabled: false,

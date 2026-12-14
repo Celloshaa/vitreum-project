@@ -32,6 +32,10 @@ function postKind(value: FormDataEntryValue | null) {
   }
 }
 
+function instagramHandles(value: FormDataEntryValue | null) {
+  return String(value ?? "").split(/[\s,]+/).filter(Boolean).map(handle => handle.replace(/^@/, ""));
+}
+
 function InstagramReelSounds({ onSelect }: { onSelect: (sound: InstagramReelSound) => void }) {
   const search = useMutation({ mutationFn: ({ kind, term }: { kind: 0 | 1; term: string }) =>
     listInstagramReelSounds(kind, term) });
@@ -221,6 +225,10 @@ export default function InstagramPublishingPage() {
     const fields = new FormData(form);
     const firstComment = String(fields.get("firstComment") ?? "").trim();
     const coverImageUrl = String(fields.get("coverImageUrl") ?? "").trim();
+    const coverFrame = String(fields.get("coverFrameMilliseconds") ?? "");
+    const audioName = String(fields.get("audioName") ?? "").trim();
+    const collaborators = instagramHandles(fields.get("collaborators"));
+    const sponsors = instagramHandles(fields.get("brandedContentSponsors"));
     const locationId = String(fields.get("locationId") ?? "").trim();
     const trial = fields.get("trialGraduation");
     const media = String(fields.get("media") ?? "").split(/\s+/).filter(Boolean).map(url => ({
@@ -234,11 +242,21 @@ export default function InstagramPublishingPage() {
       setFeedback("Choose when the post should publish.");
       return;
     }
+    if (collaborators.length > 3 || sponsors.length > 2 ||
+      [...collaborators, ...sponsors].some(handle => !/^(?:[a-z0-9._]{1,30})$/i.test(handle))) {
+      setFeedback("Enter up to three valid collaborator usernames and two valid sponsor usernames or IDs.");
+      return;
+    }
     const options: NonNullable<NonNullable<InstagramPublishRequest["post"]>["options"]> = {
       ...(mode === "draft" ? { isDraft: true } : {}),
       ...(mode === "review" ? { requiresApproval: true } : {}),
       ...(firstComment ? { firstComment } : {}),
+      ...(collaborators.length ? { collaborators } : {}),
+      ...(sponsors.length ? { brandedContentSponsors: sponsors } : {}),
+      ...(fields.has("isPaidPartnership") || sponsors.length ? { isPaidPartnership: true } : {}),
       ...(coverImageUrl ? { coverImageUrl } : {}),
+      ...(!coverImageUrl && coverFrame ? { coverFrameMilliseconds: Number(coverFrame) } : {}),
+      ...(audioName ? { audioName } : {}),
       ...(locationId ? { locationId } : {}),
       ...(trial === "manual" ? { trialGraduation: 0 } : {}),
       ...(trial === "performance" ? { trialGraduation: 1 } : {}),
@@ -269,6 +287,7 @@ export default function InstagramPublishingPage() {
         setFeedback(mode === "draft" ? "Draft saved." : mode === "review" ? "Post submitted for review." : "Publishing request received.");
         form.reset();
         setKind("feed");
+        setReelSound(undefined);
         setAttempt(undefined);
         setCursor(undefined);
         await client.invalidateQueries({ queryKey: instagramPublishingKey });
@@ -339,13 +358,22 @@ export default function InstagramPublishingPage() {
                           <span>Location (Facebook Page ID)</span>
                           <input className={fieldClass} inputMode="numeric" name="locationId" pattern="[0-9]+" />
                         </label>
+                        <label className="block space-y-1">
+                          <span>First comment</span>
+                          <textarea className={fieldClass} name="firstComment" rows={2} maxLength={2200} />
+                        </label>
+                        <label className="block space-y-1">
+                          <span>Collaborator usernames (up to three)</span>
+                          <input className={fieldClass} name="collaborators" maxLength={100} placeholder="@creator1, @creator2" />
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input name="isPaidPartnership" type="checkbox" /> Label as a paid partnership (Facebook Login)
+                        </label>
+                        <label className="block space-y-1">
+                          <span>Sponsor usernames or professional account IDs (up to two)</span>
+                          <input className={fieldClass} name="brandedContentSponsors" maxLength={67} />
+                        </label>
                       </>
-                    ) : null}
-                    {kind === "feed" || kind === "carousel" ? (
-                      <label className="block space-y-1">
-                        <span>First comment</span>
-                        <textarea className={fieldClass} name="firstComment" rows={2} />
-                      </label>
                     ) : null}
                     {kind !== "feed" ? (
                       <label className="flex items-center gap-2">
@@ -368,6 +396,14 @@ export default function InstagramPublishingPage() {
                         <label className="block space-y-1">
                           <span>Reel cover image (public HTTPS JPEG or PNG URL)</span>
                           <input className={fieldClass} name="coverImageUrl" pattern="https://.*" type="url" />
+                        </label>
+                        <label className="block space-y-1">
+                          <span>Cover frame in milliseconds (when no image is provided)</span>
+                          <input className={fieldClass} name="coverFrameMilliseconds" type="number" min="0" step="1" />
+                        </label>
+                        <label className="block space-y-1">
+                          <span>Original Reel audio name</span>
+                          <input className={fieldClass} name="audioName" />
                         </label>
                         <label className="block space-y-1">
                           <span>Trial Reel</span>

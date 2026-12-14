@@ -35,6 +35,15 @@ internal sealed partial class ZernioOperatingPort
             throw Refused("instagram_post_review_requires_schedule");
         if (queue && (post.ScheduledFor is not null || options?.IsDraft == true))
             throw Refused("instagram_post_schedule_conflict");
+        if (options is not null &&
+            (options.Collaborators is { Count: > 3 } ||
+             options.BrandedContentSponsors is { Count: > 2 } ||
+             options.CoverFrameMilliseconds is < 0 ||
+             options.FirstComment?.Length > 2200 ||
+             post.Kind != InstagramPostKind.Reel && (options.CoverFrameMilliseconds is not null || options.AudioName is not null) ||
+             post.Kind == InstagramPostKind.Story && (options.FirstComment is not null || options.Collaborators is { Count: > 0 } ||
+                 options.IsPaidPartnership == true || options.BrandedContentSponsors is { Count: > 0 })))
+            throw Refused("instagram_invalid_publishing_options");
         var platformOptions = options is null && post.Kind != InstagramPostKind.Story ? null : new
         {
             contentType = post.Kind == InstagramPostKind.Story ? "story" : null,
@@ -53,7 +62,7 @@ internal sealed partial class ZernioOperatingPort
             audioName = options?.AudioName,
             audioConfiguration = options?.CatalogAudio,
             muteAudio = options?.MuteAudio,
-            thumbOffset = options?.CoverFrameMilliseconds,
+            thumbOffset = options?.CoverImageUrl is null ? options?.CoverFrameMilliseconds : null,
             thumbnailUrl = options?.CoverImageUrl,
             isAiGenerated = options?.IsAiGenerated,
             isPaidPartnership = options?.IsPaidPartnership,

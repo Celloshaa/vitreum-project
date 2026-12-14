@@ -10059,7 +10059,7 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramPublishingPage accepts up to three usernames, removes the @ prefix and submits for Feed, Carousel or Reel.",
           "providerDescription": "Up to 3 Instagram usernames invited as collaborators, the most the Instagram API accepts. Feed posts and Reels only.",
           "vitreumField": "InstagramPost.Options.Collaborators"
         },
@@ -10069,7 +10069,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramPublishingPage accepts up to three usernames, removes the @ prefix and submits for Feed, Carousel or Reel.",
           "vitreumField": "InstagramPost.Options.Collaborators"
         },
         {
@@ -10078,7 +10078,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramPublishingPage submits a first comment for Feed, Carousel or Reel. Stories exclude this field.",
           "providerDescription": "Comment posted right after publishing. Not applied to Stories.",
           "vitreumField": "InstagramPost.Options.FirstComment"
         },
@@ -10249,7 +10249,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramPublishingPage submits the original Reel audio name. Zernio only permits setting the name once.",
           "providerDescription": "Name of the original audio of a Reel, replacing \"Original Audio\". Can only be set once.",
           "vitreumField": "InstagramPost.Options.AudioName"
         },
@@ -10323,7 +10323,7 @@
             "maximum": 9007199254740991
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramPublishingPage submits a nonnegative millisecond value for Reels. A cover image takes precedence.",
           "providerDescription": "Frame of the video to use as the Reel cover, in milliseconds from the start. Ignored when thumbnailUrl is set.",
           "vitreumField": "InstagramPost.Options.CoverFrameMilliseconds"
         },
@@ -10354,7 +10354,7 @@
             "type": "boolean"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramPublishingPage exposes this for non-Story posts. The provider requires Facebook Login.",
           "providerDescription": "Shows the \"Paid partnership\" label. Not on Stories, and the account must be connected through Facebook Login.",
           "vitreumField": "InstagramPost.Options.IsPaidPartnership"
         },
@@ -10365,7 +10365,7 @@
             "maxItems": 2
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramPublishingPage accepts up to two professional account IDs or usernames and turns on paid partnership labeling.",
           "providerDescription": "Up to 2 sponsor brands, each an Instagram username or numeric user ID of a professional account. Sets isPaidPartnership. A sponsor that cannot be resolved fails the post.",
           "vitreumField": "InstagramPost.Options.BrandedContentSponsors"
         },
@@ -10375,7 +10375,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramPublishingPage accepts up to two professional account IDs or usernames and turns on paid partnership labeling.",
           "vitreumField": "InstagramPost.Options.BrandedContentSponsors"
         },
         {

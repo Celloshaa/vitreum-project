@@ -180,6 +180,8 @@ public sealed class InstagramCapabilityMappingTests
             Options: new(ShareReelToFeed: false, FirstComment: "More details",
                 TrialGraduation: InstagramTrialGraduation.Performance,
                 CatalogAudio: new("track", 75, 20), CoverImageUrl: "https://media.example/cover.jpg",
+                CoverFrameMilliseconds: 2400, AudioName: "Original track", Collaborators: ["collaborator"],
+                IsPaidPartnership: true, BrandedContentSponsors: ["sponsor"],
                 IsAiGenerated: true, CommentsEnabled: false, IsDraft: true));
 
         var mapped = ZernioOperatingPort.Map("bound-account", "bound-profile", new CreatePost(post));
@@ -194,6 +196,12 @@ public sealed class InstagramCapabilityMappingTests
         Assert.Equal("SS_PERFORMANCE", options.GetProperty("trialParams").GetProperty("graduationStrategy").GetString());
         Assert.Equal(75, options.GetProperty("audioConfiguration").GetProperty("audioVolume").GetInt32());
         Assert.Equal("https://media.example/cover.jpg", options.GetProperty("thumbnailUrl").GetString());
+        Assert.False(options.TryGetProperty("thumbOffset", out _));
+        Assert.Equal("More details", options.GetProperty("firstComment").GetString());
+        Assert.Equal("Original track", options.GetProperty("audioName").GetString());
+        Assert.Equal("collaborator", options.GetProperty("collaborators")[0].GetString());
+        Assert.True(options.GetProperty("isPaidPartnership").GetBoolean());
+        Assert.Equal("sponsor", options.GetProperty("brandedContentSponsors")[0].GetString());
         Assert.True(options.GetProperty("isAiGenerated").GetBoolean());
     }
 

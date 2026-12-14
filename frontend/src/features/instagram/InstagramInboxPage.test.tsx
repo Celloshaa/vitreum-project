@@ -7,11 +7,7 @@ import InstagramInboxPage from "./InstagramInboxPage";
 const send = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 
-vi.mock("@/api/queries", () => ({
-  useSession: () => ({ isPending: false, data: { authenticated: true } }),
-  useInstagramStatus: () => ({ isPending: false, data: { state: "connected" } }),
-  useLogout: () => ({ isPending: false, mutateAsync: vi.fn() })
-}));
+vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
 vi.mock("@/api/instagramInbox", () => ({
   listInstagramInbox: vi.fn().mockResolvedValue({ items: [{ id: "thread", participantUsername: "visitor" }] }),
