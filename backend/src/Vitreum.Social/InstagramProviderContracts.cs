@@ -78,8 +78,8 @@ public sealed record InstagramPublishingOptions(
     InstagramPostRecycling? Recycling = null);
 
 public enum InstagramRecyclingInterval { Week, Month }
-public sealed record InstagramPostRecycling(bool? Enabled = null, int? Gap = null, InstagramRecyclingInterval? Interval = null,
-    DateTimeOffset? StartDate = null, int? MaximumCopies = null, DateTimeOffset? EndDate = null,
+public sealed record InstagramPostRecycling(bool? Enabled = null, long? Gap = null, InstagramRecyclingInterval? Interval = null,
+    DateTimeOffset? StartDate = null, long? MaximumCopies = null, DateTimeOffset? EndDate = null,
     IReadOnlyList<string>? CaptionVariations = null, bool ClearMaximumCopies = false, bool ClearEndDate = false);
 public sealed record InstagramQueueSlot(DayOfWeek Day, TimeOnly Time);
 public sealed record InstagramQueueSettings(string Name, string TimeZone, IReadOnlyList<InstagramQueueSlot> Slots,

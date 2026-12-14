@@ -94,6 +94,8 @@ The authoritative projection model is:
 - FloeBrowser records/reconstructs a live inert DOM projection and maps user input back to the source;
 - the viewer does not execute website JavaScript;
 - source Chromium remains authoritative for navigation, focus, scrolling, form effects, iframe ownership and browser state;
+- the customer surface fills the available area with the site. FloeBrowser selects source-created foreground popups and returns to a remaining source target when they close;
+- refreshing the viewer reconnects to the same browser session and obtains a current projection. The site page, its history and its form state remain in source Chromium;
 - same-origin and cross-origin iframe DOM/input/navigation are projected through FloeBrowser's frame model;
 - password source content remains masked in the projection transport;
 - Vitreum may maintain only an ephemeral authenticated-viewer-local shadow of text that the same viewer typed, solely to reproduce the website's own password reveal/hide action without exposing source plaintext;

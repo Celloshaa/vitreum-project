@@ -28,6 +28,15 @@ export function reviewInstagramPost(postId: string, requestId: string, approve: 
   }), "The Instagram post review could not be confirmed.");
 }
 
+export type InstagramPostRecyclingRequest = components["schemas"]["Vitreum.Admin.InstagramPostRecyclingRequest"];
+
+export function changeInstagramPostRecycling(postId: string, request: InstagramPostRecyclingRequest) {
+  return requireData(api.POST("/api/admin/instagram/posts/{postId}/recycling", {
+    params: { path: { postId } },
+    body: request
+  }), "The Instagram repost schedule could not be confirmed.");
+}
+
 export function readDailyInstagramUsage(date: string) {
   return requireData(
     api.GET("/api/admin/instagram/posts/daily-usage", { params: { query: date ? { date } : {} } }),

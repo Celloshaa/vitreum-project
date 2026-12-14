@@ -173,6 +173,29 @@ public sealed class InstagramCapabilityMappingTests
     }
 
     [Fact]
+    public void RecyclingMapsIntervalCaptionsAndExplicitNullLimits()
+    {
+        var settings = new InstagramPostRecycling(Enabled: true, Gap: 2, Interval: InstagramRecyclingInterval.Week,
+            CaptionVariations: ["First", "Second"], ClearMaximumCopies: true, ClearEndDate: true);
+        var write = ZernioOperatingPort.Map("account", "profile", new SetPostRecycling("post", settings));
+        var stop = ZernioOperatingPort.Map("account", "profile", new StopPostRecycling("post"));
+        var body = JsonSerializer.SerializeToElement(write.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal(HttpMethod.Patch, write.Method);
+        Assert.Equal("updatePostRecycling", write.Operation);
+        Assert.Equal("/posts/post/recycling", write.Path);
+        Assert.True(body.GetProperty("enabled").GetBoolean());
+        Assert.Equal(2, body.GetProperty("gap").GetInt64());
+        Assert.Equal("week", body.GetProperty("gapFreq").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("expireCount").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("expireDate").ValueKind);
+        Assert.Equal("Second", body.GetProperty("contentVariations")[1].GetString());
+        Assert.Equal(HttpMethod.Delete, stop.Method);
+        Assert.Equal("deletePostRecycling", stop.Operation);
+        Assert.Equal(write.Path, stop.Path);
+        Assert.Null(stop.Body);
+    }
+
+    [Fact]
     public void ReelPublishesTypedOptionsAndKeepsBoundDestination()
     {
         var post = new InstagramPost("caption", InstagramPostKind.Reel,

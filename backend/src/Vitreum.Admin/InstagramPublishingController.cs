@@ -7,6 +7,7 @@ namespace Vitreum.Admin;
 
 public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post);
 public sealed record InstagramPublishReceipt(string State);
+public sealed record InstagramPostRecyclingRequest(Guid RequestId, InstagramPostRecycling? Settings, bool Stop = false);
 public sealed record InstagramPostReviewDecision(Guid RequestId, bool? Approve, string? Comment);
 public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, long Remaining, DateTimeOffset ResetsAt);
 public sealed record InstagramPublishingQuota(bool CanPostMore, decimal Used, decimal Limit, decimal WindowSeconds);
@@ -128,11 +129,39 @@ public sealed class InstagramPublishingController(
         if (decision.RequestId == Guid.Empty || decision.Approve is not { } approve || decision.Comment?.Length > 2000 ||
             postId.Length is < 1 or > 128 || postId.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('_' or '-')))
             return BadRequest();
+        return await WritePostCommand(principal.Value.TenantId, $"admin.customer.post-review:{decision.RequestId:N}",
+            new ReviewPost(postId, approve, decision.Comment), cancellationToken);
+    }
+
+    [HttpPost("{postId}/recycling")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramPublishReceipt>> ChangeRecycling(string postId,
+        [FromBody] InstagramPostRecyclingRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty || request.Stop == (request.Settings is not null) ||
+            postId.Length is < 1 or > 128 || postId.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('_' or '-')))
+            return BadRequest();
+        if (request.Settings?.CaptionVariations?.Any(caption => string.IsNullOrWhiteSpace(caption) || caption.Length > 2200) == true)
+            return BadRequest();
+        InstagramCommand command = request.Settings is { } settings
+            ? new SetPostRecycling(postId, settings)
+            : new StopPostRecycling(postId);
+        return await WritePostCommand(principal.Value.TenantId, $"admin.customer.post-recycling:{request.RequestId:N}",
+            command, cancellationToken);
+    }
+
+    private async Task<ActionResult<InstagramPublishReceipt>> WritePostCommand(
+        Guid tenantId, string commandIdentity, InstagramCommand command, CancellationToken cancellationToken)
+    {
         try
         {
-            var result = await operations.ExecuteAsync(principal.Value.TenantId,
-                $"admin.customer.post-review:{decision.RequestId:N}",
-                new ReviewPost(postId, approve, decision.Comment), cancellationToken);
+            var result = await operations.ExecuteAsync(tenantId, commandIdentity, command, cancellationToken);
             return new InstagramPublishReceipt(result.State);
         }
         catch (SocialProviderException error) when (error.Code is "instagram_post_not_found" or "resource_not_found")
@@ -146,6 +175,10 @@ public sealed class InstagramPublishingController(
         catch (SocialProviderException error) when (error.Code == "rate_limited")
         {
             return StatusCode(429);
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_invalid_recycling")
+        {
+            return BadRequest();
         }
         catch (SocialProviderException)
         {

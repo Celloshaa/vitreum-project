@@ -16,17 +16,19 @@ const reelSound = vi.hoisted(() => ({ audioId: "123", title: "Catalog track" }))
 const listSounds = vi.hoisted(() => vi.fn().mockResolvedValue([reelSound]));
 const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, artist: "An artist" }));
 const respondToInvite = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const changeRecycling = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
-  listInstagramPosts: async () => ({ items: [{ id: "post_123", status: "pending_approval" }] }),
+  listInstagramPosts: async () => ({ items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published" }] }),
   publishInstagramPost: publish,
   researchInstagramHashtag: researchHashtag,
   listInstagramReelSounds: listSounds,
   getInstagramReelSound: refreshSound,
+  changeInstagramPostRecycling: changeRecycling,
   reviewInstagramPost: reviewPost
 }));
 
@@ -40,6 +42,23 @@ vi.mock("@/api/instagramCollaborations", () => ({
 }));
 
 afterEach(cleanup);
+
+it("changes and stops the repost schedule from an existing Instagram post", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByText("Repost schedule"));
+  fireEvent.change(screen.getByLabelText("Repeat every"), { target: { value: "2" } });
+  fireEvent.change(screen.getByLabelText("Interval"), { target: { value: "0" } });
+  fireEvent.click(screen.getByLabelText("Clear end date"));
+  fireEvent.click(screen.getByRole("button", { name: "Save repost schedule" }));
+  expect(await screen.findByText("Repost schedule updated.")).toBeInTheDocument();
+  expect(changeRecycling).toHaveBeenLastCalledWith("post_456", {
+    requestId: expect.any(String), settings: { enabled: true, gap: 2, interval: 0, clearEndDate: true }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Stop reposting" }));
+  await waitFor(() => expect(changeRecycling).toHaveBeenLastCalledWith("post_456", { requestId: expect.any(String), stop: true }));
+});
 
 it("reviews a pending Instagram post through the publishing API", async () => {
   render(

@@ -226,6 +226,34 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task PublishingRecyclingUsesBoundCommandsAndRequiresAnExplicitAction()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        var settings = new InstagramPostRecycling(Enabled: true, Gap: 2, Interval: InstagramRecyclingInterval.Week, ClearEndDate: true);
+        var request = new InstagramPostRecyclingRequest(Guid.NewGuid(), settings);
+        Assert.IsType<BadRequestResult>((await controller.ChangeRecycling("post_123", request with { Stop = true }, ct)).Result);
+        Assert.Null(probe.Command);
+        Assert.Equal("confirmed", (await controller.ChangeRecycling("post_123", request, ct)).Value?.State);
+        Assert.Equal(new SetPostRecycling("post_123", settings), probe.Command);
+        Assert.Equal($"admin.customer.post-recycling:{request.RequestId:N}", probe.CommandIdentity);
+
+        var stop = new InstagramPostRecyclingRequest(Guid.NewGuid(), null, Stop: true);
+        Assert.Equal("confirmed", (await controller.ChangeRecycling("post_123", stop, ct)).Value?.State);
+        Assert.Equal(new StopPostRecycling("post_123"), probe.Command);
+        Assert.Equal($"admin.customer.post-recycling:{stop.RequestId:N}", probe.CommandIdentity);
+    }
+
+    [Fact]
     public async Task InboxCustomerActionsUseSeparateIdempotentCommands()
     {
         var ct = TestContext.Current.CancellationToken;

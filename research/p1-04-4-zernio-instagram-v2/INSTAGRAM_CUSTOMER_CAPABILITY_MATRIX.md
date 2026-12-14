@@ -8,19 +8,21 @@ The hosted drift check verifies coverage of the source inventories, the current 
 
 The current provider contract confirms Facebook Login restrictions on sounds, collaboration invites, post collaborators and hashtags. Instagram like/unlike is limited to Meta app roles with the provider's Standard Access permission. Published-post edits still omit Instagram from the v2 request discriminator. The conversation deletion endpoint erases Zernio's stored inbox copy and does not erase the Instagram thread. These differences affect eligibility and product wording.
 
-## Coverage at commit `50694d95f4007ad523e18a0806e1798bbd10007f`
+## Current inventory
 
 | Matrix status | Operations |
 | --- | ---: |
-| Implemented | 24 |
-| Missing customer or operator coverage | 139 |
-| Proposed operator-only classification | 28 |
-| Other platforms | 16 |
+| Implemented in source | 26 |
+| Missing customer or operator coverage | 134 |
+| Operator scope, disposition open | 30 |
+| Other platforms | 17 |
 | Provider-restricted | 2 |
 
 The customer paths include the publishing composer, hashtag and Reel audio discovery, collaboration invites, post review, organic comments, and the Instagram inbox. The inbox path covers conversation search, message search, interactive replies, download-link refresh, reactions, archive, reopen, read receipts, and messaging-profile settings. Organic comment moderation respects the provider’s per-comment affordances. Meta ad comments are still open.
 
-The 28 proposed operator classifications cover shared OAuth apps and redirect domains, provider profile containers, and team webhook administration. Each row has its operation ID and provider path in the JSON inventory. These classifications still require an authorized operator path or an explicit owner decision before closure.
+The 65 legacy exclusions and 25 catalog-only rows were rechecked against v2 OpenAPI version `2.20261214.10925`. The JSON inventory records the current provider operation on each reviewed row. It keeps shared capabilities open when the provider supports an Instagram use, including branded-content permissions, paid Meta delivery, catalog sync, post import, and the Instagram automation lifecycle. The Google Ads and LinkedIn conversion-destination operation accepts only those ad platforms. Instagram repost scheduling now reaches the existing typed PATCH and DELETE mappings from Publishing, including interval, first eligible date, copy and date limits, and alternate captions.
+
+The 30 operator rows cover shared OAuth apps and redirect domains, provider profiles, team webhooks, and the workspace-wide automation click-tracking setting. Operator work or an explicitly approved equivalent remains open. The provider’s team webhook endpoints can expose shared signing material or payloads and can change delivery for multiple profiles. The Instagram automation catalog, designs and run management remain open for customer consumption.
 
 [Webhook inventory](instagram_v2_webhook_event_manifest.json) distinguishes the v1 subscription contract used by Vitreum from v2 event names and documented events outside the subscription enums. The existing 35 runtime registrations remain the typed authority. Reconnect is an `account.connected` delivery with `account.reconnected=true`. The current delivery and failure events enumerate other platforms. A v2-only job or automation-run event requires a v2 envelope and account-scope review before it can count toward parity.
 
