@@ -3139,6 +3139,54 @@
         }
       }
     },
+    "/api/admin/instagram/posts/{postId}": {
+      "patch": {
+        "tags": [
+          "InstagramPublishing"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/posts/{postId}/actions": {
       "post": {
         "tags": [
@@ -6366,6 +6414,19 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramPostChangeRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changes": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramPostChanges"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramPostCollaborator": {
         "type": "object",
         "properties": {
@@ -8029,6 +8090,58 @@
           },
           "options": {
             "$ref": "#/components/schemas/Vitreum.Social.InstagramPublishingOptions"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramPostChanges": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isDraft": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "publishNow": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "hashtags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "mentions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false

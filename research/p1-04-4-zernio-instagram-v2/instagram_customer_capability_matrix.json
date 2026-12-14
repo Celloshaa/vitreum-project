@@ -9841,7 +9841,8 @@
         "SocialTransportTests.PublishingUsesStableKeyAndInstagramStoryShape",
         "AdminInstagramOperationsTests.PublishingEndpointBindsTheSessionTenantAndRefusesCrossSiteWrites",
         "SocialTransportTests.CaptionPollsAreTypedAndResultsAreScopedToThePostAndAccount",
-        "InstagramPublishingPage.test.tsx publishes a caption poll and reads vote shares for a published post"
+        "InstagramPublishingPage.test.tsx publishes a caption poll and reads vote shares for a published post",
+        "InstagramPublishingPage.test.tsx reports validation issues from the current composer without publishing"
       ],
       "payload": [
         {
@@ -9851,8 +9852,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Generated from tenant and stable request identity for the same immutable publish intent.",
+          "vitreumField": "SocialOutboundCommand.IdempotencyKey"
         },
         {
           "field": "content",
@@ -9869,8 +9871,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Title"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Title"
         },
         {
           "field": "mediaItems",
@@ -10036,8 +10038,9 @@
               "accountId"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider destination is generated from the connected Instagram account. Customers cannot change the destination account.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "platforms[].platform",
@@ -10063,16 +10066,18 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Text"
         },
         {
           "field": "platforms[].customMedia",
           "schema": {
             "type": "array"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media"
         },
         {
           "field": "platforms[].customMedia[]",
@@ -10082,8 +10087,9 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[]"
         },
         {
           "field": "platforms[].customMedia[].type",
@@ -10096,8 +10102,9 @@
               "document"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].ContentType"
         },
         {
           "field": "platforms[].customMedia[].url",
@@ -10105,80 +10112,90 @@
             "type": "string",
             "format": "uri"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Url"
         },
         {
           "field": "platforms[].customMedia[].filename",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Filename"
         },
         {
           "field": "platforms[].customMedia[].size",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Size"
         },
         {
           "field": "platforms[].customMedia[].mimeType",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].ContentType"
         },
         {
           "field": "platforms[].customMedia[].width",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Width"
         },
         {
           "field": "platforms[].customMedia[].height",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Height"
         },
         {
           "field": "platforms[].customMedia[].title",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Title"
         },
         {
           "field": "platforms[].customMedia[].altText",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.AltText"
         },
         {
           "field": "platforms[].customMedia[].duration",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Duration"
         },
         {
           "field": "platforms[].customMedia[].thumbnail",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Thumbnail"
         },
         {
           "field": "platforms[].scheduledFor",
@@ -10186,9 +10203,10 @@
             "type": "string",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "ISO 8601 with Z or an offset, or a local date and time without one (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss), read in timezone: the one sent; else, on create, the profile's timezone (the queue's profile, or the one the accounts' profiles share), and on an update, the post's stored one; else UTC."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "providerDescription": "ISO 8601 with Z or an offset, or a local date and time without one (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss), read in timezone: the one sent; else, on create, the profile's timezone (the queue's profile, or the one the accounts' profiles share), and on an update, the post's stored one; else UTC.",
+          "vitreumField": "InstagramPost.ScheduledFor"
         },
         {
           "field": "platforms[].platformOptions",
@@ -10651,8 +10669,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.TimeZone"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.TimeZone"
         },
         {
           "field": "visibility",
@@ -10673,16 +10691,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Tags"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Tags"
         },
         {
           "field": "tags[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Tags[]"
         },
         {
           "field": "hashtags",
@@ -10690,16 +10709,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Hashtags"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Hashtags"
         },
         {
           "field": "hashtags[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Hashtags[]"
         },
         {
           "field": "mentions",
@@ -10707,16 +10727,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Mentions"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Mentions"
         },
         {
           "field": "mentions[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Mentions[]"
         },
         {
           "field": "metadata",
@@ -25011,7 +25032,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Scoped unpublished-post edits now support a patch for selected caption, title, schedule, timezone, draft state and publishing labels. Media, destination option editing and external references remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePost",
@@ -25026,17 +25047,21 @@
           "entryPoint": "UpdatePost"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.EditUnpublishedPost → AdminInstagramOperations",
+      "productReachability": "Publishing → Edit unpublished post",
+      "tests": [
+        "SocialTransportTests.EditingAPostChecksOwnershipAndStatusAndOnlyUpdatesRequestedFields",
+        "InstagramPublishingPage.test.tsx edits only the draft fields selected by the owner"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "UpdatePost.PostId"
         },
         {
           "field": "content",
@@ -25047,8 +25072,8 @@
             ]
           },
           "status": "implemented",
-          "reason": "Mapped to the provider by the existing operating adapter.",
-          "vitreumField": "InstagramPost.Text"
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.Text"
         },
         {
           "field": "title",
@@ -25056,8 +25081,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Title"
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.Title"
         },
         {
           "field": "mediaItems",
@@ -25802,9 +25827,10 @@
             "type": "string",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "ISO 8601 with Z or an offset, or a local date and time without one (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss), read in timezone: the one sent; else, on create, the profile's timezone (the queue's profile, or the one the accounts' profiles share), and on an update, the post's stored one; else UTC."
+          "status": "implemented",
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "providerDescription": "ISO 8601 with Z or an offset, or a local date and time without one (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss), read in timezone: the one sent; else, on create, the profile's timezone (the queue's profile, or the one the accounts' profiles share), and on an update, the post's stored one; else UTC.",
+          "vitreumField": "InstagramPostChanges.ScheduledFor"
         },
         {
           "field": "scheduledFor{2}",
@@ -25820,8 +25846,8 @@
             "type": "boolean"
           },
           "status": "implemented",
-          "reason": "Mapped to the provider by the existing operating adapter.",
-          "vitreumField": "InstagramPost.ScheduledFor"
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.PublishNow"
         },
         {
           "field": "isDraft",
@@ -25829,8 +25855,8 @@
             "type": "boolean"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.IsDraft"
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.IsDraft"
         },
         {
           "field": "requiresApproval",
@@ -25847,8 +25873,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.TimeZone"
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.TimeZone"
         },
         {
           "field": "visibility",
@@ -25869,16 +25895,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Tags"
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.Tags"
         },
         {
           "field": "tags[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.Tags[]"
         },
         {
           "field": "hashtags",
@@ -25886,16 +25913,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Hashtags"
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.Hashtags"
         },
         {
           "field": "hashtags[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.Hashtags[]"
         },
         {
           "field": "mentions",
@@ -25903,16 +25931,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Mentions"
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.Mentions"
         },
         {
           "field": "mentions[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The patch sends only the selected typed changes after confirming the bound Instagram destination and editable state.",
+          "vitreumField": "InstagramPostChanges.Mentions[]"
         },
         {
           "field": "metadata",
@@ -27155,8 +27184,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Title"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Title"
         },
         {
           "field": "mediaItems",
@@ -27322,8 +27351,9 @@
               "accountId"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider destination is generated from the connected Instagram account. Customers cannot change the destination account.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "platforms[].platform",
@@ -27349,16 +27379,18 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Text"
         },
         {
           "field": "platforms[].customMedia",
           "schema": {
             "type": "array"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media"
         },
         {
           "field": "platforms[].customMedia[]",
@@ -27368,8 +27400,9 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[]"
         },
         {
           "field": "platforms[].customMedia[].type",
@@ -27382,8 +27415,9 @@
               "document"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].ContentType"
         },
         {
           "field": "platforms[].customMedia[].url",
@@ -27391,80 +27425,90 @@
             "type": "string",
             "format": "uri"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Url"
         },
         {
           "field": "platforms[].customMedia[].filename",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Filename"
         },
         {
           "field": "platforms[].customMedia[].size",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Size"
         },
         {
           "field": "platforms[].customMedia[].mimeType",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].ContentType"
         },
         {
           "field": "platforms[].customMedia[].width",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Width"
         },
         {
           "field": "platforms[].customMedia[].height",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Height"
         },
         {
           "field": "platforms[].customMedia[].title",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Title"
         },
         {
           "field": "platforms[].customMedia[].altText",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.AltText"
         },
         {
           "field": "platforms[].customMedia[].duration",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Duration"
         },
         {
           "field": "platforms[].customMedia[].thumbnail",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "vitreumField": "InstagramPost.Media[].Details.Thumbnail"
         },
         {
           "field": "platforms[].scheduledFor",
@@ -27472,9 +27516,10 @@
             "type": "string",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "ISO 8601 with Z or an offset, or a local date and time without one (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss), read in timezone: the one sent; else, on create, the profile's timezone (the queue's profile, or the one the accounts' profiles share), and on an update, the post's stored one; else UTC."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum publishes to one bound Instagram destination, so the top-level value has the same effect as the destination override.",
+          "providerDescription": "ISO 8601 with Z or an offset, or a local date and time without one (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss), read in timezone: the one sent; else, on create, the profile's timezone (the queue's profile, or the one the accounts' profiles share), and on an update, the post's stored one; else UTC.",
+          "vitreumField": "InstagramPost.ScheduledFor"
         },
         {
           "field": "platforms[].platformOptions",
@@ -27937,8 +27982,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.TimeZone"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.TimeZone"
         },
         {
           "field": "visibility",
@@ -27959,16 +28004,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Tags"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Tags"
         },
         {
           "field": "tags[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Tags[]"
         },
         {
           "field": "hashtags",
@@ -27976,16 +28022,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Hashtags"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Hashtags"
         },
         {
           "field": "hashtags[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Hashtags[]"
         },
         {
           "field": "mentions",
@@ -27993,16 +28040,17 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.Mentions"
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Mentions"
         },
         {
           "field": "mentions[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The existing publishing composer passes this provider field through the same typed create and validation payload.",
+          "vitreumField": "InstagramPublishingOptions.Mentions[]"
         },
         {
           "field": "metadata",

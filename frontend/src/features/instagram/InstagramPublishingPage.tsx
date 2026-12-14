@@ -23,6 +23,7 @@ import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramCollaborations } from "./InstagramCollaborations";
 import { InstagramPostActions } from "./InstagramPostActions";
+import { InstagramPostEditor, readPublicationLabels } from "./InstagramPostEditor";
 import { InstagramPostRecycling } from "./InstagramPostRecycling";
 import { InstagramPublishingQueuePicker } from "./InstagramPublishingQueuePicker";
 import { InstagramPublishingQueueSettings } from "./InstagramPublishingQueueSettings";
@@ -264,6 +265,11 @@ export default function InstagramPublishingPage() {
     const form = event.currentTarget;
     const fields = new FormData(form);
     const caption = String(fields.get("text") ?? "");
+    const title = String(fields.get("title") ?? "").trim();
+    const timeZone = String(fields.get("timeZone") ?? "").trim();
+    const publicationTags = readPublicationLabels(fields.get("publicationTags"));
+    const publicationHashtags = readPublicationLabels(fields.get("publicationHashtags"));
+    const publicationMentions = readPublicationLabels(fields.get("publicationMentions"));
     const pollChoices = fields.getAll("captionPollChoice").map(value => String(value).trim()).filter(Boolean);
     if (pollChoices.length && (pollChoices.length < 2 || !caption.trim())) {
       setFeedback("Add a caption and at least two choices for a caption poll.");
@@ -303,6 +309,11 @@ export default function InstagramPublishingPage() {
       return;
     }
     const options: NonNullable<NonNullable<InstagramPublishRequest["post"]>["options"]> = {
+      ...(title ? { title } : {}),
+      ...(timeZone ? { timeZone } : {}),
+      ...(publicationTags.length ? { tags: publicationTags } : {}),
+      ...(publicationHashtags.length ? { hashtags: publicationHashtags } : {}),
+      ...(publicationMentions.length ? { mentions: publicationMentions } : {}),
       ...(mode === "draft" ? { isDraft: true } : {}),
       ...(mode === "review" ? { requiresApproval: true } : {}),
       ...(mode === "queue" ? { usePublishingQueue: true, ...(queueId ? { publishingQueueId: queueId } : {}) } : {}),
@@ -419,6 +430,12 @@ export default function InstagramPublishingPage() {
                 <details>
                   <summary className="cursor-pointer">Instagram post options</summary>
                   <div className="mt-3 space-y-3">
+                    <label className="block">Publishing title<input name="title" className={fieldClass} maxLength={2200} /></label>
+                    <label className="block">Stored publishing time zone (optional)<input name="timeZone" className={fieldClass}
+                      placeholder="America/New_York" maxLength={128} /></label>
+                    <label className="block">Publication tags (comma-separated)<input name="publicationTags" className={fieldClass} /></label>
+                    <label className="block">Hashtag labels (comma-separated)<input name="publicationHashtags" className={fieldClass} /></label>
+                    <label className="block">Mention labels (comma-separated)<input name="publicationMentions" className={fieldClass} /></label>
                     <label className="flex items-center gap-2">
                       <input name="isAiGenerated" type="checkbox" /> Label AI-generated media
                     </label>
@@ -575,6 +592,8 @@ export default function InstagramPublishingPage() {
                     <p>{post.text || "Media post"}</p>
                     <p className="text-sm text-foreground/65">{post.status}</p>
                     {post.id && post.status && <InstagramPostActions postId={post.id} status={post.status} fieldClass={fieldClass} />}
+                    {post.id && ["draft", "scheduled", "failed", "partial", "cancelled"].includes(post.status ?? "") &&
+                      <InstagramPostEditor postId={post.id} caption={post.text ?? ""} fieldClass={fieldClass} />}
                     {post.id && post.status === "pending_approval" && <InstagramPostReview postId={post.id} />}
                     {post.id && ["published", "draft", "scheduled", "failed", "partial", "cancelled"].includes(post.status ?? "") &&
                       <InstagramPostRecycling postId={post.id} fieldClass={fieldClass} />}

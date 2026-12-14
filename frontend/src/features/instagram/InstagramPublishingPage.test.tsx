@@ -22,7 +22,8 @@ const readMediaPreparation = vi.hoisted(() => vi.fn().mockResolvedValue({
   status: "succeeded", done: 1, total: 1, changed: true, mediaType: "image", url: "https://example.test/prepared.jpg"
 }));
 const listPosts = vi.hoisted(() => vi.fn().mockResolvedValue({
-  items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published" }]
+  items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published" },
+    { id: "post_draft", status: "draft", text: "Original draft caption" }]
 }));
 const readCaptionPoll = vi.hoisted(() => vi.fn().mockResolvedValue({
   poll: { totalVotes: 4, choices: [{ text: "First choice", voteShare: 0.75 }] }
@@ -48,6 +49,7 @@ const readUploadLink = vi.hoisted(() => vi.fn().mockResolvedValue({
   expiresAt: "2026-12-14T12:30:00Z", createdAt: "2026-12-14T12:00:00Z", completedAt: "2026-12-14T12:05:00Z"
 }));
 const changePost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const editPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const changeRecycling = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const queues = vi.hoisted(() => ({
@@ -122,6 +124,7 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   createInstagramMediaUploadLink: createUploadLink,
   getInstagramMediaUploadLink: readUploadLink,
   changeInstagramPost: changePost,
+  editInstagramPost: editPost,
   changeInstagramPostRecycling: changeRecycling,
   reviewInstagramPost: reviewPost
 }));
@@ -154,6 +157,19 @@ it("filters publishing history within the requested scheduled date window", asyn
   await waitFor(() => expect(listPosts).toHaveBeenLastCalledWith(undefined, {
     status: 1, from: "2026-12-01T00:00:00Z", to: "2026-12-07T23:59:59.999Z", oldestFirst: true
   }));
+});
+
+it("edits only the draft fields selected by the owner", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  const editor = (await screen.findByText("Edit unpublished post")).closest("details");
+  if (!editor) throw new Error("Missing draft editor");
+  editor.open = true;
+  const form = within(editor);
+  fireEvent.click(form.getByLabelText("Replace caption"));
+  fireEvent.change(form.getByLabelText("Edited caption"), { target: { value: "New draft caption" } });
+  fireEvent.click(form.getByRole("button", { name: "Save post edits" }));
+  expect(await form.findByText("Post edits saved.")).toBeInTheDocument();
+  expect(editPost).toHaveBeenLastCalledWith("post_draft", expect.any(String), { text: "New draft caption" });
 });
 
 it("previews the next slot and queues an Instagram post without copying a scheduled time", async () => {
@@ -323,10 +339,17 @@ it("reports validation issues from the current composer without publishing", asy
     target: { value: "https://example.test/photo.jpg" }
   });
   fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Check this" } });
+  fireEvent.change(screen.getByLabelText("Publishing title"), { target: { value: "Winter launch" } });
+  fireEvent.change(screen.getByLabelText("Publication tags (comma-separated)"), { target: { value: "Campaign, Winter" } });
+  fireEvent.change(screen.getByLabelText("Hashtag labels (comma-separated)"), { target: { value: "snow" } });
+  fireEvent.change(screen.getByLabelText("Mention labels (comma-separated)"), { target: { value: "creator" } });
   fireEvent.click(screen.getByRole("button", { name: "Validate post" }));
   expect(await screen.findByText("error Media could not be published.")).toBeInTheDocument();
   expect(screen.getByText("Caption length 44 of 2200")).toBeInTheDocument();
-  expect(validatePost.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ text: "Check this" }));
+  expect(validatePost.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
+    text: "Check this",
+    options: expect.objectContaining({ title: "Winter launch", tags: ["Campaign", "Winter"], hashtags: ["snow"], mentions: ["creator"] })
+  }));
   expect(publish).not.toHaveBeenCalled();
 });
 

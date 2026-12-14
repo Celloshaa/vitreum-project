@@ -15,7 +15,7 @@ internal sealed partial class ZernioOperatingPort
         CompleteUpload c => (new HttpMethod("POST"), $"/media/uploads/{Escape(c.UploadId)}/complete", "completeMediaUpload", null),
         PrepareMedia c => (new HttpMethod("POST"), $"/media/preparations", "createMediaPreparation", new { url = c.Url, target = c.Kind == InstagramPostKind.Story ? "instagram_story" : "instagram" }),
         CreatePost c => (new HttpMethod("POST"), $"/posts", "createPost", PostBody(accountId, profileId, c.Post)),
-        UpdatePost c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}", "updatePost", UpdateBody(accountId, profileId, c.Post)),
+        UpdatePost c => (HttpMethod.Patch, $"/posts/{Escape(c.PostId)}", "updatePost", UpdateBody(accountId, profileId, c)),
         ReviewPost c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/reviews", "createPostReview",
             new { decision = c.Approve ? "approve" : "reject", comment = c.Comment }),
         HidePostFromPublishingHistory c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/hide", "hidePost", null),
@@ -159,6 +159,14 @@ internal sealed partial class ZernioOperatingPort
         {
             var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(ownedPost)}", "getPost");
             RequireOwnedPost(post, accountId);
+            if (command is UpdatePost)
+            {
+                var existing = ResponseResource(post);
+                if (Read(existing, "id") != ownedPost)
+                    throw Refused("instagram_post_not_found");
+                if (Read(existing, "status") is not ("draft" or "scheduled" or "failed" or "partial" or "cancelled"))
+                    throw Refused("instagram_post_not_editable");
+            }
         }
         if (command is CreateKeywordCommentAutomation create)
         {
@@ -218,6 +226,14 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
+        if (command is UpdatePost updatedPost)
+        {
+            var updated = projection.RequirePayload<InstagramProviderPost>();
+            if (updated.Id != updatedPost.PostId || updated.Platforms is not [{ Option2: { Platform: "instagram" } destination }] ||
+                destination.AccountId != accountId)
+                throw new SocialProviderException("instagram_post_edit_unconfirmed");
+            return new(updated.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
         if (command is CreatePostWindow)
         {
             var tracking = projection.RequirePayload<InstagramProviderCreatePostWindowResponseUnion>();
@@ -1036,8 +1052,33 @@ internal sealed partial class ZernioOperatingPort
     private static string? ResourceId(JsonElement value) =>
         Read(value, "id") ?? Read(value, "jobId") ?? Read(value, "uploadId") ?? Read(value, "windowId") ?? Read(value, "messageId");
 
-    private static Dictionary<string, JsonElement> UpdateBody(string accountId, string profileId, InstagramPost post) => JsonSerializer.SerializeToElement(PostBody(accountId,profileId,post),ZernioV2Client.JsonOptions)
-        .EnumerateObject().Where(x => x.Name != "profileId").ToDictionary(x => x.Name,x => x.Value.Clone());
+    private static object UpdateBody(string accountId, string profileId, UpdatePost request)
+    {
+        if (request.Post is { } post && request.Changes is null)
+            return JsonSerializer.SerializeToElement(PostBody(accountId, profileId, post), ZernioV2Client.JsonOptions)
+                .EnumerateObject().Where(field => field.Name != "profileId").ToDictionary(field => field.Name, field => field.Value.Clone());
+        if (request.Post is not null || request.Changes is not { } changes ||
+            changes is { Text: null, Title: null, ScheduledFor: null, IsDraft: null, PublishNow: null, TimeZone: null,
+                Tags: null, Hashtags: null, Mentions: null } ||
+            changes.ScheduledFor is not null && changes.PublishNow == true ||
+            changes.IsDraft == true && (changes.PublishNow == true || changes.ScheduledFor is not null) ||
+            changes.IsDraft == false && changes.ScheduledFor is null && changes.PublishNow != true ||
+            changes.Text?.Length > 2200 || changes.Title?.Length > 2200 || !ValidPublicationMetadata(changes.TimeZone,
+                changes.Tags, changes.Hashtags, changes.Mentions))
+            throw Refused("instagram_post_invalid_changes");
+        return new
+        {
+            content = changes.Text,
+            title = changes.Title,
+            scheduledFor = changes.ScheduledFor,
+            isDraft = changes.IsDraft ?? (changes.ScheduledFor is not null || changes.PublishNow == true ? false : (bool?)null),
+            publishNow = changes.PublishNow,
+            timezone = changes.TimeZone,
+            tags = changes.Tags,
+            hashtags = changes.Hashtags,
+            mentions = changes.Mentions
+        };
+    }
     private static string Escape(object value) => Uri.EscapeDataString(value.ToString()!);
     private static SocialProviderException Neutral(ZernioGatewayException e) => new(e.Code, new(e.Code, e.ProviderRequestId, e.RetryAfter));
 }

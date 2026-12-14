@@ -674,6 +674,43 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void EditingAPostChecksOwnershipAndStatusAndOnlyUpdatesRequestedFields()
+    {
+        const string draft = """
+            {"id":"editable","status":"draft","title":null,"content":"Updated caption","contentNotRetained":false,
+             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"externalId":"original-command",
+             "scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],
+             "mediaItems":[],"platforms":[{"id":"destination","accountId":"mine","profileId":"profile","status":"pending",
+             "scheduledFor":null,"publishedAt":null,"platformPostId":null,"platformPostUrl":null,"customContent":null,
+             "customMedia":[],"error":null,"publishAttempts":0,"publishRetries":0,"removedFromPlatformAt":null,"platformError":null,
+             "platform":"instagram"}],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}
+            """;
+        var handler = new Handler
+        {
+            Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(draft) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var edit = new UpdatePost("editable", Changes: new(Text: "Updated caption", Tags: []));
+        Assert.Equal("instagram_post_not_found", Assert.Throws<SocialProviderException>(
+            () => adapter.Execute("other", "profile", edit, "foreign")).Code);
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal("editable", adapter.Execute("mine", "profile", edit, "edit-key").ResourceId);
+        Assert.Equal(HttpMethod.Patch, handler.Method);
+        Assert.Equal("edit-key", handler.Key);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal("Updated caption", request.RootElement.GetProperty("content").GetString());
+        Assert.Equal(0, request.RootElement.GetProperty("tags").GetArrayLength());
+        Assert.Equal(2, request.RootElement.EnumerateObject().Count());
+        handler.Respond = _ => new(HttpStatusCode.OK)
+        {
+            Content = new StringContent(draft.Replace("\"status\":\"draft\"", "\"status\":\"published\"", StringComparison.Ordinal))
+        };
+        Assert.Equal("instagram_post_not_editable", Assert.Throws<SocialProviderException>(
+            () => adapter.Execute("mine", "profile", edit, "published")).Code);
+        Assert.Equal(HttpMethod.Get, handler.Method);
+    }
+
+    [Fact]
     public void TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob()
     {
         const string window = """

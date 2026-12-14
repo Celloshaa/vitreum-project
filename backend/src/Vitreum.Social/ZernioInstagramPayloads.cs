@@ -93,6 +93,8 @@ internal sealed partial class ZernioOperatingPort
              post.Kind == InstagramPostKind.Story && (options.FirstComment is not null || options.Collaborators is { Count: > 0 } ||
                  options.IsPaidPartnership == true || options.BrandedContentSponsors is { Count: > 0 })))
             throw Refused("instagram_invalid_publishing_options");
+        if (options is not null && !ValidPublicationMetadata(options.TimeZone, options.Tags, options.Hashtags, options.Mentions))
+            throw Refused("instagram_invalid_publishing_options");
         var platformOptions = options is null && post.Kind != InstagramPostKind.Story ? null : new
         {
             contentType = post.Kind == InstagramPostKind.Story ? "story" : null,
@@ -153,6 +155,15 @@ internal sealed partial class ZernioOperatingPort
             })
         };
     }
+
+    private static bool ValidPublicationMetadata(string? timeZone, IReadOnlyList<string>? tags,
+        IReadOnlyList<string>? hashtags, IReadOnlyList<string>? mentions) =>
+        (timeZone is null || timeZone.Length is >= 1 and <= 128 && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out _)) &&
+        ValidPublicationLabels(tags) && ValidPublicationLabels(hashtags) && ValidPublicationLabels(mentions);
+
+    private static bool ValidPublicationLabels(IReadOnlyList<string>? labels) =>
+        labels is null || labels.Count <= 100 && labels.All(label => !string.IsNullOrWhiteSpace(label) &&
+            label.Length <= 200 && label.All(ch => !char.IsControl(ch)));
 
     private static Dictionary<string, object?> RecyclingBody(InstagramPostRecycling request)
     {
