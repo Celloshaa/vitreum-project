@@ -190,7 +190,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows post metrics filtered by publication tags and synced status", async () => {
-    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></QueryClientProvider>);
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
     const analytics = screen.getByText("Instagram analytics").closest("details");
     if (!analytics) throw new Error("Missing Instagram analytics disclosure");
     analytics.open = true;
