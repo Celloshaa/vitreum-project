@@ -697,7 +697,11 @@ public sealed class SocialTransportTests
             Respond = request =>
             {
                 if (request.Method == HttpMethod.Get)
+                {
                     Assert.Contains($"{query}={postId}", request.RequestUri!.Query, StringComparison.Ordinal);
+                    Assert.DoesNotContain("accountId=", request.RequestUri.Query, StringComparison.Ordinal);
+                    Assert.DoesNotContain("platform=", request.RequestUri.Query, StringComparison.Ordinal);
+                }
                 return new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get ? metrics : window) };
             }
         };

@@ -432,6 +432,15 @@ internal sealed partial class ZernioOperatingPort
             ApplyAccountMetricFilters(accountMetrics, query);
         if (request is PostMetrics p)
         {
+            if (p.PostId is not null && p.PlatformPostId is not null)
+                throw Refused("instagram_metric_invalid_query");
+            if (p.PostId is not null || p.PlatformPostId is not null)
+            {
+                query.Remove("accountId");
+                query.Remove("limit");
+                query.Remove("cursor");
+            }
+            query.Remove("platform");
             query["postId"] = p.PostId;
             query["platformPostId"] = p.PlatformPostId;
             query["fromDate"] = p.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
