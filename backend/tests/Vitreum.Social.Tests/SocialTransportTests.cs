@@ -534,7 +534,7 @@ public sealed class SocialTransportTests
                     ? """
                       {"id":"thread","platformConversationId":"native-thread","accountId":"own","accountUsername":"shop","pageId":null,
                        "platform":"instagram","status":"active","participantId":"ig-person","participantUsername":"person",
-                       "participantPicture":null,"participants":[],"adAttribution":null}
+                       "participantPicture":null,"participants":[],"adAttribution":null,"referral":null}
                       """
                     : """
                       {"userId":"ig-person","accountId":"own","isFollower":true,"isFollowedByAccount":false,"followerCount":23,
