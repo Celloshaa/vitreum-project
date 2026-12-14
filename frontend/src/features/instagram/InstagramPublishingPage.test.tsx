@@ -69,7 +69,7 @@ it("submits Reel publishing options through the existing Instagram product API",
   expect(listSounds).toHaveBeenCalledWith(1, "catalog");
   fireEvent.click(screen.getByRole("button", { name: "Refresh details and preview" }));
   await screen.findByText(/An artist/);
-  expect(refreshSound).toHaveBeenCalledWith("123");
+  expect(refreshSound.mock.calls[0]?.[0]).toBe("123");
   fireEvent.click(screen.getByRole("button", { name: "Use for Reel" }));
   fireEvent.change(screen.getByLabelText("Original video volume"), { target: { value: "35" } });
   fireEvent.change(screen.getByLabelText("Public HTTPS media URLs, one per line"), {

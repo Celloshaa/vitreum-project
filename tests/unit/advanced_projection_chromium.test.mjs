@@ -71,8 +71,14 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"],
     { stdio: ["ignore", "ignore", "pipe"] });
   let chromeStderr = "";
+  let browser;
+  let relay;
+  let viewerBrowser;
   sourceProcess.stderr.on("data", chunk => { chromeStderr = (chromeStderr + chunk).slice(-2000); });
   t.after(async () => {
+    await viewerBrowser?.close();
+    if (relay) await stopChild(relay);
+    await browser?.close();
     await stopChild(sourceProcess);
     await rm(profile, { recursive: true, force: true });
   });
@@ -86,8 +92,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   }
   const debuggingPort = Number(portFile.split("\n")[0]);
   console.info("Fixture Chromium published a debugging port");
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
-  t.after(() => browser.close());
+  browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`, { timeout: 10000 });
   const source = browser.contexts()[0].pages()[0];
   await source.goto(`http://127.0.0.1:${sitePort}`);
   const sourceCdp = await source.context().newCDPSession(source);
@@ -108,12 +113,11 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   const port = transient.address().port;
   await new Promise(resolve => transient.close(resolve));
   const origin = `http://127.0.0.1:${port}`;
-  const relay = spawn(process.execPath, [join(runtime, "server.mjs")], {
+  relay = spawn(process.execPath, [join(runtime, "server.mjs")], {
     env: { ...process.env, VITREUM_PROJECTION_PORT: String(port), VITREUM_PUBLIC_ORIGIN: origin,
       VITREUM_PROJECTION_ASSET_ROOT: join(runtime, "assets"), VITREUM_BROWSER_BRIDGE_SECRET: bridgeSecret },
     stdio: ["ignore", "ignore", "inherit"],
   });
-  t.after(() => stopChild(relay));
   await eventually(async () => (await fetch(`${origin}/health`)).ok, "DOM projection relay did not become healthy");
   const start = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
@@ -123,8 +127,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   const { projectionPath } = await start.json();
   assert.equal((await fetch(origin + projectionPath)).status, 403);
 
-  const viewerBrowser = await chromium.launch({ executablePath });
-  t.after(() => viewerBrowser.close());
+  viewerBrowser = await chromium.launch({ executablePath, timeout: 10000 });
   const context = await viewerBrowser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await context.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
   const viewer = await context.newPage();
@@ -133,17 +136,21 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   let receivedDOM = false;
   let backCommand;
   let backReply;
+  let sourceHasInputFocus = false;
+  let typedActions = 0;
   viewer.on("websocket", socket => {
     socket.on("framesent", ({ payload }) => {
       if (typeof payload !== "string") return;
       const message = JSON.parse(payload);
       if (message.action?.kind === "back") backCommand = message.id;
+      if (message.action?.kind === "text" || (message.action?.kind === "key" && message.action.phase === "down")) typedActions++;
     });
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       receivedDOM ||= payload.includes("Source website");
       leaked ||= payload.includes(probeValue);
       const message = JSON.parse(payload);
+      if (message.type === "focus" && message.focus?.start !== null && message.focus?.start !== undefined) sourceHasInputFocus = true;
       if (message.type === "ack" && message.id === backCommand) backReply = message.ok ? "accepted" : message.code;
     });
   });
@@ -170,14 +177,21 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
 
   const projectedPassword = dom.locator("#password");
   await tap(projectedPassword);
+  await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
   await viewer.keyboard.type(probeValue);
   await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
   assert.equal(await projectedPassword.getAttribute("type"), "password");
   await tap(dom.locator("#eye"));
   await source.waitForFunction(() => document.querySelector("#password").type === "text", {}, { timeout: 8000 });
   await dom.locator('#password[type="text"]').waitFor({ timeout: 8000 });
-  await eventually(async () => (await projectedPassword.inputValue()) === probeValue,
-    "Viewer-local typed value did not follow the source eye toggle");
+  let revealError;
+  try {
+    await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) === probeValue,
+      "Viewer-local typed value did not follow the source eye toggle", 40);
+  } catch (error) {
+    revealError = error;
+    console.info(`Password focus received: ${sourceHasInputFocus}; typing actions: ${typedActions}; projected length after reveal: ${(await projectedPassword.inputValue({ timeout: 1000 })).length}`);
+  }
   await tap(dom.locator("#eye"));
   await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
   assert.notEqual(await projectedPassword.inputValue(), probeValue);
@@ -200,4 +214,5 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     width: innerWidth, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches,
   }));
   assert.deepEqual(mobileViewport, { width: 390, screenWidth: 390, coarsePointer: true });
+  if (revealError) throw revealError;
 });
