@@ -187,8 +187,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   assert.equal(receivedDOM, true);
 
   async function tap(locator) {
-    const box = await locator.boundingBox();
-    assert.ok(box);
+    const box = await eventually(() => locator.boundingBox({ timeout: 500 }), "Projected touch target did not settle");
     await viewer.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   }
 
@@ -310,6 +309,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   assert.equal(await source.locator("#nested").getAttribute("data-native-touch"), "true");
   await swipe(dom.getByText("Page scrolling", { exact: true }));
   await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
+  t.diagnostic("Source Chromium received native touch and scrolled both the nested container and the page");
 
   if (popupError) throw popupError;
   if (revealError) throw revealError;
