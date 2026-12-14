@@ -17,7 +17,7 @@ export function ProductShell({
   return (
     <div className="min-h-screen">
       <header className="relative z-50 border-b border-white/15 bg-black/30 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-4 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
           <Link className="text-sm font-semibold tracking-[0.18em] text-foreground" to="/dashboard">
             VITREUM
           </Link>
@@ -45,7 +45,7 @@ export function ProductShell({
               onClick={() => setOpen(false)}
               to="/dashboard"
             >
-              Instagram account
+              Home
             </Link>
             {instagramConnected ? (
               <>
@@ -85,7 +85,7 @@ export function ProductShell({
           </nav>
         ) : null}
       </header>
-      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:py-12">{children}</main>
+      <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">{children}</main>
     </div>
   );
 }
