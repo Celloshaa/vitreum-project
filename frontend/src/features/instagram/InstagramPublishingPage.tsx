@@ -22,6 +22,7 @@ import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramCollaborations } from "./InstagramCollaborations";
 import { InstagramPostActions } from "./InstagramPostActions";
 import { InstagramPostRecycling } from "./InstagramPostRecycling";
+import { InstagramCommentAutomations } from "./InstagramCommentAutomations";
 import { InstagramComments } from "./InstagramComments";
 import { InstagramPublishingTags, readPublishingTags } from "./InstagramPublishingTags";
 import { InstagramPublishMediaDetails, readPublishingMedia, splitPublishingUrls } from "./InstagramPublishingMedia";
@@ -462,6 +463,7 @@ export default function InstagramPublishingPage() {
               <div className="mt-4"><InstagramHashtagResearch /></div>
               <div className="mt-4"><InstagramCollaborations /></div>
               <div className="mt-4"><InstagramComments /></div>
+              <div className="mt-4"><InstagramCommentAutomations fieldClass={fieldClass} /></div>
             </SurfaceCard.Content>
           </SurfaceCard>
           <SurfaceCard>

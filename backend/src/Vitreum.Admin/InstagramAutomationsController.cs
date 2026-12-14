@@ -1,0 +1,118 @@
+using Microsoft.AspNetCore.Mvc;
+using Vitreum.Identity;
+using Vitreum.Social;
+using Volo.Abp.AspNetCore.Mvc;
+
+namespace Vitreum.Admin;
+
+public sealed record InstagramCommentAutomationSummary(string Id, string Name, string Status);
+public sealed record InstagramAutomationKeywordMiss(string? Text, string? Author, string? Reason, string? At);
+public sealed record InstagramCommentAutomationDetail(string Id, string Name, string Status, decimal? UnmatchedComments,
+    IReadOnlyList<InstagramAutomationKeywordMiss> RecentMisses);
+public enum InstagramAutomationAction { Activate, Pause, Delete }
+public sealed record InstagramAutomationActionRequest(Guid RequestId, InstagramAutomationAction? Action);
+
+[ApiController]
+[Route("api/admin/instagram/automations")]
+public sealed class InstagramAutomationsController(VitreumRequestSession sessions, AdminInstagramOperations operations) : AbpControllerBase
+{
+    [HttpGet]
+    public async Task<ActionResult<SocialPage<InstagramCommentAutomationSummary>>> List([FromQuery] string? cursor,
+        [FromQuery] string? search, [FromQuery] int limit = 25, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (cursor?.Length > 4096 || search?.Length is < 2 or > 100 || limit is < 1 or > 100)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new CommentAutomations(search), new(cursor, limit), cancellationToken);
+            var page = result.RequirePayload<InstagramProviderListAutomationsResponse>();
+            return new SocialPage<InstagramCommentAutomationSummary>(
+                page.Data.Select(row => new InstagramCommentAutomationSummary(row.Id, row.Name, row.Status)).ToArray(),
+                page.Pagination.HasMore ? page.Pagination.NextCursor : null);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
+    [HttpGet("{automationId}")]
+    public async Task<ActionResult<InstagramCommentAutomationDetail>> Detail(string automationId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidId(automationId))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new CommentAutomation(automationId, true),
+                cancellationToken: cancellationToken);
+            var item = result.RequirePayload<InstagramProviderAutomation>();
+            return new InstagramCommentAutomationDetail(item.Id, item.Name, item.Status, item.KeywordMisses?.Total,
+                item.KeywordMisses?.Samples.Select(row => new InstagramAutomationKeywordMiss(
+                    row.CommentText, row.CommenterName, row.ExcludedBy, row.At)).ToArray() ?? []);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
+    [HttpPost("{automationId}/actions")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramPublishReceipt>> Change(string automationId,
+        [FromBody] InstagramAutomationActionRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty || !ValidId(automationId))
+            return BadRequest();
+        InstagramCommand? command = request.Action switch
+        {
+            InstagramAutomationAction.Activate => new ActivateCommentAutomation(automationId),
+            InstagramAutomationAction.Pause => new PauseCommentAutomation(automationId),
+            InstagramAutomationAction.Delete => new DeleteCommentAutomation(automationId),
+            _ => null
+        };
+        if (command is null)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.automation:{request.RequestId:N}",
+                command, cancellationToken);
+            return new InstagramPublishReceipt(result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
+    private bool CrossSite() => Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site";
+
+    private static bool ValidId(string id) =>
+        id.Length is >= 1 and <= 128 && id.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-');
+
+    private static int ProviderStatus(string code) => code switch
+    {
+        "instagram_automation_not_found" or "resource_not_found" => 404,
+        "instagram_connection_required" or "command_intent_conflict" or "invalid_resource_state" => 409,
+        "insufficient_permissions" => 403,
+        "rate_limited" => 429,
+        _ => 503
+    };
+}

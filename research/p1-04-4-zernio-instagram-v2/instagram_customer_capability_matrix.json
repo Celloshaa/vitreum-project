@@ -19,7 +19,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Activate an automation; a comment automation can also answer the comments left in the last hours. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Activation currently applies to future comments. Provider rewind can send messages to historical commenters and remains open, as do other applicable kinds.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "activateAutomation",
@@ -27,10 +27,19 @@
         "operationSummary": "Activate an automation; a comment automation can also answer the comments left in the last hours"
       },
       "requestSha256": "07e87983f3fc8d06aaa16c4cb971c94ca9bb14f135e2831cff1dbb27b118b58c",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "ActivateCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
@@ -12102,7 +12111,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Delete an automation. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteAutomation",
@@ -12110,10 +12119,19 @@
         "operationSummary": "Delete an automation"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "DeleteCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
@@ -13654,7 +13672,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Get an automation. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAutomation",
@@ -13662,10 +13680,19 @@
         "operationSummary": "Get an automation"
       },
       "requestSha256": "019d6dfd06c00e1f8c44614f8bd23da2f34f551ec82a53f11b3777cf35382670",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Detail via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationsEnforceAccountAndProfileOwnershipAndPreservePagination",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
@@ -17165,7 +17192,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "List automations of one kind. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomations",
@@ -17173,10 +17200,19 @@
         "operationSummary": "List automations of one kind"
       },
       "requestSha256": "581be286e6e1d669ec2f803c33cb4c75e8acbb51feb0fdc5a9babc3122405acf",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CommentAutomations"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.List via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationsEnforceAccountAndProfileOwnershipAndPreservePagination",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -18918,7 +18954,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Pause an automation. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "pauseAutomation",
@@ -18926,10 +18962,19 @@
         "operationSummary": "Pause an automation"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "PauseCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",

@@ -94,6 +94,60 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void CommentAutomationsEnforceAccountAndProfileOwnershipAndPreservePagination()
+    {
+        var owned = Automation("owned", "mine", "profile");
+        var foreignAccount = Automation("foreign-account", "another", "profile");
+        var foreignProfile = Automation("foreign-profile", "mine", "another");
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent($$"""
+                    {"data":[{{owned}},{{foreignAccount}},{{foreignProfile}}],
+                    "pagination":{"nextCursor":"more","hasMore":true}
+                    }
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var result = adapter.Read("mine", "profile", new CommentAutomations("shop"), new("before", 25))
+            .RequirePayload<InstagramProviderListAutomationsResponse>();
+        Assert.Equal("owned", Assert.Single(result.Data).Id);
+        Assert.Equal("more", result.Pagination.NextCursor);
+        Assert.Contains("kind=comment", handler.Path);
+        Assert.Contains("profileId=profile", handler.Path);
+        Assert.Contains("q=shop", handler.Path);
+        Assert.Contains("cursor=before", handler.Path);
+    }
+
+    [Theory]
+    [InlineData("mine", "another", "target")]
+    [InlineData("another", "profile", "target")]
+    [InlineData("mine", "profile", "different")]
+    public void CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup(string account, string profile, string returnedId)
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent(Automation(returnedId, account, profile)) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var error = Assert.Throws<SocialProviderException>(() =>
+            adapter.Execute("mine", "profile", new PauseCommentAutomation("target"), "stable"));
+        Assert.Equal("instagram_automation_not_found", error.Code);
+        Assert.True(error.Details?.RefusedBeforeExecution == true);
+        Assert.Equal(1, handler.Calls);
+        Assert.EndsWith("/automations/target", handler.Path);
+    }
+
+    private static string Automation(string id, string accountId, string profileId) => $$"""
+        {"id":"{{id}}","kind":"comment","name":"Shop","status":"active","version":"v1",
+        "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",
+        "trigger":{"type":"comment.keyword","accountId":"{{accountId}}","profileId":"{{profileId}}"}
+        }
+        """;
+
+    [Fact]
     public void MediaInspectionPostsTheUrlAndProjectsTheProviderDecision()
     {
         var handler = new Handler

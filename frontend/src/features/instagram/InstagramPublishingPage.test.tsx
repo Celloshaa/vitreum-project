@@ -20,8 +20,22 @@ const checkMedia = vi.hoisted(() => vi.fn().mockResolvedValue({ valid: false, er
 const changePost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const changeRecycling = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const listAutomations = vi.hoisted(() => vi.fn().mockResolvedValue({
+  items: [{ id: "auto-1", name: "Shop replies", status: "active" }]
+}));
+const readAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({
+  id: "auto-1", name: "Shop replies", status: "active", unmatchedComments: 1,
+  recentMisses: [{ author: "customer", text: "Can I order?" }]
+}));
+const changeAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
+
+vi.mock("@/api/instagramAutomations", () => ({
+  listInstagramAutomations: listAutomations,
+  readInstagramAutomation: readAutomation,
+  changeInstagramAutomation: changeAutomation
+}));
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
@@ -46,6 +60,23 @@ vi.mock("@/api/instagramCollaborations", () => ({
 }));
 
 afterEach(cleanup);
+
+it("reads comment automation misses and pauses only the selected automation", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  const disclosure = (await screen.findByText("Comment automations")).closest("details");
+  if (!disclosure) throw new Error("Missing automation disclosure");
+  disclosure.open = true;
+  fireEvent(disclosure, new Event("toggle"));
+  fireEvent.click(await screen.findByRole("button", { name: "Shop replies" }));
+  expect(await screen.findByText("Can I order?")).toBeInTheDocument();
+  expect(readAutomation).toHaveBeenLastCalledWith("auto-1");
+  fireEvent.change(screen.getByLabelText("Automation action"), { target: { value: "1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
+  expect(await screen.findByText("Automation updated.")).toBeInTheDocument();
+  expect(changeAutomation).toHaveBeenLastCalledWith("auto-1", 1, expect.any(String));
+});
 
 it("checks a media item without publishing it", async () => {
   render(

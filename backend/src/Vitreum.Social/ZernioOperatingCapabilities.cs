@@ -62,6 +62,9 @@ internal sealed partial class ZernioOperatingPort
         ReplyMention c => (new HttpMethod("POST"), $"/mentions/{Escape(c.MentionId)}/replies", "createMentionReply", new { text = c.Text }),
         CreatePostWindow c => (new HttpMethod("POST"), "/metrics/post-windows", "createPostWindow", new { postId = c.PostId, accountId, url = c.Url, trackingDays = c.TrackingDays, requestedBy = c.RequestedBy }),
         DeletePostWindow c => (new HttpMethod("DELETE"), $"/metrics/post-windows/{Escape(c.WindowId)}", "deletePostWindow", null),
+        ActivateCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/activate", "activateAutomation", new { }),
+        PauseCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/pause", "pauseAutomation", null),
+        DeleteCommentAutomation c => (HttpMethod.Delete, $"/automations/{Escape(c.AutomationId)}", "deleteAutomation", null),
         MetricReport c => (new HttpMethod("POST"), $"/metrics/jobs", "createMetricReport", new { accountId, adAccountId = c.AdAccountId, fromDate = c.From, toDate = c.To, source = c.Source }),
         _ => throw new ArgumentException("Unsupported Instagram command.")
     };
@@ -117,6 +120,21 @@ internal sealed partial class ZernioOperatingPort
                 _ => command
             };
         }
+        var automationId = command switch
+        {
+            ActivateCommentAutomation activate => activate.AutomationId,
+            PauseCommentAutomation pause => pause.AutomationId,
+            DeleteCommentAutomation delete => delete.AutomationId,
+            _ => null
+        };
+        if (automationId is not null)
+        {
+            var automation = client.Send<JsonElement>(HttpMethod.Get, $"/automations/{Escape(automationId)}", "getAutomation");
+            var typed = ProjectResponse("getAutomation", automation).RequirePayload<InstagramProviderAutomation>();
+            if (typed.Id != automationId || !OwnsCommentAutomation(typed, accountId, profileId))
+                throw Refused("instagram_automation_not_found");
+        }
+
         var ownedPost = command switch
         {
             UpdatePost update => update.PostId,
@@ -144,7 +162,8 @@ internal sealed partial class ZernioOperatingPort
         }
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
-        return new(ResourceId(result), "succeeded", ProjectResponse(mapped.Operation, response), SocialProviderCallContext.RequestId);
+        var projection = ProjectResponse(mapped.Operation, response);
+        return new(ResourceId(result), "succeeded", automationId is null ? projection : null, SocialProviderCallContext.RequestId);
     }
     internal static (string Path, string Operation) MapRead(string accountId, string profileId, InstagramRead request) => request switch
     {
@@ -183,6 +202,8 @@ internal sealed partial class ZernioOperatingPort
         CommentedPosts c => ($"/comments/posts", "listCommentedPosts"),
         Comments c => ($"/comments?postId=" + Escape(c.PostId), "listPostComments"),
         Mentions c => ($"/mentions", "listMentions"),
+        CommentAutomations => ("/automations", "listAutomations"),
+        CommentAutomation c => ($"/automations/{Escape(c.AutomationId)}", "getAutomation"),
         MetricCatalog c => ($"/metrics/catalog", "getMetricsCatalog"),
         AccountMetrics c => ($"/metrics/accounts", "getAccountMetrics"),
         PostMetrics c => ($"/metrics/posts", "getPostMetrics"),
@@ -224,6 +245,16 @@ internal sealed partial class ZernioOperatingPort
         if (request is Insights i) { query["fromDate"] = i.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = i.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is PostWindows windows) query["status"] = windows.Status;
+        if (request is CommentAutomations automations)
+        {
+            if (string.IsNullOrWhiteSpace(profileId) || automations.Search is { Length: < 2 or > 100 })
+                throw Refused("instagram_automation_invalid_query");
+            query["kind"] = "comment";
+            query["profileId"] = profileId;
+            query["q"] = automations.Search;
+        }
+        if (request is CommentAutomation automation && automation.IncludeKeywordMisses)
+            query["include"] = "keywordMisses";
         ApplyInboxReadFilters(request, query);
         var allowed = ZernioReadParameters.For(mapped.Operation);
         var suffix = string.Join("&", query.Where(x => x.Value is not null && allowed.Contains(x.Key)).Select(x => Escape(x.Key) + "=" + Escape(x.Value!)));
@@ -253,6 +284,24 @@ internal sealed partial class ZernioOperatingPort
             if (request is Post)
                 RequireOwnedPost(response, accountId);
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is CommentAutomation detail)
+            {
+                var item = projected.RequirePayload<InstagramProviderAutomation>();
+                if (item.Id != detail.AutomationId || !OwnsCommentAutomation(item, accountId, profileId))
+                    throw Refused("instagram_automation_not_found");
+            }
+            if (request is CommentAutomations)
+            {
+                var pageOfAutomations = projected.RequirePayload<InstagramProviderListAutomationsResponse>();
+                projected = projected with
+                {
+                    Payload = new InstagramProviderListAutomationsResponse
+                    {
+                        Data = pageOfAutomations.Data.Where(item => OwnsCommentAutomation(item, accountId, profileId)).ToList(),
+                        Pagination = pageOfAutomations.Pagination
+                    }
+                };
+            }
             if ((projected.Payload is InstagramProviderListConversationsResponse conversations &&
                  conversations.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
                 (projected.Payload is InstagramProviderListConversationMessagesResponse messagesPage &&
@@ -271,6 +320,12 @@ internal sealed partial class ZernioOperatingPort
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }
+
+    private static bool OwnsCommentAutomation(InstagramProviderAutomation automation, string accountId, string profileId) =>
+        !string.IsNullOrWhiteSpace(accountId) && !string.IsNullOrWhiteSpace(profileId) &&
+        automation.Kind.Value == "comment" &&
+        automation.ExtensionData is { } fields && fields.TryGetValue("trigger", out var trigger) &&
+        Read(trigger, "accountId") == accountId && Read(trigger, "profileId") == profileId;
 
     private static void ApplyInboxReadFilters(InstagramRead request, Dictionary<string, string?> query)
     {

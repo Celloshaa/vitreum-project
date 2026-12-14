@@ -46,6 +46,8 @@ public sealed record CommentedPosts(long? MinimumComments = null, DateTimeOffset
     InstagramCommentedPostSort? Sort = null) : InstagramRead;
 public sealed record Comments(string PostId, string? ParentCommentId = null) : InstagramRead;
 public sealed record Mentions(bool OldestFirst = false) : InstagramRead;
+public sealed record CommentAutomations(string? Search = null) : InstagramRead;
+public sealed record CommentAutomation(string AutomationId, bool IncludeKeywordMisses = false) : InstagramRead;
 public sealed record MetricCatalog() : InstagramRead;
 public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
 public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null) : InstagramRead;
@@ -109,4 +111,7 @@ public sealed record SyncMentions() : InstagramCommand;
 public sealed record ReplyMention(string MentionId, string Text) : InstagramCommand;
 public sealed record CreatePostWindow(string? PostId = null, string? Url = null, int? TrackingDays = null, string RequestedBy = "api") : InstagramCommand;
 public sealed record DeletePostWindow(string WindowId) : InstagramCommand;
+public sealed record ActivateCommentAutomation(string AutomationId) : InstagramCommand;
+public sealed record PauseCommentAutomation(string AutomationId) : InstagramCommand;
+public sealed record DeleteCommentAutomation(string AutomationId) : InstagramCommand;
 public sealed record MetricReport(string AdAccountId, DateOnly From, DateOnly To, string Source) : InstagramCommand;
