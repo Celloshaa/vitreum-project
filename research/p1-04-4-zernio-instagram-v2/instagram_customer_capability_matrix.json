@@ -13635,8 +13635,8 @@
       "path": "/accounts/{accountId}/relationships/{userId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Inbox conversations can resolve an account-scoped participant relationship and refresh it. The provider also accepts comment author IDs from Instagram webhooks, but the standalone comment-activity path is still open. Meta only supplies a relationship when the person has messaged the connected account.",
+      "status": "implemented",
+      "reason": "Bound conversation participants and standalone Instagram message/comment author IDs are consumable with explicit cache refresh. Preserve unknown consent instead of interpreting null as false; Meta requires the person to have messaged the connected account. Focused hosted backend/frontend checks passed.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountRelationship"
@@ -13648,11 +13648,13 @@
           "entryPoint": "AccountRelationship"
         }
       ],
-      "adminReachability": "InstagramInboxController.Contact → AdminInstagramOperations → AccountRelationship",
-      "productReachability": "Inbox → selected conversation → Check Instagram contact relationship",
+      "adminReachability": "InstagramAccountHealthController.Contact and InstagramInboxController.Contact → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → Instagram contact relationship; Inbox → selected conversation",
       "tests": [
+        "SocialTransportTests.CommentAuthorRelationshipPreservesUnknownConsentAndRejectsMismatchedAccounts",
         "SocialTransportTests.InstagramContactRelationshipResolvesTheParticipantWithinTheSameBoundAccount",
-        "InstagramInboxPage.test.tsx loads and refreshes the relationship for the selected Instagram conversation"
+        "AdminInstagramOperationsTests.AccountLabelsAndStandaloneContactsUseTheSessionBoundOperatingPlane",
+        "InstagramAccountSettings.test.tsx preserves unknown consent for a comment author and explicitly refreshes the same contact"
       ],
       "payload": [
         {
@@ -13661,7 +13663,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "See the operation classification and bound identifier rules.",
+          "reason": "Session tenant supplies the connected account; numeric 1–30 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
           "vitreumField": "Bound Instagram account ID"
         },
         {
@@ -13670,10 +13672,10 @@
             "type": "string",
             "pattern": "^[0-9]{1,30}$"
           },
-          "status": "missing_must_implement",
-          "reason": "Conversation participants are implemented. The standalone comment-activity path is still open.",
+          "status": "implemented",
+          "reason": "Session tenant supplies the connected account; numeric 1–30 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
           "providerDescription": "The Instagram-scoped id (IGSID) a webhook carries: sender.id of a message, author.id of a comment.",
-          "vitreumField": "AccountRelationship.ConversationId resolves scoped ParticipantId"
+          "vitreumField": "AccountRelationship.UserId or owned ConversationId participant"
         },
         {
           "field": "query.refresh",
@@ -13681,11 +13683,19 @@
             "type": "boolean"
           },
           "status": "implemented",
-          "reason": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow.",
+          "reason": "Session tenant supplies the connected account; numeric 1–30 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
           "providerDescription": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow.",
           "vitreumField": "AccountRelationship.Refresh"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49356277034,
+        "backendSha": "c132d2a59eb6eb6b9d51597b744bba5e513d461e",
+        "frontendRun": 49356654144,
+        "frontendSha": "74e13448958b6f18f46b8f2bd1f658ee05765676",
+        "reuseReason": "The follow-up commit changes only optional frontend request typing and a test mock index; backend source and its generated OpenAPI contract are unchanged.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "Ads",
@@ -24226,8 +24236,8 @@
       "path": "/accounts/{accountId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customer-visible display-name/username connection-record overrides, not Instagram profile edits. Bound account/profile/platform confirmation, valid 1–255 character fields, stable command identity and safe typed receipt verified by focused hosted checks.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAccount"
@@ -24239,17 +24249,22 @@
           "entryPoint": "UpdateAccountSettings"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.UpdateSettings → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → Connection labels",
+      "tests": [
+        "SocialTransportTests.AccountOverridesRequireValidFieldsAndMatchingProviderConfirmation",
+        "AdminInstagramOperationsTests.AccountLabelsAndStandaloneContactsUseTheSessionBoundOperatingPlane",
+        "InstagramAccountSettings.test.tsx saves connection labels and reuses the command identity after an uncertain result"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Bound account record override only. At least one nonblank 1–255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "username",
@@ -24259,8 +24274,8 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "UpdateAccountSettings.username"
+          "reason": "Bound account record override only. At least one nonblank 1–255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
+          "vitreumField": "UpdateAccountSettings.Username"
         },
         {
           "field": "displayName",
@@ -24270,8 +24285,8 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "UpdateAccountSettings.displayName"
+          "reason": "Bound account record override only. At least one nonblank 1–255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
+          "vitreumField": "UpdateAccountSettings.DisplayName"
         },
         {
           "field": "xCapabilities",
@@ -24307,7 +24322,15 @@
           "reason": "Zernio explicitly gates these fields to X or Facebook.",
           "providerDescription": "Facebook accounts only: whether Zernio syncs the ads of the ad accounts the connection reaches."
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49356277034,
+        "backendSha": "c132d2a59eb6eb6b9d51597b744bba5e513d461e",
+        "frontendRun": 49356654144,
+        "frontendSha": "74e13448958b6f18f46b8f2bd1f658ee05765676",
+        "reuseReason": "The follow-up commit changes only optional frontend request typing and a test mock index; backend source and its generated OpenAPI contract are unchanged.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "automation_primitives",

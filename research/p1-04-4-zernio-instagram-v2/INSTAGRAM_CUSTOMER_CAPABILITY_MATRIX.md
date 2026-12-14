@@ -12,8 +12,8 @@ The current provider contract confirms Facebook Login restrictions on sounds, co
 
 | Matrix status | Operations |
 | --- | ---: |
-| Implemented in source | 70 |
-| Missing customer or operator coverage | 60 |
+| Implemented in source | 72 |
+| Missing customer or operator coverage | 58 |
 | Deferred outside the intended Instagram setup | 32 |
 | Operator scope, disposition open | 30 |
 | Other platforms | 17 |
@@ -32,3 +32,5 @@ The 30 operator rows cover shared OAuth apps and redirect domains, provider prof
 Provider evidence: [v1 OpenAPI](https://zernio.com/openapi.json), [v2 OpenAPI](https://zernio.com/openapi-v2.json), [Instagram platform reference](https://docs.zernio.com/platforms/instagram).
 
 2026-12-14 inbox milestone closes `getConversation`, `createTypingIndicator`, and `createThreadControlChange` through the selected conversation details. Typed participants and Instagram referrals are visible, typing reports the provider’s best-effort result, and routing supports release/take/pass/request with provider prerequisites. Media tickets and deletion/routing receipts retain their typed ledger results on retry, with account ownership checks on upload references. This hardening adds no parity rows. Focused backend [49353170066](https://github.com/Celloshaa/vitreum-project/actions/runs/49353170066) and frontend [49352730629](https://github.com/Celloshaa/vitreum-project/actions/runs/49352730629) passed. Both canonical tasks remain in progress. The next bounded family is account status, settings and relationship coverage.
+
+2026-12-14 account labels/relationships milestone closes `updateAccount` and `getAccountRelationship`. Account health now exposes connection-record display-name/username overrides (not Instagram profile edits) and direct lookup/refresh using message or comment author IGSIDs. Unknown Meta consent remains unknown, account/profile confirmations are enforced, and a failed label request retries with the same command identity. Official mappings reference Zernio v2 operation IDs and method/path; current contract version reviewed: `2.20261214.174954`. Focused backend [49356277034](https://github.com/Celloshaa/vitreum-project/actions/runs/49356277034) passed on `c132d2a59eb6eb6b9d51597b744bba5e513d461e`, including generated OpenAPI equality and the backend tests. Focused frontend [49356654144](https://github.com/Celloshaa/vitreum-project/actions/runs/49356654144) passed on `74e13448958b6f18f46b8f2bd1f658ee05765676`; that follow-up only fixes optional frontend request typing and a checked test mock index. Counts are 72 implemented, 58 missing, and 32 owner-deferred customer rows; no media hardening is counted again. `getAccount`, `listAccounts`, and `listAccountHealth` remain the next bounded account-read subfamily. Both canonical tasks remain in progress. Organic inbound acceptance, real mobile Instagram acceptance, off-host restore, final verification/artifact and Development deployment remain open. No Task B projection code changed.
