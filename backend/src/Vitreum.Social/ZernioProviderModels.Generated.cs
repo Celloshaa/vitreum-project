@@ -828,6 +828,27 @@ public readonly record struct InstagramProviderAutomationKindValue(string Value)
     public static readonly InstagramProviderAutomationKindValue Workflow = new("workflow");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunDetailCheckNotificationStatusValue>))]
+public readonly record struct InstagramProviderAutomationRunDetailCheckNotificationStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunDetailCheckNotificationStatusValue>
+{
+    public static InstagramProviderAutomationRunDetailCheckNotificationStatusValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunDetailCheckNotificationStatusValue Done = new("done");
+    public static readonly InstagramProviderAutomationRunDetailCheckNotificationStatusValue Failed = new("failed");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunDetailCheckOutcomeValue>))]
+public readonly record struct InstagramProviderAutomationRunDetailCheckOutcomeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunDetailCheckOutcomeValue>
+{
+    public static InstagramProviderAutomationRunDetailCheckOutcomeValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunDetailCheckOutcomeValue Running = new("running");
+    public static readonly InstagramProviderAutomationRunDetailCheckOutcomeValue Triggered = new("triggered");
+    public static readonly InstagramProviderAutomationRunDetailCheckOutcomeValue NoMatch = new("no_match");
+    public static readonly InstagramProviderAutomationRunDetailCheckOutcomeValue Cooldown = new("cooldown");
+    public static readonly InstagramProviderAutomationRunDetailCheckOutcomeValue DailyLimit = new("daily_limit");
+    public static readonly InstagramProviderAutomationRunDetailCheckOutcomeValue Failed = new("failed");
+    public static readonly InstagramProviderAutomationRunDetailCheckOutcomeValue Paused = new("paused");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunDetailCommentOutcomeValue>))]
 public readonly record struct InstagramProviderAutomationRunDetailCommentOutcomeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunDetailCommentOutcomeValue>
 {
@@ -860,6 +881,35 @@ public readonly record struct InstagramProviderAutomationRunDetailStatusValue(st
     public static readonly InstagramProviderAutomationRunDetailStatusValue Completed = new("completed");
     public static readonly InstagramProviderAutomationRunDetailStatusValue Exited = new("exited");
     public static readonly InstagramProviderAutomationRunDetailStatusValue Failed = new("failed");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunDetailWorkflowWaitingForKindValue>))]
+public readonly record struct InstagramProviderAutomationRunDetailWorkflowWaitingForKindValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunDetailWorkflowWaitingForKindValue>
+{
+    public static InstagramProviderAutomationRunDetailWorkflowWaitingForKindValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunDetailWorkflowWaitingForKindValue Timer = new("timer");
+    public static readonly InstagramProviderAutomationRunDetailWorkflowWaitingForKindValue Reply = new("reply");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunOutputCheckNotificationStatusValue>))]
+public readonly record struct InstagramProviderAutomationRunOutputCheckNotificationStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunOutputCheckNotificationStatusValue>
+{
+    public static InstagramProviderAutomationRunOutputCheckNotificationStatusValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunOutputCheckNotificationStatusValue Done = new("done");
+    public static readonly InstagramProviderAutomationRunOutputCheckNotificationStatusValue Failed = new("failed");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunOutputCheckOutcomeValue>))]
+public readonly record struct InstagramProviderAutomationRunOutputCheckOutcomeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunOutputCheckOutcomeValue>
+{
+    public static InstagramProviderAutomationRunOutputCheckOutcomeValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunOutputCheckOutcomeValue Running = new("running");
+    public static readonly InstagramProviderAutomationRunOutputCheckOutcomeValue Triggered = new("triggered");
+    public static readonly InstagramProviderAutomationRunOutputCheckOutcomeValue NoMatch = new("no_match");
+    public static readonly InstagramProviderAutomationRunOutputCheckOutcomeValue Cooldown = new("cooldown");
+    public static readonly InstagramProviderAutomationRunOutputCheckOutcomeValue DailyLimit = new("daily_limit");
+    public static readonly InstagramProviderAutomationRunOutputCheckOutcomeValue Failed = new("failed");
+    public static readonly InstagramProviderAutomationRunOutputCheckOutcomeValue Paused = new("paused");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunOutputCommentOutcomeValue>))]
@@ -896,12 +946,28 @@ public readonly record struct InstagramProviderAutomationRunOutputStatusValue(st
     public static readonly InstagramProviderAutomationRunOutputStatusValue Failed = new("failed");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue>))]
+public readonly record struct InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue>
+{
+    public static InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue Timer = new("timer");
+    public static readonly InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue Reply = new("reply");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderBlueskyPostLegDeferralReasonValue>))]
 public readonly record struct InstagramProviderBlueskyPostLegDeferralReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderBlueskyPostLegDeferralReasonValue>
 {
     public static InstagramProviderBlueskyPostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderBlueskyPostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderBlueskyPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderBlueskyPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderBlueskyPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderBlueskyPostLegHoldReasonValue>
+{
+    public static InstagramProviderBlueskyPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderBlueskyPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderBlueskyPostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderBlueskyPostLegStatusValue>))]
@@ -1160,12 +1226,40 @@ public readonly record struct InstagramProviderConversationDetailStatusValue(str
     public static readonly InstagramProviderConversationDetailStatusValue Archived = new("archived");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderConversationReferralOutputKindValue>))]
+public readonly record struct InstagramProviderConversationReferralOutputKindValue(string Value) : IInstagramProviderOpenValue<InstagramProviderConversationReferralOutputKindValue>
+{
+    public static InstagramProviderConversationReferralOutputKindValue From(string value) => new(value);
+    public static readonly InstagramProviderConversationReferralOutputKindValue Ad = new("ad");
+    public static readonly InstagramProviderConversationReferralOutputKindValue Link = new("link");
+    public static readonly InstagramProviderConversationReferralOutputKindValue Post = new("post");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderConversationReferralOutputPlatformValue>))]
+public readonly record struct InstagramProviderConversationReferralOutputPlatformValue(string Value) : IInstagramProviderOpenValue<InstagramProviderConversationReferralOutputPlatformValue>
+{
+    public static InstagramProviderConversationReferralOutputPlatformValue From(string value) => new(value);
+    public static readonly InstagramProviderConversationReferralOutputPlatformValue Facebook = new("facebook");
+    public static readonly InstagramProviderConversationReferralOutputPlatformValue Instagram = new("instagram");
+    public static readonly InstagramProviderConversationReferralOutputPlatformValue Whatsapp = new("whatsapp");
+    public static readonly InstagramProviderConversationReferralOutputPlatformValue Tiktok = new("tiktok");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderConversationStatusValue>))]
 public readonly record struct InstagramProviderConversationStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderConversationStatusValue>
 {
     public static InstagramProviderConversationStatusValue From(string value) => new(value);
     public static readonly InstagramProviderConversationStatusValue Active = new("active");
     public static readonly InstagramProviderConversationStatusValue Archived = new("archived");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderConversationThreadControlValue>))]
+public readonly record struct InstagramProviderConversationThreadControlValue(string Value) : IInstagramProviderOpenValue<InstagramProviderConversationThreadControlValue>
+{
+    public static InstagramProviderConversationThreadControlValue From(string value) => new(value);
+    public static readonly InstagramProviderConversationThreadControlValue App = new("app");
+    public static readonly InstagramProviderConversationThreadControlValue AiAgent = new("ai_agent");
+    public static readonly InstagramProviderConversationThreadControlValue Other = new("other");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderConversionAuditScanJobResultNetworksItemSetupValue>))]
@@ -1299,6 +1393,7 @@ public readonly record struct InstagramProviderCreateConnectionRequestUnionOptio
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Youtube = new("youtube");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Twitter = new("twitter");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Threads = new("threads");
+    public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Reddit = new("reddit");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Linkedin = new("linkedin");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Snapchat = new("snapchat");
     public static readonly InstagramProviderCreateConnectionRequestUnionOption26PlatformValue Pinterest = new("pinterest");
@@ -2088,6 +2183,7 @@ public readonly record struct InstagramProviderCreatePostPlatformDeletionRequest
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Twitter = new("twitter");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Threads = new("threads");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Pinterest = new("pinterest");
+    public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Reddit = new("reddit");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Bluesky = new("bluesky");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Googlebusiness = new("googlebusiness");
     public static readonly InstagramProviderCreatePostPlatformDeletionRequestPlatformValue Telegram = new("telegram");
@@ -2228,6 +2324,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdVideoProcessed = new("ad.video.processed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdStatusChanged = new("ad.status_changed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdAccountStatusChanged = new("ad_account.status_changed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdRuleTriggered = new("ad_rule.triggered");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue WhatsappTemplateStatusUpdated = new("whatsapp.template.status_updated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue WhatsappTemplateCategoryUpdated = new("whatsapp.template.category_updated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue WhatsappAutomaticEvent = new("whatsapp.automatic_event");
@@ -2248,6 +2345,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue FileCreated = new("file.created");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue FileUpdated = new("file.updated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue FileDeleted = new("file.deleted");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue FilePicked = new("file.picked");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CalendarEventCreated = new("calendar.event.created");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CalendarEventUpdated = new("calendar.event.updated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CalendarEventDeleted = new("calendar.event.deleted");
@@ -2339,6 +2437,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CommerceOrderUpdated = new("commerce.order.updated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue CommerceOrderRefunded = new("commerce.order.refunded");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ApiChangelogPublished = new("api.changelog.published");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue NotificationSent = new("notification.sent");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue JobSucceeded = new("job.succeeded");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue JobFailed = new("job.failed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationRunCompleted = new("automation.run.completed");
@@ -2348,6 +2447,9 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeStaged = new("ad_change.staged");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeConfirmed = new("ad_change.confirmed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeFailed = new("ad_change.failed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversationReferred = new("conversation.referred");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversionDelivered = new("conversion.delivered");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderCreateWebhookTestRequestEventValue>))]
@@ -2584,6 +2686,14 @@ public readonly record struct InstagramProviderDiscordPostLegDeferralReasonValue
     public static readonly InstagramProviderDiscordPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderDiscordPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderDiscordPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderDiscordPostLegHoldReasonValue>
+{
+    public static InstagramProviderDiscordPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderDiscordPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderDiscordPostLegHoldReasonValue AccountParked = new("account_parked");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderDiscordPostLegStatusValue>))]
 public readonly record struct InstagramProviderDiscordPostLegStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderDiscordPostLegStatusValue>
 {
@@ -2628,6 +2738,14 @@ public readonly record struct InstagramProviderFacebookPostLegDeferralReasonValu
     public static InstagramProviderFacebookPostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderFacebookPostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderFacebookPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderFacebookPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderFacebookPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderFacebookPostLegHoldReasonValue>
+{
+    public static InstagramProviderFacebookPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderFacebookPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderFacebookPostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderFacebookPostLegStatusValue>))]
@@ -2742,6 +2860,14 @@ public readonly record struct InstagramProviderGooglebusinessPostLegDeferralReas
     public static readonly InstagramProviderGooglebusinessPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderGooglebusinessPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderGooglebusinessPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderGooglebusinessPostLegHoldReasonValue>
+{
+    public static InstagramProviderGooglebusinessPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderGooglebusinessPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderGooglebusinessPostLegHoldReasonValue AccountParked = new("account_parked");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderGooglebusinessPostLegStatusValue>))]
 public readonly record struct InstagramProviderGooglebusinessPostLegStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderGooglebusinessPostLegStatusValue>
 {
@@ -2784,6 +2910,14 @@ public readonly record struct InstagramProviderInstagramPostLegDeferralReasonVal
     public static InstagramProviderInstagramPostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderInstagramPostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderInstagramPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderInstagramPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderInstagramPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderInstagramPostLegHoldReasonValue>
+{
+    public static InstagramProviderInstagramPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderInstagramPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderInstagramPostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderInstagramPostLegStatusValue>))]
@@ -2841,6 +2975,14 @@ public readonly record struct InstagramProviderLinkedinPostLegDeferralReasonValu
     public static InstagramProviderLinkedinPostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderLinkedinPostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderLinkedinPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderLinkedinPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderLinkedinPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderLinkedinPostLegHoldReasonValue>
+{
+    public static InstagramProviderLinkedinPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderLinkedinPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderLinkedinPostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderLinkedinPostLegStatusValue>))]
@@ -3233,6 +3375,14 @@ public readonly record struct InstagramProviderPinterestPostLegDeferralReasonVal
     public static readonly InstagramProviderPinterestPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPinterestPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderPinterestPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderPinterestPostLegHoldReasonValue>
+{
+    public static InstagramProviderPinterestPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderPinterestPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderPinterestPostLegHoldReasonValue AccountParked = new("account_parked");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPinterestPostLegStatusValue>))]
 public readonly record struct InstagramProviderPinterestPostLegStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderPinterestPostLegStatusValue>
 {
@@ -3564,6 +3714,14 @@ public readonly record struct InstagramProviderRedditPostLegDeferralReasonValue(
     public static readonly InstagramProviderRedditPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderRedditPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderRedditPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderRedditPostLegHoldReasonValue>
+{
+    public static InstagramProviderRedditPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderRedditPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderRedditPostLegHoldReasonValue AccountParked = new("account_parked");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderRedditPostLegStatusValue>))]
 public readonly record struct InstagramProviderRedditPostLegStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderRedditPostLegStatusValue>
 {
@@ -3665,6 +3823,14 @@ public readonly record struct InstagramProviderSlackPostLegDeferralReasonValue(s
     public static readonly InstagramProviderSlackPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderSlackPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderSlackPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderSlackPostLegHoldReasonValue>
+{
+    public static InstagramProviderSlackPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderSlackPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderSlackPostLegHoldReasonValue AccountParked = new("account_parked");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderSlackPostLegStatusValue>))]
 public readonly record struct InstagramProviderSlackPostLegStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderSlackPostLegStatusValue>
 {
@@ -3692,6 +3858,14 @@ public readonly record struct InstagramProviderSnapchatPostLegDeferralReasonValu
     public static InstagramProviderSnapchatPostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderSnapchatPostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderSnapchatPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderSnapchatPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderSnapchatPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderSnapchatPostLegHoldReasonValue>
+{
+    public static InstagramProviderSnapchatPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderSnapchatPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderSnapchatPostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderSnapchatPostLegStatusValue>))]
@@ -3776,6 +3950,14 @@ public readonly record struct InstagramProviderTelegramPostLegDeferralReasonValu
     public static readonly InstagramProviderTelegramPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderTelegramPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderTelegramPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderTelegramPostLegHoldReasonValue>
+{
+    public static InstagramProviderTelegramPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderTelegramPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderTelegramPostLegHoldReasonValue AccountParked = new("account_parked");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderTelegramPostLegStatusValue>))]
 public readonly record struct InstagramProviderTelegramPostLegStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderTelegramPostLegStatusValue>
 {
@@ -3805,6 +3987,14 @@ public readonly record struct InstagramProviderThreadsPostLegDeferralReasonValue
     public static readonly InstagramProviderThreadsPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderThreadsPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderThreadsPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderThreadsPostLegHoldReasonValue>
+{
+    public static InstagramProviderThreadsPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderThreadsPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderThreadsPostLegHoldReasonValue AccountParked = new("account_parked");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderThreadsPostLegStatusValue>))]
 public readonly record struct InstagramProviderThreadsPostLegStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderThreadsPostLegStatusValue>
 {
@@ -3832,6 +4022,14 @@ public readonly record struct InstagramProviderTiktokPostLegDeferralReasonValue(
     public static InstagramProviderTiktokPostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderTiktokPostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderTiktokPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderTiktokPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderTiktokPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderTiktokPostLegHoldReasonValue>
+{
+    public static InstagramProviderTiktokPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderTiktokPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderTiktokPostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderTiktokPostLegStatusValue>))]
@@ -3956,6 +4154,14 @@ public readonly record struct InstagramProviderTwitterPostLegDeferralReasonValue
     public static InstagramProviderTwitterPostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderTwitterPostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderTwitterPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderTwitterPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderTwitterPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderTwitterPostLegHoldReasonValue>
+{
+    public static InstagramProviderTwitterPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderTwitterPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderTwitterPostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderTwitterPostLegStatusValue>))]
@@ -4206,6 +4412,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdVideoProcessed = new("ad.video.processed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdStatusChanged = new("ad.status_changed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdAccountStatusChanged = new("ad_account.status_changed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdRuleTriggered = new("ad_rule.triggered");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue WhatsappTemplateStatusUpdated = new("whatsapp.template.status_updated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue WhatsappTemplateCategoryUpdated = new("whatsapp.template.category_updated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue WhatsappAutomaticEvent = new("whatsapp.automatic_event");
@@ -4226,6 +4433,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue FileCreated = new("file.created");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue FileUpdated = new("file.updated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue FileDeleted = new("file.deleted");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue FilePicked = new("file.picked");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CalendarEventCreated = new("calendar.event.created");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CalendarEventUpdated = new("calendar.event.updated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CalendarEventDeleted = new("calendar.event.deleted");
@@ -4317,6 +4525,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CommerceOrderUpdated = new("commerce.order.updated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue CommerceOrderRefunded = new("commerce.order.refunded");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ApiChangelogPublished = new("api.changelog.published");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue NotificationSent = new("notification.sent");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue JobSucceeded = new("job.succeeded");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue JobFailed = new("job.failed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationRunCompleted = new("automation.run.completed");
@@ -4326,6 +4535,14 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeStaged = new("ad_change.staged");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeConfirmed = new("ad_change.confirmed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeFailed = new("ad_change.failed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversationReferred = new("conversation.referred");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversionDelivered = new("conversion.delivered");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationCheckCompleted = new("automation.check.completed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionApplied = new("automation.action.applied");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionFailed = new("automation.action.failed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionUnknown = new("automation.action.unknown");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ManagedAdsBalanceLow = new("managed_ads.balance.low");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderUpdatedConversationStatusValue>))]
@@ -4359,6 +4576,14 @@ public readonly record struct InstagramProviderWhatsappPostLegDeferralReasonValu
     public static InstagramProviderWhatsappPostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderWhatsappPostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderWhatsappPostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderWhatsappPostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderWhatsappPostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderWhatsappPostLegHoldReasonValue>
+{
+    public static InstagramProviderWhatsappPostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderWhatsappPostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderWhatsappPostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderWhatsappPostLegStatusValue>))]
@@ -4408,6 +4633,14 @@ public readonly record struct InstagramProviderYoutubePostLegDeferralReasonValue
     public static InstagramProviderYoutubePostLegDeferralReasonValue From(string value) => new(value);
     public static readonly InstagramProviderYoutubePostLegDeferralReasonValue TiktokDailyCap = new("tiktok_daily_cap");
     public static readonly InstagramProviderYoutubePostLegDeferralReasonValue TiktokMinuteCap = new("tiktok_minute_cap");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderYoutubePostLegHoldReasonValue>))]
+public readonly record struct InstagramProviderYoutubePostLegHoldReasonValue(string Value) : IInstagramProviderOpenValue<InstagramProviderYoutubePostLegHoldReasonValue>
+{
+    public static InstagramProviderYoutubePostLegHoldReasonValue From(string value) => new(value);
+    public static readonly InstagramProviderYoutubePostLegHoldReasonValue AccountInactive = new("account_inactive");
+    public static readonly InstagramProviderYoutubePostLegHoldReasonValue AccountParked = new("account_parked");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderYoutubePostLegStatusValue>))]
@@ -4504,9 +4737,23 @@ public sealed class InstagramProviderAccount : InstagramProviderObject
     [JsonRequired]
     public string? RateLimitedUntil { get; init; }
 
+    [JsonPropertyName("followersCount")]
+    public decimal? FollowersCount { get; init; }
+
+    [JsonPropertyName("followersLastUpdated")]
+    public string? FollowersLastUpdated { get; init; }
+
     [JsonPropertyName("messagingRestriction")]
     [JsonRequired]
     public InstagramProviderAccountMessagingRestriction? MessagingRestriction { get; init; }
+
+    [JsonPropertyName("xCapabilities")]
+    [JsonRequired]
+    public InstagramProviderAccountXCapabilities? XCapabilities { get; init; }
+
+    [JsonPropertyName("xCapabilitiesAutoDisabled")]
+    [JsonRequired]
+    public InstagramProviderAccountXCapabilities? XCapabilitiesAutoDisabled { get; init; }
 
     [JsonPropertyName("createdAt")]
     [JsonRequired]
@@ -6048,6 +6295,9 @@ public sealed class InstagramProviderAccountPost : InstagramProviderObject
     [JsonRequired]
     public string Platform { get; init; } = default!;
 
+    [JsonPropertyName("subreddit")]
+    public string? Subreddit { get; init; }
+
     [JsonPropertyName("title")]
     public string? Title { get; init; }
 
@@ -6237,6 +6487,16 @@ public sealed class InstagramProviderAccountStory : InstagramProviderObject
 
 }
 
+public sealed class InstagramProviderAccountXCapabilities : InstagramProviderObject
+{
+    [JsonPropertyName("analytics")]
+    public bool? Analytics { get; init; }
+
+    [JsonPropertyName("inbox")]
+    public bool? Inbox { get; init; }
+
+}
+
 public sealed class InstagramProviderActivateAutomationRequest : InstagramProviderObject
 {
     [JsonPropertyName("rewind")]
@@ -6279,6 +6539,9 @@ public sealed class InstagramProviderActivatedAutomation : InstagramProviderObje
 
     [JsonPropertyName("keywordMisses")]
     public InstagramProviderActivatedAutomationKeywordMisses? KeywordMisses { get; init; }
+
+    [JsonPropertyName("runCounts")]
+    public InstagramProviderActivatedAutomationRunCounts? RunCounts { get; init; }
 
     [JsonPropertyName("contactDestinations")]
     public List<InstagramProviderActivatedAutomationContactDestinationsItem>? ContactDestinations { get; init; }
@@ -6363,6 +6626,22 @@ public sealed class InstagramProviderActivatedAutomationRewind : InstagramProvid
     [JsonPropertyName("windowHours")]
     [JsonRequired]
     public decimal WindowHours { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationRunCounts : InstagramProviderObject
+{
+    [JsonPropertyName("started")]
+    [JsonRequired]
+    public long Started { get; init; }
+
+    [JsonPropertyName("completed")]
+    [JsonRequired]
+    public long Completed { get; init; }
+
+    [JsonPropertyName("exited")]
+    [JsonRequired]
+    public long Exited { get; init; }
 
 }
 
@@ -7157,6 +7436,9 @@ public sealed class InstagramProviderAutomation : InstagramProviderObject
     [JsonPropertyName("keywordMisses")]
     public InstagramProviderAutomationKeywordMisses? KeywordMisses { get; init; }
 
+    [JsonPropertyName("runCounts")]
+    public InstagramProviderAutomationRunCounts? RunCounts { get; init; }
+
     [JsonPropertyName("contactDestinations")]
     public List<InstagramProviderAutomationContactDestinationsItem>? ContactDestinations { get; init; }
 
@@ -7367,6 +7649,22 @@ public sealed class InstagramProviderAutomationRewind : InstagramProviderObject
 
 }
 
+public sealed class InstagramProviderAutomationRunCounts : InstagramProviderObject
+{
+    [JsonPropertyName("started")]
+    [JsonRequired]
+    public long Started { get; init; }
+
+    [JsonPropertyName("completed")]
+    [JsonRequired]
+    public long Completed { get; init; }
+
+    [JsonPropertyName("exited")]
+    [JsonRequired]
+    public long Exited { get; init; }
+
+}
+
 public sealed class InstagramProviderAutomationRunDetail : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -7412,9 +7710,238 @@ public sealed class InstagramProviderAutomationRunDetail : InstagramProviderObje
     [JsonPropertyName("comment")]
     public InstagramProviderAutomationRunDetailComment? Comment { get; init; }
 
+    [JsonPropertyName("workflow")]
+    public InstagramProviderAutomationRunDetailWorkflow? Workflow { get; init; }
+
+    [JsonPropertyName("sequence")]
+    public InstagramProviderAutomationRunDetailSequence? Sequence { get; init; }
+
+    [JsonPropertyName("check")]
+    public InstagramProviderAutomationRunDetailCheck? Check { get; init; }
+
     [JsonPropertyName("trace")]
     [JsonRequired]
     public List<InstagramProviderAutomationRunDetailTraceItem>? Trace { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailCheck : InstagramProviderObject
+{
+    [JsonPropertyName("outcome")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunDetailCheckOutcomeValue Outcome { get; init; }
+
+    [JsonPropertyName("evaluated")]
+    [JsonRequired]
+    public decimal Evaluated { get; init; }
+
+    [JsonPropertyName("actions")]
+    [JsonRequired]
+    public List<InstagramProviderAutomationRunDetailCheckActionsItem> Actions { get; init; } = default!;
+
+    [JsonPropertyName("subjects")]
+    public List<InstagramProviderAutomationRunDetailCheckSubjectsItem>? Subjects { get; init; }
+
+    [JsonPropertyName("matchedTotal")]
+    public decimal? MatchedTotal { get; init; }
+
+    [JsonPropertyName("unreadObjects")]
+    public decimal? UnreadObjects { get; init; }
+
+    [JsonPropertyName("notification")]
+    public InstagramProviderAutomationRunDetailCheckNotification? Notification { get; init; }
+
+    [JsonPropertyName("rule")]
+    public InstagramProviderAutomationRunDetailCheckRule? Rule { get; init; }
+
+    [JsonPropertyName("today")]
+    public string? Today { get; init; }
+
+    [JsonPropertyName("timezone")]
+    public string? Timezone { get; init; }
+
+    [JsonPropertyName("timezoneAssumed")]
+    public bool? TimezoneAssumed { get; init; }
+
+    [JsonPropertyName("currency")]
+    public string? Currency { get; init; }
+
+    [JsonPropertyName("hourlyThrough")]
+    public string? HourlyThrough { get; init; }
+
+    [JsonPropertyName("event")]
+    public JsonElement? Event { get; init; }
+
+    [JsonPropertyName("eventId")]
+    public JsonElement? EventId { get; init; }
+
+    [JsonPropertyName("subject")]
+    public JsonElement? Subject { get; init; }
+
+    [JsonPropertyName("facts")]
+    public JsonElement? Facts { get; init; }
+
+    [JsonPropertyName("filter")]
+    public JsonElement? Filter { get; init; }
+
+    [JsonPropertyName("analyticsSyncedAt")]
+    public JsonElement? AnalyticsSyncedAt { get; init; }
+
+    [JsonPropertyName("matched")]
+    public JsonElement? Matched { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailCheckActionsItem : InstagramProviderObject
+{
+    [JsonPropertyName("step")]
+    public string? Step { get; init; }
+
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("subjectId")]
+    public string? SubjectId { get; init; }
+
+    [JsonPropertyName("postId")]
+    public string? PostId { get; init; }
+
+    [JsonPropertyName("status")]
+    [JsonRequired]
+    public string Status { get; init; } = default!;
+
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public string? Reason { get; init; }
+
+    [JsonPropertyName("previous")]
+    public Dictionary<string, JsonElement>? Previous { get; init; }
+
+    [JsonPropertyName("target")]
+    public Dictionary<string, JsonElement>? Target { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailCheckNotification : InstagramProviderObject
+{
+    [JsonPropertyName("status")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunDetailCheckNotificationStatusValue Status { get; init; }
+
+    [JsonPropertyName("reason")]
+    public string? Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailCheckRule : InstagramProviderObject
+{
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("profileId")]
+    [JsonRequired]
+    public string ProfileId { get; init; } = default!;
+
+    [JsonPropertyName("accountId")]
+    [JsonRequired]
+    public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("platform")]
+    [JsonRequired]
+    public string Platform { get; init; } = default!;
+
+    [JsonPropertyName("platformAdAccountId")]
+    [JsonRequired]
+    public string PlatformAdAccountId { get; init; } = default!;
+
+    [JsonPropertyName("level")]
+    [JsonRequired]
+    public string Level { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailCheckSubjectsItem : InstagramProviderObject
+{
+    [JsonPropertyName("subject")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunDetailCheckSubjectsItemSubject Subject { get; init; } = default!;
+
+    [JsonPropertyName("matched")]
+    [JsonRequired]
+    public bool Matched { get; init; }
+
+    [JsonPropertyName("conditions")]
+    [JsonRequired]
+    public List<InstagramProviderAutomationRunDetailCheckSubjectsItemConditionsItem> Conditions { get; init; } = default!;
+
+    [JsonPropertyName("readings")]
+    public List<InstagramProviderAutomationRunDetailCheckSubjectsItemReadingsItem>? Readings { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailCheckSubjectsItemConditionsItem : InstagramProviderObject
+{
+    [JsonPropertyName("metric")]
+    [JsonRequired]
+    public string Metric { get; init; } = default!;
+
+    [JsonPropertyName("window")]
+    [JsonRequired]
+    public string Window { get; init; } = default!;
+
+    [JsonPropertyName("op")]
+    [JsonRequired]
+    public string Op { get; init; } = default!;
+
+    [JsonPropertyName("value")]
+    [JsonRequired]
+    public decimal Value { get; init; }
+
+    [JsonPropertyName("actual")]
+    [JsonRequired]
+    public decimal? Actual { get; init; }
+
+    [JsonPropertyName("met")]
+    [JsonRequired]
+    public bool Met { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailCheckSubjectsItemReadingsItem : InstagramProviderObject
+{
+    [JsonPropertyName("metric")]
+    [JsonRequired]
+    public string Metric { get; init; } = default!;
+
+    [JsonPropertyName("window")]
+    [JsonRequired]
+    public string Window { get; init; } = default!;
+
+    [JsonPropertyName("actual")]
+    [JsonRequired]
+    public decimal? Actual { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailCheckSubjectsItemSubject : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("campaignId")]
+    [JsonRequired]
+    public string? CampaignId { get; init; }
+
+    [JsonPropertyName("campaignName")]
+    [JsonRequired]
+    public string? CampaignName { get; init; }
 
 }
 
@@ -7508,6 +8035,9 @@ public sealed class InstagramProviderAutomationRunDetailComment : InstagramProvi
     [JsonRequired]
     public decimal ClickCount { get; init; }
 
+    [JsonPropertyName("contentNotRetained")]
+    public bool? ContentNotRetained { get; init; }
+
 }
 
 public sealed class InstagramProviderAutomationRunDetailCommentPlatformError : InstagramProviderObject
@@ -7517,6 +8047,26 @@ public sealed class InstagramProviderAutomationRunDetailCommentPlatformError : I
 
     [JsonPropertyName("subcode")]
     public decimal? Subcode { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailSequence : InstagramProviderObject
+{
+    [JsonPropertyName("nextStepAt")]
+    [JsonRequired]
+    public string? NextStepAt { get; init; }
+
+    [JsonPropertyName("lastStepAt")]
+    [JsonRequired]
+    public string? LastStepAt { get; init; }
+
+    [JsonPropertyName("channelId")]
+    [JsonRequired]
+    public string ChannelId { get; init; } = default!;
+
+    [JsonPropertyName("platformIdentifier")]
+    [JsonRequired]
+    public string PlatformIdentifier { get; init; } = default!;
 
 }
 
@@ -7577,6 +8127,42 @@ public sealed class InstagramProviderAutomationRunDetailTraceItem : InstagramPro
     [JsonPropertyName("note")]
     [JsonRequired]
     public string? Note { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailWorkflow : InstagramProviderObject
+{
+    [JsonPropertyName("waitingFor")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunDetailWorkflowWaitingFor? WaitingFor { get; init; }
+
+    [JsonPropertyName("resumeAt")]
+    [JsonRequired]
+    public string? ResumeAt { get; init; }
+
+    [JsonPropertyName("variables")]
+    [JsonRequired]
+    public Dictionary<string, JsonElement> Variables { get; init; } = default!;
+
+    [JsonPropertyName("platformIdentifier")]
+    [JsonRequired]
+    public string PlatformIdentifier { get; init; } = default!;
+
+    [JsonPropertyName("updatedAt")]
+    [JsonRequired]
+    public string UpdatedAt { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationRunDetailWorkflowWaitingFor : InstagramProviderObject
+{
+    [JsonPropertyName("kind")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunDetailWorkflowWaitingForKindValue Kind { get; init; }
+
+    [JsonPropertyName("nodeId")]
+    [JsonRequired]
+    public string NodeId { get; init; } = default!;
 
 }
 
@@ -7659,6 +8245,235 @@ public sealed class InstagramProviderAutomationRunOutput : InstagramProviderObje
 
     [JsonPropertyName("comment")]
     public InstagramProviderAutomationRunOutputComment? Comment { get; init; }
+
+    [JsonPropertyName("workflow")]
+    public InstagramProviderAutomationRunOutputWorkflow? Workflow { get; init; }
+
+    [JsonPropertyName("sequence")]
+    public InstagramProviderAutomationRunOutputSequence? Sequence { get; init; }
+
+    [JsonPropertyName("check")]
+    public InstagramProviderAutomationRunOutputCheck? Check { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputCheck : InstagramProviderObject
+{
+    [JsonPropertyName("outcome")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunOutputCheckOutcomeValue Outcome { get; init; }
+
+    [JsonPropertyName("evaluated")]
+    [JsonRequired]
+    public decimal Evaluated { get; init; }
+
+    [JsonPropertyName("actions")]
+    [JsonRequired]
+    public List<InstagramProviderAutomationRunOutputCheckActionsItem> Actions { get; init; } = default!;
+
+    [JsonPropertyName("subjects")]
+    public List<InstagramProviderAutomationRunOutputCheckSubjectsItem>? Subjects { get; init; }
+
+    [JsonPropertyName("matchedTotal")]
+    public decimal? MatchedTotal { get; init; }
+
+    [JsonPropertyName("unreadObjects")]
+    public decimal? UnreadObjects { get; init; }
+
+    [JsonPropertyName("notification")]
+    public InstagramProviderAutomationRunOutputCheckNotification? Notification { get; init; }
+
+    [JsonPropertyName("rule")]
+    public InstagramProviderAutomationRunOutputCheckRule? Rule { get; init; }
+
+    [JsonPropertyName("today")]
+    public string? Today { get; init; }
+
+    [JsonPropertyName("timezone")]
+    public string? Timezone { get; init; }
+
+    [JsonPropertyName("timezoneAssumed")]
+    public bool? TimezoneAssumed { get; init; }
+
+    [JsonPropertyName("currency")]
+    public string? Currency { get; init; }
+
+    [JsonPropertyName("hourlyThrough")]
+    public string? HourlyThrough { get; init; }
+
+    [JsonPropertyName("event")]
+    public JsonElement? Event { get; init; }
+
+    [JsonPropertyName("eventId")]
+    public JsonElement? EventId { get; init; }
+
+    [JsonPropertyName("subject")]
+    public JsonElement? Subject { get; init; }
+
+    [JsonPropertyName("facts")]
+    public JsonElement? Facts { get; init; }
+
+    [JsonPropertyName("filter")]
+    public JsonElement? Filter { get; init; }
+
+    [JsonPropertyName("analyticsSyncedAt")]
+    public JsonElement? AnalyticsSyncedAt { get; init; }
+
+    [JsonPropertyName("matched")]
+    public JsonElement? Matched { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputCheckActionsItem : InstagramProviderObject
+{
+    [JsonPropertyName("step")]
+    public string? Step { get; init; }
+
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("subjectId")]
+    public string? SubjectId { get; init; }
+
+    [JsonPropertyName("postId")]
+    public string? PostId { get; init; }
+
+    [JsonPropertyName("status")]
+    [JsonRequired]
+    public string Status { get; init; } = default!;
+
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public string? Reason { get; init; }
+
+    [JsonPropertyName("previous")]
+    public Dictionary<string, JsonElement>? Previous { get; init; }
+
+    [JsonPropertyName("target")]
+    public Dictionary<string, JsonElement>? Target { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputCheckNotification : InstagramProviderObject
+{
+    [JsonPropertyName("status")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunOutputCheckNotificationStatusValue Status { get; init; }
+
+    [JsonPropertyName("reason")]
+    public string? Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputCheckRule : InstagramProviderObject
+{
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("profileId")]
+    [JsonRequired]
+    public string ProfileId { get; init; } = default!;
+
+    [JsonPropertyName("accountId")]
+    [JsonRequired]
+    public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("platform")]
+    [JsonRequired]
+    public string Platform { get; init; } = default!;
+
+    [JsonPropertyName("platformAdAccountId")]
+    [JsonRequired]
+    public string PlatformAdAccountId { get; init; } = default!;
+
+    [JsonPropertyName("level")]
+    [JsonRequired]
+    public string Level { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputCheckSubjectsItem : InstagramProviderObject
+{
+    [JsonPropertyName("subject")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunOutputCheckSubjectsItemSubject Subject { get; init; } = default!;
+
+    [JsonPropertyName("matched")]
+    [JsonRequired]
+    public bool Matched { get; init; }
+
+    [JsonPropertyName("conditions")]
+    [JsonRequired]
+    public List<InstagramProviderAutomationRunOutputCheckSubjectsItemConditionsItem> Conditions { get; init; } = default!;
+
+    [JsonPropertyName("readings")]
+    public List<InstagramProviderAutomationRunOutputCheckSubjectsItemReadingsItem>? Readings { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputCheckSubjectsItemConditionsItem : InstagramProviderObject
+{
+    [JsonPropertyName("metric")]
+    [JsonRequired]
+    public string Metric { get; init; } = default!;
+
+    [JsonPropertyName("window")]
+    [JsonRequired]
+    public string Window { get; init; } = default!;
+
+    [JsonPropertyName("op")]
+    [JsonRequired]
+    public string Op { get; init; } = default!;
+
+    [JsonPropertyName("value")]
+    [JsonRequired]
+    public decimal Value { get; init; }
+
+    [JsonPropertyName("actual")]
+    [JsonRequired]
+    public decimal? Actual { get; init; }
+
+    [JsonPropertyName("met")]
+    [JsonRequired]
+    public bool Met { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputCheckSubjectsItemReadingsItem : InstagramProviderObject
+{
+    [JsonPropertyName("metric")]
+    [JsonRequired]
+    public string Metric { get; init; } = default!;
+
+    [JsonPropertyName("window")]
+    [JsonRequired]
+    public string Window { get; init; } = default!;
+
+    [JsonPropertyName("actual")]
+    [JsonRequired]
+    public decimal? Actual { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputCheckSubjectsItemSubject : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("campaignId")]
+    [JsonRequired]
+    public string? CampaignId { get; init; }
+
+    [JsonPropertyName("campaignName")]
+    [JsonRequired]
+    public string? CampaignName { get; init; }
 
 }
 
@@ -7752,6 +8567,9 @@ public sealed class InstagramProviderAutomationRunOutputComment : InstagramProvi
     [JsonRequired]
     public decimal ClickCount { get; init; }
 
+    [JsonPropertyName("contentNotRetained")]
+    public bool? ContentNotRetained { get; init; }
+
 }
 
 public sealed class InstagramProviderAutomationRunOutputCommentPlatformError : InstagramProviderObject
@@ -7761,6 +8579,26 @@ public sealed class InstagramProviderAutomationRunOutputCommentPlatformError : I
 
     [JsonPropertyName("subcode")]
     public decimal? Subcode { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputSequence : InstagramProviderObject
+{
+    [JsonPropertyName("nextStepAt")]
+    [JsonRequired]
+    public string? NextStepAt { get; init; }
+
+    [JsonPropertyName("lastStepAt")]
+    [JsonRequired]
+    public string? LastStepAt { get; init; }
+
+    [JsonPropertyName("channelId")]
+    [JsonRequired]
+    public string ChannelId { get; init; } = default!;
+
+    [JsonPropertyName("platformIdentifier")]
+    [JsonRequired]
+    public string PlatformIdentifier { get; init; } = default!;
 
 }
 
@@ -7793,6 +8631,42 @@ public sealed class InstagramProviderAutomationRunOutputSubject : InstagramProvi
     [JsonPropertyName("handle")]
     [JsonRequired]
     public string? Handle { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputWorkflow : InstagramProviderObject
+{
+    [JsonPropertyName("waitingFor")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunOutputWorkflowWaitingFor? WaitingFor { get; init; }
+
+    [JsonPropertyName("resumeAt")]
+    [JsonRequired]
+    public string? ResumeAt { get; init; }
+
+    [JsonPropertyName("variables")]
+    [JsonRequired]
+    public Dictionary<string, JsonElement> Variables { get; init; } = default!;
+
+    [JsonPropertyName("platformIdentifier")]
+    [JsonRequired]
+    public string PlatformIdentifier { get; init; } = default!;
+
+    [JsonPropertyName("updatedAt")]
+    [JsonRequired]
+    public string UpdatedAt { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationRunOutputWorkflowWaitingFor : InstagramProviderObject
+{
+    [JsonPropertyName("kind")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue Kind { get; init; }
+
+    [JsonPropertyName("nodeId")]
+    [JsonRequired]
+    public string NodeId { get; init; } = default!;
 
 }
 
@@ -7894,6 +8768,25 @@ public sealed class InstagramProviderBlueskyPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderBlueskyPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderBlueskyPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderBlueskyPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderBlueskyPostLegDeferral? Deferral { get; init; }
@@ -7936,6 +8829,30 @@ public sealed class InstagramProviderBlueskyPostLegError : InstagramProviderObje
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderBlueskyPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderBlueskyPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderBlueskyPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -8867,6 +9784,9 @@ public sealed class InstagramProviderCommentedPost : InstagramProviderObject
     [JsonRequired]
     public decimal LikeCount { get; init; }
 
+    [JsonPropertyName("subreddit")]
+    public string? Subreddit { get; init; }
+
     [JsonPropertyName("cid")]
     public string? Cid { get; init; }
 
@@ -9330,6 +10250,12 @@ public sealed class InstagramProviderConversation : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderConversationStatusValue Status { get; init; }
 
+    [JsonPropertyName("threadControl")]
+    public InstagramProviderConversationThreadControlValue? ThreadControl { get; init; }
+
+    [JsonPropertyName("folder")]
+    public string? Folder { get; init; }
+
     [JsonPropertyName("pageId")]
     [JsonRequired]
     public string? PageId { get; init; }
@@ -9342,6 +10268,9 @@ public sealed class InstagramProviderConversation : InstagramProviderObject
 
     [JsonPropertyName("adAttribution")]
     public JsonElement? AdAttribution { get; init; }
+
+    [JsonPropertyName("referral")]
+    public InstagramProviderConversationReferralOutput? Referral { get; init; }
 
 }
 
@@ -9415,6 +10344,10 @@ public sealed class InstagramProviderConversationDetail : InstagramProviderObjec
     [JsonRequired]
     public JsonElement? AdAttribution { get; init; }
 
+    [JsonPropertyName("referral")]
+    [JsonRequired]
+    public InstagramProviderConversationReferralOutput? Referral { get; init; }
+
 }
 
 public sealed class InstagramProviderConversationDetailParticipantsItem : InstagramProviderObject
@@ -9482,6 +10415,46 @@ public sealed class InstagramProviderConversationParticipantMatch : InstagramPro
     [JsonPropertyName("emailSubject")]
     [JsonRequired]
     public string? EmailSubject { get; init; }
+
+}
+
+public sealed class InstagramProviderConversationReferralOutput : InstagramProviderObject
+{
+    [JsonPropertyName("platform")]
+    [JsonRequired]
+    public InstagramProviderConversationReferralOutputPlatformValue Platform { get; init; }
+
+    [JsonPropertyName("kind")]
+    [JsonRequired]
+    public InstagramProviderConversationReferralOutputKindValue Kind { get; init; }
+
+    [JsonPropertyName("adId")]
+    [JsonRequired]
+    public string? AdId { get; init; }
+
+    [JsonPropertyName("ref")]
+    [JsonRequired]
+    public string? Ref { get; init; }
+
+    [JsonPropertyName("source")]
+    [JsonRequired]
+    public string? Source { get; init; }
+
+    [JsonPropertyName("sourceUrl")]
+    [JsonRequired]
+    public string? SourceUrl { get; init; }
+
+    [JsonPropertyName("headline")]
+    [JsonRequired]
+    public string? Headline { get; init; }
+
+    [JsonPropertyName("clickId")]
+    [JsonRequired]
+    public string? ClickId { get; init; }
+
+    [JsonPropertyName("capturedAt")]
+    [JsonRequired]
+    public string CapturedAt { get; init; } = default!;
 
 }
 
@@ -12997,6 +13970,25 @@ public sealed class InstagramProviderDiscordPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderDiscordPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderDiscordPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderDiscordPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderDiscordPostLegDeferral? Deferral { get; init; }
@@ -13039,6 +14031,30 @@ public sealed class InstagramProviderDiscordPostLegError : InstagramProviderObje
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderDiscordPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderDiscordPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderDiscordPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -13435,6 +14451,25 @@ public sealed class InstagramProviderFacebookPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderFacebookPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderFacebookPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderFacebookPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderFacebookPostLegDeferral? Deferral { get; init; }
@@ -13477,6 +14512,30 @@ public sealed class InstagramProviderFacebookPostLegError : InstagramProviderObj
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderFacebookPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderFacebookPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderFacebookPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -14101,6 +15160,25 @@ public sealed class InstagramProviderGooglebusinessPostLeg : InstagramProviderOb
     [JsonRequired]
     public InstagramProviderGooglebusinessPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderGooglebusinessPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderGooglebusinessPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderGooglebusinessPostLegDeferral? Deferral { get; init; }
@@ -14143,6 +15221,30 @@ public sealed class InstagramProviderGooglebusinessPostLegError : InstagramProvi
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderGooglebusinessPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderGooglebusinessPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderGooglebusinessPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -14699,6 +15801,25 @@ public sealed class InstagramProviderInstagramPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderInstagramPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderInstagramPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderInstagramPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderInstagramPostLegDeferral? Deferral { get; init; }
@@ -14741,6 +15862,30 @@ public sealed class InstagramProviderInstagramPostLegError : InstagramProviderOb
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderInstagramPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderInstagramPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderInstagramPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -14913,6 +16058,25 @@ public sealed class InstagramProviderLinkedinPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderLinkedinPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderLinkedinPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderLinkedinPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderLinkedinPostLegDeferral? Deferral { get; init; }
@@ -14955,6 +16119,30 @@ public sealed class InstagramProviderLinkedinPostLegError : InstagramProviderObj
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderLinkedinPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderLinkedinPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderLinkedinPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -15496,6 +16684,12 @@ public sealed class InstagramProviderListPostCommentsResponseMeta : InstagramPro
 
     [JsonPropertyName("adId")]
     public string? AdId { get; init; }
+
+    [JsonPropertyName("facebookAccountId")]
+    public string? FacebookAccountId { get; init; }
+
+    [JsonPropertyName("instagramAccountId")]
+    public string? InstagramAccountId { get; init; }
 
     [JsonPropertyName("lastUpdated")]
     public DateTimeOffset? LastUpdated { get; init; }
@@ -17585,6 +18779,25 @@ public sealed class InstagramProviderPinterestPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderPinterestPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderPinterestPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderPinterestPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderPinterestPostLegDeferral? Deferral { get; init; }
@@ -17627,6 +18840,30 @@ public sealed class InstagramProviderPinterestPostLegError : InstagramProviderOb
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderPinterestPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderPinterestPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderPinterestPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -18362,6 +19599,10 @@ public sealed class InstagramProviderPostMetricBreakdown : InstagramProviderObje
 
 public sealed class InstagramProviderPostMetricChange : InstagramProviderObject
 {
+    [JsonPropertyName("externalPostId")]
+    [JsonRequired]
+    public string ExternalPostId { get; init; } = default!;
+
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
@@ -19237,6 +20478,10 @@ public sealed class InstagramProviderProfileLookupOption1 : InstagramProviderObj
     [JsonRequired]
     public List<InstagramProviderProfileLookupOption1MediaItem> Media { get; init; } = default!;
 
+    [JsonPropertyName("pagination")]
+    [JsonRequired]
+    public InstagramProviderProfileLookupOption1Pagination Pagination { get; init; } = default!;
+
 }
 
 public sealed class InstagramProviderProfileLookupOption1MediaItem : InstagramProviderObject
@@ -19244,6 +20489,18 @@ public sealed class InstagramProviderProfileLookupOption1MediaItem : InstagramPr
     [JsonPropertyName("id")]
     [JsonRequired]
     public string Id { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderProfileLookupOption1Pagination : InstagramProviderObject
+{
+    [JsonPropertyName("nextCursor")]
+    [JsonRequired]
+    public string? NextCursor { get; init; }
+
+    [JsonPropertyName("hasMore")]
+    [JsonRequired]
+    public bool HasMore { get; init; }
 
 }
 
@@ -20052,6 +21309,30 @@ public sealed class InstagramProviderRcsSuggestionOption6 : InstagramProviderObj
 
 }
 
+public sealed class InstagramProviderRedditDestination : InstagramProviderObject
+{
+    [JsonPropertyName("platform")]
+    [JsonRequired]
+    public string Platform { get; init; } = default!;
+
+    [JsonPropertyName("accountId")]
+    [JsonRequired]
+    public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("customContent")]
+    public string? CustomContent { get; init; }
+
+    [JsonPropertyName("customMedia")]
+    public List<InstagramProviderMediaItem>? CustomMedia { get; init; }
+
+    [JsonPropertyName("scheduledFor")]
+    public string? ScheduledFor { get; init; }
+
+    [JsonPropertyName("platformOptions")]
+    public InstagramProviderRedditPlatformOptions? PlatformOptions { get; init; }
+
+}
+
 public sealed class InstagramProviderRedditPlatformOptions : InstagramProviderObject
 {
     [JsonPropertyName("subreddit")]
@@ -20138,6 +21419,25 @@ public sealed class InstagramProviderRedditPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderRedditPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderRedditPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderRedditPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderRedditPostLegDeferral? Deferral { get; init; }
@@ -20180,6 +21480,30 @@ public sealed class InstagramProviderRedditPostLegError : InstagramProviderObjec
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderRedditPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderRedditPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderRedditPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -20843,6 +22167,25 @@ public sealed class InstagramProviderSlackPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderSlackPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderSlackPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderSlackPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderSlackPostLegDeferral? Deferral { get; init; }
@@ -20885,6 +22228,30 @@ public sealed class InstagramProviderSlackPostLegError : InstagramProviderObject
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderSlackPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderSlackPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderSlackPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -20965,6 +22332,25 @@ public sealed class InstagramProviderSnapchatPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderSnapchatPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderSnapchatPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderSnapchatPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderSnapchatPostLegDeferral? Deferral { get; init; }
@@ -21007,6 +22393,30 @@ public sealed class InstagramProviderSnapchatPostLegError : InstagramProviderObj
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderSnapchatPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderSnapchatPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderSnapchatPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -21544,6 +22954,25 @@ public sealed class InstagramProviderTelegramPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderTelegramPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderTelegramPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderTelegramPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderTelegramPostLegDeferral? Deferral { get; init; }
@@ -21586,6 +23015,30 @@ public sealed class InstagramProviderTelegramPostLegError : InstagramProviderObj
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderTelegramPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderTelegramPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderTelegramPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -21708,6 +23161,25 @@ public sealed class InstagramProviderThreadsPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderThreadsPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderThreadsPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderThreadsPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderThreadsPostLegDeferral? Deferral { get; init; }
@@ -21750,6 +23222,30 @@ public sealed class InstagramProviderThreadsPostLegError : InstagramProviderObje
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderThreadsPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderThreadsPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderThreadsPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -21907,6 +23403,25 @@ public sealed class InstagramProviderTiktokPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderTiktokPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderTiktokPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderTiktokPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderTiktokPostLegDeferral? Deferral { get; init; }
@@ -21949,6 +23464,30 @@ public sealed class InstagramProviderTiktokPostLegError : InstagramProviderObjec
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderTiktokPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderTiktokPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderTiktokPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -22452,6 +23991,25 @@ public sealed class InstagramProviderTwitterPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderTwitterPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderTwitterPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderTwitterPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderTwitterPostLegDeferral? Deferral { get; init; }
@@ -22494,6 +24052,30 @@ public sealed class InstagramProviderTwitterPostLegError : InstagramProviderObje
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderTwitterPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderTwitterPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderTwitterPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -22614,6 +24196,9 @@ public sealed class InstagramProviderUpdateCommentRequest : InstagramProviderObj
 
     [JsonPropertyName("banAuthor")]
     public bool? BanAuthor { get; init; }
+
+    [JsonPropertyName("text")]
+    public string? Text { get; init; }
 
 }
 
@@ -22924,7 +24509,7 @@ public sealed class InstagramProviderUpdatePostRequest : InstagramProviderObject
     public string? Title { get; init; }
 
     [JsonPropertyName("mediaItems")]
-    public List<InstagramProviderMediaItem>? MediaItems { get; init; }
+    public List<InstagramProviderPostMediaItemInput>? MediaItems { get; init; }
 
     [JsonPropertyName("platforms")]
     public List<InstagramProviderUpdatePostRequestPlatformsItemUnion>? Platforms { get; init; }
@@ -23509,6 +25094,25 @@ public sealed class InstagramProviderWhatsappPostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderWhatsappPostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderWhatsappPostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderWhatsappPostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderWhatsappPostLegDeferral? Deferral { get; init; }
@@ -23551,6 +25155,30 @@ public sealed class InstagramProviderWhatsappPostLegError : InstagramProviderObj
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderWhatsappPostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderWhatsappPostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderWhatsappPostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -23693,6 +25321,20 @@ public sealed class InstagramProviderYouTubePlatformOptions : InstagramProviderO
 
     [JsonPropertyName("defaultAudioLanguage")]
     public string? DefaultAudioLanguage { get; init; }
+
+    [JsonPropertyName("localizations")]
+    public Dictionary<string, InstagramProviderYouTubePlatformOptionsLocalizationsValue>? Localizations { get; init; }
+
+}
+
+public sealed class InstagramProviderYouTubePlatformOptionsLocalizationsValue : InstagramProviderObject
+{
+    [JsonPropertyName("title")]
+    [JsonRequired]
+    public string Title { get; init; } = default!;
+
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
 
 }
 
@@ -23844,6 +25486,25 @@ public sealed class InstagramProviderYoutubePostLeg : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderYoutubePostLegError? Error { get; init; }
 
+    [JsonPropertyName("publishAttempts")]
+    [JsonRequired]
+    public long PublishAttempts { get; init; }
+
+    [JsonPropertyName("publishRetries")]
+    [JsonRequired]
+    public long PublishRetries { get; init; }
+
+    [JsonPropertyName("removedFromPlatformAt")]
+    [JsonRequired]
+    public string? RemovedFromPlatformAt { get; init; }
+
+    [JsonPropertyName("platformError")]
+    [JsonRequired]
+    public InstagramProviderYoutubePostLegPlatformError? PlatformError { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderYoutubePostLegHold? Hold { get; init; }
+
     [JsonPropertyName("deferral")]
     [JsonRequired]
     public InstagramProviderYoutubePostLegDeferral? Deferral { get; init; }
@@ -23886,6 +25547,30 @@ public sealed class InstagramProviderYoutubePostLegError : InstagramProviderObje
     [JsonPropertyName("source")]
     [JsonRequired]
     public string? Source { get; init; }
+
+}
+
+public sealed class InstagramProviderYoutubePostLegHold : InstagramProviderObject
+{
+    [JsonPropertyName("reason")]
+    [JsonRequired]
+    public InstagramProviderYoutubePostLegHoldReasonValue Reason { get; init; }
+
+}
+
+public sealed class InstagramProviderYoutubePostLegPlatformError : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public decimal? Code { get; init; }
+
+    [JsonPropertyName("subcode")]
+    [JsonRequired]
+    public decimal? Subcode { get; init; }
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string? Message { get; init; }
 
 }
 
@@ -25112,13 +26797,14 @@ public sealed class InstagramProviderCreatePostRequestPlatformsItemUnion : IInst
     public InstagramProviderTwitterDestination? Option6 { get; private init; }
     public InstagramProviderThreadsDestination? Option7 { get; private init; }
     public InstagramProviderPinterestDestination? Option8 { get; private init; }
-    public InstagramProviderBlueskyDestination? Option9 { get; private init; }
-    public InstagramProviderGooglebusinessDestination? Option10 { get; private init; }
-    public InstagramProviderTelegramDestination? Option11 { get; private init; }
-    public InstagramProviderSnapchatDestination? Option12 { get; private init; }
-    public InstagramProviderWhatsappDestination? Option13 { get; private init; }
-    public InstagramProviderDiscordDestination? Option14 { get; private init; }
-    public InstagramProviderSlackDestination? Option15 { get; private init; }
+    public InstagramProviderRedditDestination? Option9 { get; private init; }
+    public InstagramProviderBlueskyDestination? Option10 { get; private init; }
+    public InstagramProviderGooglebusinessDestination? Option11 { get; private init; }
+    public InstagramProviderTelegramDestination? Option12 { get; private init; }
+    public InstagramProviderSnapchatDestination? Option13 { get; private init; }
+    public InstagramProviderWhatsappDestination? Option14 { get; private init; }
+    public InstagramProviderDiscordDestination? Option15 { get; private init; }
+    public InstagramProviderSlackDestination? Option16 { get; private init; }
     public JsonElement? Unknown { get; private init; }
 
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption1(InstagramProviderTiktokDestination value) => new() { Option1 = value };
@@ -25129,13 +26815,14 @@ public sealed class InstagramProviderCreatePostRequestPlatformsItemUnion : IInst
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption6(InstagramProviderTwitterDestination value) => new() { Option6 = value };
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption7(InstagramProviderThreadsDestination value) => new() { Option7 = value };
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption8(InstagramProviderPinterestDestination value) => new() { Option8 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption9(InstagramProviderBlueskyDestination value) => new() { Option9 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption10(InstagramProviderGooglebusinessDestination value) => new() { Option10 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption11(InstagramProviderTelegramDestination value) => new() { Option11 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption12(InstagramProviderSnapchatDestination value) => new() { Option12 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption13(InstagramProviderWhatsappDestination value) => new() { Option13 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption14(InstagramProviderDiscordDestination value) => new() { Option14 = value };
-    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption15(InstagramProviderSlackDestination value) => new() { Option15 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption9(InstagramProviderRedditDestination value) => new() { Option9 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption10(InstagramProviderBlueskyDestination value) => new() { Option10 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption11(InstagramProviderGooglebusinessDestination value) => new() { Option11 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption12(InstagramProviderTelegramDestination value) => new() { Option12 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption13(InstagramProviderSnapchatDestination value) => new() { Option13 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption14(InstagramProviderWhatsappDestination value) => new() { Option14 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption15(InstagramProviderDiscordDestination value) => new() { Option15 = value };
+    internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromOption16(InstagramProviderSlackDestination value) => new() { Option16 = value };
     internal static InstagramProviderCreatePostRequestPlatformsItemUnion FromUnknown(JsonElement value) => new() { Unknown = value };
 }
 
@@ -25165,20 +26852,22 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
                     return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption7(JsonSerializer.Deserialize<InstagramProviderThreadsDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "pinterest":
                     return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption8(JsonSerializer.Deserialize<InstagramProviderPinterestDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "reddit":
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "bluesky":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "googlebusiness":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "telegram":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "snapchat":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "whatsapp":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "discord":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "slack":
-                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption16(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
             }
         }
         if (evidence.ValueKind is JsonValueKind.Object)
@@ -25257,7 +26946,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption9(value);
             }
             catch (JsonException) { }
@@ -25266,7 +26955,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption10(value);
             }
             catch (JsonException) { }
@@ -25275,7 +26964,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption11(value);
             }
             catch (JsonException) { }
@@ -25284,7 +26973,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption12(value);
             }
             catch (JsonException) { }
@@ -25293,7 +26982,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption13(value);
             }
             catch (JsonException) { }
@@ -25302,7 +26991,7 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption14(value);
             }
             catch (JsonException) { }
@@ -25311,8 +27000,17 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption15(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderCreatePostRequestPlatformsItemUnion.FromOption16(value);
             }
             catch (JsonException) { }
         }
@@ -25394,6 +27092,11 @@ internal sealed class InstagramProviderCreatePostRequestPlatformsItemUnionJsonCo
         if (value.Option15 is { } option15)
         {
             JsonSerializer.Serialize(writer, option15, options);
+            return;
+        }
+        if (value.Option16 is { } option16)
+        {
+            JsonSerializer.Serialize(writer, option16, options);
             return;
         }
         if (value.Unknown is { } unknown)
@@ -27892,13 +29595,14 @@ public sealed class InstagramProviderUpdatePostRequestPlatformsItemUnion : IInst
     public InstagramProviderTwitterDestination? Option6 { get; private init; }
     public InstagramProviderThreadsDestination? Option7 { get; private init; }
     public InstagramProviderPinterestDestination? Option8 { get; private init; }
-    public InstagramProviderBlueskyDestination? Option9 { get; private init; }
-    public InstagramProviderGooglebusinessDestination? Option10 { get; private init; }
-    public InstagramProviderTelegramDestination? Option11 { get; private init; }
-    public InstagramProviderSnapchatDestination? Option12 { get; private init; }
-    public InstagramProviderWhatsappDestination? Option13 { get; private init; }
-    public InstagramProviderDiscordDestination? Option14 { get; private init; }
-    public InstagramProviderSlackDestination? Option15 { get; private init; }
+    public InstagramProviderRedditDestination? Option9 { get; private init; }
+    public InstagramProviderBlueskyDestination? Option10 { get; private init; }
+    public InstagramProviderGooglebusinessDestination? Option11 { get; private init; }
+    public InstagramProviderTelegramDestination? Option12 { get; private init; }
+    public InstagramProviderSnapchatDestination? Option13 { get; private init; }
+    public InstagramProviderWhatsappDestination? Option14 { get; private init; }
+    public InstagramProviderDiscordDestination? Option15 { get; private init; }
+    public InstagramProviderSlackDestination? Option16 { get; private init; }
     public JsonElement? Unknown { get; private init; }
 
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption1(InstagramProviderTiktokDestination value) => new() { Option1 = value };
@@ -27909,13 +29613,14 @@ public sealed class InstagramProviderUpdatePostRequestPlatformsItemUnion : IInst
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption6(InstagramProviderTwitterDestination value) => new() { Option6 = value };
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption7(InstagramProviderThreadsDestination value) => new() { Option7 = value };
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption8(InstagramProviderPinterestDestination value) => new() { Option8 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption9(InstagramProviderBlueskyDestination value) => new() { Option9 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption10(InstagramProviderGooglebusinessDestination value) => new() { Option10 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption11(InstagramProviderTelegramDestination value) => new() { Option11 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption12(InstagramProviderSnapchatDestination value) => new() { Option12 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption13(InstagramProviderWhatsappDestination value) => new() { Option13 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption14(InstagramProviderDiscordDestination value) => new() { Option14 = value };
-    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption15(InstagramProviderSlackDestination value) => new() { Option15 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption9(InstagramProviderRedditDestination value) => new() { Option9 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption10(InstagramProviderBlueskyDestination value) => new() { Option10 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption11(InstagramProviderGooglebusinessDestination value) => new() { Option11 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption12(InstagramProviderTelegramDestination value) => new() { Option12 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption13(InstagramProviderSnapchatDestination value) => new() { Option13 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption14(InstagramProviderWhatsappDestination value) => new() { Option14 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption15(InstagramProviderDiscordDestination value) => new() { Option15 = value };
+    internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromOption16(InstagramProviderSlackDestination value) => new() { Option16 = value };
     internal static InstagramProviderUpdatePostRequestPlatformsItemUnion FromUnknown(JsonElement value) => new() { Unknown = value };
 }
 
@@ -27945,20 +29650,22 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
                     return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption7(JsonSerializer.Deserialize<InstagramProviderThreadsDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "pinterest":
                     return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption8(JsonSerializer.Deserialize<InstagramProviderPinterestDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "reddit":
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "bluesky":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "googlebusiness":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "telegram":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "snapchat":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "whatsapp":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "discord":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "slack":
-                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption16(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
             }
         }
         if (evidence.ValueKind is JsonValueKind.Object)
@@ -28037,7 +29744,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption9(value);
             }
             catch (JsonException) { }
@@ -28046,7 +29753,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption10(value);
             }
             catch (JsonException) { }
@@ -28055,7 +29762,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption11(value);
             }
             catch (JsonException) { }
@@ -28064,7 +29771,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption12(value);
             }
             catch (JsonException) { }
@@ -28073,7 +29780,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption13(value);
             }
             catch (JsonException) { }
@@ -28082,7 +29789,7 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption14(value);
             }
             catch (JsonException) { }
@@ -28091,8 +29798,17 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption15(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderUpdatePostRequestPlatformsItemUnion.FromOption16(value);
             }
             catch (JsonException) { }
         }
@@ -28176,6 +29892,11 @@ internal sealed class InstagramProviderUpdatePostRequestPlatformsItemUnionJsonCo
             JsonSerializer.Serialize(writer, option15, options);
             return;
         }
+        if (value.Option16 is { } option16)
+        {
+            JsonSerializer.Serialize(writer, option16, options);
+            return;
+        }
         if (value.Unknown is { } unknown)
         {
             unknown.WriteTo(writer);
@@ -28196,13 +29917,14 @@ public sealed class InstagramProviderValidatePostRequestPlatformsItemUnion : IIn
     public InstagramProviderTwitterDestination? Option6 { get; private init; }
     public InstagramProviderThreadsDestination? Option7 { get; private init; }
     public InstagramProviderPinterestDestination? Option8 { get; private init; }
-    public InstagramProviderBlueskyDestination? Option9 { get; private init; }
-    public InstagramProviderGooglebusinessDestination? Option10 { get; private init; }
-    public InstagramProviderTelegramDestination? Option11 { get; private init; }
-    public InstagramProviderSnapchatDestination? Option12 { get; private init; }
-    public InstagramProviderWhatsappDestination? Option13 { get; private init; }
-    public InstagramProviderDiscordDestination? Option14 { get; private init; }
-    public InstagramProviderSlackDestination? Option15 { get; private init; }
+    public InstagramProviderRedditDestination? Option9 { get; private init; }
+    public InstagramProviderBlueskyDestination? Option10 { get; private init; }
+    public InstagramProviderGooglebusinessDestination? Option11 { get; private init; }
+    public InstagramProviderTelegramDestination? Option12 { get; private init; }
+    public InstagramProviderSnapchatDestination? Option13 { get; private init; }
+    public InstagramProviderWhatsappDestination? Option14 { get; private init; }
+    public InstagramProviderDiscordDestination? Option15 { get; private init; }
+    public InstagramProviderSlackDestination? Option16 { get; private init; }
     public JsonElement? Unknown { get; private init; }
 
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption1(InstagramProviderTiktokDestination value) => new() { Option1 = value };
@@ -28213,13 +29935,14 @@ public sealed class InstagramProviderValidatePostRequestPlatformsItemUnion : IIn
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption6(InstagramProviderTwitterDestination value) => new() { Option6 = value };
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption7(InstagramProviderThreadsDestination value) => new() { Option7 = value };
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption8(InstagramProviderPinterestDestination value) => new() { Option8 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption9(InstagramProviderBlueskyDestination value) => new() { Option9 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption10(InstagramProviderGooglebusinessDestination value) => new() { Option10 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption11(InstagramProviderTelegramDestination value) => new() { Option11 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption12(InstagramProviderSnapchatDestination value) => new() { Option12 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption13(InstagramProviderWhatsappDestination value) => new() { Option13 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption14(InstagramProviderDiscordDestination value) => new() { Option14 = value };
-    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption15(InstagramProviderSlackDestination value) => new() { Option15 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption9(InstagramProviderRedditDestination value) => new() { Option9 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption10(InstagramProviderBlueskyDestination value) => new() { Option10 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption11(InstagramProviderGooglebusinessDestination value) => new() { Option11 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption12(InstagramProviderTelegramDestination value) => new() { Option12 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption13(InstagramProviderSnapchatDestination value) => new() { Option13 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption14(InstagramProviderWhatsappDestination value) => new() { Option14 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption15(InstagramProviderDiscordDestination value) => new() { Option15 = value };
+    internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromOption16(InstagramProviderSlackDestination value) => new() { Option16 = value };
     internal static InstagramProviderValidatePostRequestPlatformsItemUnion FromUnknown(JsonElement value) => new() { Unknown = value };
 }
 
@@ -28249,20 +29972,22 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
                     return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption7(JsonSerializer.Deserialize<InstagramProviderThreadsDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "pinterest":
                     return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption8(JsonSerializer.Deserialize<InstagramProviderPinterestDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "reddit":
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "bluesky":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption9(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "googlebusiness":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption10(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "telegram":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption11(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "snapchat":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption12(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "whatsapp":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption13(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "discord":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption14(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "slack":
-                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption15(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
+                    return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption16(JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options) ?? throw new JsonException());
             }
         }
         if (evidence.ValueKind is JsonValueKind.Object)
@@ -28341,7 +30066,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderRedditDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption9(value);
             }
             catch (JsonException) { }
@@ -28350,7 +30075,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderBlueskyDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption10(value);
             }
             catch (JsonException) { }
@@ -28359,7 +30084,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderGooglebusinessDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption11(value);
             }
             catch (JsonException) { }
@@ -28368,7 +30093,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderTelegramDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption12(value);
             }
             catch (JsonException) { }
@@ -28377,7 +30102,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderSnapchatDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption13(value);
             }
             catch (JsonException) { }
@@ -28386,7 +30111,7 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderWhatsappDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption14(value);
             }
             catch (JsonException) { }
@@ -28395,8 +30120,17 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         {
             try
             {
-                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                var value = JsonSerializer.Deserialize<InstagramProviderDiscordDestination>(evidence.GetRawText(), options);
                 if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption15(value);
+            }
+            catch (JsonException) { }
+        }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderSlackDestination>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderValidatePostRequestPlatformsItemUnion.FromOption16(value);
             }
             catch (JsonException) { }
         }
@@ -28478,6 +30212,11 @@ internal sealed class InstagramProviderValidatePostRequestPlatformsItemUnionJson
         if (value.Option15 is { } option15)
         {
             JsonSerializer.Serialize(writer, option15, options);
+            return;
+        }
+        if (value.Option16 is { } option16)
+        {
+            JsonSerializer.Serialize(writer, option16, options);
             return;
         }
         if (value.Unknown is { } unknown)
