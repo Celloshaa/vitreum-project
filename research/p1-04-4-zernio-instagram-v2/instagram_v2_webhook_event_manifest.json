@@ -219,7 +219,7 @@
       "classification": "outside_instagram_binding",
       "reason": "Ad-network rules, linked through the separate ads connection.",
       "v1Subscription": true,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Ad rule triggered event",
       "providerPayload": "#/components/schemas/WebhookPayloadAdRuleTriggered"
     },
@@ -956,8 +956,8 @@
     {
       "event": "conversation.referred",
       "area": "conversation",
-      "classification": "v2_only_requires_review",
-      "reason": "The Zernio v2 ConversationReferredWebhook records the first ad, post or link that brought someone to a Facebook, Instagram or WhatsApp conversation. V1 cannot subscribe to this name. V2 ingestion and tenant-scoped Instagram projection remain open.",
+      "classification": "v2_transport_deferred",
+      "reason": "Instagram-relevant v2 Standard Webhooks event, but the current canonical Zernio ingress intentionally parses the legacy event/timestamp HMAC envelope. Treating it as typed before v2 envelope/signature support would fabricate transport compatibility.",
       "v1Subscription": false,
       "v2Subscription": true,
       "providerSummary": "Zernio stored the first ad, post or link that brought someone to a Facebook, Instagram or WhatsApp conversation",
@@ -977,7 +977,7 @@
       "event": "conversion.delivered",
       "area": "conversion",
       "classification": "outside_instagram_binding",
-      "reason": "Conversion delivery lifecycle, not an Instagram interaction delivery.",
+      "reason": "Provider conversion-tracking destination delivery verdict, not an Instagram social interaction delivery.",
       "v1Subscription": false,
       "v2Subscription": true,
       "providerSummary": "A destination took a conversion when it was sent",
@@ -987,7 +987,7 @@
       "event": "conversion.delivery_failed",
       "area": "conversion",
       "classification": "outside_instagram_binding",
-      "reason": "Conversion delivery lifecycle, not an Instagram interaction delivery.",
+      "reason": "Provider conversion-tracking destination failure/drop verdict, not an Instagram social interaction delivery.",
       "v1Subscription": false,
       "v2Subscription": true,
       "providerSummary": "A destination did not take a conversion: refused for good when sent, dropped before sending, or refused by Google after it accepted it",
@@ -1130,8 +1130,8 @@
       "reason": "File integrations.",
       "v1Subscription": false,
       "v2Subscription": true,
-      "providerSummary": "A user picked files in a hosted picker session, so the app may now open them",
-      "providerPayload": "#/components/schemas/FilePickedWebhook"
+      "providerSummary": "Files picked",
+      "providerPayload": "#/components/schemas/WebhookPayloadFilePicked"
     },
     {
       "event": "file.updated",
@@ -1400,8 +1400,8 @@
       "reason": "Provider notification delivery.",
       "v1Subscription": true,
       "v2Subscription": true,
-      "providerSummary": "Zernio sent, or would send, a notification email to the user",
-      "providerPayload": "#/components/schemas/NotificationSentWebhook"
+      "providerSummary": "Notification sent event",
+      "providerPayload": "#/components/schemas/WebhookPayloadNotificationSent"
     },
     {
       "event": "phone_number.stock_available",
@@ -1646,8 +1646,8 @@
     {
       "event": "sequence.enrolled",
       "area": "sequence",
-      "classification": "outside_instagram_binding",
-      "reason": "Provider CRM sequence enrollment.",
+      "classification": "quarantine_unbound",
+      "reason": "Instagram can run this messaging automation. The v1 delivery carries profiles and provider run/contact references but no platform or account ID. The canonical signed ingress strictly validates and quarantines it with provider_account_binding_unproven. Profile membership alone cannot identify the account.",
       "v1Subscription": true,
       "v2Subscription": true,
       "providerSummary": "Sequence enrolled event",
@@ -1656,8 +1656,8 @@
     {
       "event": "sequence.exited",
       "area": "sequence",
-      "classification": "outside_instagram_binding",
-      "reason": "Provider CRM sequence enrollment.",
+      "classification": "quarantine_unbound",
+      "reason": "Instagram can run this messaging automation. The v1 delivery carries profiles and provider run/contact references but no platform or account ID. The canonical signed ingress strictly validates and quarantines it with provider_account_binding_unproven. Profile membership alone cannot identify the account.",
       "v1Subscription": true,
       "v2Subscription": true,
       "providerSummary": "Sequence exited event",
@@ -1747,7 +1747,7 @@
       "event": "webhook.test",
       "area": "webhook",
       "classification": "transport_only",
-      "reason": "Webhook transport probe. A test sample on a typed event uses test=true and never creates a domain event.",
+      "reason": "The signed, standalone test probe is validated and retained with provider_transport_probe. A test sample on a typed domain event uses test=true and never creates a domain event.",
       "v1Subscription": false,
       "v2Subscription": false,
       "providerSummary": "Webhook test event",
@@ -1926,8 +1926,8 @@
     {
       "event": "workflow.run.completed",
       "area": "workflow",
-      "classification": "outside_instagram_binding",
-      "reason": "Provider workflow-run lifecycle.",
+      "classification": "quarantine_unbound",
+      "reason": "Instagram can run this messaging automation. The v1 delivery carries profiles and provider run/contact references but no platform or account ID. The canonical signed ingress strictly validates and quarantines it with provider_account_binding_unproven. Profile membership alone cannot identify the account.",
       "v1Subscription": true,
       "v2Subscription": true,
       "providerSummary": "Workflow run completed event",
@@ -1936,8 +1936,8 @@
     {
       "event": "workflow.run.failed",
       "area": "workflow",
-      "classification": "outside_instagram_binding",
-      "reason": "Provider workflow-run lifecycle.",
+      "classification": "quarantine_unbound",
+      "reason": "Instagram can run this messaging automation. The v1 delivery carries profiles and provider run/contact references but no platform or account ID. The canonical signed ingress strictly validates and quarantines it with provider_account_binding_unproven. Profile membership alone cannot identify the account.",
       "v1Subscription": true,
       "v2Subscription": true,
       "providerSummary": "Workflow run failed event",
@@ -1946,8 +1946,8 @@
     {
       "event": "workflow.run.started",
       "area": "workflow",
-      "classification": "outside_instagram_binding",
-      "reason": "Provider workflow-run lifecycle.",
+      "classification": "quarantine_unbound",
+      "reason": "Instagram can run this messaging automation. The v1 delivery carries profiles and provider run/contact references but no platform or account ID. The canonical signed ingress strictly validates and quarantines it with provider_account_binding_unproven. Profile membership alone cannot identify the account.",
       "v1Subscription": true,
       "v2Subscription": true,
       "providerSummary": "Workflow run started event",

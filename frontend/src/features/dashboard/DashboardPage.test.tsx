@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +7,42 @@ import type { CustomerDashboard } from "@/api/dashboard";
 import { AppError } from "@/api/errors";
 
 import DashboardPage from "./DashboardPage";
+
+const health = vi.hoisted(() => ({
+  stored: vi.fn().mockResolvedValue({ status: "healthy", canPost: true, analyticsSupported: true, canFetchAnalytics: true }),
+  live: vi.fn().mockResolvedValue({
+    status: "warning", needsReconnect: true, canPost: false, recommendations: ["Review Instagram account permissions."]
+  }),
+  capabilities: vi.fn().mockResolvedValue({
+    usable: true, accountType: "business", publishing: { postTypes: ["reel", "story"], maxMedia: 10 },
+    features: [{ name: "Comments", available: true, options: ["reply", "moderate"] }]
+  })
+}));
+const metrics = vi.hoisted(() => ({
+  catalog: vi.fn().mockResolvedValue([{ area: "accounts", metrics: [{ name: "likes", description: "Likes on posts", unit: "count" }] }]),
+  account: vi.fn().mockResolvedValue({
+    from: "2026-12-01", to: "2026-12-10", items: [{ date: "2026-12-01", values: [{ name: "likes", value: 9 }] }]
+  }),
+  insights: vi.fn().mockResolvedValue({
+    items: [{ breakdown: "age", dimension: "25-34", values: [{ name: "followers", value: 10 }] }]
+  })
+}));
+const stories = vi.hoisted(() => vi.fn().mockResolvedValue([
+  { id: "retained-story", mediaType: "IMAGE", expired: true, metrics: [{ name: "views", value: 24 }] }
+]));
+
+vi.mock("@/api/instagramAccountHealth", () => ({
+  getInstagramAccountHealth: health.stored,
+  checkInstagramAccountHealth: health.live,
+  getInstagramAccountCapabilities: health.capabilities
+}));
+
+vi.mock("@/api/instagramMetrics", () => ({
+  getInstagramMetricCatalog: metrics.catalog,
+  getInstagramAccountMetrics: metrics.account,
+  getInstagramInsights: metrics.insights
+}));
+vi.mock("@/api/instagramStories", () => ({ getInstagramStories: stories }));
 
 const hooks = {
   session: vi.fn(),
@@ -276,6 +313,71 @@ describe("DashboardPage", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     expect(screen.getByRole("link", { name: "Owner Console" })).toBeInTheDocument();
+  });
+
+  it("shows stored account health and probes Instagram only when requested", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const details = screen.getByText("Instagram account health").closest("details");
+    if (!details) throw new Error("Missing account health disclosure");
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    expect(await screen.findByText("Last recorded account health")).toBeInTheDocument();
+    expect(health.live).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Check account now" }));
+    expect(await screen.findByText("Review Instagram account permissions.")).toBeInTheDocument();
+    expect(screen.getByText("Publishing unavailable")).toBeInTheDocument();
+    expect(health.live).toHaveBeenCalledTimes(1);
+    const capabilities = screen.getByText("Instagram account capabilities").closest("details");
+    if (!capabilities) throw new Error("Missing account capabilities disclosure");
+    capabilities.open = true;
+    fireEvent(capabilities, new Event("toggle"));
+    expect(await screen.findByText("Post types reel, story")).toBeInTheDocument();
+    expect(screen.getByText("reply, moderate")).toBeInTheDocument();
+  });
+
+  it("requests bound Instagram account analytics with the selected date and grouping", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const analytics = screen.getByText("Instagram analytics").closest("details");
+    if (!analytics) throw new Error("Missing Instagram analytics disclosure");
+    analytics.open = true;
+    fireEvent(analytics, new Event("toggle"));
+    const choice = await screen.findByRole("option", { name: "likes" });
+    if (!(choice instanceof HTMLOptionElement)) throw new Error("Missing metric option");
+    choice.selected = true;
+    fireEvent.change(screen.getByLabelText("From date"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("Time period"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Attribute interactions by"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load account metrics" }));
+    expect(await screen.findByText("9")).toBeInTheDocument();
+    expect(metrics.account).toHaveBeenLastCalledWith({ from: "2026-12-01", metrics: "likes", period: 1, group: 0, attribution: 1 });
+  });
+
+  it("loads retained Instagram stories with the requested limit and displays the last numeric metrics", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const feed = screen.getByText("Instagram stories and live broadcasts").closest("details");
+    if (!feed) throw new Error("Missing Instagram stories disclosure");
+    feed.open = true;
+    fireEvent(feed, new Event("toggle"));
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "retained" } });
+    fireEvent.change(screen.getByLabelText("Retained story limit"), { target: { value: "250" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load Instagram media" }));
+    expect(await screen.findByText("24")).toBeInTheDocument();
+    expect(stories).toHaveBeenLastCalledWith({ feed: 0, includeExpired: true, retainedLimit: 250 });
+  });
+
+  it("requests and shows live Instagram audience segments", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const analytics = screen.getByText("Instagram analytics").closest("details");
+    if (!analytics) throw new Error("Missing Instagram analytics disclosure");
+    analytics.open = true;
+    fireEvent(analytics, new Event("toggle"));
+    fireEvent.change(screen.getByLabelText("Metric area"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Live insights breakdown"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Audience segments"), { target: { value: "age,country" } });
+    fireEvent.change(screen.getByLabelText("Demographic timeframe"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load live insights" }));
+    expect(await screen.findByText("age · 25-34")).toBeInTheDocument();
+    expect(metrics.insights).toHaveBeenLastCalledWith({ period: 0, group: 0, breakdown: "age,country", timeframe: 0 });
   });
 
   it("turns provider capacity failures into a business-facing connection message", () => {

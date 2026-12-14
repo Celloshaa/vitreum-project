@@ -14,6 +14,44 @@ internal abstract record ZernioWebhookDelivery
     [WebhookField(WebhookFieldPurpose.Drop, "The delivery flag does not change domain identity.")] public bool? Truncated { get; init; }
 }
 
+// Workflow and sequence deliveries carry profile, run and contact references but no platform account identity.
+internal sealed record WorkflowRunDelivery : ZernioWebhookDelivery
+{
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required WebhookNamedReference Workflow { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required WebhookWorkflowExecution Execution { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required WebhookObjectReference? Conversation { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required WebhookObjectReference? Contact { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required WebhookWorkflowTrigger Trigger { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public string? Error { get; init; }
+}
+
+internal sealed record SequenceEnrollmentDelivery : ZernioWebhookDelivery
+{
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required WebhookNamedReference Sequence { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required WebhookObjectReference Contact { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required WebhookObjectReference Enrollment { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public string? ExitReason { get; init; }
+}
+
+internal sealed record WebhookNamedReference(
+    [property: WebhookField(WebhookFieldPurpose.TransportOnly)] string? Id,
+    [property: WebhookField(WebhookFieldPurpose.TransportOnly)] string? Name);
+internal sealed record WebhookObjectReference([property: WebhookField(WebhookFieldPurpose.TransportOnly)] string? Id);
+internal sealed record WebhookWorkflowExecution(
+    [property: WebhookField(WebhookFieldPurpose.TransportOnly)] string? Id,
+    [property: WebhookField(WebhookFieldPurpose.TransportOnly)] string? Status);
+internal sealed record WebhookWorkflowTrigger(
+    [property: WebhookField(WebhookFieldPurpose.TransportOnly)] string? Type,
+    [property: WebhookField(WebhookFieldPurpose.TransportOnly)] string? Text);
+
+internal sealed record WebhookProbeDelivery
+{
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required string Id { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required string Event { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required string Message { get; init; }
+    [WebhookField(WebhookFieldPurpose.TransportOnly)] public required DateTimeOffset Timestamp { get; init; }
+}
+
 internal sealed record AccountConnectedDelivery : ZernioWebhookDelivery
 {
     [WebhookField(WebhookFieldPurpose.TransportOnly)]

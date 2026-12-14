@@ -122,6 +122,7 @@ internal static class ZernioOperationCosts
         "deleteAutomation" => 2,
         "activateAutomation" => 2,
         "pauseAutomation" => 2,
+        "duplicateAutomation" => 2,
         "createAutomationDryRun" => 5,
         "listAutomationRuns" => 2,
         "getAutomationRun" => 1,

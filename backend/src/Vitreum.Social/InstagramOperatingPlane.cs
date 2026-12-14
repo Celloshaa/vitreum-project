@@ -19,8 +19,29 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
     public async Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default)
     {
         page ??= new(); page.Validate(); var account = await AccountAsync(cancellationToken);
+        if (request is ExternalPostsSyncStatus sync)
+            await RequireBoundJobAsync(account, sync.JobId, [nameof(SyncExternalPosts)], "instagram_external_sync_not_found", cancellationToken);
+        if (request is PublishingQueueJob queueJob)
+            await RequireBoundJobAsync(account, queueJob.JobId,
+                [nameof(DeletePublishingQueueCommand), nameof(DeleteAllPublishingQueues), nameof(RescheduleQueuedPosts)],
+                "instagram_queue_job_not_found", cancellationToken);
+        if (request is MentionsSyncStatus mentions)
+            await RequireBoundJobAsync(account, mentions.JobId, [nameof(SyncMentions)], "instagram_mention_sync_not_found", cancellationToken);
         using var scope = SocialProviderCallContext.Enter(TenantId);
         return provider.Read(account.ProviderAccountId, account.ProviderProfileId, request, page);
+    }
+
+    private async Task RequireBoundJobAsync(InstagramAccountBinding account, string jobId, string[] operations, string errorCode,
+        CancellationToken cancellationToken)
+    {
+        using var uow = units.Begin(isTransactional: false);
+        var db = await contexts.GetDbContextAsync();
+        var owned = await db.OutboundCommands.AnyAsync(command => command.TenantId == account.TenantId &&
+            command.ProviderAccountId == account.ProviderAccountId && operations.Contains(command.Operation) &&
+            command.State == "succeeded" && command.ResourceId == jobId, cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
+        if (!owned)
+            throw new SocialProviderException(errorCode);
     }
     public async Task<InstagramWriteResult> ExecuteAsync(string commandIdentity, InstagramCommand command, CancellationToken cancellationToken = default)
     {

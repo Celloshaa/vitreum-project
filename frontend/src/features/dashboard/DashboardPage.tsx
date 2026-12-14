@@ -17,6 +17,9 @@ import {
   usePrepareInstagramConnect,
   useSession
 } from "@/api/queries";
+import { InstagramAccountHealth } from "@/features/instagram/InstagramAccountHealth";
+import { InstagramMetrics } from "@/features/instagram/InstagramMetrics";
+import { InstagramStories } from "@/features/instagram/InstagramStories";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
@@ -213,6 +216,16 @@ function InstagramSection({
                   ))}
                 </ul>
               )}
+            </section>
+
+            <section aria-labelledby="instagram-tools-heading" className="border-t border-white/10 pt-5">
+              <h3 className="font-semibold" id="instagram-tools-heading">More Instagram tools</h3>
+              <p className="mt-1 text-sm text-foreground/55">Open a tool only when you need a provider-backed check or deeper account detail.</p>
+              <div className="mt-3 grid gap-3 rounded-2xl border border-white/10 p-4 text-sm">
+                <InstagramAccountHealth username={instagram?.username} />
+                <InstagramMetrics username={instagram?.username} />
+                <InstagramStories username={instagram?.username} />
+              </div>
             </section>
 
             <div className="flex flex-wrap gap-2 border-t border-white/10 pt-5">

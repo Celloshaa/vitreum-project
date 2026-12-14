@@ -219,6 +219,56 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         }
     }
     [Fact]
+    public async Task SignedUnroutableAutomationAndTransportEventsAreStrictlyValidatedAndRetained()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var workflow = $$"""
+            {"id":"{{Guid.NewGuid():N}}","event":"workflow.run.started","timestamp":"2026-12-14T02:03:00Z",
+             "profiles":[{"id":"profile","externalId":null}],"workflow":{"id":"workflow","name":"Welcome"},
+             "execution":{"id":"execution","status":"running"},"conversation":{"id":"conversation"},
+             "contact":null,"trigger":{"type":"inbound_message","text":"Hello"}
+            }
+            """;
+        var malformedWorkflow = $$"""
+            {"id":"{{Guid.NewGuid():N}}","event":"workflow.run.failed","timestamp":"2026-12-14T02:03:00Z",
+             "workflow":{"id":"workflow","name":"Welcome"},"execution":{"id":"execution","status":"failed","unmapped":true},
+             "conversation":null,"contact":null,"trigger":{"type":"inbound_message","text":"Hello"}
+            }
+            """;
+        var sequence = $$"""
+            {"id":"{{Guid.NewGuid():N}}","event":"sequence.exited","timestamp":"2026-12-14T02:03:00Z",
+             "sequence":{"id":"sequence","name":"Onboarding"},"contact":{"id":"customer"},
+             "enrollment":{"id":"enrollment"},"exitReason":"replied"}
+            """;
+        var probe = $$"""
+            {"id":"{{Guid.NewGuid():N}}","event":"webhook.test","timestamp":"2026-12-14T02:03:00Z","message":"Provider transport test"}
+            """;
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+        await AssertQuarantined(workflow, "provider_account_binding_unproven");
+        await AssertQuarantined(sequence, "provider_account_binding_unproven");
+        await AssertQuarantined(probe, "provider_transport_probe");
+        await AssertQuarantined(malformedWorkflow, "provider_schema_drift");
+
+        async Task AssertQuarantined(string json, string reason)
+        {
+            var body = Encoding.UTF8.GetBytes(json);
+            var result = await ingress.AcceptAsync(body, Sign(body), ct);
+            Assert.Equal(SocialWebhookDisposition.Quarantined, result.Disposition);
+            var receipt = Assert.IsType<SocialInboundEventReceipt>(result.Event);
+            Assert.Null(receipt.TenantId);
+            Assert.Null(receipt.ProviderAccountId);
+            Assert.Equal(receipt, (await ingress.AcceptAsync(body, Sign(body), ct)).Event);
+            using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            var row = await db.InboundEvents.AsNoTracking().SingleAsync(item => item.Id == receipt.IngressId, ct);
+            Assert.Equal("failed", row.ProcessingState);
+            Assert.Equal(reason, row.ProcessingErrorCode);
+            Assert.Equal(body, row.PayloadBody);
+            await uow.CompleteAsync(ct);
+        }
+    }
+
+    [Fact]
     public async Task LedgerSuppressesDuplicateAndAmbiguousWritesAndRejectsChangedIntent()
     {
         var ct = TestContext.Current.CancellationToken; var account = await CreateConnectedAccountAsync(ct);
@@ -234,6 +284,50 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(account.TenantId,ambiguous,account.AccountId,command,_ => { calls++; throw new SocialProviderException("provider_unavailable"); },ct));
         var replay = await executor.ExecuteAsync(account.TenantId,ambiguous,account.AccountId,command,Send,ct);
         Assert.Equal("ambiguous",replay.State); Assert.Equal(2,calls);
+    }
+
+    [Fact]
+    public async Task ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateConnectedAccountAsync(ct);
+        var other = await CreateConnectedAccountAsync(ct);
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+        var executor = GetRequiredService<SocialCommandExecutor>();
+        var plane = GetRequiredService<IInstagramOperatingPlane>();
+        var jobId = Guid.NewGuid().ToString("N");
+        using (currentTenant.Change(owner.TenantId))
+        {
+            await executor.ExecuteAsync(owner.TenantId, "external-sync", owner.AccountId, new SyncExternalPosts(),
+                _ => new(jobId, "succeeded"), ct);
+            await executor.ExecuteAsync(owner.TenantId, "queue-job", owner.AccountId, new RescheduleQueuedPosts("queue"),
+                _ => new("job-for-other-tenant", "succeeded"), ct);
+        }
+        using (currentTenant.Change(other.TenantId))
+        {
+            var foreignTenant = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                plane.ReadAsync(new ExternalPostsSyncStatus(jobId), cancellationToken: ct));
+            Assert.Equal("instagram_external_sync_not_found", foreignTenant.Code);
+
+            await executor.ExecuteAsync(other.TenantId, "older-account", owner.AccountId, new SyncExternalPosts(),
+                _ => new("job-for-previous-account", "succeeded"), ct);
+            await executor.ExecuteAsync(other.TenantId, "wrong-operation", other.AccountId, new RetryPost("post"),
+                _ => new("publishing-job", "succeeded"), ct);
+            foreach (var id in new[] { "job-for-previous-account", "publishing-job" })
+            {
+                var foreignJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                    plane.ReadAsync(new ExternalPostsSyncStatus(id), cancellationToken: ct));
+                Assert.Equal("instagram_external_sync_not_found", foreignJob.Code);
+            }
+            await executor.ExecuteAsync(other.TenantId, "queue-for-prior-account", owner.AccountId, new DeleteAllPublishingQueues(),
+                _ => new("queue-job-for-previous-account", "succeeded"), ct);
+            foreach (var id in new[] { "job-for-other-tenant", "queue-job-for-previous-account", "publishing-job" })
+            {
+                var foreignJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                    plane.ReadAsync(new PublishingQueueJob(id), cancellationToken: ct));
+                Assert.Equal("instagram_queue_job_not_found", foreignJob.Code);
+            }
+        }
     }
 
     [Fact]

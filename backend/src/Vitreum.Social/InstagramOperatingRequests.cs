@@ -5,15 +5,20 @@ public abstract record InstagramRead;
 public abstract record InstagramCommand;
 public sealed record AccountCapabilities() : InstagramRead;
 public sealed record AccountHealth(string? Status = null, bool IncludeSummary = false) : InstagramRead;
+public sealed record BoundAccountHealth() : InstagramRead;
+public sealed record CheckAccountHealth() : InstagramRead;
 public sealed record AccountPosts() : InstagramRead;
-public sealed record AccountStories(string Type = "story", bool IncludeExpired = false) : InstagramRead;
-public sealed record AccountRelationship(string UserId, bool Refresh = false) : InstagramRead;
+public enum InstagramStoryFeed { Story, Live }
+public sealed record AccountStories(InstagramStoryFeed Feed = InstagramStoryFeed.Story, bool IncludeExpired = false,
+    int? RetainedLimit = null) : InstagramRead;
+public sealed record AccountRelationship(string? UserId = null, bool Refresh = false, string? ConversationId = null) : InstagramRead;
 public sealed record AccountMention(string MentionId, string Kind) : InstagramRead;
-public sealed record AccountMentions(string Type = "tagged") : InstagramRead;
+public sealed record AccountMentions() : InstagramRead;
 public sealed record AccountProfileLookup(string Username) : InstagramRead;
 public sealed record MessagingProfile() : InstagramRead;
 public sealed record WebhookSubscription() : InstagramRead;
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
+public sealed record ValidateMedia(string Url) : InstagramRead;
 public sealed record PublishingLimits() : InstagramRead;
 public sealed record DailyUsage(DateOnly? Date = null) : InstagramRead;
 public enum InstagramSoundKind { Music, OriginalSound }
@@ -24,17 +29,19 @@ public sealed record PostCollaborators(string PlatformPostId) : InstagramRead;
 public sealed record HashtagPosts(string Hashtag) : InstagramRead;
 public sealed record Post(string PostId) : InstagramRead;
 public sealed record Posts() : InstagramRead;
-public sealed record ExternalPosts() : InstagramRead;
+public sealed record ExternalPosts(bool IncludeTotal = false) : InstagramRead;
+public sealed record ExternalPostsSyncStatus(string JobId) : InstagramRead;
 public sealed record PublishingQueues() : InstagramRead;
 public sealed record PublishingQueueDetails(string QueueId) : InstagramRead;
 public sealed record PublishingQueueSlots(string QueueId, int? Count = null) : InstagramRead;
 public sealed record NextPublishingQueueSlot(string QueueId) : InstagramRead;
+public sealed record PublishingQueueJob(string JobId) : InstagramRead;
 public enum InstagramInboxStatus { Active, Archived }
 public enum InstagramInboxDirection { Incoming, Outgoing }
 public enum InstagramCommentedPostSort { Newest, Oldest, MostComments, FewestComments }
 public sealed record Conversations(InstagramInboxStatus? Status = null, bool OnlyUnread = false,
     IReadOnlyList<string>? Tags = null, DateTimeOffset? UpdatedSince = null,
-    bool OldestFirst = false, bool IncludeTotal = false) : InstagramRead;
+    bool OldestFirst = false, bool IncludeTotal = false, bool IncludeUnreadCount = false) : InstagramRead;
 public sealed record FindConversations(string Search) : InstagramRead;
 public sealed record Conversation(string ConversationId) : InstagramRead;
 public sealed record Messages(string ConversationId, bool NewestFirst = false) : InstagramRead;
@@ -45,15 +52,29 @@ public sealed record CommentedPosts(long? MinimumComments = null, DateTimeOffset
     InstagramCommentedPostSort? Sort = null) : InstagramRead;
 public sealed record Comments(string PostId, string? ParentCommentId = null) : InstagramRead;
 public sealed record Mentions(bool OldestFirst = false) : InstagramRead;
-public sealed record MetricCatalog() : InstagramRead;
-public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
+public sealed record MentionsSyncStatus(string JobId) : InstagramRead;
+public sealed record CommentAutomations(string? Search = null) : InstagramRead;
+public sealed record CommentAutomation(string AutomationId, bool IncludeKeywordMisses = false) : InstagramRead;
+public enum InstagramAutomationRunStatus { Live, Paused, Completed, Exited, Failed }
+public sealed record CommentAutomationRuns(string AutomationId, InstagramAutomationRunStatus? Status = null) : InstagramRead;
+public enum InstagramMetricArea { Accounts, Posts, Insights, Inbox }
+public enum InstagramMetricPeriod { Total, Day, Week, Month }
+public enum InstagramAccountMetricGroup { Account, Platform, None }
+public enum InstagramMetricAttribution { Publish, Received }
+public enum InstagramInsightPeriod { Total, Day }
+public enum InstagramInsightGroup { Demographic, Hour, MediaProductType, FollowType, ContactButtonType }
+public enum InstagramInsightTimeframe { ThisWeek, ThisMonth }
+public sealed record MetricCatalog(InstagramMetricArea? Area = null) : InstagramRead;
+public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null, IReadOnlyList<string>? Metrics = null,
+    InstagramMetricPeriod? Period = null, InstagramAccountMetricGroup? Group = null, InstagramMetricAttribution? Attribution = null) : InstagramRead;
 public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null) : InstagramRead;
-public sealed record Insights(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
+public sealed record Insights(DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null,
+    IReadOnlyList<string>? Metrics = null, InstagramInsightPeriod? Period = null, InstagramInsightGroup? Group = null,
+    IReadOnlyList<string>? Breakdown = null, InstagramInsightTimeframe? Timeframe = null) : InstagramRead;
 public sealed record InboxMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
 public sealed record PostWindow(string WindowId) : InstagramRead;
 public sealed record PostWindows(string? Status = null) : InstagramRead;
 public sealed record Job(string JobId) : InstagramRead;
-public sealed record CheckAccountHealth() : InstagramCommand;
 public sealed record RepairWebhookSubscription() : InstagramCommand;
 public sealed record UpdateAccountSettings(string? DisplayName = null, string? Username = null) : InstagramCommand;
 public sealed record UpdateMessagingProfileSettings(
@@ -63,7 +84,6 @@ public sealed record UpdateMessagingProfileSettings(
     bool ClearIceBreakers = false) : InstagramCommand;
 public sealed record CreateMediaUploadLink() : InstagramCommand;
 public sealed record SetPostCommentSettings(string PostId, bool Enabled) : InstagramCommand;
-public sealed record ValidateMedia(string Url) : InstagramCommand;
 public sealed record BeginUpload(string Filename, string ContentType, long? Size = null) : InstagramCommand;
 public sealed record CompleteUpload(string UploadId) : InstagramCommand;
 public sealed record PrepareMedia(string Url, InstagramPostKind Kind = InstagramPostKind.Feed) : InstagramCommand;
@@ -106,7 +126,12 @@ public sealed record DeleteComment(string CommentId) : InstagramCommand;
 public sealed record LikePost(string PostId) : InstagramCommand;
 public sealed record UnlikePost(string PostId) : InstagramCommand;
 public sealed record SyncMentions() : InstagramCommand;
-public sealed record ReplyMention(string MentionId, string Text) : InstagramCommand;
+public sealed record ReplyMention(string MentionId, string Text, string? Cursor = null, bool OldestFirst = false, int Limit = 50) : InstagramCommand;
 public sealed record CreatePostWindow(string? PostId = null, string? Url = null, int? TrackingDays = null, string RequestedBy = "api") : InstagramCommand;
 public sealed record DeletePostWindow(string WindowId) : InstagramCommand;
+public sealed record ActivateCommentAutomation(string AutomationId) : InstagramCommand;
+public sealed record PauseCommentAutomation(string AutomationId) : InstagramCommand;
+public sealed record DeleteCommentAutomation(string AutomationId) : InstagramCommand;
+public sealed record DuplicateCommentAutomation(string AutomationId, string? Name = null) : InstagramCommand;
+public sealed record CreateKeywordCommentAutomation(string PostId, string Name, IReadOnlyList<string> Keywords, string DirectMessage) : InstagramCommand;
 public sealed record MetricReport(string AdAccountId, DateOnly From, DateOnly To, string Source) : InstagramCommand;

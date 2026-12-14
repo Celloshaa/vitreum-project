@@ -1,4 +1,12 @@
-import type { InstagramPublishRequest } from "@/api/instagramPublishing";
+import { useMutation } from "@tanstack/react-query";
+
+import {
+  checkInstagramMedia,
+  createInstagramMediaUploadLink,
+  getInstagramMediaUploadLink,
+  type InstagramPublishRequest
+} from "@/api/instagramPublishing";
+import { ActionButton } from "@/shared/ActionButton";
 
 type Media = NonNullable<NonNullable<InstagramPublishRequest["post"]>["media"]>[number];
 
@@ -24,6 +32,60 @@ export function readPublishingMedia(fields: FormData): Media[] {
   });
 }
 
+function CheckMedia({ url, index }: { url: string; index: number }) {
+  const check = useMutation({ mutationFn: () => checkInstagramMedia(url) });
+  const result = check.data;
+  const error = result?.errorCode === "unreachable" ? "The media URL could not be reached."
+    : result?.errorCode === "address_not_allowed" ? "Use a public media URL."
+    : "The file could not be validated as supported media.";
+  return <div className="space-y-1">
+    <ActionButton type="button" quiet disabled={check.isPending || !/^https?:\/\//i.test(url)} onClick={() => check.mutate()}>Check media item {index + 1}</ActionButton>
+    {check.isError && <p role="alert">{check.error.message}</p>}
+    {result && <p role="status">{result.valid
+      ? [result.format, result.contentType,
+        result.size != null ? `${result.size.toLocaleString()} bytes` : undefined,
+        result.width != null && result.height != null ? `${result.width} × ${result.height}` : undefined,
+        result.inspection === "decoded" ? "Decoded" : "Header inspected",
+        result.withinInstagramLimit === false ? "Exceeds Instagram size limit" : undefined
+      ].filter(Boolean).join(" · ")
+      : error}</p>}
+  </div>;
+}
+
+export function InstagramMediaUploadLink({ onFiles }: { onFiles: (urls: string[]) => void }) {
+  const create = useMutation({ mutationFn: () => createInstagramMediaUploadLink(crypto.randomUUID()) });
+  const link = create.data;
+  const refresh = useMutation({
+    mutationFn: () => getInstagramMediaUploadLink(link?.id ?? ""),
+    onSuccess: result => {
+      const urls = (result.files ?? []).map(file => file.url).filter((url): url is string => Boolean(url));
+      if (urls.length) onFiles(urls);
+    }
+  });
+  const current = refresh.data ?? link;
+  return <div className="space-y-2 rounded-xl border border-white/15 p-3">
+    <div>
+      <p className="font-medium">Upload from this device</p>
+      <p className="text-sm opacity-80">Create a temporary upload page, add files there, then bring the completed files back into this post.</p>
+    </div>
+    {!link ? (
+      <ActionButton type="button" quiet disabled={create.isPending} onClick={() => create.mutate()}>
+        Create temporary upload page
+      </ActionButton>
+    ) : (
+      <div className="flex flex-wrap items-center gap-2">
+        <a href={link.uploadUrl} target="_blank" rel="noopener noreferrer" className="underline">Open temporary upload page</a>
+        <ActionButton type="button" quiet disabled={refresh.isPending || !link.id} onClick={() => refresh.mutate()}>
+          Use uploaded files
+        </ActionButton>
+      </div>
+    )}
+    {create.isError && <p role="alert">{create.error.message}</p>}
+    {refresh.isError && <p role="alert">{refresh.error.message}</p>}
+    {current && <p role="status">Upload page status: {current.status ?? "pending"}{(current.files?.length ?? 0) > 0 ? " - " + current.files?.length + " file(s) ready" : ""}</p>}
+  </div>;
+}
+
 export function InstagramPublishMediaDetails({ urls, fieldClass }: { urls: string[]; fieldClass: string }) {
   return <details>
     <summary className="cursor-pointer">Individual media settings</summary>
@@ -31,6 +93,7 @@ export function InstagramPublishMediaDetails({ urls, fieldClass }: { urls: strin
       {urls.length === 0 && <p>Add media URLs to edit their settings.</p>}
       {urls.map((url, index) => <fieldset key={`${index}:${url}`} className="space-y-2 rounded-xl border border-white/15 p-3">
         <legend>Media item {index + 1}</legend>
+        <CheckMedia url={url} index={index} />
         <label className="block"><span>Format for item {index + 1}</span><select name={`media-${index}-contentType`} className={fieldClass}>
           <option value="">Use the post’s default format</option>
           <option value="image/jpeg">JPEG</option><option value="image/png">PNG</option>

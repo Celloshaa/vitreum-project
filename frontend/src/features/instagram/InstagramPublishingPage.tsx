@@ -22,9 +22,14 @@ import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramCollaborations } from "./InstagramCollaborations";
 import { InstagramPostActions } from "./InstagramPostActions";
 import { InstagramPostRecycling } from "./InstagramPostRecycling";
+import { InstagramPublishingQueuePicker } from "./InstagramPublishingQueuePicker";
+import { InstagramPublishingQueueSettings } from "./InstagramPublishingQueueSettings";
+import { InstagramCommentAutomations } from "./InstagramCommentAutomations";
+import { InstagramExternalPosts } from "./InstagramExternalPosts";
+import { InstagramPublishedMedia } from "./InstagramPublishedMedia";
 import { InstagramComments } from "./InstagramComments";
 import { InstagramPublishingTags, readPublishingTags } from "./InstagramPublishingTags";
-import { InstagramPublishMediaDetails, readPublishingMedia, splitPublishingUrls } from "./InstagramPublishingMedia";
+import { InstagramMediaUploadLink, InstagramPublishMediaDetails, readPublishingMedia, splitPublishingUrls } from "./InstagramPublishingMedia";
 
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
 
@@ -212,6 +217,7 @@ export default function InstagramPublishingPage() {
   const status = useInstagramStatus(Boolean(session.data?.authenticated));
   const connected = status.data?.state === "connected";
   const [kind, setKind] = useState("feed");
+  const [mode, setMode] = useState("draft");
   const [reelSound, setReelSound] = useState<InstagramReelSound>();
   const [composerVersion, setComposerVersion] = useState(0);
   const [mediaText, setMediaText] = useState("");
@@ -241,7 +247,7 @@ export default function InstagramPublishingPage() {
     const trial = fields.get("trialGraduation");
     const media = readPublishingMedia(fields);
     const schedule = String(fields.get("scheduledFor") ?? "");
-    const mode = fields.get("mode");
+    const queueId = String(fields.get("publishingQueueId") ?? "");
     const scheduled = mode === "schedule" || mode === "review";
     if (scheduled && !schedule) {
       setFeedback("Choose when the post should publish.");
@@ -267,6 +273,7 @@ export default function InstagramPublishingPage() {
     const options: NonNullable<NonNullable<InstagramPublishRequest["post"]>["options"]> = {
       ...(mode === "draft" ? { isDraft: true } : {}),
       ...(mode === "review" ? { requiresApproval: true } : {}),
+      ...(mode === "queue" ? { usePublishingQueue: true, ...(queueId ? { publishingQueueId: queueId } : {}) } : {}),
       ...(firstComment ? { firstComment } : {}),
       ...(collaborators.length ? { collaborators } : {}),
       ...(sponsors.length ? { brandedContentSponsors: sponsors } : {}),
@@ -305,6 +312,7 @@ export default function InstagramPublishingPage() {
         setFeedback(mode === "draft" ? "Draft saved." : mode === "review" ? "Post submitted for review." : "Publishing request received.");
         form.reset();
         setKind("feed");
+        setMode("draft");
         setReelSound(undefined);
         setComposerVersion(version => version + 1);
         setMediaText("");
@@ -363,6 +371,8 @@ export default function InstagramPublishingPage() {
                   <span>Public HTTPS media URLs, one per line</span>
                   <textarea className={fieldClass} name="media" value={mediaText} onChange={(event) => setMediaText(event.target.value)} required rows={2} />
                 </label>
+                <InstagramMediaUploadLink onFiles={(urls) => setMediaText(current =>
+                  Array.from(new Set([...splitPublishingUrls(current), ...urls])).join("\n"))} />
                 <InstagramPublishMediaDetails urls={splitPublishingUrls(mediaText)} fieldClass={fieldClass} />
                 <details>
                   <summary className="cursor-pointer">Instagram post options</summary>
@@ -442,27 +452,33 @@ export default function InstagramPublishingPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1">
                     <span>When to publish</span>
-                    <select className={fieldClass} name="mode">
+                    <select className={fieldClass} name="mode" value={mode} onChange={event => setMode(event.target.value)}>
                       <option value="draft">Save draft</option>
                       <option value="now">Publish now</option>
                       <option value="schedule">Schedule</option>
                       <option value="review">Schedule after approval</option>
+                      <option value="queue">Use a publishing queue</option>
                     </select>
                   </label>
                   <label className="space-y-1">
                     <span>Scheduled time</span>
-                    <input className={fieldClass} type="datetime-local" name="scheduledFor" />
+                    <input className={fieldClass} type="datetime-local" name="scheduledFor" disabled={mode === "queue"} />
                   </label>
                 </div>
+                {mode === "queue" && <InstagramPublishingQueuePicker username={status.data?.username} fieldClass={fieldClass} />}
                 <ActionButton type="submit" disabled={publish.isPending}>
                   {publish.isPending ? "Submitting…" : "Submit post"}
                 </ActionButton>
                 {feedback ? <p role="status">{feedback}</p> : null}
               </form>
               <div className="mt-4"><InstagramPublishingLimits /></div>
+              <div className="mt-4"><InstagramPublishingQueueSettings username={status.data?.username} fieldClass={fieldClass} /></div>
               <div className="mt-4"><InstagramHashtagResearch /></div>
+              <div className="mt-4"><InstagramPublishedMedia username={status.data?.username} fieldClass={fieldClass} /></div>
               <div className="mt-4"><InstagramCollaborations /></div>
               <div className="mt-4"><InstagramComments /></div>
+              <div className="mt-4"><InstagramCommentAutomations fieldClass={fieldClass} posts={posts.data?.items ?? []} /></div>
+              <div className="mt-4"><InstagramExternalPosts fieldClass={fieldClass} /></div>
             </SurfaceCard.Content>
           </SurfaceCard>
           <SurfaceCard>

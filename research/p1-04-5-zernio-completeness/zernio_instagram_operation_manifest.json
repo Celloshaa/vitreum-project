@@ -535,6 +535,17 @@
     },
     {
       "area": "automation_primitives",
+      "operationId": "duplicateAutomation",
+      "method": "POST",
+      "path": "/automations/{automationId}/duplicate",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Copy an automation, paused (a workflow or a sequence as a draft)"
+    },
+    {
+      "area": "automation_primitives",
       "operationId": "startAutomationRun",
       "method": "POST",
       "path": "/automations/{automationId}/run",
@@ -1887,16 +1898,6 @@
       "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
     },
     {
-      "operationId": "duplicateAutomation",
-      "method": "POST",
-      "path": "/automations/{automationId}/duplicate",
-      "tags": [
-        "Automations"
-      ],
-      "summary": "Copy an automation, paused (a workflow or a sequence as a draft)",
-      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
-    },
-    {
       "operationId": "exportCollectedContacts",
       "method": "GET",
       "path": "/automations/collected-contacts/export",
@@ -1905,16 +1906,6 @@
       ],
       "summary": "Download, as CSV, the people your comment automations sent a DM to (at most 10,000 rows)",
       "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
-    },
-    {
-      "operationId": "getAd",
-      "method": "GET",
-      "path": "/ads/{adId}",
-      "tags": [
-        "Ads"
-      ],
-      "summary": "Get one ad with the fields needed to manage it",
-      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
     },
     {
       "operationId": "getAdAccountHealth",
@@ -1934,6 +1925,16 @@
         "Ads"
       ],
       "summary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta",
+      "exclusionReason": "This is an Instagram partnership ad capability. Typed product implementation awaits the separately scoped Meta ads binding. The customer capability matrix tracks it as missing."
+    },
+    {
+      "operationId": "getAd",
+      "method": "GET",
+      "path": "/ads/{adId}",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Get one ad with the fields needed to manage it",
       "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
     },
     {

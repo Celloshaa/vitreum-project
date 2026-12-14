@@ -101,6 +101,57 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task MediaUploadLinkCreateAndRefreshUseTheBoundPublishingPlane()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        var requestId = Guid.NewGuid();
+        Assert.IsType<UnauthorizedResult>((await controller.CreateMediaUploadLink(new(requestId), ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+
+        using var createdJson = JsonDocument.Parse("""
+            {"id":"upload_link_1","uploadUrl":"https://uploads.example.test/link/1","status":"pending","files":[],
+             "expiresAt":"2026-12-14T12:30:00Z","createdAt":"2026-12-14T12:00:00Z","completedAt":null}
+            """);
+        probe.Write = new("upload_link_1", "confirmed", new("createMediaUploadLink",
+            InstagramProviderResponseRegistry.DeserializeResponse("createMediaUploadLink", createdJson.RootElement)));
+        var created = (await controller.CreateMediaUploadLink(new(requestId), ct)).Value;
+        Assert.Equal("upload_link_1", created?.Id);
+        Assert.Equal("https://uploads.example.test/link/1", created?.UploadUrl);
+        Assert.Equal("pending", created?.Status);
+        Assert.Equal(new Vitreum.Social.CreateMediaUploadLink(), probe.Command);
+        Assert.Equal($"admin.customer.media-upload-link:{requestId:N}", probe.CommandIdentity);
+
+        using var completedJson = JsonDocument.Parse("""
+            {"id":"upload_link_1","uploadUrl":"https://uploads.example.test/link/1","status":"completed",
+             "files":[{"type":"image","url":"https://media.example.test/photo.jpg","filename":"photo.jpg",
+                       "size":123,"mimeType":"image/jpeg"}],
+             "expiresAt":"2026-12-14T12:30:00Z","createdAt":"2026-12-14T12:00:00Z","completedAt":"2026-12-14T12:05:00Z"}
+            """);
+        probe.Result = new("getMediaUploadLink",
+            InstagramProviderResponseRegistry.DeserializeResponse("getMediaUploadLink", completedJson.RootElement));
+        var refreshed = (await controller.GetMediaUploadLink("upload_link_1", ct)).Value;
+        Assert.Equal(new MediaUploadLink("upload_link_1"), probe.Read);
+        Assert.Equal("completed", refreshed?.Status);
+        var file = Assert.Single(refreshed?.Files ?? []);
+        Assert.Equal("image", file.Type);
+        Assert.Equal("https://media.example.test/photo.jpg", file.Url);
+        Assert.Equal("photo.jpg", file.Filename);
+        Assert.Equal(123m, file.Size);
+        Assert.Equal("image/jpeg", file.MimeType);
+    }
+
+    [Fact]
     public async Task HashtagResearchUsesTheAuthenticatedAccountAndNormalizesTheSearch()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -445,7 +496,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         : IInstagramOperatingPlane
     {
         public InstagramProviderResult Result { get; set; } = new("test.operation", new TestPayload());
-        public InstagramWriteResult Write { get; } = new("resource", "confirmed");
+        public InstagramWriteResult Write { get; set; } = new("resource", "confirmed");
         public InstagramRead? Read { get; private set; }
         public InstagramCommand? Command { get; private set; }
         public SocialPageRequest? Page { get; private set; }

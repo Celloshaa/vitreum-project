@@ -3,8 +3,8 @@
   "baseline": "210857828288a008acd5ccd86205359ab7f2e940",
   "provider": {
     "url": "https://zernio.com/openapi-v2.json",
-    "version": "2.20261213.181644",
-    "sha256": "819557ac1bb91197953134f811c14e33d56f5ac380195b4edd2fe716550d93fa"
+    "version": "2.20261214.94315",
+    "sha256": "e75e92e0e61315d79ffe5d656d04141b3b8c2dd361e8026571b68b7b0d60df32"
   },
   "inventorySources": [
     "instagram_v2_operation_manifest.json",
@@ -19,7 +19,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Activate an automation; a comment automation can also answer the comments left in the last hours. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Activation currently applies to future comments. Provider rewind can send messages to historical commenters and remains open, as do other applicable kinds.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "activateAutomation",
@@ -27,18 +27,28 @@
         "operationSummary": "Activate an automation; a comment automation can also answer the comments left in the last hours"
       },
       "requestSha256": "07e87983f3fc8d06aaa16c4cb971c94ca9bb14f135e2831cff1dbb27b118b58c",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "ActivateCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         },
         {
           "field": "rewind",
@@ -329,8 +339,8 @@
       "path": "/accounts/{accountId}/health-checks",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The connected customer can inspect the bound account's recorded health or explicitly probe Instagram for live health, permissions, issues and recommendations. The report carries account availability and restrictions without provider administrative identifiers or other platform data.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAccountHealthCheck"
@@ -342,17 +352,22 @@
           "entryPoint": "CheckAccountHealth"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.Check via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram account health → Check account now",
+      "tests": [
+        "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
+        "DashboardPage.test.tsx",
+        "SocialTransportTests.LiveAccountHealthProjectsTheProviderPermissionVerdict"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The current tenant's connected account supplies the account ID and the response account/platform are checked before projection.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },
@@ -1178,10 +1193,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountBoost",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Boost an existing post as an ad in an ad account"
       },
-      "requestSha256": "c3caa49612523d02e03e8b8db21863a7224775f4bc3e4b93258d8cc807f13141",
+      "requestSha256": "44d5213446a88e1d83274e25e1f5a0a8f3ee86cebab33f26125f0338083486be",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -2752,10 +2767,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountCreative",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation"
       },
-      "requestSha256": "66b011bc30d3e375c98e57002af3cb45950f98b9bc71676d90a5bd765bf9cec8",
+      "requestSha256": "42a8a6c5e6f25309fe11bd36e3ced3bbf5e17ec4e1bf64dc48aebc4e05d67779",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -3031,10 +3046,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountMessagingAd",
-        "reviewedOpenApiVersion": "2.20261214.103443",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Create a click-to-message or click-to-call ad in a Meta ad account"
       },
-      "requestSha256": "779ac5430c4f6d9126236e7ddfc1ccb2cfd44c72d356d1155a6826b8205bc17f",
+      "requestSha256": "0bccbf780979f532e836b4f3a3e4427c10aa954a7adea3b9322b54048297827b",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -7163,6 +7178,37 @@
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "providerDescription": "The Instagram account the ad runs as (the creative's instagram_user_id), on create and with adSetId alike. Omitted, it is the Instagram account linked to the Page. Given, it is never swapped: one the ad account cannot use fails with insufficient_permissions on instagramAccountId. List the usable ones with GET /ad-accounts/{adAccountId}/instagram-identities."
+        },
+        {
+          "field": "conversionEvent",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "INITIATED_CHECKOUT",
+              "ADD_TO_CART",
+              "ADD_PAYMENT_INFO",
+              "ADD_TO_WISHLIST",
+              "COMPLETE_REGISTRATION",
+              "START_TRIAL",
+              "SUBSCRIBE",
+              "CONTENT_VIEW",
+              "SEARCH"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "Customer-selectable optimization event for OFFSITE_CONVERSIONS is present in the current provider contract but not yet bound through the typed Vitreum messaging-ad capability.",
+          "providerDescription": "The standard pixel event the ad set optimizes for. Required with optimizationGoal OFFSITE_CONVERSIONS, refused otherwise."
+        },
+        {
+          "field": "pixelId",
+          "schema": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "status": "missing_must_implement",
+          "reason": "Customer Meta pixel/dataset selection for OFFSITE_CONVERSIONS is present in the current provider contract but not yet bound through the typed Vitreum messaging-ad capability.",
+          "providerDescription": "The Meta pixel (dataset) that records the conversion. Required with optimizationGoal OFFSITE_CONVERSIONS, refused otherwise."
         }
       ]
     },
@@ -7178,10 +7224,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountPreview",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative"
       },
-      "requestSha256": "47d175367d1d7d215c3d4f7b542ae1ed144bd37f6dd36d62dc079e92b777822b",
+      "requestSha256": "feb68830bd2740ffbe6d188abe25d2cf83ecb764161f3bbfae38dbc41240f447",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -7272,7 +7318,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Create an automation of any kind. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "The bound-account customer can create a paused private reply for exact-word matches on a published Instagram post. Other automation kinds and advanced comment features such as follower gates, ad targets, timing, moderation steps, contact collection and integrations remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAutomation",
@@ -7280,10 +7326,19 @@
         "operationSummary": "Create an automation of any kind"
       },
       "requestSha256": "9734b86fcd95cb2704238495a723c17ebd708c844e93621eee224b8234d92086",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CreateKeywordCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.CreateKeywordAutomation via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → Create keyword automation → POST /api/admin/instagram/automations",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.KeywordCommentAutomationUsesOnlyTheBoundPublishedPostAndStartsPaused",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -7292,14 +7347,16 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The existing command executor derives the provider idempotency key and rejects changed intent.",
+          "vitreumField": "InstagramKeywordAutomationRequest.RequestId"
         },
         {
           "field": "name",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The Admin form validates and trims a nonempty name for the paused Instagram comment automation.",
+          "vitreumField": "CreateKeywordCommentAutomation.Name"
         },
         {
           "field": "description",
@@ -7317,7 +7374,7 @@
           "field": "trigger",
           "schema": {},
           "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open.",
           "providerDescription": "What starts it. Its type decides the kind: comment.keyword is comment to DM, enrolled a sequence, schedule an ad rule."
         },
         {
@@ -7360,13 +7417,13 @@
           "field": "limits",
           "schema": {},
           "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open."
         },
         {
           "field": "graph",
           "schema": {},
           "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open."
         },
         {
           "field": "contactGate",
@@ -8070,8 +8127,7 @@
       "reason": "Vitreum has the official connection or disconnect flow. Full equivalence to the customer-relevant parts of this request is pending field and account-restriction verification.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createConnection",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "operationId": "createConnection"
       },
       "requestSha256": "653693c5753f8ef306c59b72582d6a9a467db6c65e81045c1ef48a22c6b09650",
       "adapterMappings": [
@@ -8793,8 +8849,8 @@
       "path": "/accounts/{accountId}/external-posts/syncs",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customers can sync their latest posts or find a specific Instagram post by URL or platform ID. The accepted job ID is retained in the existing command ledger, and the customer can inspect the completed result.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createExternalPostsSync"
@@ -8806,17 +8862,22 @@
           "entryPoint": "SyncExternalPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramExternalPostsController.Sync via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Posts published outside Vitreum → /api/admin/instagram/external-posts/syncs",
+      "tests": [
+        "SocialTransportTests.ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The connected tenant account supplies the provider identifier.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "header.idempotency-key",
@@ -8825,8 +8886,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The existing command executor derives the provider idempotency key and rejects changed intent.",
+          "vitreumField": "InstagramExternalPostsSyncRequest.RequestId"
         },
         {
           "field": "url",
@@ -8834,8 +8896,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The Admin action accepts a post or reel link on Instagram and forwards the canonical HTTPS URL.",
+          "vitreumField": "SyncExternalPosts.Url"
         },
         {
           "field": "postId",
@@ -8843,8 +8906,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The Admin action accepts an Instagram platform post identifier, as an alternative to the link.",
+          "vitreumField": "SyncExternalPosts.PostId"
         }
       ]
     },
@@ -9113,8 +9177,8 @@
       "path": "/media/upload-links",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Fresh Zernio v2 confirms this creates a 30-minute browser upload page. Vitreum now exposes it through the authenticated Instagram publishing composer and preserves the typed upload-link payload for customer use.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaUploadLink"
@@ -9126,9 +9190,12 @@
           "entryPoint": "CreateMediaUploadLink"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.CreateMediaUploadLink -> AdminInstagramOperations.ExecuteAsync -> CreateMediaUploadLink",
+      "productReachability": "InstagramPublishingMedia.InstagramMediaUploadLink -> createInstagramMediaUploadLink",
+      "tests": [
+        "AdminInstagramOperationsTests.MediaUploadLinkCreateAndRefreshUseTheBoundPublishingPlane",
+        "InstagramPublishingPage.test.tsx: creates a temporary upload page and adds completed files to the composer"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -9137,8 +9204,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "The customer request UUID is bound into the existing Social command identity and emitted as the provider Idempotency-Key; callers never supply a raw provider header.",
+          "vitreumField": "InstagramMediaUploadLinkRequest.RequestId -> commandIdentity -> Idempotency-Key"
         }
       ]
     },
@@ -9149,8 +9217,8 @@
       "path": "/mentions/{mentionId}/replies",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Replies to a caption or comment after proving the provider mention ID belongs to the bound Instagram account on the same scoped list page. Uses the existing outbound idempotency ledger.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMentionReply"
@@ -9162,9 +9230,12 @@
           "entryPoint": "ReplyMention"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMentionsController.Reply → AdminInstagramOperations",
+      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "tests": [
+        "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
+        "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
+      ],
       "payload": [
         {
           "field": "path.mentionId",
@@ -9172,8 +9243,9 @@
             "type": "string",
             "pattern": "^[0-9a-f]{24}$"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "ReplyMention.MentionId"
         },
         {
           "field": "header.idempotency-key",
@@ -9182,8 +9254,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         },
         {
           "field": "text",
@@ -9191,8 +9264,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "ReplyMention.Text"
         }
       ]
     },
@@ -9720,10 +9794,9 @@
       "reason": "A product path exists. Open payload rows include cloud drive asset references and other cross-cutting features. Remaining options need product and live acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPost",
-        "reviewedOpenApiVersion": "2.20261214.110610"
+        "operationId": "createPost"
       },
-      "requestSha256": "cef94c4e2fa919d5d587b43cf9a03797b60e5fbf2f8d7f9be6cc75d1d639b75c",
+      "requestSha256": "74adc632e826ef8d8dd7fcccdccd4dba2c9718dd7d1b8de3072a49402adb4352",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -10759,10 +10832,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostEdit",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Edit a published post on its platform"
       },
-      "requestSha256": "b0666ad14432db6c3713658eccc71f47188544ff6401dc41f7e9f7f6db3fecfd",
+      "requestSha256": "cdb193ad8bf1bc64b7e57c7a14f8ab45103eaa9599a62716050ef7070af727d9",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -10776,7 +10849,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Import posts from a CSV, delete posts, or reshuffle a queue. A typed adapter already exists. The customer or operator path remains open.",
+      "reason": "Reshuffle the selected queue and inspect its tenant/account-bound job. Other provider post job types still lack complete customer invocation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostJob",
@@ -10790,9 +10863,13 @@
           "entryPoint": "RescheduleQueuedPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Reschedule → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -10946,8 +11023,9 @@
               "queueId"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "RescheduleQueuedPosts"
         },
         {
           "field": "{3}.type",
@@ -10955,24 +11033,27 @@
             "type": "string",
             "const": "queue_reshuffle"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "queue_reshuffle"
         },
         {
           "field": "{3}.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "{3}.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "RescheduleQueuedPosts.QueueId"
         }
       ]
     },
@@ -11008,8 +11089,7 @@
       "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPostPlatformDeletion",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "operationId": "createPostPlatformDeletion"
       },
       "requestSha256": "22856dc97e71b2f78ef088382f732b60ec32927c04ef730954b817613655593d",
       "adapterMappings": [
@@ -11330,8 +11410,8 @@
       "path": "/profiles/{profileId}/queues",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Creates a bound-profile queue using weekly slots, timezone, name, optional description, and active state. Uses the existing outbound command idempotency ledger.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createQueue"
@@ -11343,17 +11423,21 @@
           "entryPoint": "CreatePublishingQueueCommand"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Create → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueChangesKeepProfileAndScheduleTypedAndCanClearTheDescription",
+        "InstagramPublishingPage.test.tsx creates a publishing queue from a typed weekly schedule"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "header.idempotency-key",
@@ -11362,8 +11446,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         },
         {
           "field": "name",
@@ -11372,14 +11457,16 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.Name"
         },
         {
           "field": "description",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.Description"
         },
         {
           "field": "description{1}",
@@ -11387,16 +11474,18 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.Description"
         },
         {
           "field": "description{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Omitting the optional create description has the same result as assigning null.",
+          "vitreumField": "InstagramQueueSettings.Description"
         },
         {
           "field": "timezone",
@@ -11404,8 +11493,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.TimeZone"
         },
         {
           "field": "slots",
@@ -11413,8 +11503,9 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.Slots"
         },
         {
           "field": "slots[]",
@@ -11425,8 +11516,9 @@
               "time"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.Slots[]"
         },
         {
           "field": "slots[].dayOfWeek",
@@ -11435,8 +11527,9 @@
             "minimum": 0,
             "maximum": 6
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "DayOfWeek uses Sunday = 0 through Saturday = 6.",
+          "vitreumField": "InstagramQueueSettings.Slots[].Day"
         },
         {
           "field": "slots[].time",
@@ -11444,16 +11537,18 @@
             "type": "string",
             "pattern": "^([0-1][0-9]|2[0-3]):([0-5][0-9])$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Local TimeOnly is validated to minute precision and serialized as HH:mm in the queue time zone.",
+          "vitreumField": "InstagramQueueSettings.Slots[].Time"
         },
         {
           "field": "active",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.Active"
         }
       ]
     },
@@ -11917,10 +12012,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhook",
-        "reviewedOpenApiVersion": "2.20261214.112013",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Create a webhook"
       },
-      "requestSha256": "1c764c240e4f9b50c12db27ef6fa7178a0486962a1a4954345fc99263c831db4",
+      "requestSha256": "7bdb5b55b9cbd4221129c1c0c72a5c628bed8b9f0c2d562c08a5a87e94fb430e",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -12014,10 +12109,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createYouTubeVideoEdit",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Edit a YouTube video of the account, including one not published with Zernio"
       },
-      "requestSha256": "9227ac1a30134aa358f65dac4936d5356d45cd389195e83642d4e9ed83553598",
+      "requestSha256": "8ec1f29b566165a931ef88ec89fb715c5848ed735498d3842b45fd914ac4f1bb",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -12105,7 +12200,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Delete an automation. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteAutomation",
@@ -12113,18 +12208,28 @@
         "operationSummary": "Delete an automation"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "DeleteCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         }
       ]
     },
@@ -12642,8 +12747,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Remove the chosen profile queue while preserving existing post schedules and inspecting the resulting job.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteQueue"
@@ -12655,25 +12760,31 @@
           "entryPoint": "DeletePublishingQueueCommand"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Remove → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         },
         {
           "field": "header.idempotency-key",
@@ -12682,8 +12793,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         }
       ]
     },
@@ -12694,8 +12806,8 @@
       "path": "/profiles/{profileId}/queues",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Remove all profile queues while preserving existing post schedules and inspecting the resulting job.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteQueues"
@@ -12707,17 +12819,22 @@
           "entryPoint": "DeleteAllPublishingQueues"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.RemoveAll → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "header.idempotency-key",
@@ -12726,8 +12843,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         }
       ]
     },
@@ -12760,7 +12878,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Copy an automation, paused (a workflow or a sequence as a draft). The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Duplicates a bound Instagram comment automation as a paused copy. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "duplicateAutomation",
@@ -12768,18 +12886,28 @@
         "operationSummary": "Copy an automation, paused (a workflow or a sequence as a draft)"
       },
       "requestSha256": "68f6350fd50a1e01a68487c7065c89200e94e74d3e4fe533a753bb2f4cc9b731",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "DuplicateCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "InstagramCapabilityMappingTests.CommandsMapToCuratedPathAndBody",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         },
         {
           "field": "header.idempotency-key",
@@ -12788,8 +12916,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The existing command executor derives the provider idempotency key and rejects changed intent.",
+          "vitreumField": "InstagramAutomationActionRequest.RequestId"
         },
         {
           "field": "name",
@@ -12798,9 +12927,10 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The copy's name; \"<name> (copy)\" by default."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the optional copy name with the provider's 200 character limit.",
+          "providerDescription": "The copy's name; \"<name> (copy)\" by default.",
+          "vitreumField": "DuplicateCommentAutomation.Name"
         }
       ]
     },
@@ -12907,8 +13037,8 @@
       "path": "/accounts/{accountId}/capabilities",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The dashboard displays the bound Instagram account's supported post types and limits, direct messages, comment actions, mentions, profile settings, analytics, ads availability, capability restrictions and required scopes. The cross-platform reviews and playlists are outside the Instagram binding.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountCapabilities"
@@ -12918,23 +13048,23 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "AccountCapabilities"
-        },
-        {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.Capabilities via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram account health → Instagram account capabilities",
+      "tests": [
+        "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The connected tenant account supplies the provider identifier and the response account/platform are checked.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },
@@ -12994,8 +13124,8 @@
       "path": "/accounts/{accountId}/health",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The connected customer can inspect the bound account's recorded health or explicitly probe Instagram for live health, permissions, issues and recommendations. The report carries account availability and restrictions without provider administrative identifiers or other platform data.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountHealth"
@@ -13003,21 +13133,25 @@
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "BoundAccountHealth"
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.Get via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram account health",
+      "tests": [
+        "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The current tenant's connected account supplies the account ID and the response account/platform are checked before projection.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },
@@ -13085,8 +13219,8 @@
       "path": "/metrics/accounts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The connected customer can report account metrics with optional metric names, date bounds, period, attribution, aggregation and pagination. The account ID fixes the tenant and Instagram scope.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountMetrics"
@@ -13098,9 +13232,12 @@
           "entryPoint": "AccountMetrics"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMetricsController.Account via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram analytics → Load account metrics",
+      "tests": [
+        "SocialTransportTests.AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "query.accountId",
@@ -13108,9 +13245,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated account ids, up to 25.",
-          "providerDescription": "Comma-separated account ids, up to 25."
+          "status": "implemented",
+          "reason": "The connected tenant account supplies the provider identifier.",
+          "providerDescription": "Comma-separated account ids, up to 25.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.profileId",
@@ -13118,9 +13256,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "One profile id.",
-          "providerDescription": "One profile id."
+          "status": "implemented_equivalent",
+          "reason": "The Social operating plane selects one current connected Instagram account per tenant. Profile aggregates over other provider accounts are outside the tenant's Instagram binding.",
+          "providerDescription": "One profile id.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.metrics",
@@ -13128,9 +13267,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated metric names from the catalog. Defaults to every metric. Names: followers, followersGrowth, followersGrowthPercent, following, mediaCount, videoCount, tweetCount, postsCount, listedCount, pinCount, boardCount, monthlyViews, channelViews, profileLikes, impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, postCount.",
-          "providerDescription": "Comma-separated metric names from the catalog. Defaults to every metric. Names: followers, followersGrowth, followersGrowthPercent, following, mediaCount, videoCount, tweetCount, postsCount, listedCount, pinCount, boardCount, monthlyViews, channelViews, profileLikes, impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, postCount."
+          "status": "implemented",
+          "reason": "The customer's metric selection is passed as validated provider metric names.",
+          "providerDescription": "Comma-separated metric names from the catalog. Defaults to every metric. Names: followers, followersGrowth, followersGrowthPercent, following, mediaCount, videoCount, tweetCount, postsCount, listedCount, pinCount, boardCount, monthlyViews, channelViews, profileLikes, impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, postCount.",
+          "vitreumField": "AccountMetrics.Metrics"
         },
         {
           "field": "query.groupBy",
@@ -13138,9 +13278,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated groupings from the catalog, at most 2. Values: account, platform, none.",
-          "providerDescription": "Comma-separated groupings from the catalog, at most 2. Values: account, platform, none."
+          "status": "implemented",
+          "reason": "Supports account, platform and total groupings. Account and platform are each constant within a bound account.",
+          "providerDescription": "Comma-separated groupings from the catalog, at most 2. Values: account, platform, none.",
+          "vitreumField": "AccountMetrics.Group"
         },
         {
           "field": "query.fromDate",
@@ -13149,9 +13290,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "First day of the window, YYYY-MM-DD, inclusive.",
-          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive."
+          "status": "implemented",
+          "reason": "Uses the first day of the selected inclusive report window.",
+          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive.",
+          "vitreumField": "AccountMetrics.From"
         },
         {
           "field": "query.toDate",
@@ -13160,9 +13302,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "Last day of the window, YYYY-MM-DD, inclusive.",
-          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive."
+          "status": "implemented",
+          "reason": "Uses the last day of the inclusive report window, validating 366 days or 92 days for received attribution.",
+          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive.",
+          "vitreumField": "AccountMetrics.To"
         },
         {
           "field": "query.platform",
@@ -13187,9 +13330,10 @@
               "slack"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Only with profileId.",
-          "providerDescription": "Only with profileId."
+          "status": "implemented_equivalent",
+          "reason": "The bound account already identifies Instagram. The provider accepts platform only with profile scope.",
+          "providerDescription": "Only with profileId.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.granularity",
@@ -13202,9 +13346,10 @@
               "month"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "total: one row per group for the whole range. day, week (from Monday) or month: one row per group and period.",
-          "providerDescription": "total: one row per group for the whole range. day, week (from Monday) or month: one row per group and period."
+          "status": "implemented",
+          "reason": "The typed total, day, week and month selections map to provider granularity.",
+          "providerDescription": "total: one row per group for the whole range. day, week (from Monday) or month: one row per group and period.",
+          "vitreumField": "AccountMetrics.Period"
         },
         {
           "field": "query.attribution",
@@ -13215,9 +13360,10 @@
               "received"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "publish: each post counts on the day it was published. received: each interaction counts on the day it arrived, ranges up to 92 days.",
-          "providerDescription": "publish: each post counts on the day it was published. received: each interaction counts on the day it arrived, ranges up to 92 days."
+          "status": "implemented",
+          "reason": "Supports post publication and interaction receipt attribution.",
+          "providerDescription": "publish: each post counts on the day it was published. received: each interaction counts on the day it arrived, ranges up to 92 days.",
+          "vitreumField": "AccountMetrics.Attribution"
         },
         {
           "field": "query.limit",
@@ -13225,9 +13371,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "The Admin endpoint validates 1 through 100 rows.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -13235,9 +13382,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "The provider continuation is carried unchanged.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },
@@ -13249,7 +13397,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Inbox conversations can resolve an account-scoped participant relationship and refresh it. The provider also accepts comment author IDs from Instagram webhooks, but the standalone comment-activity path is still open. Meta only supplies a relationship when the person has messaged the connected account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountRelationship"
@@ -13261,17 +13409,21 @@
           "entryPoint": "AccountRelationship"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.Contact → AdminInstagramOperations → AccountRelationship",
+      "productReachability": "Inbox → selected conversation → Check Instagram contact relationship",
+      "tests": [
+        "SocialTransportTests.InstagramContactRelationshipResolvesTheParticipantWithinTheSameBoundAccount",
+        "InstagramInboxPage.test.tsx loads and refreshes the relationship for the selected Instagram conversation"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "path.userId",
@@ -13280,17 +13432,19 @@
             "pattern": "^[0-9]{1,30}$"
           },
           "status": "missing_must_implement",
-          "reason": "The Instagram-scoped id (IGSID) a webhook carries: sender.id of a message, author.id of a comment.",
-          "providerDescription": "The Instagram-scoped id (IGSID) a webhook carries: sender.id of a message, author.id of a comment."
+          "reason": "Conversation participants are implemented. The standalone comment-activity path is still open.",
+          "providerDescription": "The Instagram-scoped id (IGSID) a webhook carries: sender.id of a message, author.id of a comment.",
+          "vitreumField": "AccountRelationship.ConversationId resolves scoped ParticipantId"
         },
         {
           "field": "query.refresh",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow.",
-          "providerDescription": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow."
+          "providerDescription": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow.",
+          "vitreumField": "AccountRelationship.Refresh"
         }
       ]
     },
@@ -13302,11 +13456,11 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Read an ad as Zernio last synced it, with its creative and the rest of its stored fields on request. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram Ads are customer-relevant. The current provider adds reading an unstored platform ad through a specific connected Meta Ads account. Vitreum still needs typed access and scoped binding for that Ads operation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAd",
-        "reviewedOpenApiVersion": "2.20261214.103443",
+        "reviewedOpenApiVersion": "2.20261214.10925",
         "operationSummary": "Read an ad as Zernio last synced it, with its creative and the rest of its stored fields on request"
       },
       "requestSha256": "3a233582810f33848346ea61eb5ef5f84dca8e9cf3b47b1c17a7a642729d64d8",
@@ -13333,6 +13487,15 @@
           "status": "missing_must_implement",
           "reason": "Comma-separated: details (every other stored field: creative, targeting, budgets, schedule, tracking, sync state), post (the Zernio post the ad promotes). Metrics are GET /v2/metrics/ads.",
           "providerDescription": "Comma-separated: details (every other stored field: creative, targeting, budgets, schedule, tracking, sync state), post (the Zernio post the ad promotes). Metrics are GET /v2/metrics/ads."
+        },
+        {
+          "field": "query.accountId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "Resolve the supplied ad ID through an authorized, linked Meta Ads connection before retrieving and storing a previously unknown ad.",
+          "providerDescription": "The Meta ads connection that reaches the ad. With a Meta ad id that Zernio has not stored, Zernio reads the ad from Meta through it, stores it as the ads sync would, and answers it. Ignored when Zernio stores the ad."
         }
       ]
     },
@@ -13348,10 +13511,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountHealth",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp"
       },
-      "requestSha256": "b71017e278f3230543052c53065ef5ed4ab66e0af85edebf05609cb7091d2667",
+      "requestSha256": "1b48651d03c7e63390619ebf0fbd46a9349cba43396cc017fd44640d3358b2d8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13385,14 +13548,14 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Requires a separate Meta ads account connection with a linked Instagram account in a business portfolio and instagram_branded_content_ads_brand permission. The operation validates a creator post for boosting. The typed Vitreum ads-account ownership and consumer path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountPartnershipContent",
-        "reviewedOpenApiVersion": "2.20261214.103128",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta"
       },
-      "requestSha256": "819c50a134346a4260f9c28bd18370d028c8ed43912a2a8fcf49125cf7681243",
+      "requestSha256": "ed80f1434816822963bf3d99a1e0f364d4c4423e29c910f1bcdef52ead11addb",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13401,8 +13564,7 @@
         {
           "field": "path.adAccountId",
           "schema": {
-            "type": "string",
-            "description": "The Zernio ad account id."
+            "type": "string"
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
@@ -13411,7 +13573,6 @@
         {
           "field": "query.connectionId",
           "schema": {
-            "description": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
             "type": "string"
           },
           "status": "missing_must_implement",
@@ -13422,8 +13583,7 @@
           "field": "query.postUrl",
           "schema": {
             "type": "string",
-            "format": "uri",
-            "description": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost."
+            "format": "uri"
           },
           "status": "missing_must_implement",
           "reason": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost.",
@@ -13432,13 +13592,12 @@
         {
           "field": "query.instagramAccountId",
           "schema": {
-            "description": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account. Read only when the connection's Facebook Page has no Instagram account: then, omitted, the ad account's one linked Instagram account is used, and with several linked the read answers 422 instagram_business_account_unresolved listing them. An account not linked to the ad account answers the same 422.",
             "type": "string",
             "minLength": 1
           },
           "status": "missing_must_implement",
-          "reason": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account. Read only when the connection's Facebook Page has no Instagram account: then, omitted, the ad account's one linked Instagram account is used, and with several linked the read answers 422 instagram_business_account_unresolved listing them. An account not linked to the ad account answers the same 422.",
-          "providerDescription": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account. Read only when the connection's Facebook Page has no Instagram account: then, omitted, the ad account's one linked Instagram account is used, and with several linked the read answers 422 instagram_business_account_unresolved listing them. An account not linked to the ad account answers the same 422."
+          "reason": "The current provider contract lets the customer disambiguate the Instagram account used for partnership-content reads, but Vitreum has not yet exposed this query binding.",
+          "providerDescription": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account."
         }
       ]
     },
@@ -13722,7 +13881,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Get an automation. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAutomation",
@@ -13730,27 +13889,38 @@
         "operationSummary": "Get an automation"
       },
       "requestSha256": "019d6dfd06c00e1f8c44614f8bd23da2f34f551ec82a53f11b3777cf35382670",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Detail via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationsEnforceAccountAndProfileOwnershipAndPreservePagination",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "keywordMisses: comment automations only.",
-          "providerDescription": "keywordMisses: comment automations only."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin requests the keyword miss count and samples using the provider's include value.",
+          "providerDescription": "keywordMisses: comment automations only.",
+          "vitreumField": "CommentAutomation.IncludeKeywordMisses"
         }
       ]
     },
@@ -14548,8 +14718,8 @@
       "path": "/metrics/insights",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Live account and post/Story insights are available with Instagram-supported breakdowns and numeric metrics. Google-only Search Console pagination and keyword Search Console/Business grouping, and YouTube retention, are outside this bound Instagram operation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getInsightsMetrics"
@@ -14561,18 +14731,22 @@
           "entryPoint": "Insights"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMetricsController.LiveInsights → AdminInstagramOperations → Insights",
+      "productReachability": "Dashboard → Instagram analytics → Live insights",
+      "tests": [
+        "SocialTransportTests.LiveInstagramInsightsPassTypedBreakdownAndRejectResponsesForAnotherAccount",
+        "DashboardPage.test.tsx requests and shows live Instagram audience segments"
+      ],
       "payload": [
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "One account id.",
-          "providerDescription": "One account id."
+          "providerDescription": "One account id.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.metrics",
@@ -14580,9 +14754,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Comma-separated metric names. Defaults to the platform's default metrics.",
-          "providerDescription": "Comma-separated metric names. Defaults to the platform's default metrics."
+          "providerDescription": "Comma-separated metric names. Defaults to the platform's default metrics.",
+          "vitreumField": "Insights.Metrics"
         },
         {
           "field": "query.platformPostId",
@@ -14591,9 +14766,10 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "One post of the account, by its platform id: answers the post's live insights instead of the account's. Facebook post earnings, YouTube video days, Instagram story insights (the story media id) and LinkedIn post analytics (urn:li:share or urn:li:ugcPost). A dashboard that refreshes post numbers reads GET /v2/metrics/posts instead: the stored snapshots, with no platform call.",
-          "providerDescription": "One post of the account, by its platform id: answers the post's live insights instead of the account's. Facebook post earnings, YouTube video days, Instagram story insights (the story media id) and LinkedIn post analytics (urn:li:share or urn:li:ugcPost). A dashboard that refreshes post numbers reads GET /v2/metrics/posts instead: the stored snapshots, with no platform call."
+          "providerDescription": "One post of the account, by its platform id: answers the post's live insights instead of the account's. Facebook post earnings, YouTube video days, Instagram story insights (the story media id) and LinkedIn post analytics (urn:li:share or urn:li:ugcPost). A dashboard that refreshes post numbers reads GET /v2/metrics/posts instead: the stored snapshots, with no platform call.",
+          "vitreumField": "Insights.PlatformPostId"
         },
         {
           "field": "query.granularity",
@@ -14604,9 +14780,10 @@
               "day"
             ]
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Defaults to total; groupBy=hour answers per day.",
-          "providerDescription": "Defaults to total; groupBy=hour answers per day."
+          "providerDescription": "Defaults to total; groupBy=hour answers per day.",
+          "vitreumField": "Insights.Period"
         },
         {
           "field": "query.groupBy",
@@ -14614,9 +14791,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "demographic: one row per audience segment (age, gender, country...). hour: Instagram followers online, one row per day and hour of the last 30 days. keyword: Google Business search keywords, one row per keyword for the months of the window. retention: one YouTube video (platformPostId), one row per point of its audience retention curve, over its lifetime unless fromDate and toDate are sent. mediaProductType, followType, contactButtonType: Instagram account totals split by content type (POST, REELS, STORY, AD, FEATURE...), by follower and non-follower, or by profile contact button, one row per value, with granularity=total. query, page, country, device: Google Search Console, combined with commas, one row per combination.",
-          "providerDescription": "demographic: one row per audience segment (age, gender, country...). hour: Instagram followers online, one row per day and hour of the last 30 days. keyword: Google Business search keywords, one row per keyword for the months of the window. retention: one YouTube video (platformPostId), one row per point of its audience retention curve, over its lifetime unless fromDate and toDate are sent. mediaProductType, followType, contactButtonType: Instagram account totals split by content type (POST, REELS, STORY, AD, FEATURE...), by follower and non-follower, or by profile contact button, one row per value, with granularity=total. query, page, country, device: Google Search Console, combined with commas, one row per combination."
+          "providerDescription": "demographic: one row per audience segment (age, gender, country...). hour: Instagram followers online, one row per day and hour of the last 30 days. keyword: Google Business search keywords, one row per keyword for the months of the window. retention: one YouTube video (platformPostId), one row per point of its audience retention curve, over its lifetime unless fromDate and toDate are sent. mediaProductType, followType, contactButtonType: Instagram account totals split by content type (POST, REELS, STORY, AD, FEATURE...), by follower and non-follower, or by profile contact button, one row per value, with granularity=total. query, page, country, device: Google Search Console, combined with commas, one row per combination.",
+          "vitreumField": "Insights.Group"
         },
         {
           "field": "query.breakdown",
@@ -14624,9 +14802,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "With groupBy=demographic: comma-separated segments. Defaults to the platform's default segments.",
-          "providerDescription": "With groupBy=demographic: comma-separated segments. Defaults to the platform's default segments."
+          "providerDescription": "With groupBy=demographic: comma-separated segments. Defaults to the platform's default segments.",
+          "vitreumField": "Insights.Breakdown"
         },
         {
           "field": "query.timeframe",
@@ -14637,9 +14816,10 @@
               "this_month"
             ]
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Instagram demographics only. Defaults to this_month.",
-          "providerDescription": "Instagram demographics only. Defaults to this_month."
+          "providerDescription": "Instagram demographics only. Defaults to this_month.",
+          "vitreumField": "Insights.Timeframe"
         },
         {
           "field": "query.cursor",
@@ -14647,8 +14827,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "With groupBy=keyword or a Search Console account: pagination.nextCursor of the previous page, sent with the same query.",
+          "status": "not_instagram",
+          "reason": "Provider v2 specifies pagination for Google Business keywords and Search Console, and row limits for Search Console.",
           "providerDescription": "With groupBy=keyword or a Search Console account: pagination.nextCursor of the previous page, sent with the same query."
         },
         {
@@ -14658,8 +14838,8 @@
             "minimum": 1,
             "maximum": 25000
           },
-          "status": "missing_must_implement",
-          "reason": "Search Console accounts: rows per page. Defaults to 1,000.",
+          "status": "not_instagram",
+          "reason": "Provider v2 specifies pagination for Google Business keywords and Search Console, and row limits for Search Console.",
           "providerDescription": "Search Console accounts: rows per page. Defaults to 1,000."
         },
         {
@@ -14669,9 +14849,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "First day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window).",
-          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window)."
+          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window).",
+          "vitreumField": "Insights.From"
         },
         {
           "field": "query.toDate",
@@ -14680,9 +14861,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Last day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window). Each platform caps the window, and a longer one answers 422 naming the cap.",
-          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window). Each platform caps the window, and a longer one answers 422 naming the cap."
+          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window). Each platform caps the window, and a longer one answers 422 naming the cap.",
+          "vitreumField": "Insights.To"
         }
       ]
     },
@@ -14694,7 +14876,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Queue delete, delete all, reshuffle, and external-post sync jobs enforce operation and bound-account ownership. Other customer job types remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getJob"
@@ -14703,12 +14885,16 @@
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
-          "entryPoint": "Job"
+          "entryPoint": "ExternalPostsSyncStatus"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Status → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+      ],
       "payload": [
         {
           "field": "path.jobId",
@@ -14716,8 +14902,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The tenant, connected provider account and operation must match a successful command receipt before the provider job is read.",
+          "vitreumField": "ExternalPostsSyncStatus.JobId or PublishingQueueJob.JobId"
         }
       ]
     },
@@ -14728,8 +14915,8 @@
       "path": "/media/upload-links/{uploadLinkId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Fresh Zernio v2 confirms this reads pending/completed browser upload links and completed file URLs. Vitreum now refreshes the typed link through the existing publishing composer and feeds completed URLs into the canonical media field.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMediaUploadLink"
@@ -14741,17 +14928,21 @@
           "entryPoint": "MediaUploadLink"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.GetMediaUploadLink -> AdminInstagramOperations.ReadAsync -> MediaUploadLink",
+      "productReachability": "InstagramPublishingMedia.InstagramMediaUploadLink -> getInstagramMediaUploadLink -> InstagramPublishingPage.mediaText",
+      "tests": [
+        "AdminInstagramOperationsTests.MediaUploadLinkCreateAndRefreshUseTheBoundPublishingPlane",
+        "InstagramPublishingPage.test.tsx: creates a temporary upload page and adds completed files to the composer"
+      ],
       "payload": [
         {
           "field": "path.uploadLinkId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The authenticated product route validates the customer-visible upload-link identifier and binds it directly to the typed MediaUploadLink read.",
+          "vitreumField": "InstagramPublishingController.GetMediaUploadLink.uploadLinkId -> MediaUploadLink.UploadLinkId"
         }
       ]
     },
@@ -14883,7 +15074,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Customers can inspect the Instagram Social metric catalogs. The separate Ads and Tracking catalog areas still lack their authorized domain paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMetricsCatalog"
@@ -14895,9 +15086,12 @@
           "entryPoint": "MetricCatalog"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMetricsController.Catalog via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram analytics → Metric definitions",
+      "tests": [
+        "SocialTransportTests.AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "query.entity",
@@ -14916,8 +15110,9 @@
             ]
           },
           "status": "missing_must_implement",
-          "reason": "Only this entity.",
-          "providerDescription": "Only this entity."
+          "reason": "Supports account, post, live insights and inbox catalogs. Ads and tracking catalog entries still need approved domain paths.",
+          "providerDescription": "Only this entity.",
+          "vitreumField": "MetricCatalog.Area"
         },
         {
           "field": "query.platform",
@@ -14946,9 +15141,10 @@
               "applovin"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Only the metrics, groupings and includes this platform reports.",
-          "providerDescription": "Only the metrics, groupings and includes this platform reports."
+          "status": "implemented",
+          "reason": "The catalog is filtered to the platform of the bound Instagram account.",
+          "providerDescription": "Only the metrics, groupings and includes this platform reports.",
+          "vitreumField": "InstagramRead"
         }
       ]
     },
@@ -14959,8 +15155,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}/slots/next",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Preview the next free slot. Queued posts reserve a slot through createPost rather than copying the preview time.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getNextQueueSlot"
@@ -14972,25 +15168,30 @@
           "entryPoint": "NextPublishingQueueSlot"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Next → AdminInstagramOperations",
+      "productReachability": "Publishing → Use a publishing queue",
+      "tests": [
+        "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
+        "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         }
       ]
     },
@@ -15077,10 +15278,9 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getPostMetrics",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "operationId": "getPostMetrics"
       },
-      "requestSha256": "749e51c91c6ac58e44f72b5500ee302aeb76cbfbe9ade4f223a03f33ea089f7f",
+      "requestSha256": "1e302870e3b82b0ba65d26697c3acb468e30286c4142047ff40652434df36178",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -15277,6 +15477,15 @@
           "status": "missing_must_implement",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+        },
+        {
+          "field": "query.tags",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The current provider contract exposes this customer query filter, but Vitreum has not yet bound it through the typed customer metrics request.",
+          "providerDescription": "Lists only. Comma-separated tags, up to 20: only posts created through Zernio that carry every listed tag, matched exactly and case-sensitively. Up to 200 published posts can match in the date range; more answers 400 asking to narrow fromDate and toDate."
         }
       ]
     },
@@ -15355,7 +15564,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getProfileLookup"
       },
-      "requestSha256": "1d58372d2f5defc01b0b42e8de365f37e55cd1a66a91433928cc4cd3b8381d97",
+      "requestSha256": "73bd3fdbb2a3715441a6ee722edb3f1b54da579c939e10b4e2b8dc438de19b20",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -15414,6 +15623,16 @@
           "reason": "The adapter clamps the count of included media to the provider maximum of 25.",
           "providerDescription": "Newest media to include, 1 to 25. Defaults to 12.",
           "vitreumField": "SocialPageRequest.Size"
+        },
+        {
+          "field": "query.cursor",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "The current Instagram profile lookup contract supports pagination, but Vitreum has not yet bound nextCursor through the typed customer lookup request.",
+          "providerDescription": "Instagram: pagination.nextCursor of the previous lookup, sent with the same username and limit, to read the older media."
         }
       ]
     },
@@ -15474,8 +15693,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Read the selected queue within the bound profile and check the returned queue and profile identifiers.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getQueue"
@@ -15487,25 +15706,30 @@
           "entryPoint": "PublishingQueueDetails"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Get → AdminInstagramOperations",
+      "productReachability": "Publishing → Use a publishing queue",
+      "tests": [
+        "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
+        "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         }
       ]
     },
@@ -15950,7 +16174,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountDestinations",
-        "reviewedOpenApiVersion": "2.20261214.103443",
+        "reviewedOpenApiVersion": "2.20261214.112013",
         "operationSummary": "List where a connected account can publish: Facebook Pages (also those of a Meta Ads connection), Google Business locations, Pinterest boards, LinkedIn organizations, YouTube playlists or Discord channels, one platform page per call"
       },
       "requestSha256": "4fdcdd9dad47a1c540c19be0d76dde822afd3c23bbe5ea8499a23f3b23e0d5c8",
@@ -16125,8 +16349,8 @@
       "path": "/accounts/{accountId}/mentions",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Reads photo-tagged Instagram posts through a Facebook Login-bound Instagram account. The provider documents visitor posts as Facebook Pages only.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountMentions"
@@ -16138,18 +16362,22 @@
           "entryPoint": "AccountMentions"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishedMediaController.PhotoTags → AdminInstagramOperations",
+      "productReachability": "Publishing → Live Instagram posts and photo tags",
+      "tests": [
+        "SocialTransportTests.LivePublishedMediaUsesBoundAccountPagingAndRejectsCrossPlatformTags",
+        "InstagramPublishingPage.test.tsx lists native Instagram media and passes photo-tag pagination back to the provider"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "A Facebook Page, or an Instagram account connected with Facebook Login.",
-          "providerDescription": "A Facebook Page, or an Instagram account connected with Facebook Login."
+          "providerDescription": "A Facebook Page, or an Instagram account connected with Facebook Login.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.limit",
@@ -16157,9 +16385,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Mentions per page, 1 to 100 (Instagram and Facebook tagged at most 50). Defaults to 25.",
-          "providerDescription": "Mentions per page, 1 to 100 (Instagram and Facebook tagged at most 50). Defaults to 25."
+          "providerDescription": "Mentions per page, 1 to 100 (Instagram and Facebook tagged at most 50). Defaults to 25.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -16167,9 +16396,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.type",
@@ -16180,9 +16410,10 @@
               "visitor"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "tagged (default): posts that tag the account. visitor: posts others published on a Facebook Page.",
-          "providerDescription": "tagged (default): posts that tag the account. visitor: posts others published on a Facebook Page."
+          "status": "implemented",
+          "reason": "Instagram uses tagged. Visitor selects posts on a Facebook Page only.",
+          "providerDescription": "tagged (default): posts that tag the account. visitor: posts others published on a Facebook Page.",
+          "vitreumField": "AccountMentions selects tagged"
         }
       ]
     },
@@ -16193,8 +16424,8 @@
       "path": "/accounts/{accountId}/posts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Reads all recent posts directly through the bound Instagram account, independent of Vitreum publishing and external-post sync storage.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountPosts"
@@ -16206,17 +16437,21 @@
           "entryPoint": "AccountPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishedMediaController.Posts → AdminInstagramOperations",
+      "productReachability": "Publishing → Live Instagram posts and photo tags",
+      "tests": [
+        "SocialTransportTests.LivePublishedMediaUsesBoundAccountPagingAndRejectsCrossPlatformTags",
+        "InstagramPublishingPage.test.tsx lists native Instagram media and passes photo-tag pagination back to the provider"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.limit",
@@ -16224,9 +16459,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Posts per page, 1 to 100. Defaults to 25.",
-          "providerDescription": "Posts per page, 1 to 100. Defaults to 25."
+          "providerDescription": "Posts per page, 1 to 100. Defaults to 25.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -16234,9 +16470,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },
@@ -16248,7 +16485,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Bound active and retained stories and Facebook Login live broadcasts are available on the Dashboard. Numeric retained metrics are projected. The live provider contract leaves non-numeric metrics completely unconstrained, and those values still lack a typed mapping.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountStories"
@@ -16260,17 +16497,21 @@
           "entryPoint": "AccountStories"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramStoriesController.List → AdminInstagramOperations → AccountStories",
+      "productReachability": "Dashboard → Instagram stories and live broadcasts",
+      "tests": [
+        "SocialTransportTests.StoriesUseTheBoundAccountAndOnlySendRetainedOptionsForStories",
+        "DashboardPage.test.tsx retained story limit and metrics"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.type",
@@ -16281,18 +16522,20 @@
               "live"
             ]
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "story (default) or live: the broadcasts live right now, for accounts connected with Facebook Login.",
-          "providerDescription": "story (default) or live: the broadcasts live right now, for accounts connected with Facebook Login."
+          "providerDescription": "story (default) or live: the broadcasts live right now, for accounts connected with Facebook Login.",
+          "vitreumField": "AccountStories.Feed"
         },
         {
           "field": "query.includeExpired",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "type=story only: add the stories Zernio kept after Instagram dropped them, with their last metrics.",
-          "providerDescription": "type=story only: add the stories Zernio kept after Instagram dropped them, with their last metrics."
+          "providerDescription": "type=story only: add the stories Zernio kept after Instagram dropped them, with their last metrics.",
+          "vitreumField": "AccountStories.IncludeExpired"
         },
         {
           "field": "query.limit",
@@ -16300,9 +16543,10 @@
             "type": "integer",
             "maximum": 500
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "With includeExpired: how many kept stories to add, 1 to 500. Defaults to 100.",
-          "providerDescription": "With includeExpired: how many kept stories to add, 1 to 500. Defaults to 100."
+          "providerDescription": "With includeExpired: how many kept stories to add, 1 to 500. Defaults to 100.",
+          "vitreumField": "AccountStories.RetainedLimit"
         }
       ]
     },
@@ -16317,8 +16561,7 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAccounts",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "operationId": "listAccounts"
       },
       "requestSha256": "3133a7faef0a371f30def9abb31403c7578f9ab3357813608e0ccaf2d952f34d",
       "adapterMappings": [
@@ -16418,10 +16661,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountAds",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the ads of an ad account, newest created first"
       },
-      "requestSha256": "ce652492740a7dc26974fde75c2bbbab752ba3b81517f6782394f38532235386",
+      "requestSha256": "b59e00bc8b6d00b7932c4a583643db95a64abf3f7d186d983de7ba8139bb116e",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -16634,10 +16877,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountCampaigns",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the campaigns of an ad account with their metrics, ad sets and ads"
       },
-      "requestSha256": "6c48a905e67d2a273d14183b6e688ab0261dc808d4ad61ebb51b6ce6a7c12f15",
+      "requestSha256": "b232b744453147690e40d6eae98858ddb023d777e9cadc4f70b3a5ae68709f6a",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -16917,10 +17160,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountInstagramIdentities",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer"
       },
-      "requestSha256": "b71017e278f3230543052c53065ef5ed4ab66e0af85edebf05609cb7091d2667",
+      "requestSha256": "1b48651d03c7e63390619ebf0fbd46a9349cba43396cc017fd44640d3358b2d8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -17112,26 +17355,36 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "List the runs of an automation. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Shows the bound Instagram comment automation run history. Other applicable automation kinds and their run data still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomationRuns",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the runs of an automation"
       },
-      "requestSha256": "0114ac62771f0e1dd2085155a87980e0778d96f4617f4fa608d45b2f42c6f423",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "requestSha256": "e8e1f9e4fac0630132e1fcb2a498b8def7f903e169fbdf90e5d371c481c60c5c",
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CommentAutomationRuns"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Runs via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/runs",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationRunPagesRequireAnOwnedParentAndMatchingRunIds",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         },
         {
           "field": "query.limit",
@@ -17139,9 +17392,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the requested page size and the provider applies it.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17149,9 +17403,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The provider continuation is carried unchanged.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.status",
@@ -17165,9 +17420,33 @@
               "failed"
             ]
           },
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The validated enum is mapped to the provider status name.",
+          "providerDescription": "live: running or waiting. completed: done (for comment automations, the DM went out). exited: stopped early, with the reason in exitReason.",
+          "vitreumField": "CommentAutomationRuns.Status"
+        },
+        {
+          "field": "query.since",
+          "schema": {
+            "type": "string"
+          },
           "status": "missing_must_implement",
-          "reason": "live: running or waiting. completed: done (for comment automations, the DM went out). exited: stopped early, with the reason in exitReason.",
-          "providerDescription": "live: running or waiting. completed: done (for comment automations, the DM went out). exited: stopped early, with the reason in exitReason."
+          "reason": "The current provider contract supports customer filtering of automation runs by start time, but the typed Vitreum run-history request has not yet bound this query.",
+          "providerDescription": "Runs started at or after this time; ISO 8601, date-only midnight UTC, or date/time without offset read in UTC."
+        },
+        {
+          "field": "query.checks",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "acted",
+              "all"
+            ],
+            "default": "acted"
+          },
+          "status": "missing_must_implement",
+          "reason": "The current provider contract lets customers include no-op ad-rule/event/scheduled automation checks, but the typed Vitreum run-history request has not yet bound this query.",
+          "providerDescription": "acted lists checks that acted or tried to; all also includes checks that did nothing with exit reasons."
         }
       ]
     },
@@ -17235,7 +17514,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "List automations of one kind. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomations",
@@ -17243,10 +17522,19 @@
         "operationSummary": "List automations of one kind"
       },
       "requestSha256": "581be286e6e1d669ec2f803c33cb4c75e8acbb51feb0fdc5a9babc3122405acf",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CommentAutomations"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.List via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationsEnforceAccountAndProfileOwnershipAndPreservePagination",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -17254,9 +17542,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the requested page size and the provider applies it.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17264,9 +17553,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The provider continuation is carried unchanged.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.kind",
@@ -17290,8 +17580,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. The provider profile is selected from the current connected tenant binding.",
+          "vitreumField": "InstagramAccountBinding.ProviderProfileId"
         },
         {
           "field": "query.q",
@@ -17300,9 +17591,10 @@
             "maxLength": 100,
             "minLength": 2
           },
-          "status": "missing_must_implement",
-          "reason": "Only automations whose name contains this text, case ignored.",
-          "providerDescription": "Only automations whose name contains this text, case ignored."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the name search length and maps it to q.",
+          "providerDescription": "Only automations whose name contains this text, case ignored.",
+          "vitreumField": "CommentAutomations.Search"
         }
       ]
     },
@@ -17830,7 +18122,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Committed customer inbox path exists. Additional provider inbox filters or message variants remain open at the payload level.",
+      "reason": "The inbox supports page size, cursor, status, contact tags, unread filtering, order, counts, and incremental reads through Admin. Meta ad attribution still needs a typed product projection.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConversations"
@@ -17842,10 +18134,12 @@
           "entryPoint": "Conversations"
         }
       ],
-      "adminReachability": "InstagramInboxController.Conversations via AdminInstagramOperations",
-      "productReachability": "Instagram inbox (partial request and feature coverage; open payload fields remain)",
+      "adminReachability": "InstagramInboxController.Conversations → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram inbox",
       "tests": [
-        "InstagramInboxPage.test.tsx"
+        "InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter",
+        "InboxFilteringRequestsCountsAndKeepsTheInstagramAccountScope",
+        "filters conversations and distinguishes a lower-bound total"
       ],
       "payload": [
         {
@@ -17875,8 +18169,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Adapter sets the profile from the account binding.",
+          "vitreumField": "InstagramAccountBinding.ProviderProfileId"
         },
         {
           "field": "query.accountId",
@@ -17992,9 +18287,9 @@
           "schema": {
             "type": "string"
           },
-          "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "Conversations.IncludeTotal"
+          "status": "missing_must_implement",
+          "reason": "Vitreum requests total and unreadCount. The provider schema documents adAttribution without a response shape. Typed attribution remains open.",
+          "vitreumField": "Conversations.IncludeTotal / IncludeUnreadCount"
         }
       ]
     },
@@ -18005,8 +18300,8 @@
       "path": "/accounts/{accountId}/external-posts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customers can browse stored Instagram posts, media, identifiers and totals from the bound account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listExternalPosts"
@@ -18018,17 +18313,22 @@
           "entryPoint": "ExternalPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramExternalPostsController.List via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Posts published outside Vitreum → /api/admin/instagram/external-posts",
+      "tests": [
+        "SocialTransportTests.ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The connected tenant account supplies the provider identifier.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.limit",
@@ -18036,9 +18336,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "The Admin endpoint validates 1 through 100 rows.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18046,17 +18347,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "The provider continuation is carried unchanged.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Requests total counts on the first page, preserving the provider's precision indicator.",
+          "vitreumField": "ExternalPosts.IncludeTotal"
         }
       ]
     },
@@ -18067,8 +18370,8 @@
       "path": "/mentions",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Reads stored Instagram caption and comment mentions for the current connected account only. The first page may start the documented text fill for that one account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listMentions"
@@ -18080,9 +18383,12 @@
           "entryPoint": "Mentions"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMentionsController.List → AdminInstagramOperations",
+      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "tests": [
+        "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
+        "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -18090,9 +18396,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18100,26 +18407,29 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "One LinkedIn organization, Instagram or Facebook account.",
-          "providerDescription": "One LinkedIn organization, Instagram or Facebook account."
+          "providerDescription": "One LinkedIn organization, Instagram or Facebook account.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum connects one Instagram account per tenant. The exact account scope provides the tenant result and prevents the documented first-page text fill from reaching every account visible to the team key.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.order",
@@ -18378,8 +18688,7 @@
       "reason": "Organic Instagram comments are available. The Instagram ad comment and placement path still requires the separate bound Ads account surface.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listPostComments",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "operationId": "listPostComments"
       },
       "requestSha256": "cfd0c95cc851e8ae786999852e9286f990bb981e532114e22a906f38cb8612bf",
       "adapterMappings": [
@@ -18741,8 +19050,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}/slots",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Preview the next 1–100 schedule entries for the selected queue.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listQueueSlots"
@@ -18754,25 +19063,30 @@
           "entryPoint": "PublishingQueueSlots"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Preview → AdminInstagramOperations",
+      "productReachability": "Publishing → Use a publishing queue",
+      "tests": [
+        "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
+        "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         },
         {
           "field": "query.count",
@@ -18781,8 +19095,9 @@
             "minimum": 1,
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "PublishingQueueSlots.Count"
         }
       ]
     },
@@ -18793,8 +19108,8 @@
       "path": "/profiles/{profileId}/queues",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "List profile-bound queues with cursor pagination, name, schedule, activity and default status.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listQueues"
@@ -18806,17 +19121,21 @@
           "entryPoint": "PublishingQueues"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.List → AdminInstagramOperations",
+      "productReachability": "Publishing → Use a publishing queue",
+      "tests": [
+        "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
+        "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "query.limit",
@@ -18824,9 +19143,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18834,9 +19154,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },
@@ -18986,7 +19307,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Pause an automation. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram comment automation is available for the bound account. Other applicable automation kinds still require typed ownership and paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "pauseAutomation",
@@ -18994,18 +19315,28 @@
         "operationSummary": "Pause an automation"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "PauseCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
+          "vitreumField": "AutomationId"
         }
       ]
     },
@@ -19368,8 +19699,7 @@
       "reason": "The bound conversation composer supports text, attachments, interactive buttons, quick replies, generic carousels and human-agent replies. The Instagram-scoped request acceptance path and shared-schema applicability review remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "sendMessage",
-        "reviewedOpenApiVersion": "2.20261214.110610"
+        "operationId": "sendMessage"
       },
       "requestSha256": "49a02dd36b5279910f8176655683ab3204186ce1e7b0b67d4b62b119225de340",
       "adapterMappings": [
@@ -23096,8 +23426,8 @@
       "path": "/mentions/syncs",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Starts Instagram mention text fill for the bound account and reads the job only through the account and operation in the outbound ledger.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "syncMentions"
@@ -23109,9 +23439,12 @@
           "entryPoint": "SyncMentions"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMentionsController.Sync → AdminInstagramOperations",
+      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "tests": [
+        "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
+        "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -23120,25 +23453,28 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "One LinkedIn organization, Instagram or Facebook account."
+          "providerDescription": "One LinkedIn organization, Instagram or Facebook account.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum connects one Instagram account per tenant. The exact account scope provides the tenant result and prevents the documented first-page text fill from reaching every account visible to the team key.",
+          "vitreumField": "Bound Instagram account ID"
         }
       ]
     },
@@ -23456,8 +23792,7 @@
       "reason": "The typed customer action is bound to the workspace Instagram account. Provider eligibility still applies to likes and private replies.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updateComment",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "operationId": "updateComment"
       },
       "requestSha256": "c5ec32303ba939da7f3fa952bde1c864f7a900d5c5a9260b662f03d87dd42207",
       "adapterMappings": [
@@ -23513,7 +23848,7 @@
           },
           "status": "implemented",
           "reason": "InstagramComments exposes like and unlike when canLike is reported. The provider restricts eligibility to Facebook Login and its limited Meta release.",
-          "providerDescription": "Facebook, Instagram, X, Bluesky, LinkedIn and TikTok.",
+          "providerDescription": "Facebook, Instagram, X, Bluesky, LinkedIn, Reddit and TikTok.",
           "vitreumField": "ModerateComment.Liked"
         },
         {
@@ -23582,6 +23917,15 @@
           "status": "not_instagram",
           "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "YouTube, with moderationStatus: rejected."
+        },
+        {
+          "field": "text",
+          "schema": {
+            "type": "string"
+          },
+          "status": "not_instagram",
+          "reason": "The current v2 provider contract restricts comment text editing to Reddit, so it does not change the Instagram customer capability.",
+          "providerDescription": "Reddit: the new text of the comment."
         }
       ]
     },
@@ -24280,10 +24624,9 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updatePost",
-        "reviewedOpenApiVersion": "2.20261214.110610"
+        "operationId": "updatePost"
       },
-      "requestSha256": "ef40f6f11e1bd9a4a8fdb32be098749b4b4be456bfae9ebdfc320089c7604776",
+      "requestSha256": "06644722e4bcd3214d95adbd3063e269660bce78eba798fcafd82f27571c1ef3",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -25567,8 +25910,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Updates bound-profile queue settings with sparse fields, explicit clear description, and selection of the default queue.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateQueue"
@@ -25580,25 +25923,30 @@
           "entryPoint": "UpdatePublishingQueueCommand"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Update → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueChangesKeepProfileAndScheduleTypedAndCanClearTheDescription",
+        "InstagramPublishingPage.test.tsx creates a publishing queue from a typed weekly schedule"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         },
         {
           "field": "name",
@@ -25607,14 +25955,16 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.Name"
         },
         {
           "field": "description",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.Description"
         },
         {
           "field": "description{1}",
@@ -25622,16 +25972,18 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.Description"
         },
         {
           "field": "description{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Explicit null clears a description on update.",
+          "vitreumField": "InstagramQueueChanges.ClearDescription"
         },
         {
           "field": "timezone",
@@ -25639,8 +25991,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.TimeZone"
         },
         {
           "field": "slots",
@@ -25648,8 +26001,9 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.Slots"
         },
         {
           "field": "slots[]",
@@ -25660,8 +26014,9 @@
               "time"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.Slots[]"
         },
         {
           "field": "slots[].dayOfWeek",
@@ -25670,8 +26025,9 @@
             "minimum": 0,
             "maximum": 6
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "DayOfWeek uses Sunday = 0 through Saturday = 6.",
+          "vitreumField": "InstagramQueueChanges.Slots[].Day"
         },
         {
           "field": "slots[].time",
@@ -25679,16 +26035,18 @@
             "type": "string",
             "pattern": "^([0-1][0-9]|2[0-3]):([0-5][0-9])$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Local TimeOnly is validated to minute precision and serialized as HH:mm in the queue time zone.",
+          "vitreumField": "InstagramQueueChanges.Slots[].Time"
         },
         {
           "field": "active",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.Active"
         },
         {
           "field": "isDefault",
@@ -25696,8 +26054,9 @@
             "type": "boolean",
             "const": true
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.MakeDefault"
         }
       ]
     },
@@ -25713,10 +26072,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWebhook",
-        "reviewedOpenApiVersion": "2.20261214.112013",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Update a webhook"
       },
-      "requestSha256": "db53c8f5af48d293e1e622cf456e415856cdacd95e8f8b00b31c59f5aa98ba70",
+      "requestSha256": "59bce6ecb293b4b46e237f8f7e587932122365b79b50739185e908d8d83ee9d3",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -25771,10 +26130,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateAdAccountCampaign",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks"
       },
-      "requestSha256": "357969e189c21ea75f3e4c2ba299c6d2bfd3574ee89e5aa3f3828ed6983c16a0",
+      "requestSha256": "0bb49c5e9fa5c34000a7c6ef4d1c1bad85a5af9a8e83da71b41938a4234abba0",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -26266,8 +26625,8 @@
       "path": "/media/validations",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Vitreum inspects each public URL using the provider validation endpoint. This reports measured media metadata and the Instagram size limit without publishing or claiming a provider write.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateMedia"
@@ -26279,9 +26638,12 @@
           "entryPoint": "ValidateMedia"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ValidateMedia → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Individual media settings → Check media item",
+      "tests": [
+        "MediaInspectionPostsTheUrlAndProjectsTheProviderDecision",
+        "checks a media item without publishing it"
+      ],
       "payload": [
         {
           "field": "url",
@@ -26289,8 +26651,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Absolute HTTP or HTTPS URL with no embedded credentials. The provider enforces public address checks when fetching it.",
+          "vitreumField": "ValidateMedia.Url"
         }
       ]
     },
@@ -26305,10 +26668,9 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "validatePost",
-        "reviewedOpenApiVersion": "2.20261214.110610"
+        "operationId": "validatePost"
       },
-      "requestSha256": "732a58dc533a52309361f7bbb4b44c7cb514fd4f86448a34a7116cb1767a3587",
+      "requestSha256": "14a167554aa84815c57eafcfe8caf980405a8f5f26b1196717c84c5d253f9541",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",

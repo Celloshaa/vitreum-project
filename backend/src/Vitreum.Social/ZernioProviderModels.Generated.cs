@@ -13125,6 +13125,13 @@ public sealed class InstagramProviderDiscordPostLegError : InstagramProviderObje
 
 }
 
+public sealed class InstagramProviderDuplicateAutomationRequest : InstagramProviderObject
+{
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+
+}
+
 public sealed class InstagramProviderExternalPost : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -28891,6 +28898,7 @@ internal static class InstagramProviderResponseRegistry
             ["deleteQueue"] = new(typeof(InstagramProviderQueueDeleteJob), typeof(InstagramProviderQueueDeleteJob)),
             ["deleteQueues"] = new(typeof(InstagramProviderQueueDeleteAllJob), typeof(InstagramProviderQueueDeleteAllJob)),
             ["deleteWebhook"] = new(typeof(InstagramProviderDeletedResource), typeof(InstagramProviderDeletedResource)),
+            ["duplicateAutomation"] = new(typeof(InstagramProviderAutomation), typeof(InstagramProviderAutomation)),
             ["getAccount"] = new(typeof(InstagramProviderAccount), typeof(InstagramProviderAccount)),
             ["getAccountCapabilities"] = new(typeof(InstagramProviderAccountCapabilities), typeof(InstagramProviderAccountCapabilities)),
             ["getAccountDailyPostUsage"] = new(typeof(InstagramProviderAccountDailyPostUsage), typeof(InstagramProviderAccountDailyPostUsage)),

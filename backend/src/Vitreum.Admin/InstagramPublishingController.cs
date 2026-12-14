@@ -5,6 +5,14 @@ using Vitreum.Social;
 
 namespace Vitreum.Admin;
 
+public sealed record InstagramMediaCheckRequest(string? Url);
+public sealed record InstagramMediaCheck(bool Valid, string? ErrorCode = null, string? MediaType = null,
+    string? Format = null, string? ContentType = null, decimal? Size = null, decimal? Width = null,
+    decimal? Height = null, string? Inspection = null, decimal? InstagramLimitBytes = null, bool? WithinInstagramLimit = null);
+public sealed record InstagramMediaUploadLinkRequest(Guid RequestId);
+public sealed record InstagramMediaUploadLinkFile(string Type, string Url, string Filename, decimal Size, string MimeType);
+public sealed record InstagramMediaUploadLinkView(string Id, string UploadUrl, string Status, DateTimeOffset ExpiresAt,
+    DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt, IReadOnlyList<InstagramMediaUploadLinkFile> Files);
 public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post);
 public sealed record InstagramPublishReceipt(string State);
 public sealed record InstagramPostRecyclingRequest(Guid RequestId, InstagramPostRecycling? Settings, bool Stop = false);
@@ -85,6 +93,137 @@ public sealed class InstagramPublishingController(
         catch (SocialProviderException error) when (error.Details?.RefusedBeforeExecution == true)
         {
             return BadRequest();
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpPost("media/validate")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramMediaCheck>> ValidateMedia([FromBody] InstagramMediaCheckRequest request,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (request.Url is not { Length: <= 4096 } url ||
+            !Uri.TryCreate(url, UriKind.Absolute, out var address) ||
+            address.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(address.UserInfo))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new Vitreum.Social.ValidateMedia(url), cancellationToken: cancellationToken);
+            if (result.Payload is not InstagramProviderMediaValidation validation)
+                return StatusCode(503);
+            if (validation.Option2 is { Valid: false } rejection)
+            {
+                var code = rejection.Code.Value switch
+                {
+                    "MEDIA_UNDECODABLE" => "invalid_media",
+                    "MEDIA_URL_UNREACHABLE" => "unreachable",
+                    "MEDIA_URL_NOT_ALLOWED" => "address_not_allowed",
+                    _ => "validation_failed"
+                };
+                return new InstagramMediaCheck(false, code);
+            }
+            if (validation.Option1 is not { Valid: true } check)
+                return StatusCode(503);
+            var limit = check.PlatformLimits?.GetValueOrDefault("instagram");
+            return new InstagramMediaCheck(true, MediaType: check.Type.Value, Format: check.Format,
+                ContentType: check.ContentType, Size: check.Size, Width: check.Width, Height: check.Height,
+                Inspection: check.Inspection.Value, InstagramLimitBytes: limit?.MaxBytes, WithinInstagramLimit: limit?.WithinLimit);
+        }
+        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "rate_limited")
+        {
+            return StatusCode(429);
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpPost("media/upload-links")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramMediaUploadLinkView>> CreateMediaUploadLink(
+        [FromBody] InstagramMediaUploadLinkRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty)
+            return BadRequest();
+
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.media-upload-link:{request.RequestId:N}",
+                new Vitreum.Social.CreateMediaUploadLink(), cancellationToken);
+            if (result.Result?.Payload is not InstagramProviderMediaUploadLink link ||
+                ProjectUploadLink(link) is not { } projection)
+                return StatusCode(503);
+            return projection;
+        }
+        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "rate_limited")
+        {
+            return StatusCode(429);
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpGet("media/upload-links/{uploadLinkId}")]
+    public async Task<ActionResult<InstagramMediaUploadLinkView>> GetMediaUploadLink(
+        string uploadLinkId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (!ValidProviderIdentifier(uploadLinkId))
+            return BadRequest();
+
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new MediaUploadLink(uploadLinkId), cancellationToken: cancellationToken);
+            if (result.Payload is not InstagramProviderMediaUploadLink link ||
+                ProjectUploadLink(link) is not { } projection)
+                return StatusCode(503);
+            return projection;
+        }
+        catch (SocialProviderException error) when (error.Code == "resource_not_found")
+        {
+            return NotFound();
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "rate_limited")
+        {
+            return StatusCode(429);
         }
         catch (SocialProviderException)
         {
@@ -356,6 +495,42 @@ public sealed class InstagramPublishingController(
         "rate_limited" => 429,
         _ => 503
     };
+
+    private static InstagramMediaUploadLinkView? ProjectUploadLink(InstagramProviderMediaUploadLink link)
+    {
+        if (!ValidHttpsUrl(link.UploadUrl) ||
+            !DateTimeOffset.TryParse(link.ExpiresAt, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+                out var expiresAt) ||
+            !DateTimeOffset.TryParse(link.CreatedAt, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+                out var createdAt))
+            return null;
+
+        DateTimeOffset? completedAt = null;
+        if (link.CompletedAt is not null)
+        {
+            if (!DateTimeOffset.TryParse(link.CompletedAt, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+                    out var parsedCompletedAt))
+                return null;
+            completedAt = parsedCompletedAt;
+        }
+
+        if (link.Files.Any(file => !ValidHttpsUrl(file.Url)))
+            return null;
+        var files = link.Files.Select(file => new InstagramMediaUploadLinkFile(
+            file.Type.Value, file.Url, file.Filename, file.Size, file.MimeType)).ToArray();
+        return new InstagramMediaUploadLinkView(link.Id, link.UploadUrl, link.Status.Value, expiresAt,
+            createdAt, completedAt, files);
+    }
+
+    private static bool ValidProviderIdentifier(string value) =>
+        value.Length is >= 1 and <= 200 && value.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-');
+
+    private static bool ValidHttpsUrl(string value) =>
+        value.Length <= 4096 && Uri.TryCreate(value, UriKind.Absolute, out var address) &&
+        address.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(address.UserInfo);
 
     private static bool ValidPost(InstagramPost? post) =>
         post is { Media.Count: >= 1 and <= 10 } && Enum.IsDefined(post.Kind) &&

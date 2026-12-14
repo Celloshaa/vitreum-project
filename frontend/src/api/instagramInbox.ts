@@ -7,9 +7,11 @@ export type InstagramInboxConversationAction = components["schemas"]["Vitreum.Ad
 export type InstagramInboxReactionChange = components["schemas"]["Vitreum.Admin.InstagramInboxReactionChange"];
 export type InstagramInboxSearch = components["schemas"]["Vitreum.Admin.InstagramInboxSearch"];
 
-export function listInstagramInbox(cursor: string | undefined, unread: boolean, archived: boolean) {
+export function listInstagramInbox(
+  cursor: string | undefined, unread: boolean, archived: boolean, tags: string, oldestFirst: boolean
+) {
   return requireData(api.GET("/api/admin/instagram/inbox/conversations", {
-    params: { query: { ...(cursor ? { cursor } : {}), unread, archived } }
+    params: { query: { ...(cursor ? { cursor } : {}), unread, archived, ...(tags ? { tags } : {}), oldestFirst, includeTotal: true } }
   }), "The Instagram inbox could not be loaded.");
 }
 
@@ -17,6 +19,12 @@ export function listInstagramMessages(conversationId: string, cursor?: string) {
   return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/messages", {
     params: { path: { conversationId }, query: cursor ? { cursor } : {} }
   }), "Messages in this conversation could not be loaded.");
+}
+
+export function readInstagramInboxContact(conversationId: string, refresh = false) {
+  return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/contact", {
+    params: { path: { conversationId }, query: { refresh } }
+  }), "The Instagram contact relationship could not be checked.");
 }
 
 export function searchInstagramInbox(body: InstagramInboxSearch) {

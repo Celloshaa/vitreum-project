@@ -159,8 +159,13 @@ def verify_instagram_inventory(v2: dict[str, Any], timeout: float) -> dict[str, 
     catalog = set(v1["webhooks"]) | set(v2["webhooks"]) | live_v1 | live_v2
     expected_events = {row["event"]: row for row in webhooks["events"]}
     registry_path = Path("backend/src/Vitreum.Social/ZernioWebhookContractRegistry.cs")
-    registry = set(re.findall(r'\["([a-z_.]+)"\]\s*=', registry_path.read_text()))
+    source = registry_path.read_text()
+    dispatch_source, _, quarantine_source = source.partition("QuarantineContracts")
+    registry = set(re.findall(r'\["([a-z_.]+)"\]\s*=', dispatch_source))
+    quarantine_registry = set(re.findall(r'\["([a-z_.]+)"\]\s*=', quarantine_source))
     expected_typed = {name for name, row in expected_events.items() if row["classification"] == "typed"}
+    expected_quarantine = {name for name, row in expected_events.items()
+                           if row["classification"] in {"quarantine_unbound", "transport_only"}}
     operations: dict[str, tuple[str, str, dict[str, Any]]] = {}
     for path, methods in v2["paths"].items():
         for method, operation in methods.items():
@@ -192,6 +197,7 @@ def verify_instagram_inventory(v2: dict[str, Any], timeout: float) -> dict[str, 
         "v1SubscriptionDrift": sorted(live_v1 ^ {key for key, row in expected_events.items() if row["v1Subscription"]}),
         "v2SubscriptionDrift": sorted(live_v2 ^ {key for key, row in expected_events.items() if row["v2Subscription"]}),
         "registryDrift": sorted(registry ^ expected_typed),
+        "quarantineRegistryDrift": sorted(quarantine_registry ^ expected_quarantine),
         "typedEventsOutsideV1Subscription": sorted(registry - live_v1),
     }
     return {
@@ -201,6 +207,7 @@ def verify_instagram_inventory(v2: dict[str, Any], timeout: float) -> dict[str, 
         "operationStatuses": status_counts,
         "webhookCatalog": len(catalog),
         "typedWebhookEvents": len(registry),
+        "quarantinedWebhookEvents": len(quarantine_registry),
         "drift": issues,
     }
 

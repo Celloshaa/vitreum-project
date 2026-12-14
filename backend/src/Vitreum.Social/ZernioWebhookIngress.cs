@@ -223,7 +223,8 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
                 : DateTimeOffset.UtcNow;
         var eventType = "social." + providerEventType;
         if (!supported)
-            return new WebhookEnvelope(eventId, null, observedAt, eventType, "unsupported_provider_event");
+            return new WebhookEnvelope(eventId, null, observedAt, eventType,
+                ZernioWebhookContractRegistry.QuarantineReason(providerEventType, rawBody.Span));
 
         try
         {

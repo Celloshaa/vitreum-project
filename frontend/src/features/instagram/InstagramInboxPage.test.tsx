@@ -1,22 +1,40 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import InstagramInboxPage from "./InstagramInboxPage";
 
+const listInbox = vi.hoisted(() => vi.fn().mockResolvedValue({
+  items: [{ id: "thread", participantUsername: "visitor", unreadCount: 2 }],
+  total: { count: 10000, atLeast: true }
+}));
 const send = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const react = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const refresh = vi.hoisted(() => vi.fn().mockResolvedValue({ url: "https://example.test/attachment" }));
+const contact = vi.hoisted(() => vi.fn().mockResolvedValue({ username: "contact", isFollower: true, followerCount: 23 }));
 const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
   { conversationId: "thread", username: "found-visitor", text: "Last message", archived: false }
 ] }));
+const mentions = vi.hoisted(() => ({
+  list: vi.fn().mockResolvedValue({
+    items: [{ id: "mention", type: "caption", content: "Mention in a caption", author: "visitor" }], nextCursor: "mention-next"
+  }),
+  reply: vi.fn().mockResolvedValue({ state: "succeeded", resourceId: "reply" }),
+  sync: vi.fn(),
+  status: vi.fn()
+}));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
+vi.mock("@/api/instagramMentions", () => ({
+  listInstagramMentions: mentions.list, replyToInstagramMention: mentions.reply,
+  syncInstagramMentions: mentions.sync, readInstagramMentionSync: mentions.status
+}));
+
 vi.mock("@/api/instagramInbox", () => ({
-  listInstagramInbox: vi.fn().mockResolvedValue({ items: [{ id: "thread", participantUsername: "visitor" }] }),
+  listInstagramInbox: listInbox,
   listInstagramMessages: vi.fn().mockResolvedValue({ items: [
     { id: "message", direction: "incoming", text: "Hello", attachments: [{ name: "photo" }] }
   ] }),
@@ -25,10 +43,49 @@ vi.mock("@/api/instagramInbox", () => ({
   changeInstagramConversation: change,
   reactToInstagramMessage: react,
   refreshInstagramAttachment: refresh,
+  readInstagramInboxContact: contact,
   searchInstagramInbox: search
 }));
 
 afterEach(cleanup);
+
+it("loads and refreshes the relationship for the selected Instagram conversation", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramInboxPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
+  fireEvent.click(screen.getByRole("button", { name: "Check Instagram contact relationship" }));
+  expect(await screen.findByText("Follows your Instagram account")).toBeInTheDocument();
+  expect(contact).toHaveBeenLastCalledWith("thread", false);
+  fireEvent.click(screen.getByRole("button", { name: "Refresh Instagram contact relationship" }));
+  await waitFor(() => expect(contact).toHaveBeenLastCalledWith("thread", true));
+});
+
+it("replies to Instagram mentions through the Admin API with the active page scope", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramInboxPage /></MemoryRouter></QueryClientProvider>);
+  const feed = (await screen.findByText("Instagram caption and comment mentions")).closest("details");
+  if (!feed) throw new Error("Missing Instagram mention disclosure");
+  feed.open = true;
+  fireEvent(feed, new Event("toggle"));
+  fireEvent.click(await screen.findByRole("button", { name: "Next mentions" }));
+  await waitFor(() => expect(mentions.list).toHaveBeenLastCalledWith("mention-next", false, 50));
+  fireEvent.change(await screen.findByLabelText("Reply to mention"), { target: { value: "Thanks!" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send mention reply" }));
+  expect(await screen.findByText("Reply sent.")).toBeInTheDocument();
+  expect(mentions.reply).toHaveBeenLastCalledWith("mention", {
+    requestId: expect.any(String), text: "Thanks!", oldestFirst: false, limit: 50, cursor: "mention-next"
+  });
+});
+
+it("filters conversations and distinguishes a lower-bound total", async () => {
+  render(<QueryClientProvider client={new QueryClient()}>
+    <MemoryRouter><InstagramInboxPage /></MemoryRouter>
+  </QueryClientProvider>);
+  expect(await screen.findByText("At least 10000 conversations")).toBeInTheDocument();
+  expect(screen.getByText("2 unread")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Contact tags (comma-separated)"), { target: { value: "lead, repeat" } });
+  fireEvent.click(screen.getByRole("button", { name: "Filter conversations" }));
+  fireEvent.click(screen.getByLabelText("Oldest message first"));
+  await waitFor(() => expect(listInbox).toHaveBeenLastCalledWith(undefined, false, false, "lead, repeat", true));
+});
 
 it("refreshes media on demand and applies a reaction to the selected message", async () => {
   const view = render(<QueryClientProvider client={new QueryClient()}>
