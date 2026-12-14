@@ -165,11 +165,15 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   let receivedDOM = false;
   let sourceHasInputFocus = false;
   let typedActions = 0;
+  const touchActions = [];
   const activeControllers = new Set();
   viewer.on("websocket", socket => {
     socket.on("framesent", ({ payload }) => {
       if (typeof payload !== "string") return;
       const message = JSON.parse(payload);
+      if (message.action?.kind === "pointer" && message.action.touch) {
+        touchActions.push([message.action.phase, message.tab]);
+      }
       if (message.action?.kind === "text" || (message.action?.kind === "key" && message.action.phase === "down")) typedActions++;
     });
     socket.on("framereceived", ({ payload }) => {
@@ -321,12 +325,17 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Closing the popup did not restore the original source controller");
 
+  await viewer.setViewportSize({ width: 390, height: 600 });
+  await eventually(async () => (await sourceViewport())?.height === 600,
+    "The resumed source did not synchronize the current viewer viewport", 40);
   const viewerCdp = await context.newCDPSession(viewer);
   async function swipe(locator) {
     const box = await locator.boundingBox();
     assert.ok(box);
     const x = box.x + box.width / 2;
-    const y = Math.min(465, box.y + box.height - 5);
+    const y = Math.min(550, box.y + box.height - 16);
+    assert.ok(y > box.y + 5, "Swipe starts within the visible target");
+    assert.ok(y > 110, "Swipe has room to move within the viewport");
     await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     for (let distance = 15; distance <= 105; distance += 15) {
       await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
@@ -334,9 +343,19 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     }
     await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
-  await swipe(dom.locator("#nested"));
-  await eventually(() => source.evaluate(() => document.querySelector("#nested").scrollTop > 30),
-    "Touch swipe did not scroll the source nested container", 40);
+  touchActions.length = 0;
+  try {
+    await swipe(dom.locator("#nested"));
+    await eventually(() => source.evaluate(() => document.querySelector("#nested").scrollTop > 30),
+      "Touch swipe did not scroll the source nested container", 40);
+  } finally {
+    const scroll = await source.evaluate(() => ({
+      page: scrollY, nested: document.querySelector("#nested").scrollTop,
+      nativeTouch: document.querySelector("#nested").dataset.nativeTouch,
+    }));
+    t.diagnostic(`Source scroll after swipe: ${JSON.stringify(scroll)}, pointer phases: ${touchActions
+      .map(([phase, tab]) => `${phase}:${tab === targetInfo.targetId ? "source" : "other"}`).join(",")}`);
+  }
   assert.equal(await source.locator("#nested").getAttribute("data-native-touch"), "true");
   await swipe(dom.getByText("Page scrolling", { exact: true }));
   await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
