@@ -227,13 +227,11 @@ describe("DashboardPage", () => {
 
   it("shows Admin and AI sections as unavailable without rendering fake counts", () => {
     const data = connectedDashboard();
-    data.admin = { state: "error", data: undefined, errorCode: "admin_unavailable" };
+    data.admin = { state: "error", errorCode: "admin_unavailable" };
     data.aiUsage = {
       state: "error",
       fromInclusive: "2026-11-14T00:00:00Z",
       toExclusive: "2026-12-14T00:00:00Z",
-      user: undefined,
-      tenant: undefined,
       errorCode: "ai_usage_unavailable"
     };
     hooks.dashboard.mockReturnValue(dashboardQuery(data));
