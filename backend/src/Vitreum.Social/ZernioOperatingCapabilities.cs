@@ -77,6 +77,17 @@ internal sealed partial class ZernioOperatingPort
 
     private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
+        var commentId = command switch
+        {
+            ReplyComment reply => reply.CommentId,
+            PrivateReply reply => reply.CommentId,
+            ModerateComment moderation => moderation.CommentId,
+            DeleteComment deletion => deletion.CommentId,
+            _ => null
+        };
+        if (commentId is not null && !BelongsToInstagramAccount(commentId, accountId))
+            throw Refused("instagram_comment_not_found");
+
         var thread = command switch
         {
             SendMessage send => send.ConversationId,
@@ -240,6 +251,11 @@ internal sealed partial class ZernioOperatingPort
                 (projected.Payload is InstagramProviderListConversationMessagesResponse messagesPage &&
                  messagesPage.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")))
                 throw Refused("instagram_inbox_scope_mismatch");
+            if ((projected.Payload is InstagramProviderListCommentedPostsResponse commentedPosts &&
+                 commentedPosts.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
+                (projected.Payload is InstagramProviderListPostCommentsResponse comments &&
+                 (comments.Meta.Platform != "instagram" || !AreOwnedInstagramComments(comments.Data, accountId))))
+                throw Refused("instagram_comment_scope_mismatch");
             return projected;
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }

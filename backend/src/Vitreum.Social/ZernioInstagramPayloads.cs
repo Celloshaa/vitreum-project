@@ -27,6 +27,32 @@ internal sealed partial class ZernioOperatingPort
     private static SocialProviderException Refused(string code) =>
         new(code, new(code, RefusedBeforeExecution: true));
 
+    private static bool BelongsToInstagramAccount(string commentId, string accountId)
+    {
+        // Zernio v2 returns {accountId}:{platformPostId}:{platformCommentId}.
+        var parts = commentId.Split(':');
+        return parts is [var account, { Length: > 0 }, { Length: > 0 }] &&
+            string.Equals(account, accountId, StringComparison.Ordinal);
+    }
+
+    private static bool AreOwnedInstagramComments(IEnumerable<InstagramProviderComment> comments, string accountId) =>
+        comments.All(comment => comment.Platform == "instagram" && BelongsToInstagramAccount(comment.Id, accountId) &&
+            AreOwnedInstagramComments(comment.Replies, accountId));
+
+    private static bool ValidTagPosition(InstagramPost post, int? mediaIndex, decimal? x, decimal? y) =>
+        (mediaIndex ?? 0) >= 0 && (mediaIndex ?? 0) < post.Media.Count &&
+        ((mediaIndex ?? 0) == 0 || post.Kind == InstagramPostKind.Carousel) &&
+        x is not (< 0 or > 1) && y is not (< 0 or > 1);
+
+    private static bool VisibleUserTag(InstagramPost post, InstagramUserTag tag)
+    {
+        if (string.IsNullOrWhiteSpace(tag.Username) || !ValidTagPosition(post, tag.MediaIndex, tag.X, tag.Y))
+            return false;
+        var image = post.Media[tag.MediaIndex ?? 0].ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+        var requiresPosition = post.Kind == InstagramPostKind.Story ? !image : image;
+        return !requiresPosition || tag.X.HasValue && tag.Y.HasValue;
+    }
+
     private static object PostBody(string accountId, string profileId, InstagramPost post)
     {
         var options = post.Options;
@@ -38,6 +64,9 @@ internal sealed partial class ZernioOperatingPort
         if (options is not null &&
             (options.Collaborators is { Count: > 3 } ||
              options.BrandedContentSponsors is { Count: > 2 } ||
+             options.UserTags?.Any(tag => !VisibleUserTag(post, tag)) == true ||
+             options.ProductTags?.Any(tag => string.IsNullOrWhiteSpace(tag.ProductId) || !tag.ProductId.All(char.IsAsciiDigit) ||
+                 !ValidTagPosition(post, tag.MediaIndex, tag.X, tag.Y)) == true ||
              options.CoverFrameMilliseconds is < 0 ||
              options.FirstComment?.Length > 2200 ||
              post.Kind != InstagramPostKind.Reel && (options.CoverFrameMilliseconds is not null || options.AudioName is not null) ||

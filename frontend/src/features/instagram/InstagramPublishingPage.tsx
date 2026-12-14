@@ -20,6 +20,7 @@ import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramCollaborations } from "./InstagramCollaborations";
+import { InstagramPublishingTags, readPublishingTags } from "./InstagramPublishingTags";
 
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
 
@@ -207,6 +208,7 @@ export default function InstagramPublishingPage() {
   const connected = status.data?.state === "connected";
   const [kind, setKind] = useState("feed");
   const [reelSound, setReelSound] = useState<InstagramReelSound>();
+  const [composerVersion, setComposerVersion] = useState(0);
   const [cursor, setCursor] = useState<string>();
   const [feedback, setFeedback] = useState<string>();
   const [attempt, setAttempt] = useState<{ intent: string; requestId: string }>();
@@ -247,6 +249,13 @@ export default function InstagramPublishingPage() {
       setFeedback("Enter up to three valid collaborator usernames and two valid sponsor usernames or IDs.");
       return;
     }
+    const tags = readPublishingTags(fields);
+    const invalidSlide = [...(tags.userTags ?? []), ...(tags.productTags ?? [])].some(tag => (tag.mediaIndex ?? 0) >= media.length);
+    const requiresPosition = kind === "story" ? media[0]?.contentType.startsWith("video/") : media[0]?.contentType.startsWith("image/");
+    if (invalidSlide || requiresPosition && tags.userTags?.some(tag => tag.x == null || tag.y == null)) {
+      setFeedback("Choose an existing media slide for every tag and enter both positions for people tagged in photos or video Stories.");
+      return;
+    }
     const options: NonNullable<NonNullable<InstagramPublishRequest["post"]>["options"]> = {
       ...(mode === "draft" ? { isDraft: true } : {}),
       ...(mode === "review" ? { requiresApproval: true } : {}),
@@ -257,6 +266,7 @@ export default function InstagramPublishingPage() {
       ...(coverImageUrl ? { coverImageUrl } : {}),
       ...(!coverImageUrl && coverFrame ? { coverFrameMilliseconds: Number(coverFrame) } : {}),
       ...(audioName ? { audioName } : {}),
+      ...tags,
       ...(locationId ? { locationId } : {}),
       ...(trial === "manual" ? { trialGraduation: 0 } : {}),
       ...(trial === "performance" ? { trialGraduation: 1 } : {}),
@@ -288,6 +298,7 @@ export default function InstagramPublishingPage() {
         form.reset();
         setKind("feed");
         setReelSound(undefined);
+        setComposerVersion(version => version + 1);
         setAttempt(undefined);
         setCursor(undefined);
         await client.invalidateQueries({ queryKey: instagramPublishingKey });
@@ -314,7 +325,7 @@ export default function InstagramPublishingPage() {
             </SurfaceCard.Header>
             <SurfaceCard.Content>
               {kind === "reel" ? <InstagramReelSounds onSelect={setReelSound} /> : null}
-              <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+              <form key={composerVersion} className="space-y-4" onSubmit={(event) => void submit(event)}>
                 <label className="block space-y-1">
                   <span>Caption</span>
                   <textarea className={fieldClass} maxLength={2200} name="text" rows={3} />
@@ -417,6 +428,7 @@ export default function InstagramPublishingPage() {
                     ) : null}
                   </div>
                 </details>
+                <InstagramPublishingTags carousel={kind === "carousel"} fieldClass={fieldClass} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1">
                     <span>When to publish</span>

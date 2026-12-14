@@ -89,6 +89,25 @@ public sealed class SocialTransportTests
         Assert.EndsWith("/conversations/thread", handler.Path);
     }
     [Fact]
+    public void CommentCommandsRefuseUnboundIdentifiersBeforeProviderWrite()
+    {
+        var handler = new Handler();
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        InstagramCommand[] commands =
+        [
+            new ReplyComment("other:post:comment", "Reply"), new PrivateReply("other:post:comment", "Reply"),
+            new ModerateComment("bare-comment-id", Hidden: true), new DeleteComment("other:post:comment")
+        ];
+        foreach (var command in commands)
+        {
+            var error = Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", command, "stable"));
+            Assert.Equal("instagram_comment_not_found", error.Code);
+            Assert.True(error.Details?.RefusedBeforeExecution == true);
+        }
+        Assert.Equal(0, handler.Calls);
+    }
+
+    [Fact]
     public void JobReadUsesCuratedPathWithoutUnsupportedPagination()
     {
         var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));

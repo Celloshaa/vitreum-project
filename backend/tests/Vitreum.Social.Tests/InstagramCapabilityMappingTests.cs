@@ -182,6 +182,7 @@ public sealed class InstagramCapabilityMappingTests
                 CatalogAudio: new("track", 75, 20), CoverImageUrl: "https://media.example/cover.jpg",
                 CoverFrameMilliseconds: 2400, AudioName: "Original track", Collaborators: ["collaborator"],
                 IsPaidPartnership: true, BrandedContentSponsors: ["sponsor"],
+                UserTags: [new("featured")], ProductTags: [new("123", 0.1m, 0.5m)],
                 IsAiGenerated: true, CommentsEnabled: false, IsDraft: true));
 
         var mapped = ZernioOperatingPort.Map("bound-account", "bound-profile", new CreatePost(post));
@@ -202,6 +203,8 @@ public sealed class InstagramCapabilityMappingTests
         Assert.Equal("collaborator", options.GetProperty("collaborators")[0].GetString());
         Assert.True(options.GetProperty("isPaidPartnership").GetBoolean());
         Assert.Equal("sponsor", options.GetProperty("brandedContentSponsors")[0].GetString());
+        Assert.Equal("featured", options.GetProperty("userTags")[0].GetProperty("username").GetString());
+        Assert.Equal(0.1m, options.GetProperty("productTags")[0].GetProperty("x").GetDecimal());
         Assert.True(options.GetProperty("isAiGenerated").GetBoolean());
     }
 

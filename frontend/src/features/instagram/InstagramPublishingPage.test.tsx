@@ -108,6 +108,9 @@ it("submits Reel publishing options through the existing Instagram product API",
     target: { value: "@sponsor, 12345" }
   });
   fireEvent.change(screen.getByLabelText("Original Reel audio name"), { target: { value: "Studio track" } });
+  fireEvent.click(screen.getByText("Tag people and products"));
+  fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+  fireEvent.change(screen.getByLabelText("Tagged username"), { target: { value: "@featured" } });
   fireEvent.click(screen.getByText("Instagram Reel audio catalog"));
   fireEvent.change(screen.getByLabelText("Audio type"), { target: { value: "original" } });
   fireEvent.change(screen.getByLabelText("Search audio or leave blank for trending"), { target: { value: "catalog" } });
@@ -145,6 +148,7 @@ it("submits Reel publishing options through the existing Instagram product API",
         brandedContentSponsors: ["sponsor", "12345"],
         isPaidPartnership: true,
         audioName: "Studio track",
+        userTags: [{ username: "featured" }],
         coverImageUrl: "https://example.com/cover.jpg",
         shareReelToFeed: false,
         commentsEnabled: false,
