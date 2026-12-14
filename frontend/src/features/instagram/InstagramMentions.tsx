@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  listInstagramMentions, readInstagramMentionSync, replyToInstagramMention, syncInstagramMentions, type InstagramMentionReplyRequest
+  listInstagramMentions, readInstagramMentionSync, readLiveInstagramMention, replyToInstagramMention,
+  syncInstagramMentions, type InstagramMentionReplyRequest
 } from "@/api/instagramMentions";
 import { ActionButton } from "@/shared/ActionButton";
 
@@ -75,6 +76,8 @@ function MentionFeed({ username, fieldClass }: Props) {
       <p>{item.contentNotRetained ? "Mention text is no longer retained." : item.content || "Mention text is unavailable."}</p>
       {item.permalink && /^https:\/\//i.test(item.permalink) &&
         <a href={item.permalink} className="underline" target="_blank" rel="noreferrer">Open mention on Instagram</a>}
+      {!item.contentNotRetained && item.type === "caption" && item.mediaId && <LiveMention id={item.mediaId} kind="media" />}
+      {!item.contentNotRetained && item.type === "comment" && item.commentId && <LiveMention id={item.commentId} kind="comment" />}
       {item.id && (item.type === "caption" || item.type === "comment") &&
         <MentionReply key={`${item.id}:${cursor}:${oldestFirst}:${limit}`} id={item.id} cursor={cursor}
           oldestFirst={oldestFirst} limit={limit} fieldClass={fieldClass} />}
@@ -82,6 +85,26 @@ function MentionFeed({ username, fieldClass }: Props) {
     {feed.data?.nextCursor && <ActionButton type="button" quiet
       onClick={() => setCursor(feed.data?.nextCursor ?? undefined)}>Next mentions</ActionButton>}
     {cursor && <ActionButton type="button" quiet onClick={() => setCursor(undefined)}>First mentions page</ActionButton>}
+  </div>;
+}
+
+function LiveMention({ id, kind }: { id: string; kind: "media" | "comment" }) {
+  const live = useMutation({ mutationFn: () => readLiveInstagramMention(id, kind) });
+  const mention = live.data;
+  return <div className="space-y-1">
+    <ActionButton type="button" quiet disabled={live.isPending} onClick={() => live.mutate()}>Read original mention</ActionButton>
+    {live.isError && <p role="alert">{live.error.message}</p>}
+    {mention && <div role="status">
+      {mention.username && <p>@{mention.username}</p>}
+      <p>{mention.text || "Instagram returned no mention text."}</p>
+      {mention.timestamp && <time dateTime={mention.timestamp}>{new Date(mention.timestamp).toLocaleString()}</time>}
+      <div className="flex flex-wrap gap-2">
+        {mention.likeCount != null && <span>{mention.likeCount.toLocaleString()} likes</span>}
+        {mention.commentsCount != null && <span>{mention.commentsCount.toLocaleString()} comments</span>}
+        {mention.mediaUrl && /^https:\/\//i.test(mention.mediaUrl) &&
+          <a href={mention.mediaUrl} className="underline" target="_blank" rel="noreferrer">View {mention.mediaType?.toLowerCase() || "media"}</a>}
+      </div>
+    </div>}
   </div>;
 }
 

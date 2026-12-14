@@ -29,7 +29,7 @@ public sealed class InstagramCapabilityMappingTests
         [
             new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(), new PublishingQueueJob("job"),
             new BoundAccountHealth(), new CheckAccountHealth(),
-            new AccountRelationship("person"), new AccountMention("mention", "comment"), new AccountMentions(),
+            new AccountRelationship("person"), new AccountMention("mention", InstagramMentionKind.Comment), new AccountMentions(),
             new AccountProfileLookup("user"), new MessagingProfile(), new WebhookSubscription(),
             new ValidateMedia("https://media.example/photo.jpg"), new ValidatePost(new("", InstagramPostKind.Feed, [])),
             new MediaUploadLink("link"), new MediaPreparationStatus("job"),

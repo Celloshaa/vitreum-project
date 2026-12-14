@@ -355,7 +355,13 @@ internal sealed partial class ZernioOperatingPort
             query["limit"] = stories.RetainedLimit?.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         if (request is AccountRelationship relationship) query["refresh"] = relationship.Refresh ? "true" : null;
-        if (request is AccountMention mention) query["kind"] = mention.Kind;
+        if (request is AccountMention mention)
+            query["kind"] = mention.Kind switch
+            {
+                InstagramMentionKind.Media => "media",
+                InstagramMentionKind.Comment => "comment",
+                _ => throw Refused("instagram_mention_kind_invalid")
+            };
         if (request is AccountMentions)
         {
             query["type"] = "tagged";
@@ -467,6 +473,13 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is AccountMention liveMention)
+            {
+                var match = projected.RequirePayload<InstagramProviderGetAccountMentionResponse>();
+                if (match.Id != liveMention.MentionId)
+                    throw Refused("instagram_mention_not_found");
+                return projected with { Payload = ProjectLiveMention(ResponseResource(response), liveMention.Kind, match.Id) };
+            }
             if (request is AccountProfileLookup profileLookup)
             {
                 var match = projected.RequirePayload<InstagramProviderProfileLookup>().Option1;

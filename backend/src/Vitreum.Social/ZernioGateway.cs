@@ -106,16 +106,13 @@ internal sealed class ZernioRestV2Gateway : IZernioGateway, IZernioConnectionAdm
     {
         EnsureConfiguredConnectionExperience();
 
-        // expectedPlatformUserId is deliberately enforced by Vitreum after callback. API v2 has
-        // no corresponding field and rejects unknown fields.
-        _ = expectedPlatformUserId;
-
         var body = Compact(new Dictionary<string, object?>
         {
             ["platform"] = "instagram",
             ["profileId"] = profileId,
             ["redirectUrl"] = redirectUrl,
             ["reconnectAccountId"] = reconnectAccountId,
+            ["expectedPlatformUserId"] = expectedPlatformUserId,
             ["scopes"] = InstagramScopes,
             ["loginMethod"] = _contract.InstagramLoginMethod
         });

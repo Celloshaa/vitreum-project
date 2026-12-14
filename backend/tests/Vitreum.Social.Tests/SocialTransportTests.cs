@@ -586,6 +586,25 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void LiveMentionUsesTheNativeKindAndRejectsADifferentMentionId()
+    {
+        const string payload = """{"id":"native-comment","text":"Mentioned you","likeCount":4,"media":{"id":"native-post"}}""";
+        var handler = new Handler
+        {
+            Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(payload) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var mention = adapter.Read("mine", "profile", new AccountMention("native-comment", InstagramMentionKind.Comment), new())
+            .RequirePayload<InstagramLiveMention>();
+        Assert.EndsWith("/accounts/mine/mentions/native-comment?kind=comment", handler.Path);
+        Assert.Equal("Mentioned you", mention.Text);
+        Assert.Equal("native-post", mention.MediaId);
+        Assert.Equal(4L, mention.LikeCount);
+        Assert.Equal("instagram_mention_not_found", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("mine", "profile", new AccountMention("foreign-comment", InstagramMentionKind.Comment), new())).Code);
+    }
+
+    [Fact]
     public void InstagramProfileLookupKeepsDocumentedBusinessDiscoveryFieldsAndChecksTheRequestedHandle()
     {
         const string payload = """
@@ -596,7 +615,7 @@ public sealed class SocialTransportTests
             """;
         var handler = new Handler
         {
-            Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) }
+            Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(payload) }
         };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         var result = adapter.Read("mine", "profile", new AccountProfileLookup("creator"), new("current", 12))

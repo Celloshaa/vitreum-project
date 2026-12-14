@@ -48,7 +48,7 @@ public sealed class ZernioRestV2GatewayTests
             "profile-1",
             "https://vitreum.7x0.ir/instagram/callback",
             reconnectAccountId: null,
-            expectedPlatformUserId: "stable-user-id");
+            expectedPlatformUserId: null);
 
         Assert.Equal("https://connect.vitreum.example/start", url);
         Assert.Equal(3, fixture.Handler.Requests.Count);
@@ -108,6 +108,7 @@ public sealed class ZernioRestV2GatewayTests
 
         using var body = JsonDocument.Parse(fixture.Handler.Requests[2].Body!);
         Assert.Equal("account-1", body.RootElement.GetProperty("reconnectAccountId").GetString());
+        Assert.Equal("platform-user-1", body.RootElement.GetProperty("expectedPlatformUserId").GetString());
     }
 
     [Fact]

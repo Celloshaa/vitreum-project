@@ -9,6 +9,12 @@ export function listInstagramMentions(cursor: string | undefined, oldestFirst: b
     "Instagram mentions could not be loaded.");
 }
 
+export function readLiveInstagramMention(mentionId: string, kind: "media" | "comment") {
+  return requireData(api.GET("/api/admin/instagram/mentions/live/{mentionId}", {
+    params: { path: { mentionId }, query: { kind: kind === "media" ? 0 : 1 } }
+  }), "The original Instagram mention could not be loaded.");
+}
+
 export function replyToInstagramMention(mentionId: string, body: InstagramMentionReplyRequest) {
   return requireData(api.POST("/api/admin/instagram/mentions/{mentionId}/replies", { params: { path: { mentionId } }, body }),
     "The Instagram mention reply could not be sent.");

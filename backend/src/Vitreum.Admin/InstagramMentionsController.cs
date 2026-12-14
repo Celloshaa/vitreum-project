@@ -29,6 +29,15 @@ public sealed class InstagramMentionsController(VitreumRequestSession sessions, 
                 item.PublishedAt, item.MediaId, item.CommentId)).ToArray(), page.Pagination.HasMore ? page.Pagination.NextCursor : null);
         }, cancellationToken);
 
+    [HttpGet("live/{mentionId}")]
+    public Task<ActionResult<InstagramLiveMention>> ReadLive(string mentionId, [FromQuery] InstagramMentionKind? kind,
+        CancellationToken cancellationToken) =>
+        ForTenant(ValidId(mentionId) && kind.HasValue && Enum.IsDefined(kind.Value), async tenantId =>
+        {
+            var result = await operations.ReadAsync(tenantId, new AccountMention(mentionId, kind.GetValueOrDefault()), cancellationToken: cancellationToken);
+            return result.RequirePayload<InstagramLiveMention>();
+        }, cancellationToken);
+
     [HttpPost("{mentionId}/replies")]
     [Consumes("application/json")]
     public Task<ActionResult<InstagramMentionReceipt>> Reply(string mentionId, [FromBody] InstagramMentionReplyRequest request,
@@ -78,10 +87,10 @@ public sealed class InstagramMentionsController(VitreumRequestSession sessions, 
             return StatusCode(error.Code switch
             {
                 "instagram_mention_invalid_reply" or "invalid_request" => 400,
-                "instagram_mention_not_found" or "instagram_mention_sync_not_found" or "job_not_found" or "resource_not_found" => 404,
-                "insufficient_permissions" or "platform_not_supported" => 403,
+                "instagram_mention_not_found" or "instagram_mention_sync_not_found" or "job_not_found" or "resource_not_found" or "provider_not_found" => 404,
+                "insufficient_permissions" or "platform_not_supported" or "provider_credentials_invalid" => 403,
                 "instagram_connection_required" or "reconnect_required" or "command_intent_conflict" => 409,
-                "rate_limited" => 429,
+                "rate_limited" or "provider_rate_limited" => 429,
                 _ => 503
             });
         }

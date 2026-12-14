@@ -39,6 +39,22 @@ internal sealed partial class ZernioOperatingPort
         comments.All(comment => comment.Platform == "instagram" && BelongsToInstagramAccount(comment.Id, accountId) &&
             AreOwnedInstagramComments(comment.Replies, accountId));
 
+    // The v2 operation replaces the documented v1 Instagram media/comment lookups.
+    private static InstagramLiveMention ProjectLiveMention(JsonElement source, InstagramMentionKind kind, string id)
+    {
+        static long? Count(JsonElement source, string name) =>
+            source.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number &&
+                value.TryGetInt64(out var count) ? count : null;
+
+        if (kind == InstagramMentionKind.Comment)
+        {
+            var mediaId = source.TryGetProperty("media", out var media) ? Read(media, "id") : null;
+            return new(id, Read(source, "text"), null, Read(source, "timestamp"), mediaId, null, null, Count(source, "likeCount"), null);
+        }
+        return new(id, Read(source, "caption"), Read(source, "username"), Read(source, "timestamp"), id,
+            Read(source, "mediaType"), Read(source, "mediaUrl"), Count(source, "likeCount"), Count(source, "commentsCount"));
+    }
+
     private static bool ValidTagPosition(InstagramPost post, int? mediaIndex, decimal? x, decimal? y) =>
         (mediaIndex ?? 0) >= 0 && (mediaIndex ?? 0) < post.Media.Count &&
         ((mediaIndex ?? 0) == 0 || post.Kind == InstagramPostKind.Carousel) &&

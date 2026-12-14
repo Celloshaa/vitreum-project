@@ -19,18 +19,19 @@ const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
 ] }));
 const mentions = vi.hoisted(() => ({
   list: vi.fn().mockResolvedValue({
-    items: [{ id: "mention", type: "caption", content: "Mention in a caption", author: "visitor" }], nextCursor: "mention-next"
+    items: [{ id: "mention", type: "caption", mediaId: "native-media", content: "Mention in a caption", author: "visitor" }], nextCursor: "mention-next"
   }),
   reply: vi.fn().mockResolvedValue({ state: "succeeded", resourceId: "reply" }),
   sync: vi.fn(),
-  status: vi.fn()
+  status: vi.fn(),
+  live: vi.fn().mockResolvedValue({ id: "native-media", text: "Original caption", username: "visitor", likeCount: 4 })
 }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
 vi.mock("@/api/instagramMentions", () => ({
   listInstagramMentions: mentions.list, replyToInstagramMention: mentions.reply,
-  syncInstagramMentions: mentions.sync, readInstagramMentionSync: mentions.status
+  syncInstagramMentions: mentions.sync, readInstagramMentionSync: mentions.status, readLiveInstagramMention: mentions.live
 }));
 
 vi.mock("@/api/instagramInbox", () => ({
@@ -59,12 +60,15 @@ it("loads and refreshes the relationship for the selected Instagram conversation
   await waitFor(() => expect(contact).toHaveBeenLastCalledWith("thread", true));
 });
 
-it("replies to Instagram mentions through the Admin API with the active page scope", async () => {
+it("reads the original Instagram mention and replies with the active page scope", async () => {
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramInboxPage /></MemoryRouter></QueryClientProvider>);
   const feed = (await screen.findByText("Instagram caption and comment mentions")).closest("details");
   if (!feed) throw new Error("Missing Instagram mention disclosure");
   feed.open = true;
   fireEvent(feed, new Event("toggle"));
+  fireEvent.click(await screen.findByRole("button", { name: "Read original mention" }));
+  expect(await screen.findByText("Original caption")).toBeInTheDocument();
+  expect(mentions.live).toHaveBeenLastCalledWith("native-media", "media");
   fireEvent.click(await screen.findByRole("button", { name: "Next mentions" }));
   await waitFor(() => expect(mentions.list).toHaveBeenLastCalledWith("mention-next", false, 50));
   fireEvent.change(await screen.findByLabelText("Reply to mention"), { target: { value: "Thanks!" } });

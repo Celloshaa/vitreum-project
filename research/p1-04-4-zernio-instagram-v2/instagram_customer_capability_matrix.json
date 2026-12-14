@@ -8148,7 +8148,9 @@
       ],
       "adminReachability": null,
       "productReachability": null,
-      "tests": [],
+      "tests": [
+        "ZernioRestV2GatewayTests.ReconnectUsesCanonicalProviderAccountId"
+      ],
       "payload": [
         {
           "field": "{32}",
@@ -8257,9 +8259,10 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The platform user id the login must land on, such as the platformUserId of an account you already have. Any other account fails the connection with `account_mismatch` and connects nothing. TikTok ids belong to the app that made the login, so an id from your own TikTok app never matches: use expectedUsername there. Not checked on a login that ends in a selection, except the accounts you pick after an Instagram Facebook Login."
+          "status": "implemented",
+          "reason": "The existing bound platform user identifier is sent to Zernio for reconnect, with Vitreum verifying exact identity again after the callback.",
+          "providerDescription": "The platform user id the login must land on, such as the platformUserId of an account you already have. Any other account fails the connection with `account_mismatch` and connects nothing. TikTok ids belong to the app that made the login, so an id from your own TikTok app never matches: use expectedUsername there. Not checked on a login that ends in a selection, except the accounts you pick after an Instagram Facebook Login.",
+          "vitreumField": "InstagramConnectAttempt.ExpectedPlatformUserId"
         },
         {
           "field": "{32}.expectedUsername",
@@ -13235,8 +13238,8 @@
       "path": "/accounts/{accountId}/mentions/{mentionId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The Inbox opens the original media-caption or comment mention by the native identifier through the exact bound account. Zernio requires Facebook Login. The typed product view uses optional fields defined by the v1 endpoints that v2 explicitly replaces.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountMention"
@@ -13248,18 +13251,22 @@
           "entryPoint": "AccountMention"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMentionsController.ReadLive → AdminInstagramOperations.ReadAsync",
+      "productReachability": "Instagram Inbox → Instagram caption and comment mentions → Read original mention",
+      "tests": [
+        "SocialTransportTests.LiveMentionUsesTheNativeKindAndRejectsADifferentMentionId",
+        "InstagramInboxPage.test.tsx reads the original Instagram mention and replies with the active page scope"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "A Facebook Page, or an Instagram account connected with Facebook Login.",
-          "providerDescription": "A Facebook Page, or an Instagram account connected with Facebook Login."
+          "status": "implemented",
+          "reason": "The provider account comes from the authenticated tenant binding.",
+          "providerDescription": "A Facebook Page, or an Instagram account connected with Facebook Login.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "path.mentionId",
@@ -13267,8 +13274,9 @@
             "type": "string",
             "pattern": "^\\d{1,32}$"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The Inbox passes the native media or comment identifier. The returned identifier must match.",
+          "vitreumField": "AccountMention.MentionId"
         },
         {
           "field": "query.kind",
@@ -13279,9 +13287,10 @@
               "comment"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "media: a post whose caption mentions the account. comment: a comment that mentions it.",
-          "providerDescription": "media: a post whose caption mentions the account. comment: a comment that mentions it."
+          "status": "implemented",
+          "reason": "The typed media and comment variants map to the provider’s exact media and comment keys.",
+          "providerDescription": "media: a post whose caption mentions the account. comment: a comment that mentions it.",
+          "vitreumField": "AccountMention.Kind"
         }
       ]
     },
