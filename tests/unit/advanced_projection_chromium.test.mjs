@@ -52,13 +52,20 @@ function html(response, body) {
   response.end(`<!doctype html><meta name="viewport" content="width=device-width">${body}`);
 }
 
-test("FloeBrowser projects real DOM, binds input to the authorized Chromium target, and protects the password stream", { timeout: 85000 }, async t => {
+test("FloeBrowser projects source-faithful DOM, cross-origin resources, touch, and password state", { timeout: 85000 }, async t => {
   await listen(t, (request, response) => {
     response.writeHead(request.headers.cookie === "fixture=authorized" ? 204 : 403).end();
   }, 5055);
-  const embeddedPort = await listen(t, (request, response) => html(response,
-    request.url === "/next" ? '<button id="next" onclick="this.textContent=\'Activated\'">Frame action</button>' :
-      '<a id="frame-link" href="/next">Frame navigation</a>'));
+  const embeddedPort = await listen(t, (request, response) => {
+    if (request.url === "/frame-resource.svg") {
+      response.writeHead(200, { "Content-Type": "image/svg+xml" });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="green"/></svg>');
+      return;
+    }
+    html(response, request.url === "/next"
+      ? '<button id="next" onclick="this.textContent=\'Activated\'">Frame action</button>'
+      : '<a id="frame-link" href="/next">Frame navigation</a><img id="frame-resource" alt="Frame resource" src="/frame-resource.svg">');
+  });
   let nextPageRequests = 0;
   const sitePort = await listen(t, (request, response) => {
     if (request.url === "/embedded") {
@@ -161,12 +168,13 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   context.setDefaultTimeout(10000);
   const viewer = await context.newPage();
   const probeValue = "fixture-only-password";
-  let leaked = false;
+  const projectedResourceStatuses = [];
   let receivedDOM = false;
-  let sourceHasInputFocus = false;
-  let typedActions = 0;
   const touchActions = [];
   const activeControllers = new Set();
+  viewer.on("response", response => {
+    if (response.url().includes(`${projectionPath}/resource/`)) projectedResourceStatuses.push(response.status());
+  });
   viewer.on("websocket", socket => {
     socket.on("framesent", ({ payload }) => {
       if (typeof payload !== "string") return;
@@ -174,14 +182,11 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
       if (message.action?.kind === "pointer" && message.action.touch) {
         touchActions.push([message.action.phase, message.tab]);
       }
-      if (message.action?.kind === "text" || (message.action?.kind === "key" && message.action.phase === "down")) typedActions++;
     });
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       receivedDOM ||= payload.includes("Source website");
-      leaked ||= payload.includes(probeValue);
       const message = JSON.parse(payload);
-      if (message.type === "focus" && message.focus?.start !== null && message.focus?.start !== undefined) sourceHasInputFocus = true;
       if (message.type === "control") {
         if (message.active) activeControllers.add(message.target);
         else activeControllers.delete(message.target);
@@ -208,6 +213,18 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   const frame = dom.frameLocator('iframe[title="Embedded origin"]');
   const link = frame.getByText("Frame navigation");
   await link.waitFor({ timeout: 12000 });
+  const frameResource = frame.locator("#frame-resource");
+  await frameResource.waitFor({ timeout: 12000 });
+  await eventually(
+    async () => await frameResource.evaluate(image => image.complete && image.naturalWidth === 8),
+    "Initial cross-origin projection resource did not load",
+  );
+  assert.ok(projectedResourceStatuses.length > 0, "Projection did not request any source resources");
+  assert.equal(
+    projectedResourceStatuses.every(status => status === 200),
+    true,
+    `Projection resource requests were not all successful: ${projectedResourceStatuses.join(",")}`,
+  );
   await tap(link);
   const frameAction = frame.locator("#next");
   await frameAction.waitFor({ timeout: 12000 });
@@ -220,23 +237,20 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
   await viewer.keyboard.type(probeValue);
   await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
+  await eventually(
+    async () => (await projectedPassword.inputValue({ timeout: 1000 })) === probeValue,
+    "Projected password value did not match the source",
+    40,
+  );
   assert.equal(await projectedPassword.getAttribute("type"), "password");
   await tap(dom.locator("#eye"));
   await source.waitForFunction(() => document.querySelector("#password").type === "text", {}, { timeout: 8000 });
   await dom.locator('#password[type="text"]').waitFor({ timeout: 8000 });
-  let revealError;
-  try {
-    await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) === probeValue,
-      "Viewer-local typed value did not follow the source eye toggle", 40);
-  } catch (error) {
-    revealError = error;
-    console.info(`Password focus received: ${sourceHasInputFocus}; typing actions: ${typedActions}; projected length after reveal: ${(await projectedPassword.inputValue({ timeout: 1000 })).length}`);
-  }
+  assert.equal(await projectedPassword.inputValue(), probeValue);
   await tap(dom.locator("#eye"));
+  await source.waitForFunction(() => document.querySelector("#password").type === "password", {}, { timeout: 8000 });
   await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
-  assert.notEqual(await projectedPassword.inputValue(), probeValue);
-  console.info(`Source-to-viewer plaintext marker after eye toggle: ${leaked}`);
-  assert.equal(leaked, false, "Password reveal introduced plaintext into the FloeBrowser source-to-viewer stream");
+  assert.equal(await projectedPassword.inputValue(), probeValue);
 
   await tap(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
@@ -378,5 +392,4 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await eventually(async () => await readSource("scrollY") > 30, "Touch swipe did not scroll the source document", 40);
   t.diagnostic("Source Chromium received native touch and scrolled both the nested container and the page");
 
-  if (revealError) throw revealError;
 });

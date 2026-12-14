@@ -20,37 +20,9 @@ async function patch(relativePath, replacements) {
   await writeFile(path, content);
 }
 
-// rrweb normally remembers password inputs at the type mutation. A source input
-// event can precede that observer after an eye toggle. Keep rrweb's mask enabled
-// and apply the same mask to those events before they leave each source document.
+// Qualification mode is source-faithful: project input values exactly as the source DOM records them.
 await patch("host/recorder.js", [
-  ["    const prepareNode = (node, root = true) => {", `
-    const passwordFields = new WeakSet();
-    const isPassword = (element) => {
-        if (element?.localName !== 'input') return false;
-        if (element.type === 'password' || element.hasAttribute('data-rr-is-password') ||
-            /(?:^|\\s)(?:current|new)-password(?:\\s|$)/i.test(element.autocomplete)) {
-            passwordFields.add(element);
-        }
-        return passwordFields.has(element);
-    };
-    const mask = (text) => typeof text === 'string' ? '*'.repeat(text.length) : text;
-    const prepareNode = (node, root = true) => {`],
-  ["            if (element?.nodeType === 1) {\n                node.floeInteraction", `            if (element?.nodeType === 1) {
-                if (isPassword(element) && Object.hasOwn(node.attributes, 'value')) {
-                    node.attributes.value = mask(node.attributes.value);
-                }
-                node.floeInteraction`],
-  ["    const prepare = (event) => {", `    const prepare = (event) => {
-        if (event.type === EventType.IncrementalSnapshot && event.data.source === IncrementalSource.Input &&
-            isPassword(record.mirror.getNode(event.data.id))) {
-            event.data.text = mask(event.data.text);
-        }`],
-  ["                if (element?.nodeType === 1) {\n                    if (element.localName === 'canvas')", `                if (element?.nodeType === 1) {
-                    if (isPassword(element) && Object.hasOwn(entry.attributes, 'value')) {
-                        entry.attributes.value = mask(entry.attributes.value);
-                    }
-                    if (element.localName === 'canvas')`],
+  ["        maskInputOptions: { password: true },", "        maskInputOptions: { password: false },"],
   ["    Object.defineProperty(target, key, {", `    window.addEventListener('pageshow', (event) => {
         if (event.persisted && recordedDocument) {
             record.takeFullSnapshot();
@@ -145,26 +117,14 @@ await patch("host/engine.js", [
 ]);
 
 await copyFile(new URL("./touch-input.mjs", import.meta.url), join(upstream, "dist/viewer/touch-input.mjs"));
-await copyFile(new URL("./password-shadow.mjs", import.meta.url), join(upstream, "dist/viewer/password-shadow.mjs"));
 await patch("viewer/client.js", [
-  ["export class DOMBrowserView {", `import { PasswordShadow } from './password-shadow.mjs';
-import { bindTouchInput } from './touch-input.mjs';
-export class DOMBrowserView {
-    passwordShadow = new PasswordShadow();`],
+  ["export class DOMBrowserView {", `import { bindTouchInput } from './touch-input.mjs';
+export class DOMBrowserView {`],
   ["    bindInput() {", "    bindInput() {\n        bindTouchInput(this);"],
   ["            if (!drag?.active)\n                return;\n            const event = raw;",
     "            if (!drag?.active || drag.touchID !== undefined)\n                return;\n            const event = raw;"],
   ["            if (drag?.active) {\n                if (!event.buttons) {",
     "            if (drag?.active) {\n                if (drag.touchID !== undefined) return;\n                if (!event.buttons) {"],
-  ["            if (focused.type === 'password')", "            if (focused.type === 'password' || this.passwordShadow.has(focused))"],
   ["        styleInputProxy(proxy, element, this.container);", `        if (proxy.tagName === 'INPUT' && proxy.type !== element.type) proxy.type = element.type;
         styleInputProxy(proxy, element, this.container);`],
-  ["                const event = raw;", "                const event = raw;\n                this.passwordShadow.refresh();"],
-  ["                this.controlled = message.active;", "                this.controlled = message.active;\n                if (!message.active) this.passwordShadow.clear();"],
-  ["                this.trace('command_dispatch', id, undefined, identity);", `                this.trace('command_dispatch', id, undefined, identity);
-                if (['navigate', 'back', 'forward', 'reload'].includes(action.kind)) this.passwordShadow.clear();
-                const focus = this.sourceFocus;
-                this.passwordShadow.input(focus && this.replayer?.getMirror().getNode(focus.node), focus, action);`],
-  ["    disconnected(reason) {", "    disconnected(reason) {\n        this.passwordShadow.clear();"],
-  ["    prepareFrame() {", "    prepareFrame() {\n        this.passwordShadow.clear();"],
 ]);

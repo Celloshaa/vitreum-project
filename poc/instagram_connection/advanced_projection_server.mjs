@@ -81,23 +81,6 @@ function publicHeaders(contentType) {
   return {
     "Content-Type": contentType,
     "Cache-Control": "no-store, private, max-age=0",
-    Pragma: "no-cache",
-    "Referrer-Policy": "no-referrer",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "SAMEORIGIN",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-    "Content-Security-Policy": [
-      "default-src 'none'",
-      "script-src 'self'",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' blob: data:",
-      "font-src 'self' blob: data:",
-      "connect-src 'self' wss:",
-      "frame-src 'self' blob: data:",
-      "frame-ancestors 'self'",
-      "base-uri 'none'",
-      "form-action 'none'",
-    ].join("; "),
   };
 }
 
@@ -266,11 +249,10 @@ async function requestHandler(req, res) {
     const parts = url.pathname.slice(prefix.length).split("/");
     if (parts.length === 2) {
       const [tab, id] = parts.map(decodeURIComponent);
-      const resource = await session.controller?.readResource(tab, id);
+      const resource = await session.projection.readResource(tab, id);
       if (resource && !session.closing) {
         res.writeHead(200, {
           ...publicHeaders(resource.type),
-          "Content-Security-Policy": "default-src 'none'; sandbox",
           "Content-Length": resource.body.length,
         });
         res.end(resource.body);
