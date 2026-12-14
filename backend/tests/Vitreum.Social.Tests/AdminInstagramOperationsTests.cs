@@ -28,6 +28,44 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task InvitationsUseAuthenticatedTenantAndStableCommandIdentity()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramConnectionsController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        var request = new InstagramConnectionInvitationRequest(Guid.NewGuid(), InstagramConnectionLogin.Facebook, 14, true);
+        Assert.IsType<UnauthorizedResult>((await controller.CreateInvitation(request, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.CreateInvitation(request, ct)).Result).StatusCode);
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        Assert.IsType<BadRequestResult>((await controller.CreateInvitation(request with { ExpiresInDays = 0 }, ct)).Result);
+        var receipt = (await controller.CreateInvitation(request, ct)).Value!;
+        Assert.Equal("resource", receipt.Id);
+        Assert.Equal(new CreateConnectionInvitation(InstagramConnectionLogin.Facebook, 14, true), probe.Command);
+        var key = probe.CommandIdentity;
+        await controller.CreateInvitation(request, ct);
+        Assert.Equal(key, probe.CommandIdentity);
+        probe.Result = new("getConnectionInvite", new InstagramProviderConnectInvite { Id = "invite", Status = new("pending"), InviteUrl = "https://zernio.com/invite/fictional" });
+        Assert.Equal("invite", (await controller.InvitationDetails("invite", ct)).Value!.Id);
+        Assert.Equal(new ConnectionInvitation("invite"), probe.Read);
+        probe.Result = new("listConnectionInvites", new InstagramProviderListConnectionInvitesResponse
+        { Data = [new() { Id = "other-platform", Platform = "linkedin" }], Pagination = new() { NextCursor = "next", HasMore = true } });
+        var page = (await controller.Invitations("cursor", 7, ct)).Value!;
+        Assert.Empty(page.Items);
+        Assert.Equal("next", page.NextCursor);
+        Assert.Equal(new SocialPageRequest("cursor", 7), probe.Page);
+        await controller.RevokeInvitation("invite", new(request.RequestId), ct);
+        Assert.Equal(new RevokeConnectionInvitation("invite"), probe.Command);
+        Assert.NotEqual(key, probe.CommandIdentity);
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl);
+    }
+
+    [Fact]
     public async Task ConnectionReadsUseOnlyTheAuthenticatedTenantAndTypedQueries()
     {
         var ct = TestContext.Current.CancellationToken;

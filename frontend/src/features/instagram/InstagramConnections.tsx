@@ -1,3 +1,4 @@
+import { InstagramInvitations } from "./InstagramInvitations";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getInstagramConnection, listInstagramConnections, listInstagramConnectionHealth } from "@/api/instagramAccountHealth";
@@ -20,6 +21,7 @@ export function InstagramConnections() {
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer">Instagram connection details</summary>
     {open && <div className="space-y-3">
+      <InstagramInvitations />
       {[detail, accounts, health].map((query, index) => query.isError ? <p role="alert" key={index}>{query.error.message}</p> : null)}
       {detail.isFetching && <p role="status">Loading connection details…</p>}
       {detail.data && <div>

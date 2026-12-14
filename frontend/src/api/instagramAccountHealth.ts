@@ -50,3 +50,16 @@ export function listInstagramConnectionHealth(status: string, cursor?: string) {
     ...(status ? { status } : {}), includeSummary: true, ...(cursor ? { cursor } : {}), limit: 50
   } } }), "Instagram connection health could not be loaded.");
 }
+
+export function listInstagramInvitations(cursor?: string) {
+  return requireData(api.GET("/api/admin/instagram/connections/invitations", { params: { query: { ...(cursor ? { cursor } : {}), limit: 50 } } }), "Connection invitations could not be loaded.");
+}
+export function getInstagramInvitation(invitationId: string) {
+  return requireData(api.GET("/api/admin/instagram/connections/invitations/{invitationId}", { params: { path: { invitationId } } }), "Connection invitation could not be loaded.");
+}
+export function createInstagramInvitation(requestId: string, login: 0 | 1, expiresInDays: number, reconnect: boolean) {
+  return requireData(api.POST("/api/admin/instagram/connections/invitations", { body: { requestId, login, expiresInDays, reconnect } }), "Connection invitation could not be created.");
+}
+export function revokeInstagramInvitation(invitationId: string, requestId: string) {
+  return requireData(api.POST("/api/admin/instagram/connections/invitations/{invitationId}/revoke", { params: { path: { invitationId } }, body: { requestId } }), "Connection invitation could not be revoked.");
+}

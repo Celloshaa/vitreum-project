@@ -4,6 +4,16 @@ internal sealed partial class ZernioOperatingPort
 {
     internal static (HttpMethod Method, string Path, string Operation, object? Body) Map(string accountId, string profileId, InstagramCommand command) => command switch
     {
+        // Zernio: createConnectionInvite — POST /connections/invites.
+        // Use: Single-use official Instagram connection/reconnect link for the tenant profile; 1–30 days, Facebook Login needs a linked Page.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=createConnectionInvite
+        CreateConnectionInvitation c => (HttpMethod.Post, "/connections/invites", "createConnectionInvite",
+            new { profileId, platform = "instagram", accountId = c.Reconnect ? accountId : null,
+                loginMethod = c.Login == InstagramConnectionLogin.Facebook ? "facebook_login" : "instagram_login", c.ExpiresInDays }),
+        // Zernio: deleteConnectionInvite — DELETE /connections/invites/{inviteId}.
+        // Use: Revoke a verified tenant-owned pending link; used invitations are refused by Zernio with 409 invalid_resource_state.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=deleteConnectionInvite
+        RevokeConnectionInvitation c => (HttpMethod.Delete, $"/connections/invites/{Escape(c.InvitationId)}", "deleteConnectionInvite", null),
         RepairWebhookSubscription => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/webhook-subscription/repairs", "createWebhookSubscriptionRepair", null),
         // Zernio: updateAccount — PATCH /accounts/{accountId}.
         // Use: Updates this bound account's display-name/username overrides, not its Instagram profile; send at least one 1–255 character field.
@@ -107,6 +117,15 @@ internal sealed partial class ZernioOperatingPort
 
     private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
+        if (command is CreateConnectionInvitation createInvite && (string.IsNullOrWhiteSpace(profileId) ||
+            !Enum.IsDefined(createInvite.Login) || createInvite.ExpiresInDays is < 1 or > 30))
+            throw Refused("instagram_invitation_invalid");
+        if (command is RevokeConnectionInvitation revoke)
+        {
+            var invite = Read(accountId, profileId, new ConnectionInvitation(revoke.InvitationId), new())
+                .RequirePayload<InstagramProviderConnectInvite>();
+            if (invite.Status.Value != "pending") throw Refused("instagram_invitation_not_pending");
+        }
         if (command is UpdateAccountSettings settings &&
             ((settings.DisplayName is null && settings.Username is null) ||
              settings.DisplayName is { } display && (string.IsNullOrWhiteSpace(display) || display.Length > 255) ||
@@ -254,6 +273,17 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
+        if (command is CreateConnectionInvitation createdInvite)
+        {
+            var invite = projection.RequirePayload<InstagramProviderConnectInvite>();
+            RequireInvitation(invite, profileId);
+            if (invite.AccountId != (createdInvite.Reconnect ? accountId : null) ||
+                invite.LoginMethod != (createdInvite.Login == InstagramConnectionLogin.Facebook ? "facebook_login" : "instagram_login"))
+                throw Refused("instagram_invitation_scope_mismatch");
+            return new(invite.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
+        if (command is RevokeConnectionInvitation revoked)
+            return new(revoked.InvitationId, "succeeded", RequestId: SocialProviderCallContext.RequestId);
         if (command is UpdateAccountSettings)
         {
             var account = projection.RequirePayload<InstagramProviderAccount>();
@@ -386,6 +416,14 @@ internal sealed partial class ZernioOperatingPort
     }
     internal static (string Path, string Operation) MapRead(string accountId, string profileId, InstagramRead request) => request switch
     {
+        // Zernio: listConnectionInvites — GET /connections/invites.
+        // Use: Tenant-profile invitation inventory, cursor pagination retained even when a page has no Instagram links.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listConnectionInvites
+        ConnectionInvitations => ("/connections/invites", "listConnectionInvites"),
+        // Zernio: getConnectionInvite — GET /connections/invites/{inviteId}.
+        // Use: Read a single-use link/status only after checking its exact ID, Instagram platform and tenant profile.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getConnectionInvite
+        ConnectionInvitation r => ($"/connections/invites/{Escape(r.InvitationId)}", "getConnectionInvite"),
         // Zernio: getAccount — GET /accounts/{accountId}.
         // Use: Reads the connected Instagram account, permissions and inbound activity without reconnecting it; requires the tenant-owned binding.
         // Ref: https://zernio.com/openapi-v2.json — operationId=getAccount
@@ -481,8 +519,15 @@ internal sealed partial class ZernioOperatingPort
             else if (relationshipRequest.UserId is not { Length: >= 1 and <= 30 } userId || !userId.All(char.IsAsciiDigit))
                 throw Refused("instagram_relationship_invalid_scope");
         }
+        if (request is ConnectionInvitations or ConnectionInvitation)
+        {
+            if (string.IsNullOrWhiteSpace(profileId) || request is ConnectionInvitation { InvitationId: var invitationId } &&
+                (string.IsNullOrWhiteSpace(invitationId) || invitationId.Length > 255))
+                throw Refused("instagram_invitation_invalid");
+        }
         var mapped = MapRead(accountId, profileId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
+        if (request is ConnectionInvitations) query["profileId"] = profileId;
         if ((request is Posts or Conversations) && !string.IsNullOrEmpty(profileId)) query["profileId"] = profileId;
         if (request is Posts publishingPosts)
         {
@@ -654,6 +699,19 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is ConnectionInvitation requestedInvite)
+            {
+                var invite = projected.RequirePayload<InstagramProviderConnectInvite>();
+                RequireInvitation(invite, profileId);
+                if (invite.Id != requestedInvite.InvitationId) throw Refused("instagram_invitation_scope_mismatch");
+            }
+            if (request is ConnectionInvitations)
+            {
+                var invitations = projected.RequirePayload<InstagramProviderListConnectionInvitesResponse>();
+                if (invitations.Data.Any(invite => invite.ProfileId != profileId))
+                    throw Refused("instagram_invitation_scope_mismatch");
+                foreach (var invite in invitations.Data.Where(invite => invite.Platform == "instagram")) RequireInvitation(invite, profileId);
+            }
             if (request is AccountConnection)
             {
                 var connection = projected.RequirePayload<InstagramProviderAccount>();
@@ -1164,6 +1222,13 @@ internal sealed partial class ZernioOperatingPort
     private static bool ValidMetricNames(IReadOnlyList<string>? names) =>
         names is null || names.Count <= 64 && names.All(name => !string.IsNullOrEmpty(name) && name.Length <= 64 &&
             name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '_'));
+
+    private static void RequireInvitation(InstagramProviderConnectInvite invite, string profileId)
+    {
+        if (invite.ProfileId != profileId || invite.Platform != "instagram" || string.IsNullOrWhiteSpace(invite.Id) ||
+            !Uri.TryCreate(invite.InviteUrl, UriKind.Absolute, out var url) || url.Scheme != "https" || !string.IsNullOrEmpty(url.UserInfo))
+            throw Refused("instagram_invitation_scope_mismatch");
+    }
 
     private static InstagramProviderResult ProjectResponse(string operationId, JsonElement response)
     {

@@ -22,6 +22,14 @@ public sealed record InstagramConnectionHealthSummary(long Total, long Healthy, 
 public sealed record InstagramConnectionHealthPage(IReadOnlyList<InstagramConnectionHealth> Items, string? NextCursor,
     bool HasMore, InstagramConnectionHealthSummary? Summary);
 
+public sealed record InstagramConnectionInvitation(string Id, string? AccountId, string? LoginMethod, string Status,
+    string InviteUrl, string ExpiresAt, string? UsedAt, string CreatedAt);
+public sealed record InstagramConnectionInvitationPage(IReadOnlyList<InstagramConnectionInvitation> Items, string? NextCursor, bool HasMore);
+public sealed record InstagramConnectionInvitationRequest(Guid RequestId, InstagramConnectionLogin Login = InstagramConnectionLogin.Instagram,
+    int ExpiresInDays = 7, bool Reconnect = false);
+public sealed record InstagramConnectionInvitationRevokeRequest(Guid RequestId);
+public sealed record InstagramConnectionInvitationReceipt(string? Id, string State);
+
 [ApiController]
 [Route("api/admin/instagram/connections")]
 public sealed class InstagramConnectionsController(VitreumRequestSession sessions, AdminInstagramOperations operations) : AbpControllerBase
@@ -63,6 +71,66 @@ public sealed class InstagramConnectionsController(VitreumRequestSession session
             page.Pagination.NextCursor, page.Pagination.HasMore, page.Summary is { } summary ? new(
                 summary.Total, summary.Healthy, summary.Warning, summary.Error, summary.NeedsReconnect, summary.Precision.Value) : null);
     }
+
+    [HttpGet("invitations")]
+    public async Task<ActionResult<InstagramConnectionInvitationPage>> Invitations([FromQuery] string? cursor = null,
+        [FromQuery] int limit = 50, CancellationToken cancellationToken = default)
+    {
+        var result = await Read(new ConnectionInvitations(), new(cursor, limit), cancellationToken);
+        if (result.Error is not null) return result.Error;
+        var page = result.Data!.RequirePayload<InstagramProviderListConnectionInvitesResponse>();
+        return new InstagramConnectionInvitationPage(page.Data.Where(invite => invite.Platform == "instagram")
+            .Select(Invitation).ToArray(), page.Pagination.NextCursor, page.Pagination.HasMore);
+    }
+
+    [HttpGet("invitations/{invitationId}")]
+    public async Task<ActionResult<InstagramConnectionInvitation>> InvitationDetails(string invitationId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(invitationId) || invitationId.Length > 255) return BadRequest();
+        var result = await Read(new ConnectionInvitation(invitationId), new(), cancellationToken);
+        return result.Error is not null ? result.Error : Invitation(result.Data!.RequirePayload<InstagramProviderConnectInvite>());
+    }
+
+    [HttpPost("invitations")]
+    public Task<ActionResult<InstagramConnectionInvitationReceipt>> CreateInvitation(InstagramConnectionInvitationRequest request,
+        CancellationToken cancellationToken) => WriteInvitation(request.RequestId,
+            new CreateConnectionInvitation(request.Login, request.ExpiresInDays, request.Reconnect), cancellationToken);
+
+    [HttpPost("invitations/{invitationId}/revoke")]
+    public Task<ActionResult<InstagramConnectionInvitationReceipt>> RevokeInvitation(string invitationId,
+        InstagramConnectionInvitationRevokeRequest request, CancellationToken cancellationToken) =>
+        WriteInvitation(request.RequestId, new RevokeConnectionInvitation(invitationId), cancellationToken);
+
+    private async Task<ActionResult<InstagramConnectionInvitationReceipt>> WriteInvitation(Guid requestId, InstagramCommand command, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, ct);
+        if (principal is null) return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() != "same-origin") return StatusCode(403);
+        if (requestId == Guid.Empty || command is CreateConnectionInvitation create &&
+            (!Enum.IsDefined(create.Login) || create.ExpiresInDays is < 1 or > 30) ||
+            command is RevokeConnectionInvitation revoke && (string.IsNullOrWhiteSpace(revoke.InvitationId) || revoke.InvitationId.Length > 255))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.connection-invitation:{command.GetType().Name}:{requestId:N}", command, ct);
+            return new InstagramConnectionInvitationReceipt(result.ResourceId, result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(error.Code switch
+            {
+                "instagram_connection_required" or "reconnect_required" or "instagram_invitation_not_pending" or "invalid_resource_state" => 409,
+                "insufficient_permissions" => 403,
+                "rate_limited" or "provider_rate_limited" => 429,
+                _ => 503
+            });
+        }
+    }
+
+    private static InstagramConnectionInvitation Invitation(InstagramProviderConnectInvite invite) => new(
+        invite.Id, invite.AccountId, invite.LoginMethod, invite.Status.Value, invite.InviteUrl, invite.ExpiresAt, invite.UsedAt, invite.CreatedAt);
 
     private async Task<(InstagramProviderResult? Data, ActionResult? Error)> Read(InstagramRead request, SocialPageRequest page, CancellationToken ct)
     {

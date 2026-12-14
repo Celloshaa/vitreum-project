@@ -165,3 +165,10 @@ public sealed record DeleteCommentAutomation(string AutomationId) : InstagramCom
 public sealed record DuplicateCommentAutomation(string AutomationId, string? Name = null) : InstagramCommand;
 public sealed record CreateKeywordCommentAutomation(string PostId, string Name, IReadOnlyList<string> Keywords, string DirectMessage) : InstagramCommand;
 public sealed record MetricReport(string AdAccountId, DateOnly From, DateOnly To, string Source) : InstagramCommand;
+
+public enum InstagramConnectionLogin { Instagram, Facebook }
+public sealed record ConnectionInvitations() : InstagramRead;
+public sealed record ConnectionInvitation(string InvitationId) : InstagramRead;
+public sealed record CreateConnectionInvitation(InstagramConnectionLogin Login = InstagramConnectionLogin.Instagram,
+    int ExpiresInDays = 7, bool Reconnect = false) : InstagramCommand;
+public sealed record RevokeConnectionInvitation(string InvitationId) : InstagramCommand;

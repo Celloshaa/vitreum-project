@@ -1235,6 +1235,52 @@ public sealed class SocialTransportTests
         Assert.Equal(calls, handler.Calls);
     }
 
+
+    [Fact]
+    public void InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation()
+    {
+        var invite = """{"id":"invite","platform":"instagram","profileId":"profile","accountId":"own","loginMethod":"facebook_login","status":"pending","inviteUrl":"https://zernio.com/invite/fictional","expiresAt":"2026-12-20T00:00:00Z","usedAt":null,"createdAt":"2026-12-14T00:00:00Z"}""";
+        var response = invite;
+        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Delete ? "{}" : response) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var created = adapter.Execute("own", "profile", new CreateConnectionInvitation(InstagramConnectionLogin.Facebook, 14, true), "stable-invitation");
+        Assert.Equal("invite", created.ResourceId);
+        Assert.Equal("stable-invitation", handler.Key);
+        using (var body = JsonDocument.Parse(handler.Body!))
+        {
+            Assert.Equal("profile", body.RootElement.GetProperty("profileId").GetString());
+            Assert.Equal("own", body.RootElement.GetProperty("accountId").GetString());
+            Assert.Equal("instagram", body.RootElement.GetProperty("platform").GetString());
+            Assert.Equal("facebook_login", body.RootElement.GetProperty("loginMethod").GetString());
+            Assert.Equal(14, body.RootElement.GetProperty("expiresInDays").GetInt32());
+        }
+        response = "{\"data\":[" + invite + "],\"pagination\":{\"nextCursor\":\"next\",\"hasMore\":true}}";
+        var page = adapter.Read("own", "profile", new ConnectionInvitations(), new("next cursor", 7)).RequirePayload<InstagramProviderListConnectionInvitesResponse>();
+        Assert.Equal("next", page.Pagination.NextCursor);
+        Assert.Contains("profileId=profile", handler.Path);
+        Assert.Contains("cursor=next%20cursor", handler.Path);
+        Assert.DoesNotContain("accountId=", handler.Path);
+        response = invite.Replace("\"profileId\":\"profile\"", "\"profileId\":\"foreign\"");
+        var before = handler.Calls;
+        Assert.Equal("instagram_invitation_scope_mismatch", Assert.Throws<SocialProviderException>(() => adapter.Execute("own", "profile", new RevokeConnectionInvitation("invite"), "revoke")).Code);
+        Assert.Equal(before + 1, handler.Calls); // Ownership read only: no destructive request.
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        response = invite.Replace("\"status\":\"pending\"", "\"status\":\"used\"");
+        Assert.Equal("instagram_invitation_not_pending", Assert.Throws<SocialProviderException>(() => adapter.Execute("own", "profile", new RevokeConnectionInvitation("invite"), "revoke")).Code);
+        response = invite;
+        Assert.Equal("invite", adapter.Execute("own", "profile", new RevokeConnectionInvitation("invite"), "revoke").ResourceId);
+        Assert.Equal(HttpMethod.Delete, handler.Method);
+        Assert.Equal("revoke", handler.Key);
+        before = handler.Calls;
+        Assert.Throws<SocialProviderException>(() => adapter.Execute("own", "profile", new CreateConnectionInvitation(ExpiresInDays: 31), "invalid"));
+        Assert.Throws<SocialProviderException>(() => adapter.Read("own", "profile", new ConnectionInvitation(" "), new()));
+        Assert.Equal(before, handler.Calls);
+        response = invite.Replace("\"id\":\"invite\"", "\"id\":\"other\"");
+        Assert.Throws<SocialProviderException>(() => adapter.Read("own", "profile", new ConnectionInvitation("invite"), new()));
+        response = "{\"data\":[" + invite.Replace("\"profileId\":\"profile\"", "\"profileId\":\"foreign\"") + "],\"pagination\":{\"nextCursor\":null,\"hasMore\":false}}";
+        Assert.Throws<SocialProviderException>(() => adapter.Read("own", "profile", new ConnectionInvitations(), new()));
+    }
+
     private static ZernioV2Client Client(Handler handler, SocialRequestBudget budget) => new(new Factory(handler),ZernioV2Contract.FromConfiguration(
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["ZERNIO_API_KEY"] = "test" }).Build()),budget);
     private sealed class Factory(Handler handler) : IHttpClientFactory { public HttpClient CreateClient(string name) => new(handler,false); }
