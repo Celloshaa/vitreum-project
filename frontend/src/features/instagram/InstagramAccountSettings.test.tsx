@@ -19,7 +19,8 @@ it("saves connection labels and reuses the command identity after an uncertain r
   fireEvent.change(screen.getByLabelText("Connection display name"), { target: { value: "Shop" } });
   fireEvent.click(screen.getByRole("button", { name: "Save connection labels" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Confirmation unavailable");
-  const id = save.mock.calls[0][0];
+  const id = save.mock.calls[0]?.[0];
+  expect(id).toEqual(expect.any(String));
   fireEvent.click(screen.getByRole("button", { name: "Save connection labels" }));
   expect(await screen.findByText("Connection labels updated.")).toBeInTheDocument();
   expect(save).toHaveBeenLastCalledWith(id, "Shop", undefined);

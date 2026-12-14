@@ -27,7 +27,7 @@ export function repairInstagramEventDelivery(requestId: string) {
 
 export function updateInstagramAccountSettings(requestId: string, displayName?: string, username?: string) {
   return requireData(api.PATCH("/api/admin/instagram/account-health/settings", {
-    body: { requestId, displayName, username }
+    body: { requestId, displayName: displayName ?? null, username: username ?? null }
   }), "Instagram connection labels could not be updated.");
 }
 
