@@ -2191,6 +2191,178 @@
         }
       }
     },
+    "/api/admin/instagram/publishing-queues": {
+      "get": {
+        "tags": [
+          "InstagramPublishingQueues"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePage"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePage"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/publishing-queues/{queueId}": {
+      "get": {
+        "tags": [
+          "InstagramPublishingQueues"
+        ],
+        "parameters": [
+          {
+            "name": "queueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueRow"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueRow"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueRow"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/publishing-queues/{queueId}/slots": {
+      "get": {
+        "tags": [
+          "InstagramPublishingQueues"
+        ],
+        "parameters": [
+          {
+            "name": "queueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePreview"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePreview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/publishing-queues/{queueId}/slots/next": {
+      "get": {
+        "tags": [
+          "InstagramPublishingQueues"
+        ],
+        "parameters": [
+          {
+            "name": "queueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePreview"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePreview"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueuePreview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/stories": {
       "get": {
         "tags": [
@@ -4042,6 +4214,89 @@
           "schedulingExpirySeconds": {
             "type": "integer",
             "format": "int64",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPublishingQueuePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueRow"
+            },
+            "nullable": true
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPublishingQueuePreview": {
+        "type": "object",
+        "properties": {
+          "timeZone": {
+            "type": "string",
+            "nullable": true
+          },
+          "times": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPublishingQueueRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueSlot"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPublishingQueueSlot": {
+        "type": "object",
+        "properties": {
+          "dayOfWeek": {
+            "type": "number",
+            "format": "double"
+          },
+          "time": {
+            "type": "string",
             "nullable": true
           }
         },

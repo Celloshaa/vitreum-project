@@ -277,7 +277,12 @@ internal sealed partial class ZernioOperatingPort
             query["limit"] = Math.Min(25, page.Size).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         if (request is DailyUsage usage) query["date"] = usage.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        if (request is PublishingQueueSlots slots) query["count"] = slots.Count?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (request is PublishingQueueSlots slots)
+        {
+            if (slots.Count is < 1 or > 100)
+                throw Refused("instagram_queue_invalid_query");
+            query["count"] = slots.Count?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
         if (request is AccountSounds sounds)
         {
             query["type"] = sounds.Kind == InstagramSoundKind.OriginalSound ? "original_sound" : "music";
@@ -362,6 +367,16 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            var wrongQueue = (request, projected.Payload) switch
+            {
+                (PublishingQueues, InstagramProviderListQueuesResponse queues) => queues.Data.Any(queue => queue.ProfileId != profileId),
+                (PublishingQueueDetails detail, InstagramProviderQueue queue) => queue.ProfileId != profileId || queue.Id != detail.QueueId,
+                (PublishingQueueSlots slotsRequest, InstagramProviderQueueSlotPreview preview) => preview.QueueId != slotsRequest.QueueId,
+                (NextPublishingQueueSlot next, InstagramProviderNextQueueSlot preview) => preview.QueueId != next.QueueId,
+                _ => false
+            };
+            if (wrongQueue)
+                throw Refused("instagram_queue_scope_mismatch");
             if (request is AccountMetrics &&
                 projected.RequirePayload<InstagramProviderGetAccountMetricsResponse>().Data.Any(row =>
                     row.AccountId is not null && row.AccountId != accountId || row.ProfileId is not null && row.ProfileId != profileId ||

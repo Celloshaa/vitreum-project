@@ -15037,8 +15037,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}/slots/next",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Preview the next free slot. Queued posts reserve a slot through createPost rather than copying the preview time.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getNextQueueSlot"
@@ -15050,25 +15050,30 @@
           "entryPoint": "NextPublishingQueueSlot"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Next → AdminInstagramOperations",
+      "productReachability": "Publishing → Use a publishing queue",
+      "tests": [
+        "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
+        "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         }
       ]
     },
@@ -15551,8 +15556,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Read the selected queue within the bound profile and check the returned queue and profile identifiers.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getQueue"
@@ -15564,25 +15569,30 @@
           "entryPoint": "PublishingQueueDetails"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Get → AdminInstagramOperations",
+      "productReachability": "Publishing → Use a publishing queue",
+      "tests": [
+        "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
+        "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         }
       ]
     },
@@ -18860,8 +18870,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}/slots",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Preview the next 1–100 schedule entries for the selected queue.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listQueueSlots"
@@ -18873,25 +18883,30 @@
           "entryPoint": "PublishingQueueSlots"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Preview → AdminInstagramOperations",
+      "productReachability": "Publishing → Use a publishing queue",
+      "tests": [
+        "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
+        "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         },
         {
           "field": "query.count",
@@ -18900,8 +18915,9 @@
             "minimum": 1,
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "PublishingQueueSlots.Count"
         }
       ]
     },
@@ -18912,8 +18928,8 @@
       "path": "/profiles/{profileId}/queues",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "List profile-bound queues with cursor pagination, name, schedule, activity and default status.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listQueues"
@@ -18925,17 +18941,21 @@
           "entryPoint": "PublishingQueues"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.List → AdminInstagramOperations",
+      "productReachability": "Publishing → Use a publishing queue",
+      "tests": [
+        "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
+        "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "query.limit",
@@ -18943,9 +18963,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18953,9 +18974,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },

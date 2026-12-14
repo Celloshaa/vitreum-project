@@ -320,10 +320,39 @@ public sealed class SocialTransportTests
         Assert.Contains("includeExpired=true", handler.Path);
         Assert.Contains("limit=500", handler.Path);
         Assert.Equal(24, Assert.Single(result.Data).Metrics?["views"].GetInt32());
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent("""{"data":[]}""") };
         adapter.Read("mine", "profile", new AccountStories(InstagramStoryFeed.Live), new());
         Assert.Contains("type=live", handler.Path);
         Assert.DoesNotContain("limit=", handler.Path);
         Assert.DoesNotContain("includeExpired=", handler.Path);
+    }
+
+    [Fact]
+    public void PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"queueId":"queue","timezone":"UTC","slots":["2026-12-15T12:00:00Z"]}""")
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new PublishingQueueSlots("queue", 101), new()));
+        Assert.Equal(0, handler.Calls);
+        var preview = adapter.Read("mine", "profile", new PublishingQueueSlots("queue", 30), new())
+            .RequirePayload<InstagramProviderQueueSlotPreview>();
+        Assert.EndsWith("/profiles/profile/queues/queue/slots?count=30", handler.Path);
+        Assert.Equal("2026-12-15T12:00:00Z", Assert.Single(preview.Slots));
+
+        handler.Response = new(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"queueId":"other","timezone":"UTC","slot":"2026-12-15T12:00:00Z"}""")
+        };
+        var error = Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new NextPublishingQueueSlot("queue"), new()));
+        Assert.Equal("instagram_queue_scope_mismatch", error.Code);
     }
 
     [Fact]

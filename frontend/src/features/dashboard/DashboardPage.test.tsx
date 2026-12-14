@@ -128,7 +128,10 @@ describe("DashboardPage", () => {
 
   it("loads retained Instagram stories with the requested limit and displays the last numeric metrics", async () => {
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
-    fireEvent.click(screen.getByText("Instagram stories and live broadcasts"));
+    const feed = screen.getByText("Instagram stories and live broadcasts").closest("details");
+    if (!feed) throw new Error("Missing Instagram stories disclosure");
+    feed.open = true;
+    fireEvent(feed, new Event("toggle"));
     fireEvent.change(screen.getByLabelText("Show"), { target: { value: "retained" } });
     fireEvent.change(screen.getByLabelText("Retained story limit"), { target: { value: "250" } });
     fireEvent.click(screen.getByRole("button", { name: "Load Instagram media" }));

@@ -5,6 +5,14 @@ import { getInstagramStories, type InstagramStoriesQuery } from "@/api/instagram
 import { ActionButton } from "@/shared/ActionButton";
 
 export function InstagramStories({ username }: { username: string | null | undefined }) {
+  const [open, setOpen] = useState(false);
+  return <details className="text-left" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="cursor-pointer">Instagram stories and live broadcasts</summary>
+    {open && <StoryFeed username={username} />}
+  </details>;
+}
+
+function StoryFeed({ username }: { username: string | null | undefined }) {
   const [selection, setSelection] = useState("active");
   const [query, setQuery] = useState<InstagramStoriesQuery>();
   const stories = useQuery({
@@ -12,8 +20,7 @@ export function InstagramStories({ username }: { username: string | null | undef
     queryFn: () => getInstagramStories(query ?? {}),
     enabled: Boolean(query)
   });
-  return <details className="text-left">
-    <summary className="cursor-pointer">Instagram stories and live broadcasts</summary>
+  return <div>
     <form className="space-y-2" onSubmit={event => {
       event.preventDefault();
       const limit = String(new FormData(event.currentTarget).get("retainedLimit") ?? "");
@@ -48,5 +55,5 @@ export function InstagramStories({ username }: { username: string | null | undef
         <dt>{metric.name}</dt><dd>{metric.value?.toLocaleString()}</dd>
       </div>)}</dl> : null}
     </li>)}</ul> : null}
-  </details>;
+  </div>;
 }

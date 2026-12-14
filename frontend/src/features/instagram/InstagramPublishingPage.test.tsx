@@ -20,6 +20,12 @@ const checkMedia = vi.hoisted(() => vi.fn().mockResolvedValue({ valid: false, er
 const changePost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const changeRecycling = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const queues = vi.hoisted(() => ({
+  list: vi.fn().mockResolvedValue({ items: [{ id: "queue-1", name: "Weekly", active: true }] }),
+  read: vi.fn().mockResolvedValue({ name: "Weekly", timeZone: "UTC", slots: [{ dayOfWeek: 1, time: "12:00" }] }),
+  next: vi.fn().mockResolvedValue({ timeZone: "UTC", times: ["2026-12-15T12:00:00Z"] }),
+  preview: vi.fn()
+}));
 const listAutomations = vi.hoisted(() => vi.fn().mockResolvedValue({
   items: [{ id: "auto-1", name: "Shop replies", status: "active" }]
 }));
@@ -39,6 +45,11 @@ const automationRuns = vi.hoisted(() => vi.fn().mockResolvedValue({
 }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
+
+vi.mock("@/api/instagramPublishingQueues", () => ({
+  listInstagramPublishingQueues: queues.list, readInstagramPublishingQueue: queues.read,
+  nextInstagramPublishingQueueSlot: queues.next, previewInstagramPublishingQueue: queues.preview
+}));
 
 vi.mock("@/api/instagramExternalPosts", () => ({
   listInstagramExternalPosts: externalPosts.list,
@@ -76,7 +87,27 @@ vi.mock("@/api/instagramCollaborations", () => ({
   respondToCollaborationInvite: respondToInvite
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  publish.mockClear();
+});
+
+it("previews the next slot and queues an Instagram post without copying a scheduled time", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.change(await screen.findByLabelText("When to publish"), { target: { value: "queue" } });
+  await screen.findByRole("option", { name: "Weekly" });
+  fireEvent.change(screen.getByLabelText("Publishing queue"), { target: { value: "queue-1" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Show next free slot" }));
+  await waitFor(() => expect(queues.next).toHaveBeenLastCalledWith("queue-1"));
+  fireEvent.change(screen.getByLabelText("Public HTTPS media URLs, one per line"), {
+    target: { value: "https://example.com/image.jpg" }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Submit post" }));
+  await waitFor(() => expect(publish.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
+    post: expect.objectContaining({ options: { usePublishingQueue: true, publishingQueueId: "queue-1" } })
+  })));
+  expect(publish.mock.calls[0]?.[0]).not.toMatchObject({ post: { scheduledFor: expect.anything() } });
+});
 
 it("lists external Instagram posts and reads the job for an explicitly requested single-post sync", async () => {
   render(
