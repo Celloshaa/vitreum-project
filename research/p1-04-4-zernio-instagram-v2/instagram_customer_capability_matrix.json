@@ -53,7 +53,7 @@
         }
       ],
       "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "productReachability": "Instagram Publishing \u2192 Comment automations \u2192 /api/admin/instagram/automations/{automationId}/actions",
       "tests": [
         "InstagramCapabilityMappingTests",
         "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
@@ -282,8 +282,8 @@
           "entryPoint": null
         }
       ],
-      "adminReachability": "InstagramConnectionController → IInstagramConnectionService → tenant-owned IInstagramProviderConnectionPort",
-      "productReachability": "Official Connect → InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
+      "adminReachability": "InstagramConnectionController \u2192 IInstagramConnectionService \u2192 tenant-owned IInstagramProviderConnectionPort",
+      "productReachability": "Official Connect \u2192 InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
       "tests": [
         "InstagramConnectionFlowTests.SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity",
         "ZernioRestV2GatewayTests.ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect",
@@ -309,7 +309,7 @@
             "minItems": 1
           },
           "status": "implemented",
-          "reason": "1–25 unique provider-offered options only; awaiting_selection and profile/platform authority checked before write; deterministic command key and read-only completed retry.",
+          "reason": "1\u201325 unique provider-offered options only; awaiting_selection and profile/platform authority checked before write; deterministic command key and read-only completed retry.",
           "providerDescription": "The ids of the options to connect, from `options` of the connection. One account is connected per option.",
           "vitreumField": "InstagramConnectionSelection.OptionIds"
         },
@@ -321,7 +321,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "1–25 unique provider-offered options only; awaiting_selection and profile/platform authority checked before write; deterministic command key and read-only completed retry.",
+          "reason": "1\u201325 unique provider-offered options only; awaiting_selection and profile/platform authority checked before write; deterministic command key and read-only completed retry.",
           "vitreumField": "InstagramConnectionSelection.OptionIds"
         }
       ]
@@ -407,7 +407,7 @@
         }
       ],
       "adminReachability": "InstagramAccountHealthController.Check via AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram account health → Check account now",
+      "productReachability": "Dashboard \u2192 Instagram account health \u2192 Check account now",
       "tests": [
         "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
         "DashboardPage.test.tsx",
@@ -7418,7 +7418,7 @@
         }
       ],
       "adminReachability": "InstagramAutomationsController.CreateKeywordAutomation via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → Create keyword automation → POST /api/admin/instagram/automations",
+      "productReachability": "Instagram Publishing \u2192 Comment automations \u2192 Create keyword automation \u2192 POST /api/admin/instagram/automations",
       "tests": [
         "InstagramCapabilityMappingTests",
         "SocialTransportTests.KeywordCommentAutomationUsesOnlyTheBoundPublishedPostAndStartsPaused",
@@ -7689,7 +7689,7 @@
         }
       ],
       "adminReachability": "InstagramCollaborationsController.Respond via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Instagram collaborations → POST /api/admin/instagram/collaborations/invites/{mediaId}/response",
+      "productReachability": "Instagram Publishing \u2192 Instagram collaborations \u2192 POST /api/admin/instagram/collaborations/invites/{mediaId}/response",
       "tests": [
         "AdminInstagramOperationsTests.CollaborationInvitesAndDecisionsUseTheBoundOperatingPlane",
         "InstagramPublishingPage.test.tsx"
@@ -7727,7 +7727,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramCollaborationDecision.Accept → RespondToCollaborationInvite.Accept"
+          "vitreumField": "InstagramCollaborationDecision.Accept \u2192 RespondToCollaborationInvite.Accept"
         }
       ]
     },
@@ -8224,8 +8224,8 @@
           "entryPoint": null
         }
       ],
-      "adminReachability": "InstagramConnectionController → IInstagramConnectionService → tenant-owned IInstagramProviderConnectionPort",
-      "productReachability": "Official Connect → InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
+      "adminReachability": "InstagramConnectionController \u2192 IInstagramConnectionService \u2192 tenant-owned IInstagramProviderConnectionPort",
+      "productReachability": "Official Connect \u2192 InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
       "tests": [
         "InstagramConnectionFlowTests.SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity",
         "ZernioRestV2GatewayTests.ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect",
@@ -8742,8 +8742,8 @@
           "entryPoint": null
         }
       ],
-      "adminReachability": "InstagramConnectionController → IInstagramConnectionService → tenant-owned IInstagramProviderConnectionPort",
-      "productReachability": "Official Connect → InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
+      "adminReachability": "InstagramConnectionController \u2192 IInstagramConnectionService \u2192 tenant-owned IInstagramProviderConnectionPort",
+      "productReachability": "Official Connect \u2192 InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
       "tests": [
         "InstagramConnectionFlowTests.SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity",
         "ZernioRestV2GatewayTests.ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect",
@@ -8769,7 +8769,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "Body-only opaque OAuth value (1–4096 chars); never saved in a receipt, URL, log or idempotency key. Existing expected-platform identity is independently checked before binding.",
+          "reason": "Body-only opaque OAuth value (1\u20134096 chars); never saved in a receipt, URL, log or idempotency key. Existing expected-platform identity is independently checked before binding.",
           "providerDescription": "The authorization code the platform added to the redirect of authUrl, for a login you intercept yourself (a native app or a web view).",
           "vitreumField": "InstagramConnectionCode.Code"
         },
@@ -8781,7 +8781,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "Body-only opaque OAuth value (1–4096 chars); never saved in a receipt, URL, log or idempotency key. Existing expected-platform identity is independently checked before binding.",
+          "reason": "Body-only opaque OAuth value (1\u20134096 chars); never saved in a receipt, URL, log or idempotency key. Existing expected-platform identity is independently checked before binding.",
           "providerDescription": "The state the platform returned on that same redirect, unchanged (on X it carries the PKCE verifier).",
           "vitreumField": "InstagramConnectionCode.State"
         }
@@ -8856,8 +8856,8 @@
           "entryPoint": "CreateConnectionInvitation"
         }
       ],
-      "adminReachability": "InstagramConnectionsController.CreateInvitation → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → connection details → Official connection invitations: create, inspect, cursor-page and revoke.",
+      "adminReachability": "InstagramConnectionsController.CreateInvitation \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 connection details \u2192 Official connection invitations: create, inspect, cursor-page and revoke.",
       "tests": [
         "SocialTransportTests.InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation",
         "AdminInstagramOperationsTests.InvitationsUseAuthenticatedTenantAndStableCommandIdentity",
@@ -8904,7 +8904,7 @@
           "status": "implemented",
           "reason": "Reconnect is limited to the currently bound Instagram account; new invitations omit accountId.",
           "providerDescription": "An account of the platform on the profile, to reconnect it instead of adding one.",
-          "vitreumField": "CreateConnectionInvitation.Reconnect → bound ProviderAccountId; otherwise omitted"
+          "vitreumField": "CreateConnectionInvitation.Reconnect \u2192 bound ProviderAccountId; otherwise omitted"
         },
         {
           "field": "loginMethod",
@@ -8918,7 +8918,7 @@
           "status": "implemented",
           "reason": "Both provider-supported Instagram login methods are available; Facebook Login requires a linked Page.",
           "providerDescription": "Instagram only: the login the invited person goes through.",
-          "vitreumField": "InstagramConnectionLogin → instagram_login/facebook_login"
+          "vitreumField": "InstagramConnectionLogin \u2192 instagram_login/facebook_login"
         },
         {
           "field": "expiresInDays",
@@ -8928,7 +8928,7 @@
             "maximum": 30
           },
           "status": "implemented",
-          "reason": "Validated 1–30 days, default 7.",
+          "reason": "Validated 1\u201330 days, default 7.",
           "vitreumField": "CreateConnectionInvitation.ExpiresInDays"
         }
       ],
@@ -9022,7 +9022,7 @@
         }
       ],
       "adminReachability": "InstagramExternalPostsController.Sync via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Posts published outside Vitreum → /api/admin/instagram/external-posts/syncs",
+      "productReachability": "Instagram Publishing \u2192 Posts published outside Vitreum \u2192 /api/admin/instagram/external-posts/syncs",
       "tests": [
         "SocialTransportTests.ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
@@ -9192,7 +9192,7 @@
         }
       ],
       "adminReachability": "InstagramPublishingController.StartMediaPreparation and ReadMediaPreparation via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Individual media settings",
+      "productReachability": "Instagram Publishing \u2192 Individual media settings",
       "tests": [
         "SocialTransportTests.InstagramMediaPreparationUsesTheStoryTargetAndReadsOnlyMatchingInstagramJobs",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
@@ -9403,8 +9403,8 @@
           "entryPoint": "ReplyMention"
         }
       ],
-      "adminReachability": "InstagramMentionsController.Reply → AdminInstagramOperations",
-      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "adminReachability": "InstagramMentionsController.Reply \u2192 AdminInstagramOperations",
+      "productReachability": "Inbox \u2192 Instagram caption and comment mentions",
       "tests": [
         "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
         "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
@@ -9512,9 +9512,9 @@
       "method": "POST",
       "path": "/metrics/jobs",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Current provider operation starts only a Meta Ads async insights report (source meta-ads) and requires a separately connected Meta ads account/adAccountId. It does not report connected Instagram social-account metrics, which use the existing account/post/insights metric operations. Same separate-Ads setup exclusion as the existing deferred Ads family; not excluded for cost.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMetricReport"
@@ -9537,16 +9537,16 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "The Zernio id of the connected Meta ads account."
         },
         {
@@ -9555,8 +9555,8 @@
             "type": "string",
             "pattern": "^act_\\d+$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "The Meta ad account, act_<n>. Read its campaigns, ad sets or ads with level and filtering."
         },
         {
@@ -9570,8 +9570,8 @@
               "account"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "The level of each row. Defaults to the ad account."
         },
         {
@@ -9581,8 +9581,8 @@
             "maxItems": 100,
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "Meta insights fields, such as spend or impressions, up to 100."
         },
         {
@@ -9591,8 +9591,8 @@
             "type": "string",
             "pattern": "^[a-z0-9_]+$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "breakdowns",
@@ -9601,8 +9601,8 @@
             "maxItems": 5,
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "Meta breakdowns, up to 5."
         },
         {
@@ -9611,8 +9611,8 @@
             "type": "string",
             "pattern": "^[a-z0-9_]+$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "actionBreakdowns",
@@ -9620,8 +9620,8 @@
             "type": "array",
             "maxItems": 5
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "An empty array asks Meta for no action breakdown at all."
         },
         {
@@ -9630,8 +9630,8 @@
             "type": "string",
             "pattern": "^[a-z0-9_]+$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "actionAttributionWindows",
@@ -9639,8 +9639,8 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "Meta attribution windows, such as 7d_click or 1d_view."
         },
         {
@@ -9649,8 +9649,8 @@
             "type": "string",
             "pattern": "^[a-z0-9_]+$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "actionReportTime",
@@ -9658,8 +9658,8 @@
             "type": "string",
             "pattern": "^[a-z]+$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "impression, conversion or mixed."
         },
         {
@@ -9667,8 +9667,8 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "Use each ad set's own attribution setting."
         },
         {
@@ -9678,8 +9678,8 @@
             "maxItems": 25,
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "Meta filters of field, operator and value, up to 25."
         },
         {
@@ -9692,8 +9692,8 @@
               "value"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "filtering[].field",
@@ -9701,8 +9701,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "filtering[].operator",
@@ -9710,14 +9710,14 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "filtering[].value",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "fromDate",
@@ -9726,8 +9726,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "First day, YYYY-MM-DD, inclusive. A report reads at most 366 days."
         },
         {
@@ -9737,15 +9737,15 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "Last day, YYYY-MM-DD, inclusive."
         },
         {
           "field": "timeIncrement",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "Days per row, 1 to 90, or monthly or all_days."
         },
         {
@@ -9757,8 +9757,8 @@
               "all_days"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "timeIncrement{2}",
@@ -9767,8 +9767,8 @@
             "minimum": 1,
             "maximum": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report."
         },
         {
           "field": "source",
@@ -9776,8 +9776,8 @@
             "type": "string",
             "const": "meta-ads"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Only used by the separately connected Meta ads async insights report; not a social Instagram account report.",
           "providerDescription": "Where the report runs. Meta async insights reports only."
         }
       ]
@@ -11116,8 +11116,8 @@
           "entryPoint": "RescheduleQueuedPosts"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Reschedule → AdminInstagramOperations",
-      "productReachability": "Publishing → Manage publishing queues",
+      "adminReachability": "InstagramPublishingQueuesController.Reschedule \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Manage publishing queues",
       "tests": [
         "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
@@ -11416,7 +11416,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+      "reason": "The provider accepts a retry for an existing post\u2019s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostRetry"
@@ -11428,8 +11428,8 @@
           "entryPoint": "RetryPost"
         }
       ],
-      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram Publishing → Manage post",
+      "adminReachability": "InstagramPublishingController.ChangePost \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing \u2192 Manage post",
       "tests": [
         "PublishingPostActionsUseTheBoundOperatingPlane",
         "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
@@ -11442,7 +11442,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "reason": "The provider accepts a retry for an existing post\u2019s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
           "vitreumField": "postId"
         },
         {
@@ -11452,7 +11452,7 @@
             "minItems": 1
           },
           "status": "implemented",
-          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "reason": "The provider accepts a retry for an existing post\u2019s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
           "vitreumField": "Bound Instagram destination"
         },
         {
@@ -11464,7 +11464,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "reason": "The provider accepts a retry for an existing post\u2019s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
           "vitreumField": "Bound Instagram destination"
         },
         {
@@ -11474,7 +11474,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "reason": "The provider accepts a retry for an existing post\u2019s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
           "vitreumField": "Constant instagram"
         },
         {
@@ -11483,7 +11483,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "reason": "The provider accepts a retry for an existing post\u2019s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
           "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
@@ -11509,7 +11509,7 @@
         }
       ],
       "adminReachability": "InstagramPublishingController.Review via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Review scheduled post → POST /api/admin/instagram/posts/{postId}/review",
+      "productReachability": "Instagram Publishing \u2192 Review scheduled post \u2192 POST /api/admin/instagram/posts/{postId}/review",
       "tests": [
         "AdminInstagramOperationsTests.PublishingReviewRequiresAnExplicitDecisionAndUsesTheBoundCommandIdentity",
         "InstagramPublishingPage.test.tsx"
@@ -11535,7 +11535,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramPostReviewDecision.Approve → ReviewPost.Approve"
+          "vitreumField": "InstagramPostReviewDecision.Approve \u2192 ReviewPost.Approve"
         },
         {
           "field": "comment",
@@ -11545,7 +11545,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramPostReviewDecision.Comment → ReviewPost.Comment"
+          "vitreumField": "InstagramPostReviewDecision.Comment \u2192 ReviewPost.Comment"
         }
       ]
     },
@@ -11569,8 +11569,8 @@
           "entryPoint": "CreatePostWindow"
         }
       ],
-      "adminReachability": "InstagramTrackingController.Open → AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram metrics → Posts → Post tracking",
+      "adminReachability": "InstagramTrackingController.Open \u2192 AdminInstagramOperations",
+      "productReachability": "Dashboard \u2192 Instagram metrics \u2192 Posts \u2192 Post tracking",
       "tests": [
         "SocialTransportTests.TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob",
         "SocialTransportTests.TrackingByIdVerifiesOwnershipBeforeSendingTheIdOnly",
@@ -11627,7 +11627,7 @@
             "maximum": 90
           },
           "status": "implemented",
-          "reason": "Optional integer 1–90. A missing value uses the provider default.",
+          "reason": "Optional integer 1\u201390. A missing value uses the provider default.",
           "vitreumField": "CreatePostWindow.TrackingDays"
         },
         {
@@ -11686,8 +11686,8 @@
           "entryPoint": "CreatePublishingQueueCommand"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Create → AdminInstagramOperations",
-      "productReachability": "Publishing → Manage publishing queues",
+      "adminReachability": "InstagramPublishingQueuesController.Create \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Manage publishing queues",
       "tests": [
         "SocialTransportTests.PublishingQueueChangesKeepProfileAndScheduleTypedAndCanClearTheDescription",
         "InstagramPublishingPage.test.tsx creates a publishing queue from a typed weekly schedule"
@@ -11902,7 +11902,7 @@
         }
       ],
       "adminReachability": "InstagramInboxController via AdminInstagramOperations and IInstagramOperatingPlane",
-      "productReachability": "Inbox → selected conversation → Instagram conversation details",
+      "productReachability": "Inbox \u2192 selected conversation \u2192 Instagram conversation details",
       "tests": [
         "SocialTransportTests.InstagramTypingAndThreadControlUseTheCanonicalOwnedConversation",
         "ZernioWebhookIngressTests.OutboundReceiptsReplayWithoutPayloadAndMediaReferencesStayInTheBoundAccount",
@@ -12271,7 +12271,7 @@
         }
       ],
       "adminReachability": "InstagramInboxController via AdminInstagramOperations and IInstagramOperatingPlane",
-      "productReachability": "Inbox → selected conversation → Instagram conversation details",
+      "productReachability": "Inbox \u2192 selected conversation \u2192 Instagram conversation details",
       "tests": [
         "SocialTransportTests.InstagramTypingAndThreadControlUseTheCanonicalOwnedConversation",
         "ZernioWebhookIngressTests.OutboundReceiptsReplayWithoutPayloadAndMediaReferencesStayInTheBoundAccount",
@@ -12326,7 +12326,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Replays the original delivery to the webhook’s current URL under its original event ID. The owner/admin must ensure the target is the canonical Vitreum ingress. Operator implementation or an explicitly approved equivalent remains open.",
+      "reason": "Replays the original delivery to the webhook\u2019s current URL under its original event ID. The owner/admin must ensure the target is the canonical Vitreum ingress. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhookRedelivery",
@@ -12359,8 +12359,8 @@
           "entryPoint": "RepairWebhookSubscription"
         }
       ],
-      "adminReachability": "InstagramAccountHealthController.RepairEventDelivery → AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram account health → Instagram event delivery → Repair event delivery",
+      "adminReachability": "InstagramAccountHealthController.RepairEventDelivery \u2192 AdminInstagramOperations",
+      "productReachability": "Dashboard \u2192 Instagram account health \u2192 Instagram event delivery \u2192 Repair event delivery",
       "tests": [
         "SocialTransportTests.EventDeliveryRepairChecksPlatformIdentityBeforeMutatingTheBoundSubscription",
         "DashboardPage.test.tsx checks event delivery and requires owner confirmation before repairing it"
@@ -12516,7 +12516,7 @@
         }
       ],
       "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "productReachability": "Instagram Publishing \u2192 Comment automations \u2192 /api/admin/instagram/automations/{automationId}/actions",
       "tests": [
         "InstagramCapabilityMappingTests",
         "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
@@ -12670,8 +12670,8 @@
           "entryPoint": "RevokeConnectionInvitation"
         }
       ],
-      "adminReachability": "InstagramConnectionsController.RevokeInvitation → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → connection details → Official connection invitations: create, inspect, cursor-page and revoke.",
+      "adminReachability": "InstagramConnectionsController.RevokeInvitation \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 connection details \u2192 Official connection invitations: create, inspect, cursor-page and revoke.",
       "tests": [
         "SocialTransportTests.InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation",
         "AdminInstagramOperationsTests.InvitationsUseAuthenticatedTenantAndStableCommandIdentity",
@@ -12719,7 +12719,7 @@
         }
       ],
       "adminReachability": "InstagramInboxController.RemoveProviderCopy via AdminInstagramOperations",
-      "productReachability": "Instagram inbox → Remove provider inbox copy → POST /api/admin/instagram/inbox/conversations/{conversationId}/remove-provider-copy",
+      "productReachability": "Instagram inbox \u2192 Remove provider inbox copy \u2192 POST /api/admin/instagram/inbox/conversations/{conversationId}/remove-provider-copy",
       "tests": [
         "AdminInstagramOperationsTests.InboxCustomerActionsUseSeparateIdempotentCommands",
         "InstagramInboxPage.test.tsx"
@@ -12733,7 +12733,7 @@
           "status": "implemented",
           "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
-          "vitreumField": "DeleteInboxCopy.ConversationId → bound Zernio conversation ID"
+          "vitreumField": "DeleteInboxCopy.ConversationId \u2192 bound Zernio conversation ID"
         }
       ]
     },
@@ -12948,8 +12948,8 @@
           "entryPoint": "DeletePost"
         }
       ],
-      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram Publishing → Manage post",
+      "adminReachability": "InstagramPublishingController.ChangePost \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing \u2192 Manage post",
       "tests": [
         "PublishingPostActionsUseTheBoundOperatingPlane",
         "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
@@ -13010,8 +13010,8 @@
           "entryPoint": "StopPostRecycling"
         }
       ],
-      "adminReachability": "InstagramPublishingController.ChangeRecycling → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram Publishing → Repost schedule",
+      "adminReachability": "InstagramPublishingController.ChangeRecycling \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing \u2192 Repost schedule",
       "tests": [
         "PublishingRecyclingUsesBoundCommandsAndRequiresAnExplicitAction",
         "RecyclingMapsIntervalCaptionsAndExplicitNullLimits",
@@ -13049,8 +13049,8 @@
           "entryPoint": "DeletePostWindow"
         }
       ],
-      "adminReachability": "InstagramTrackingController.Cancel → AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram metrics → Posts → Post tracking",
+      "adminReachability": "InstagramTrackingController.Cancel \u2192 AdminInstagramOperations",
+      "productReachability": "Dashboard \u2192 Instagram metrics \u2192 Posts \u2192 Post tracking",
       "tests": [
         "SocialTransportTests.TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob"
       ],
@@ -13086,8 +13086,8 @@
           "entryPoint": "DeletePublishingQueueCommand"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Remove → AdminInstagramOperations",
-      "productReachability": "Publishing → Manage publishing queues",
+      "adminReachability": "InstagramPublishingQueuesController.Remove \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Manage publishing queues",
       "tests": [
         "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
@@ -13145,8 +13145,8 @@
           "entryPoint": "DeleteAllPublishingQueues"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.RemoveAll → AdminInstagramOperations",
-      "productReachability": "Publishing → Manage publishing queues",
+      "adminReachability": "InstagramPublishingQueuesController.RemoveAll \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Manage publishing queues",
       "tests": [
         "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
@@ -13183,7 +13183,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Permanently deletes a team endpoint, which may receive multiple tenants’ events. Zernio restricts deletion to the account owner or an admin. Operator implementation or an explicitly approved equivalent remains open.",
+      "reason": "Permanently deletes a team endpoint, which may receive multiple tenants\u2019 events. Zernio restricts deletion to the account owner or an admin. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteWebhook",
@@ -13219,7 +13219,7 @@
         }
       ],
       "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "productReachability": "Instagram Publishing \u2192 Comment automations \u2192 /api/admin/instagram/automations/{automationId}/actions",
       "tests": [
         "InstagramCapabilityMappingTests",
         "InstagramCapabilityMappingTests.CommandsMapToCuratedPathAndBody",
@@ -13335,8 +13335,8 @@
           "entryPoint": "AccountConnection"
         }
       ],
-      "adminReachability": "InstagramConnectionsController.Current → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → Instagram connection details; connection filters/pagination and health status/pagination",
+      "adminReachability": "InstagramConnectionsController.Current \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 Instagram connection details; connection filters/pagination and health status/pagination",
       "tests": [
         "SocialTransportTests.ConnectionReadsPreserveScopeFiltersAndProviderPagination",
         "SocialTransportTests.ProfileHealthKeepsEmptyFilteredPagesAndSummaryPrecision",
@@ -13394,7 +13394,7 @@
         }
       ],
       "adminReachability": "InstagramAccountHealthController.Capabilities via AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram account health → Instagram account capabilities",
+      "productReachability": "Dashboard \u2192 Instagram account health \u2192 Instagram account capabilities",
       "tests": [
         "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
         "DashboardPage.test.tsx"
@@ -13419,7 +13419,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Customer publishing settings show this account’s usage through the typed Admin product route.",
+      "reason": "Customer publishing settings show this account\u2019s usage through the typed Admin product route.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountDailyPostUsage"
@@ -13431,7 +13431,7 @@
           "entryPoint": "DailyUsage"
         }
       ],
-      "adminReachability": "InstagramPublishingController.DailyUsage → AdminInstagramOperations.ReadAsync",
+      "adminReachability": "InstagramPublishingController.DailyUsage \u2192 AdminInstagramOperations.ReadAsync",
       "productReachability": "GET /api/admin/instagram/posts/daily-usage; Instagram publishing page",
       "tests": [
         "AdminInstagramOperationsTests.PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota"
@@ -13481,7 +13481,7 @@
         }
       ],
       "adminReachability": "InstagramAccountHealthController.Get via AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram account health",
+      "productReachability": "Dashboard \u2192 Instagram account health",
       "tests": [
         "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
         "DashboardPage.test.tsx"
@@ -13518,8 +13518,8 @@
           "entryPoint": "AccountMention"
         }
       ],
-      "adminReachability": "InstagramMentionsController.ReadLive → AdminInstagramOperations.ReadAsync",
-      "productReachability": "Instagram Inbox → Instagram caption and comment mentions → Read original mention",
+      "adminReachability": "InstagramMentionsController.ReadLive \u2192 AdminInstagramOperations.ReadAsync",
+      "productReachability": "Instagram Inbox \u2192 Instagram caption and comment mentions \u2192 Read original mention",
       "tests": [
         "SocialTransportTests.LiveMentionUsesTheNativeKindAndRejectsADifferentMentionId",
         "InstagramInboxPage.test.tsx reads the original Instagram mention and replies with the active page scope"
@@ -13555,7 +13555,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed media and comment variants map to the provider’s exact media and comment keys.",
+          "reason": "The typed media and comment variants map to the provider\u2019s exact media and comment keys.",
           "providerDescription": "media: a post whose caption mentions the account. comment: a comment that mentions it.",
           "vitreumField": "AccountMention.Kind"
         }
@@ -13582,7 +13582,7 @@
         }
       ],
       "adminReachability": "InstagramMetricsController.Account via AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram analytics → Load account metrics",
+      "productReachability": "Dashboard \u2192 Instagram analytics \u2192 Load account metrics",
       "tests": [
         "SocialTransportTests.AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics",
         "DashboardPage.test.tsx"
@@ -13758,8 +13758,8 @@
           "entryPoint": "AccountRelationship"
         }
       ],
-      "adminReachability": "InstagramAccountHealthController.Contact and InstagramInboxController.Contact → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → Instagram contact relationship; Inbox → selected conversation",
+      "adminReachability": "InstagramAccountHealthController.Contact and InstagramInboxController.Contact \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 Instagram contact relationship; Inbox \u2192 selected conversation",
       "tests": [
         "SocialTransportTests.CommentAuthorRelationshipPreservesUnknownConsentAndRejectsMismatchedAccounts",
         "SocialTransportTests.InstagramContactRelationshipResolvesTheParticipantWithinTheSameBoundAccount",
@@ -13773,7 +13773,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "Session tenant supplies the connected account; numeric 1–30 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
+          "reason": "Session tenant supplies the connected account; numeric 1\u201330 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
           "vitreumField": "Bound Instagram account ID"
         },
         {
@@ -13783,7 +13783,7 @@
             "pattern": "^[0-9]{1,30}$"
           },
           "status": "implemented",
-          "reason": "Session tenant supplies the connected account; numeric 1–30 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
+          "reason": "Session tenant supplies the connected account; numeric 1\u201330 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
           "providerDescription": "The Instagram-scoped id (IGSID) a webhook carries: sender.id of a message, author.id of a comment.",
           "vitreumField": "AccountRelationship.UserId or owned ConversationId participant"
         },
@@ -13793,7 +13793,7 @@
             "type": "boolean"
           },
           "status": "implemented",
-          "reason": "Session tenant supplies the connected account; numeric 1–30 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
+          "reason": "Session tenant supplies the connected account; numeric 1\u201330 digit author IDs are validated; provider result must match both account and author. Meta consent restrictions remain explicit.",
           "providerDescription": "Ask Meta again instead of answering from the cache, which keeps a known answer 10 minutes and an unknown one 2 minutes. For a check right after asking someone to follow.",
           "vitreumField": "AccountRelationship.Refresh"
         }
@@ -14429,7 +14429,7 @@
         }
       ],
       "adminReachability": "InstagramAutomationsController.Detail via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}",
+      "productReachability": "Instagram Publishing \u2192 Comment automations \u2192 /api/admin/instagram/automations/{automationId}",
       "tests": [
         "InstagramCapabilityMappingTests",
         "SocialTransportTests.CommentAutomationsEnforceAccountAndProfileOwnershipAndPreservePagination",
@@ -14768,8 +14768,8 @@
           "entryPoint": null
         }
       ],
-      "adminReachability": "InstagramConnectionController → IInstagramConnectionService → tenant-owned IInstagramProviderConnectionPort",
-      "productReachability": "Official Connect → InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
+      "adminReachability": "InstagramConnectionController \u2192 IInstagramConnectionService \u2192 tenant-owned IInstagramProviderConnectionPort",
+      "productReachability": "Official Connect \u2192 InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
       "tests": [
         "InstagramConnectionFlowTests.SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity",
         "ZernioRestV2GatewayTests.ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect",
@@ -14834,8 +14834,8 @@
           "entryPoint": "ConnectionInvitation"
         }
       ],
-      "adminReachability": "InstagramConnectionsController.InvitationDetails → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → connection details → Official connection invitations: create, inspect, cursor-page and revoke.",
+      "adminReachability": "InstagramConnectionsController.InvitationDetails \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 connection details \u2192 Official connection invitations: create, inspect, cursor-page and revoke.",
       "tests": [
         "SocialTransportTests.InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation",
         "AdminInstagramOperationsTests.InvitationsUseAuthenticatedTenantAndStableCommandIdentity",
@@ -14915,7 +14915,7 @@
         }
       ],
       "adminReachability": "InstagramInboxController via AdminInstagramOperations and IInstagramOperatingPlane",
-      "productReachability": "Inbox → selected conversation → Instagram conversation details",
+      "productReachability": "Inbox \u2192 selected conversation \u2192 Instagram conversation details",
       "tests": [
         "SocialTransportTests.InstagramTypingAndThreadControlUseTheCanonicalOwnedConversation",
         "ZernioWebhookIngressTests.OutboundReceiptsReplayWithoutPayloadAndMediaReferencesStayInTheBoundAccount",
@@ -15079,7 +15079,7 @@
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": "Instagram Publishing → Hashtag research → GET /api/admin/instagram/posts/hashtag-research",
+      "productReachability": "Instagram Publishing \u2192 Hashtag research \u2192 GET /api/admin/instagram/posts/hashtag-research",
       "tests": [
         "AdminInstagramOperationsTests.HashtagResearchUsesTheAuthenticatedAccountAndNormalizesTheSearch"
       ],
@@ -15139,8 +15139,8 @@
           "entryPoint": "InboxMetrics"
         }
       ],
-      "adminReachability": "InstagramMetricsController.Inbox → AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram analytics → Inbox",
+      "adminReachability": "InstagramMetricsController.Inbox \u2192 AdminInstagramOperations",
+      "productReachability": "Dashboard \u2192 Instagram analytics \u2192 Inbox",
       "tests": [
         "SocialTransportTests.InboxAnalyticsRestrictsTheAccountDatesAndConversationScopes",
         "DashboardPage.test.tsx shows inbox metrics for the selected message source and page size"
@@ -15330,8 +15330,8 @@
           "entryPoint": "Insights"
         }
       ],
-      "adminReachability": "InstagramMetricsController.LiveInsights → AdminInstagramOperations → Insights",
-      "productReachability": "Dashboard → Instagram analytics → Live insights",
+      "adminReachability": "InstagramMetricsController.LiveInsights \u2192 AdminInstagramOperations \u2192 Insights",
+      "productReachability": "Dashboard \u2192 Instagram analytics \u2192 Live insights",
       "tests": [
         "SocialTransportTests.LiveInstagramInsightsPassTypedBreakdownAndRejectResponsesForAnotherAccount",
         "DashboardPage.test.tsx requests and shows live Instagram audience segments"
@@ -15491,8 +15491,8 @@
           "entryPoint": "MediaPreparationStatus"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Status → AdminInstagramOperations; InstagramPublishingController.ReadMediaPreparation → AdminInstagramOperations; InstagramExternalPostsController.Status for tracking import jobs",
-      "productReachability": "Publishing → Manage publishing queues; Publishing → Individual media settings; Dashboard → Instagram metrics → Posts → Post tracking",
+      "adminReachability": "InstagramPublishingQueuesController.Status \u2192 AdminInstagramOperations; InstagramPublishingController.ReadMediaPreparation \u2192 AdminInstagramOperations; InstagramExternalPostsController.Status for tracking import jobs",
+      "productReachability": "Publishing \u2192 Manage publishing queues; Publishing \u2192 Individual media settings; Dashboard \u2192 Instagram metrics \u2192 Posts \u2192 Post tracking",
       "tests": [
         "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
@@ -15691,7 +15691,7 @@
         }
       ],
       "adminReachability": "InstagramMetricsController.Catalog via AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram analytics → Metric definitions",
+      "productReachability": "Dashboard \u2192 Instagram analytics \u2192 Metric definitions",
       "tests": [
         "SocialTransportTests.AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics",
         "DashboardPage.test.tsx"
@@ -15772,8 +15772,8 @@
           "entryPoint": "NextPublishingQueueSlot"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Next → AdminInstagramOperations",
-      "productReachability": "Publishing → Use a publishing queue",
+      "adminReachability": "InstagramPublishingQueuesController.Next \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Use a publishing queue",
       "tests": [
         "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
         "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
@@ -15894,8 +15894,8 @@
           "entryPoint": "PostMetrics"
         }
       ],
-      "adminReachability": "InstagramMetricsController.Posts → AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram analytics → Posts",
+      "adminReachability": "InstagramMetricsController.Posts \u2192 AdminInstagramOperations",
+      "productReachability": "Dashboard \u2192 Instagram analytics \u2192 Posts",
       "tests": [
         "SocialTransportTests.PostAnalyticsUsesTheBoundAccountAndOnlyReturnsItsIncrementalChanges",
         "SocialTransportTests.TrackingByIdVerifiesOwnershipBeforeSendingTheIdOnly",
@@ -16152,8 +16152,8 @@
           "entryPoint": "PostPoll"
         }
       ],
-      "adminReachability": "InstagramPublishingController.ReadPostPoll → AdminInstagramOperations.ReadAsync",
-      "productReachability": "Instagram Publishing → Instagram posts → Manage post → Read caption poll",
+      "adminReachability": "InstagramPublishingController.ReadPostPoll \u2192 AdminInstagramOperations.ReadAsync",
+      "productReachability": "Instagram Publishing \u2192 Instagram posts \u2192 Manage post \u2192 Read caption poll",
       "tests": [
         "SocialTransportTests.CaptionPollsAreTypedAndResultsAreScopedToThePostAndAccount",
         "InstagramPublishingPage.test.tsx publishes a caption poll and reads vote shares for a published post"
@@ -16200,8 +16200,8 @@
           "entryPoint": "PostWindow"
         }
       ],
-      "adminReachability": "InstagramTrackingController.Get → AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram metrics → Posts → Post tracking",
+      "adminReachability": "InstagramTrackingController.Get \u2192 AdminInstagramOperations",
+      "productReachability": "Dashboard \u2192 Instagram metrics \u2192 Posts \u2192 Post tracking",
       "tests": [
         "SocialTransportTests.TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob"
       ],
@@ -16253,7 +16253,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "The Dashboard looks up public Instagram Business and Creator profiles through the bound account. Zernio requires Facebook Login and supplies media pagination. Known optional response fields follow the operation’s explicitly linked v1 InstagramBusinessDiscovery schema.",
+      "reason": "The Dashboard looks up public Instagram Business and Creator profiles through the bound account. Zernio requires Facebook Login and supplies media pagination. Known optional response fields follow the operation\u2019s explicitly linked v1 InstagramBusinessDiscovery schema.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getProfileLookup"
@@ -16265,8 +16265,8 @@
           "entryPoint": "AccountProfileLookup"
         }
       ],
-      "adminReachability": "InstagramProfilesController.Lookup → AdminInstagramOperations.ReadAsync",
-      "productReachability": "Dashboard → Look up an Instagram professional profile",
+      "adminReachability": "InstagramProfilesController.Lookup \u2192 AdminInstagramOperations.ReadAsync",
+      "productReachability": "Dashboard \u2192 Look up an Instagram professional profile",
       "tests": [
         "SocialTransportTests.InstagramProfileLookupKeepsDocumentedBusinessDiscoveryFieldsAndChecksTheRequestedHandle",
         "DashboardPage.test.tsx looks up a public professional profile and pages through its media"
@@ -16343,7 +16343,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Customer publishing settings show this account’s usage through the typed Admin product route.",
+      "reason": "Customer publishing settings show this account\u2019s usage through the typed Admin product route.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPublishingLimits"
@@ -16355,7 +16355,7 @@
           "entryPoint": "PublishingLimits"
         }
       ],
-      "adminReachability": "InstagramPublishingController.PublishingQuota → AdminInstagramOperations.ReadAsync",
+      "adminReachability": "InstagramPublishingController.PublishingQuota \u2192 AdminInstagramOperations.ReadAsync",
       "productReachability": "GET /api/admin/instagram/posts/publishing-quota; Instagram publishing page",
       "tests": [
         "AdminInstagramOperationsTests.PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota"
@@ -16405,8 +16405,8 @@
           "entryPoint": "PublishingQueueDetails"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Get → AdminInstagramOperations",
-      "productReachability": "Publishing → Use a publishing queue",
+      "adminReachability": "InstagramPublishingQueuesController.Get \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Use a publishing queue",
       "tests": [
         "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
         "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
@@ -16453,7 +16453,7 @@
         }
       ],
       "adminReachability": "InstagramPublishingController.GetSound via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Reel audio catalog → GET /api/admin/instagram/posts/sounds/{audioId}",
+      "productReachability": "Instagram Publishing \u2192 Reel audio catalog \u2192 GET /api/admin/instagram/posts/sounds/{audioId}",
       "tests": [
         "AdminInstagramOperationsTests.ReelSoundSearchAndRefreshUseTheAuthenticatedInstagramAccount",
         "InstagramPublishingPage.test.tsx"
@@ -16543,8 +16543,8 @@
           "entryPoint": "WebhookSubscription"
         }
       ],
-      "adminReachability": "InstagramAccountHealthController.ReadEventDelivery → AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram account health → Instagram event delivery → Check event delivery",
+      "adminReachability": "InstagramAccountHealthController.ReadEventDelivery \u2192 AdminInstagramOperations",
+      "productReachability": "Dashboard \u2192 Instagram account health \u2192 Instagram event delivery \u2192 Check event delivery",
       "tests": [
         "SocialTransportTests.EventDeliveryRepairChecksPlatformIdentityBeforeMutatingTheBoundSubscription",
         "DashboardPage.test.tsx checks event delivery and requires owner confirmation before repairing it"
@@ -16604,8 +16604,8 @@
           "entryPoint": "HidePostFromPublishingHistory"
         }
       ],
-      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram Publishing → Manage post",
+      "adminReachability": "InstagramPublishingController.ChangePost \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing \u2192 Manage post",
       "tests": [
         "PublishingPostActionsUseTheBoundOperatingPlane",
         "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
@@ -16914,8 +16914,8 @@
           "entryPoint": "AccountHealth"
         }
       ],
-      "adminReachability": "InstagramConnectionsController.Health → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → Instagram connection details; connection filters/pagination and health status/pagination",
+      "adminReachability": "InstagramConnectionsController.Health \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 Instagram connection details; connection filters/pagination and health status/pagination",
       "tests": [
         "SocialTransportTests.ConnectionReadsPreserveScopeFiltersAndProviderPagination",
         "SocialTransportTests.ProfileHealthKeepsEmptyFilteredPagesAndSummaryPrecision",
@@ -16931,7 +16931,7 @@
             "maximum": 100
           },
           "status": "implemented",
-          "reason": "Validated range 1–100 with provider cursor semantics.",
+          "reason": "Validated range 1\u2013100 with provider cursor semantics.",
           "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
           "vitreumField": "SocialPageRequest.Size"
         },
@@ -17100,8 +17100,8 @@
           "entryPoint": "AccountMentions"
         }
       ],
-      "adminReachability": "InstagramPublishedMediaController.PhotoTags → AdminInstagramOperations",
-      "productReachability": "Publishing → Live Instagram posts and photo tags",
+      "adminReachability": "InstagramPublishedMediaController.PhotoTags \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Live Instagram posts and photo tags",
       "tests": [
         "SocialTransportTests.LivePublishedMediaUsesBoundAccountPagingAndRejectsCrossPlatformTags",
         "InstagramPublishingPage.test.tsx lists native Instagram media and passes photo-tag pagination back to the provider"
@@ -17175,8 +17175,8 @@
           "entryPoint": "AccountPosts"
         }
       ],
-      "adminReachability": "InstagramPublishedMediaController.Posts → AdminInstagramOperations",
-      "productReachability": "Publishing → Live Instagram posts and photo tags",
+      "adminReachability": "InstagramPublishedMediaController.Posts \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Live Instagram posts and photo tags",
       "tests": [
         "SocialTransportTests.LivePublishedMediaUsesBoundAccountPagingAndRejectsCrossPlatformTags",
         "InstagramPublishingPage.test.tsx lists native Instagram media and passes photo-tag pagination back to the provider"
@@ -17235,8 +17235,8 @@
           "entryPoint": "AccountStories"
         }
       ],
-      "adminReachability": "InstagramStoriesController.List → AdminInstagramOperations → AccountStories",
-      "productReachability": "Dashboard → Instagram stories and live broadcasts",
+      "adminReachability": "InstagramStoriesController.List \u2192 AdminInstagramOperations \u2192 AccountStories",
+      "productReachability": "Dashboard \u2192 Instagram stories and live broadcasts",
       "tests": [
         "SocialTransportTests.StoriesUseTheBoundAccountAndOnlySendRetainedOptionsForStories",
         "DashboardPage.test.tsx retained story limit and metrics"
@@ -17311,8 +17311,8 @@
           "entryPoint": "AccountConnections"
         }
       ],
-      "adminReachability": "InstagramConnectionsController.List → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → Instagram connection details; connection filters/pagination and health status/pagination",
+      "adminReachability": "InstagramConnectionsController.List \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 Instagram connection details; connection filters/pagination and health status/pagination",
       "tests": [
         "SocialTransportTests.ConnectionReadsPreserveScopeFiltersAndProviderPagination",
         "SocialTransportTests.ProfileHealthKeepsEmptyFilteredPagesAndSummaryPrecision",
@@ -17328,7 +17328,7 @@
             "maximum": 100
           },
           "status": "implemented",
-          "reason": "Validated range 1–100 with provider cursor semantics.",
+          "reason": "Validated range 1\u2013100 with provider cursor semantics.",
           "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
           "vitreumField": "SocialPageRequest.Size"
         },
@@ -18209,7 +18209,7 @@
         }
       ],
       "adminReachability": "InstagramAutomationsController.Runs via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/runs",
+      "productReachability": "Instagram Publishing \u2192 Comment automations \u2192 /api/admin/instagram/automations/{automationId}/runs",
       "tests": [
         "InstagramCapabilityMappingTests",
         "SocialTransportTests.CommentAutomationRunPagesRequireAnOwnedParentAndMatchingRunIds",
@@ -18368,7 +18368,7 @@
         }
       ],
       "adminReachability": "InstagramAutomationsController.List via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations",
+      "productReachability": "Instagram Publishing \u2192 Comment automations \u2192 /api/admin/instagram/automations",
       "tests": [
         "InstagramCapabilityMappingTests",
         "SocialTransportTests.CommentAutomationsEnforceAccountAndProfileOwnershipAndPreservePagination",
@@ -18542,7 +18542,7 @@
         }
       ],
       "adminReachability": "InstagramCollaborationsController.Invites via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Instagram collaborations → GET /api/admin/instagram/collaborations/invites",
+      "productReachability": "Instagram Publishing \u2192 Instagram collaborations \u2192 GET /api/admin/instagram/collaborations/invites",
       "tests": [
         "AdminInstagramOperationsTests.CollaborationInvitesAndDecisionsUseTheBoundOperatingPlane",
         "InstagramPublishingPage.test.tsx"
@@ -18590,8 +18590,8 @@
       "path": "/comments/posts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Organic Instagram comments are available. The Instagram ad comment and placement path still requires the separate bound Ads account surface.",
+      "status": "implemented",
+      "reason": "The committed organic Instagram comments path covers every field applicable to the connected Instagram social account. Shared ad selectors require the separately deferred Ads connection; TikTok-only dates do not apply to Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listCommentedPosts"
@@ -18666,9 +18666,10 @@
               "metaads"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
-          "providerDescription": "metaads lists only the posts behind your Meta ads; a platform lists only its organic posts; none lists both."
+          "status": "implemented",
+          "reason": "The provider explicitly documents platform=instagram as organic Instagram only; the gateway always supplies instagram. metaads requires the separately connected Ads surface.",
+          "providerDescription": "metaads lists only the posts behind your Meta ads; a platform lists only its organic posts; none lists both.",
+          "vitreumField": "Bound Instagram platform in ZernioRestV2Gateway.ExecuteRead"
         },
         {
           "field": "query.minComments",
@@ -18817,8 +18818,8 @@
           "entryPoint": "ConnectionInvitations"
         }
       ],
-      "adminReachability": "InstagramConnectionsController.Invitations → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → connection details → Official connection invitations: create, inspect, cursor-page and revoke.",
+      "adminReachability": "InstagramConnectionsController.Invitations \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 connection details \u2192 Official connection invitations: create, inspect, cursor-page and revoke.",
       "tests": [
         "SocialTransportTests.InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation",
         "AdminInstagramOperationsTests.InvitationsUseAuthenticatedTenantAndStableCommandIdentity",
@@ -18833,7 +18834,7 @@
             "maximum": 100
           },
           "status": "implemented",
-          "reason": "Validated 1–100, default 50.",
+          "reason": "Validated 1\u2013100, default 50.",
           "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
           "vitreumField": "SocialPageRequest.Size"
         },
@@ -18990,7 +18991,7 @@
           "entryPoint": "Conversations"
         }
       ],
-      "adminReachability": "InstagramInboxController.Conversations → AdminInstagramOperations → IInstagramOperatingPlane",
+      "adminReachability": "InstagramInboxController.Conversations \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
       "productReachability": "Instagram inbox",
       "tests": [
         "InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter",
@@ -19170,7 +19171,7 @@
         }
       ],
       "adminReachability": "InstagramExternalPostsController.List via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Posts published outside Vitreum → /api/admin/instagram/external-posts",
+      "productReachability": "Instagram Publishing \u2192 Posts published outside Vitreum \u2192 /api/admin/instagram/external-posts",
       "tests": [
         "SocialTransportTests.ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
@@ -19239,8 +19240,8 @@
           "entryPoint": "Mentions"
         }
       ],
-      "adminReachability": "InstagramMentionsController.List → AdminInstagramOperations",
-      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "adminReachability": "InstagramMentionsController.List \u2192 AdminInstagramOperations",
+      "productReachability": "Inbox \u2192 Instagram caption and comment mentions",
       "tests": [
         "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
         "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
@@ -19518,7 +19519,7 @@
         }
       ],
       "adminReachability": "InstagramCollaborationsController.PostCollaborators via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Instagram collaborations → GET /api/admin/instagram/collaborations/posts/{mediaId}/collaborators",
+      "productReachability": "Instagram Publishing \u2192 Instagram collaborations \u2192 GET /api/admin/instagram/collaborations/posts/{mediaId}/collaborators",
       "tests": [
         "AdminInstagramOperationsTests.CollaborationInvitesAndDecisionsUseTheBoundOperatingPlane",
         "InstagramPublishingPage.test.tsx"
@@ -19554,8 +19555,8 @@
       "path": "/comments",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Organic Instagram comments are available. The Instagram ad comment and placement path still requires the separate bound Ads account surface.",
+      "status": "implemented",
+      "reason": "The committed organic Instagram comments path covers every field applicable to the connected Instagram social account. Shared ad selectors require the separately deferred Ads connection; TikTok-only dates do not apply to Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostComments"
@@ -19624,8 +19625,8 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "The provider documents these as ad/dark-post selectors needing Ads access, separate from accountId/postId organic Instagram reads. They require the same separately connected Ads setup as the existing deferred Ads family.",
           "providerDescription": "The comments of an ad (Meta or TikTok) or of a discovered Facebook dark post, instead of accountId and postId. Needs ads access."
         },
         {
@@ -19637,22 +19638,22 @@
               "instagram"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "The provider documents these as ad/dark-post selectors needing Ads access, separate from accountId/postId organic Instagram reads. They require the same separately connected Ads setup as the existing deferred Ads family.",
           "providerDescription": "With adId, a Meta ad: one side of the ad."
         },
         {
           "field": "query.since",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
+          "status": "not_instagram",
+          "reason": "The current provider documents this date selector as TikTok ads only; other ads ignore it. It is not an Instagram comment feature.",
           "providerDescription": "With adId, a TikTok ad: the first day, as YYYY-MM-DD or a date-time whose UTC day is used. Other ads ignore it."
         },
         {
           "field": "query.until",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
+          "status": "not_instagram",
+          "reason": "The current provider documents this date selector as TikTok ads only; other ads ignore it. It is not an Instagram comment feature.",
           "providerDescription": "With adId, a TikTok ad: the last day, as YYYY-MM-DD or a date-time whose UTC day is used. Other ads ignore it."
         },
         {
@@ -19689,8 +19690,8 @@
           "entryPoint": "PostWindows"
         }
       ],
-      "adminReachability": "InstagramTrackingController.List → AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram metrics → Posts → Post tracking",
+      "adminReachability": "InstagramTrackingController.List \u2192 AdminInstagramOperations",
+      "productReachability": "Dashboard \u2192 Instagram metrics \u2192 Posts \u2192 Post tracking",
       "tests": [
         "SocialTransportTests.TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob"
       ],
@@ -19702,7 +19703,7 @@
             "maximum": 100
           },
           "status": "implemented",
-          "reason": "Bounds the request to 1–100 tracking windows.",
+          "reason": "Bounds the request to 1\u2013100 tracking windows.",
           "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
           "vitreumField": "SocialPageRequest.Size"
         },
@@ -19763,8 +19764,8 @@
           "entryPoint": "Posts"
         }
       ],
-      "adminReachability": "InstagramPublishingController.List → AdminInstagramOperations.ListPostsAsync",
-      "productReachability": "Instagram Publishing → Instagram posts → Filter posts",
+      "adminReachability": "InstagramPublishingController.List \u2192 AdminInstagramOperations.ListPostsAsync",
+      "productReachability": "Instagram Publishing \u2192 Instagram posts \u2192 Filter posts",
       "tests": [
         "SocialTransportTests.PublishingHistoryPreservesScopedFiltersAndRefusesForeignPosts",
         "InstagramPublishingPage.test.tsx filters publishing history within the requested scheduled date window"
@@ -19937,7 +19938,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Preview the next 1–100 schedule entries for the selected queue.",
+      "reason": "Preview the next 1\u2013100 schedule entries for the selected queue.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listQueueSlots"
@@ -19949,8 +19950,8 @@
           "entryPoint": "PublishingQueueSlots"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Preview → AdminInstagramOperations",
-      "productReachability": "Publishing → Use a publishing queue",
+      "adminReachability": "InstagramPublishingQueuesController.Preview \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Use a publishing queue",
       "tests": [
         "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
         "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
@@ -20007,8 +20008,8 @@
           "entryPoint": "PublishingQueues"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.List → AdminInstagramOperations",
-      "productReachability": "Publishing → Use a publishing queue",
+      "adminReachability": "InstagramPublishingQueuesController.List \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Use a publishing queue",
       "tests": [
         "SocialTransportTests.PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue",
         "InstagramPublishingPage.test.tsx previews the next slot and queues an Instagram post"
@@ -20068,7 +20069,7 @@
         }
       ],
       "adminReachability": "InstagramPublishingController.ListSounds via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Reel audio catalog → GET /api/admin/instagram/posts/sounds",
+      "productReachability": "Instagram Publishing \u2192 Reel audio catalog \u2192 GET /api/admin/instagram/posts/sounds",
       "tests": [
         "AdminInstagramOperationsTests.ReelSoundSearchAndRefreshUseTheAuthenticatedInstagramAccount",
         "InstagramPublishingPage.test.tsx"
@@ -20208,7 +20209,7 @@
         }
       ],
       "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "productReachability": "Instagram Publishing \u2192 Comment automations \u2192 /api/admin/instagram/automations/{automationId}/actions",
       "tests": [
         "InstagramCapabilityMappingTests",
         "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
@@ -20628,7 +20629,7 @@
           },
           "status": "implemented",
           "reason": "See the operation classification and bound identifier rules.",
-          "vitreumField": "Tenant-scoped command identity → SocialOutboundCommand.Key"
+          "vitreumField": "Tenant-scoped command identity \u2192 SocialOutboundCommand.Key"
         },
         {
           "field": "conversationId",
@@ -24339,8 +24340,8 @@
           "entryPoint": "SyncMentions"
         }
       ],
-      "adminReachability": "InstagramMentionsController.Sync → AdminInstagramOperations",
-      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "adminReachability": "InstagramMentionsController.Sync \u2192 AdminInstagramOperations",
+      "productReachability": "Inbox \u2192 Instagram caption and comment mentions",
       "tests": [
         "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
         "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
@@ -24441,7 +24442,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Customer-visible display-name/username connection-record overrides, not Instagram profile edits. Bound account/profile/platform confirmation, valid 1–255 character fields, stable command identity and safe typed receipt verified by focused hosted checks.",
+      "reason": "Customer-visible display-name/username connection-record overrides, not Instagram profile edits. Bound account/profile/platform confirmation, valid 1\u2013255 character fields, stable command identity and safe typed receipt verified by focused hosted checks.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAccount"
@@ -24453,8 +24454,8 @@
           "entryPoint": "UpdateAccountSettings"
         }
       ],
-      "adminReachability": "InstagramAccountHealthController.UpdateSettings → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram account health → Connection labels",
+      "adminReachability": "InstagramAccountHealthController.UpdateSettings \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram account health \u2192 Connection labels",
       "tests": [
         "SocialTransportTests.AccountOverridesRequireValidFieldsAndMatchingProviderConfirmation",
         "AdminInstagramOperationsTests.AccountLabelsAndStandaloneContactsUseTheSessionBoundOperatingPlane",
@@ -24467,7 +24468,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "Bound account record override only. At least one nonblank 1–255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
+          "reason": "Bound account record override only. At least one nonblank 1\u2013255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
           "vitreumField": "Bound Instagram account ID"
         },
         {
@@ -24478,7 +24479,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "Bound account record override only. At least one nonblank 1–255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
+          "reason": "Bound account record override only. At least one nonblank 1\u2013255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
           "vitreumField": "UpdateAccountSettings.Username"
         },
         {
@@ -24489,7 +24490,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "Bound account record override only. At least one nonblank 1–255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
+          "reason": "Bound account record override only. At least one nonblank 1\u2013255 character label is required. Provider receipt must match the bound account/profile and Instagram platform.",
           "vitreumField": "UpdateAccountSettings.DisplayName"
         },
         {
@@ -25549,8 +25550,8 @@
           "entryPoint": "UpdatePost"
         }
       ],
-      "adminReachability": "InstagramPublishingController.EditUnpublishedPost → AdminInstagramOperations",
-      "productReachability": "Publishing → Edit unpublished post",
+      "adminReachability": "InstagramPublishingController.EditUnpublishedPost \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Edit unpublished post",
       "tests": [
         "SocialTransportTests.EditingAPostChecksOwnershipAndStatusAndOnlyUpdatesRequestedFields",
         "InstagramPublishingPage.test.tsx edits only the draft fields selected by the owner"
@@ -26650,8 +26651,8 @@
           "entryPoint": "SetPostCommentSettings"
         }
       ],
-      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram Publishing → Manage post",
+      "adminReachability": "InstagramPublishingController.ChangePost \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing \u2192 Manage post",
       "tests": [
         "PublishingPostActionsUseTheBoundOperatingPlane",
         "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
@@ -26719,8 +26720,8 @@
           "entryPoint": "SetPostRecycling"
         }
       ],
-      "adminReachability": "InstagramPublishingController.ChangeRecycling → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram Publishing → Repost schedule",
+      "adminReachability": "InstagramPublishingController.ChangeRecycling \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing \u2192 Repost schedule",
       "tests": [
         "PublishingRecyclingUsesBoundCommandsAndRequiresAnExplicitAction",
         "RecyclingMapsIntervalCaptionsAndExplicitNullLimits",
@@ -26907,8 +26908,8 @@
           "entryPoint": "UpdatePublishingQueueCommand"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Update → AdminInstagramOperations",
-      "productReachability": "Publishing → Manage publishing queues",
+      "adminReachability": "InstagramPublishingQueuesController.Update \u2192 AdminInstagramOperations",
+      "productReachability": "Publishing \u2192 Manage publishing queues",
       "tests": [
         "SocialTransportTests.PublishingQueueChangesKeepProfileAndScheduleTypedAndCanClearTheDescription",
         "InstagramPublishingPage.test.tsx creates a publishing queue from a typed weekly schedule"
@@ -27052,7 +27053,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Changes a team endpoint’s subscriptions and delivery state. An edit can drop delivery for unrelated tenants. Zernio restricts this to the owner or an admin. Operator implementation or an explicitly approved equivalent remains open.",
+      "reason": "Changes a team endpoint\u2019s subscriptions and delivery state. An edit can drop delivery for unrelated tenants. Zernio restricts this to the owner or an admin. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWebhook",
@@ -27629,8 +27630,8 @@
           "entryPoint": "ValidateMedia"
         }
       ],
-      "adminReachability": "InstagramPublishingController.ValidateMedia → AdminInstagramOperations → IInstagramOperatingPlane",
-      "productReachability": "Instagram Publishing → Individual media settings → Check media item",
+      "adminReachability": "InstagramPublishingController.ValidateMedia \u2192 AdminInstagramOperations \u2192 IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing \u2192 Individual media settings \u2192 Check media item",
       "tests": [
         "MediaInspectionPostsTheUrlAndProjectsTheProviderDecision",
         "checks a media item without publishing it"
@@ -27671,8 +27672,8 @@
           "entryPoint": "ValidatePost"
         }
       ],
-      "adminReachability": "InstagramPublishingController.Validate → AdminInstagramOperations.ReadAsync",
-      "productReachability": "Instagram Publishing → Publish to Instagram → Validate post",
+      "adminReachability": "InstagramPublishingController.Validate \u2192 AdminInstagramOperations.ReadAsync",
+      "productReachability": "Instagram Publishing \u2192 Publish to Instagram \u2192 Validate post",
       "tests": [
         "SocialTransportTests.PublishingValidationInspectsTheBoundPayloadWithoutCreatingAPost",
         "InstagramPublishingPage.test.tsx reports validation issues from the current composer without publishing"
