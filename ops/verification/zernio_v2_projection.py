@@ -632,6 +632,12 @@ class Generator:
         for variant in variants:
             t = nullable_type(variant["type"])
             lines.append(f"    public {t} {variant['option']} {{ get; private init; }}")
+        if name == "InstagramProviderJob":
+            # Provider union order evolves independently of each job's semantic type.
+            for variant in variants:
+                alias = variant["type"].removeprefix("InstagramProvider")
+                lines.append("    [JsonIgnore]")
+                lines.append(f"    public {variant['type']}? {alias} => {variant['option']};")
         lines.append("    public JsonElement? Unknown { get; private init; }")
         lines.append("")
         for variant in variants:
