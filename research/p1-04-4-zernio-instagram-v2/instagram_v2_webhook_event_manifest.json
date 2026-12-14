@@ -219,7 +219,7 @@
       "classification": "outside_instagram_binding",
       "reason": "Ad-network rules, linked through the separate ads connection.",
       "v1Subscription": true,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Ad rule triggered event",
       "providerPayload": "#/components/schemas/WebhookPayloadAdRuleTriggered"
     },

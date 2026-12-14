@@ -9765,7 +9765,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPost"
       },
-      "requestSha256": "cef94c4e2fa919d5d587b43cf9a03797b60e5fbf2f8d7f9be6cc75d1d639b75c",
+      "requestSha256": "74adc632e826ef8d8dd7fcccdccd4dba2c9718dd7d1b8de3072a49402adb4352",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -10801,10 +10801,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostEdit",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Edit a published post on its platform"
       },
-      "requestSha256": "b0666ad14432db6c3713658eccc71f47188544ff6401dc41f7e9f7f6db3fecfd",
+      "requestSha256": "cdb193ad8bf1bc64b7e57c7a14f8ab45103eaa9599a62716050ef7070af727d9",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -11981,10 +11981,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhook",
-        "reviewedOpenApiVersion": "2.20261214.112013",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Create a webhook"
       },
-      "requestSha256": "1c764c240e4f9b50c12db27ef6fa7178a0486962a1a4954345fc99263c831db4",
+      "requestSha256": "7bdb5b55b9cbd4221129c1c0c72a5c628bed8b9f0c2d562c08a5a87e94fb430e",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -12078,10 +12078,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createYouTubeVideoEdit",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Edit a YouTube video of the account, including one not published with Zernio"
       },
-      "requestSha256": "9227ac1a30134aa358f65dac4936d5356d45cd389195e83642d4e9ed83553598",
+      "requestSha256": "8ec1f29b566165a931ef88ec89fb715c5848ed735498d3842b45fd914ac4f1bb",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -15239,7 +15239,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPostMetrics"
       },
-      "requestSha256": "749e51c91c6ac58e44f72b5500ee302aeb76cbfbe9ade4f223a03f33ea089f7f",
+      "requestSha256": "1e302870e3b82b0ba65d26697c3acb468e30286c4142047ff40652434df36178",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -15436,6 +15436,15 @@
           "status": "missing_must_implement",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+        },
+        {
+          "field": "query.tags",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The current provider contract exposes this customer query filter, but Vitreum has not yet bound it through the typed customer metrics request.",
+          "providerDescription": "Lists only. Comma-separated tags, up to 20: only posts created through Zernio that carry every listed tag, matched exactly and case-sensitively. Up to 200 published posts can match in the date range; more answers 400 asking to narrow fromDate and toDate."
         }
       ]
     },
@@ -15514,7 +15523,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getProfileLookup"
       },
-      "requestSha256": "1d58372d2f5defc01b0b42e8de365f37e55cd1a66a91433928cc4cd3b8381d97",
+      "requestSha256": "73bd3fdbb2a3715441a6ee722edb3f1b54da579c939e10b4e2b8dc438de19b20",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -15573,6 +15582,16 @@
           "reason": "The adapter clamps the count of included media to the provider maximum of 25.",
           "providerDescription": "Newest media to include, 1 to 25. Defaults to 12.",
           "vitreumField": "SocialPageRequest.Size"
+        },
+        {
+          "field": "query.cursor",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "The current Instagram profile lookup contract supports pagination, but Vitreum has not yet bound nextCursor through the typed customer lookup request.",
+          "providerDescription": "Instagram: pagination.nextCursor of the previous lookup, sent with the same username and limit, to read the older media."
         }
       ]
     },
@@ -24543,7 +24562,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePost"
       },
-      "requestSha256": "ef40f6f11e1bd9a4a8fdb32be098749b4b4be456bfae9ebdfc320089c7604776",
+      "requestSha256": "06644722e4bcd3214d95adbd3063e269660bce78eba798fcafd82f27571c1ef3",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -25989,10 +26008,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWebhook",
-        "reviewedOpenApiVersion": "2.20261214.112013",
+        "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Update a webhook"
       },
-      "requestSha256": "db53c8f5af48d293e1e622cf456e415856cdacd95e8f8b00b31c59f5aa98ba70",
+      "requestSha256": "59bce6ecb293b4b46e237f8f7e587932122365b79b50739185e908d8d83ee9d3",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -26587,7 +26606,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePost"
       },
-      "requestSha256": "732a58dc533a52309361f7bbb4b44c7cb514fd4f86448a34a7116cb1767a3587",
+      "requestSha256": "14a167554aa84815c57eafcfe8caf980405a8f5f26b1196717c84c5d253f9541",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
