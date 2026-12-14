@@ -16325,7 +16325,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Bound active and retained stories and Facebook Login live broadcasts are available on the Dashboard. Numeric retained metrics are projected. The live provider contract leaves non-numeric metrics completely unconstrained, and those values still lack a typed mapping.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountStories"
@@ -16337,17 +16337,21 @@
           "entryPoint": "AccountStories"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramStoriesController.List → AdminInstagramOperations → AccountStories",
+      "productReachability": "Dashboard → Instagram stories and live broadcasts",
+      "tests": [
+        "SocialTransportTests.StoriesUseTheBoundAccountAndOnlySendRetainedOptionsForStories",
+        "DashboardPage.test.tsx retained story limit and metrics"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.type",
@@ -16358,18 +16362,20 @@
               "live"
             ]
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "story (default) or live: the broadcasts live right now, for accounts connected with Facebook Login.",
-          "providerDescription": "story (default) or live: the broadcasts live right now, for accounts connected with Facebook Login."
+          "providerDescription": "story (default) or live: the broadcasts live right now, for accounts connected with Facebook Login.",
+          "vitreumField": "AccountStories.Feed"
         },
         {
           "field": "query.includeExpired",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "type=story only: add the stories Zernio kept after Instagram dropped them, with their last metrics.",
-          "providerDescription": "type=story only: add the stories Zernio kept after Instagram dropped them, with their last metrics."
+          "providerDescription": "type=story only: add the stories Zernio kept after Instagram dropped them, with their last metrics.",
+          "vitreumField": "AccountStories.IncludeExpired"
         },
         {
           "field": "query.limit",
@@ -16377,9 +16383,10 @@
             "type": "integer",
             "maximum": 500
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "With includeExpired: how many kept stories to add, 1 to 500. Defaults to 100.",
-          "providerDescription": "With includeExpired: how many kept stories to add, 1 to 500. Defaults to 100."
+          "providerDescription": "With includeExpired: how many kept stories to add, 1 to 500. Defaults to 100.",
+          "vitreumField": "AccountStories.RetainedLimit"
         }
       ]
     },

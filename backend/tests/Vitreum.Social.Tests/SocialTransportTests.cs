@@ -296,6 +296,37 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void StoriesUseTheBoundAccountAndOnlySendRetainedOptionsForStories()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"data":[{"id":"story-id","expired":true,"mediaType":"IMAGE","metrics":{"views":24}}]}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new AccountStories(InstagramStoryFeed.Live, IncludeExpired: true), new()));
+        Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new AccountStories(RetainedLimit: 500), new()));
+        Assert.Equal(0, handler.Calls);
+        var result = adapter.Read("mine", "profile", new AccountStories(IncludeExpired: true, RetainedLimit: 500), new())
+            .RequirePayload<InstagramProviderListAccountStoriesResponse>();
+        Assert.Equal("/v2/accounts/mine/stories", new Uri(Assert.IsType<string>(handler.Path)).AbsolutePath);
+        Assert.Contains("type=story", handler.Path);
+        Assert.Contains("includeExpired=true", handler.Path);
+        Assert.Contains("limit=500", handler.Path);
+        Assert.Equal(24, Assert.Single(result.Data).Metrics?["views"].GetInt32());
+        adapter.Read("mine", "profile", new AccountStories(InstagramStoryFeed.Live), new());
+        Assert.Contains("type=live", handler.Path);
+        Assert.DoesNotContain("limit=", handler.Path);
+        Assert.DoesNotContain("includeExpired=", handler.Path);
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

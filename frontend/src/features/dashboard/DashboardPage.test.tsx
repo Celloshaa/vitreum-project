@@ -23,6 +23,9 @@ const metrics = vi.hoisted(() => ({
     from: "2026-12-01", to: "2026-12-10", items: [{ date: "2026-12-01", values: [{ name: "likes", value: 9 }] }]
   })
 }));
+const stories = vi.hoisted(() => vi.fn().mockResolvedValue([
+  { id: "retained-story", mediaType: "IMAGE", expired: true, metrics: [{ name: "views", value: 24 }] }
+]));
 
 vi.mock("@/api/instagramAccountHealth", () => ({
   getInstagramAccountHealth: health.stored,
@@ -34,6 +37,7 @@ vi.mock("@/api/instagramMetrics", () => ({
   getInstagramMetricCatalog: metrics.catalog,
   getInstagramAccountMetrics: metrics.account
 }));
+vi.mock("@/api/instagramStories", () => ({ getInstagramStories: stories }));
 
 const hooks = {
   session: vi.fn(),
@@ -120,6 +124,16 @@ describe("DashboardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load account metrics" }));
     expect(await screen.findByText("9")).toBeInTheDocument();
     expect(metrics.account).toHaveBeenLastCalledWith({ from: "2026-12-01", metrics: "likes", period: 1, group: 0, attribution: 1 });
+  });
+
+  it("loads retained Instagram stories with the requested limit and displays the last numeric metrics", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    fireEvent.click(screen.getByText("Instagram stories and live broadcasts"));
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "retained" } });
+    fireEvent.change(screen.getByLabelText("Retained story limit"), { target: { value: "250" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load Instagram media" }));
+    expect(await screen.findByText("24")).toBeInTheDocument();
+    expect(stories).toHaveBeenLastCalledWith({ feed: 0, includeExpired: true, retainedLimit: 250 });
   });
 
   it("turns provider capacity failures into a business-facing connection message", () => {

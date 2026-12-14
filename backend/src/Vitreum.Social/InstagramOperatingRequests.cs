@@ -8,7 +8,9 @@ public sealed record AccountHealth(string? Status = null, bool IncludeSummary = 
 public sealed record BoundAccountHealth() : InstagramRead;
 public sealed record CheckAccountHealth() : InstagramRead;
 public sealed record AccountPosts() : InstagramRead;
-public sealed record AccountStories(string Type = "story", bool IncludeExpired = false) : InstagramRead;
+public enum InstagramStoryFeed { Story, Live }
+public sealed record AccountStories(InstagramStoryFeed Feed = InstagramStoryFeed.Story, bool IncludeExpired = false,
+    int? RetainedLimit = null) : InstagramRead;
 public sealed record AccountRelationship(string UserId, bool Refresh = false) : InstagramRead;
 public sealed record AccountMention(string MentionId, string Kind) : InstagramRead;
 public sealed record AccountMentions(string Type = "tagged") : InstagramRead;

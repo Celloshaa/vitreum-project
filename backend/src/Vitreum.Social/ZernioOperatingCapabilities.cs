@@ -258,7 +258,16 @@ internal sealed partial class ZernioOperatingPort
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
         if ((request is Posts or Conversations) && !string.IsNullOrEmpty(profileId)) query["profileId"] = profileId;
         if (request is AccountHealth health) { query["profileId"] = profileId; query["status"] = health.Status; query["include"] = health.IncludeSummary ? "summary" : null; }
-        if (request is AccountStories stories) { query["type"] = stories.Type; query["includeExpired"] = stories.IncludeExpired ? "true" : null; }
+        if (request is AccountStories stories)
+        {
+            if (!Enum.IsDefined(stories.Feed) || stories.RetainedLimit is < 1 or > 500 ||
+                (stories.Feed == InstagramStoryFeed.Live && stories.IncludeExpired) ||
+                (stories.RetainedLimit.HasValue && !stories.IncludeExpired))
+                throw Refused("instagram_story_invalid_query");
+            query["type"] = stories.Feed == InstagramStoryFeed.Live ? "live" : "story";
+            query["includeExpired"] = stories.IncludeExpired ? "true" : null;
+            query["limit"] = stories.RetainedLimit?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
         if (request is AccountRelationship relationship) query["refresh"] = relationship.Refresh ? "true" : null;
         if (request is AccountMention mention) query["kind"] = mention.Kind;
         if (request is AccountMentions mentions) query["type"] = mentions.Type;
