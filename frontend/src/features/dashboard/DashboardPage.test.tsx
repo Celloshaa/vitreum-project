@@ -121,6 +121,20 @@ function connectedDashboard(): CustomerDashboard {
   };
 }
 
+function disconnectedDashboard(): CustomerDashboard {
+  const data = connectedDashboard();
+  data.instagram = {
+    state: "disconnected",
+    connectionState: "disconnected",
+    requiresReconnect: false,
+    username: null,
+    metrics: null,
+    recentContent: null,
+    errorCode: null
+  };
+  return data;
+}
+
 function dashboardQuery(data = connectedDashboard()) {
   return {
     isPending: false,
@@ -180,16 +194,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows a disconnected setup state without fabricating Instagram metrics or customer-only tools", () => {
-    const data = connectedDashboard();
-    data.instagram = {
-      state: "disconnected",
-      connectionState: "disconnected",
-      requiresReconnect: false,
-      username: null,
-      metrics: null,
-      recentContent: null,
-      errorCode: null
-    };
+    const data = disconnectedDashboard();
     hooks.dashboard.mockReturnValue(dashboardQuery(data));
     renderPage();
 
@@ -263,16 +268,7 @@ describe("DashboardPage", () => {
   });
 
   it("turns provider capacity failures into a business-facing connection message", () => {
-    const data = connectedDashboard();
-    data.instagram = {
-      state: "disconnected",
-      connectionState: "disconnected",
-      requiresReconnect: false,
-      username: null,
-      metrics: null,
-      recentContent: null,
-      errorCode: null
-    };
+    const data = disconnectedDashboard();
     hooks.dashboard.mockReturnValue(dashboardQuery(data));
     hooks.prepare.mockReturnValue({
       isPending: false,
