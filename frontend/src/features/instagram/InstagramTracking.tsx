@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getInstagramExternalSync } from "@/api/instagramExternalPosts";
 import {
   cancelInstagramTracking, getInstagramTracking, listInstagramTracking, openInstagramTracking,
-  type InstagramTrackingRequest, type InstagramTrackingStatus, type InstagramTrackingWindow
+  type InstagramTrackingStatus, type InstagramTrackingWindow
 } from "@/api/instagramTracking";
 import { ActionButton } from "@/shared/ActionButton";
 
@@ -34,7 +34,7 @@ export function InstagramTracking({ fieldClass, username }: { fieldClass: string
 
 function PostTrackingForm({ fieldClass }: { fieldClass: string }) {
   const [target, setTarget] = useState("link");
-  const [submitted, setSubmitted] = useState<{ intent: string; request: InstagramTrackingRequest }>();
+  const [submitted, setSubmitted] = useState<{ intent: string; requestId: string }>();
   const client = useQueryClient();
   const sync = useMutation({ mutationFn: getInstagramExternalSync });
   const start = useMutation({
@@ -58,9 +58,9 @@ function PostTrackingForm({ fieldClass }: { fieldClass: string }) {
       days: Number(data.get("days")), ...(requestedBy ? { requestedBy } : {}) };
     const intent = JSON.stringify(request);
     sync.reset();
-    const requestId = submitted?.intent === intent && !canRetry ? submitted.request.requestId : crypto.randomUUID();
+    const requestId = submitted?.intent === intent && !canRetry ? submitted.requestId : crypto.randomUUID();
     const attempt = { ...request, requestId };
-    setSubmitted({ intent, request: attempt });
+    setSubmitted({ intent, requestId });
     start.mutate(attempt);
   }}>
     <label>Track a post by<select className={fieldClass} value={target} onChange={event => setTarget(event.target.value)}>
