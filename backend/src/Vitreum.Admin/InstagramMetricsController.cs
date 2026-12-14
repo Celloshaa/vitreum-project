@@ -23,6 +23,12 @@ public sealed record InstagramInsightReport(IReadOnlyList<InstagramInsightRow> I
     string Period, string Group, string? Timeframe, IReadOnlyList<InstagramUnavailableInsight> Unavailable,
     IReadOnlyList<InstagramInsightUnit> Units, bool Cached, bool Stale, string? StaleSince, string? DataDelay,
     string? ProvisionalSince, string? LastSyncedAt, bool SyncPending);
+public sealed record InstagramInboxMetricRow(string Date, string? AccountUsername, string? AccountName, string? Source,
+    string? ConversationId, string? ParticipantUsername, string? ParticipantName, long? DayOfWeek, long? Hour,
+    string? ResponseTimeBucket, long? ResponseTimeLowerSeconds, long? ResponseTimeUpperSeconds,
+    string? FirstMessageAt, string? LastMessageAt, IReadOnlyList<InstagramMetricValue> Values);
+public sealed record InstagramInboxMetricReport(IReadOnlyList<InstagramInboxMetricRow> Items, string? NextCursor,
+    string From, string To, string Period, IReadOnlyList<string> Groups, long? Total, bool TotalIsCapped, bool Stale, string? StaleSince);
 
 [ApiController]
 [Route("api/admin/instagram/metrics")]
@@ -134,6 +140,43 @@ public sealed class InstagramMetricsController(VitreumRequestSession sessions, A
         }
     }
 
+    [HttpGet("inbox")]
+    public async Task<ActionResult<InstagramInboxMetricReport>> Inbox([FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
+        [FromQuery] string? metrics, [FromQuery] string? conversationIds, [FromQuery] string? groups,
+        [FromQuery] string? source, [FromQuery] InstagramMetricPeriod? period, [FromQuery] string? sort,
+        [FromQuery] string? includes, [FromQuery] string? cursor, [FromQuery] int? limit,
+        CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (metrics?.Length > 4096 || cursor?.Length > 4096 || conversationIds?.Length > 6500 ||
+            groups?.Length > 100 || includes?.Length > 100 || sort?.Length > 40 || limit is < 1 or > 1000)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new InboxMetrics(from, to, MetricNames(metrics), MetricNames(conversationIds), MetricNames(groups), source, period, sort,
+                    MetricNames(includes), limit), new(cursor), cancellationToken);
+            var page = result.RequirePayload<InstagramProviderGetInboxMetricsResponse>();
+            var meta = page.Meta;
+            return new InstagramInboxMetricReport(page.Data.Select(row => new InstagramInboxMetricRow(
+                row.Date, row.Account?.Username, row.Account?.DisplayName, row.Source, row.ConversationId,
+                row.Conversation?.ParticipantUsername, row.Conversation?.ParticipantName, row.DayOfWeek, row.Hour, row.ResponseTimeBucket?.Label,
+                row.ResponseTimeBucket?.LowerSeconds, row.ResponseTimeBucket?.UpperSeconds, row.FirstMessageAt, row.LastMessageAt,
+                row.Metrics.Select(metric => new InstagramMetricValue(metric.Key, metric.Value)).ToArray())).ToArray(),
+                page.Pagination.HasMore ? page.Pagination.NextCursor : null, meta.FromDate, meta.ToDate, meta.Granularity.Value,
+                meta.GroupBy, meta.Total, meta.TotalIsCapped, meta.Stale, meta.StaleSince);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
     private static string[]? MetricNames(string? value) =>
         value?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
@@ -143,6 +186,7 @@ public sealed class InstagramMetricsController(VitreumRequestSession sessions, A
     {
         "instagram_metric_invalid_query" or "invalid_request" or "invalid_field_value" => 400,
         "instagram_connection_required" or "reconnect_required" => 409,
+        "instagram_conversation_not_found" or "provider_not_found" => 404,
         "insufficient_permissions" or "analytics_access_required" => 403,
         "rate_limited" => 429,
         _ => 503

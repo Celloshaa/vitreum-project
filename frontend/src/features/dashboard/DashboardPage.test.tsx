@@ -26,6 +26,9 @@ const metrics = vi.hoisted(() => ({
   }),
   insights: vi.fn().mockResolvedValue({
     items: [{ breakdown: "age", dimension: "25-34", values: [{ name: "followers", value: 10 }] }]
+  }),
+  inbox: vi.fn().mockResolvedValue({
+    from: "2026-12-01", to: "2026-12-10", items: [{ date: "Total", source: "broadcast", values: [{ name: "sent", value: 18 }] }]
   })
 }));
 const stories = vi.hoisted(() => vi.fn().mockResolvedValue([
@@ -53,7 +56,8 @@ vi.mock("@/api/instagramAccountHealth", () => ({
 vi.mock("@/api/instagramMetrics", () => ({
   getInstagramMetricCatalog: metrics.catalog,
   getInstagramAccountMetrics: metrics.account,
-  getInstagramInsights: metrics.insights
+  getInstagramInsights: metrics.insights,
+  getInstagramInboxMetrics: metrics.inbox
 }));
 vi.mock("@/api/instagramStories", () => ({ getInstagramStories: stories }));
 vi.mock("@/api/instagramProfiles", () => ({ lookupInstagramProfile: lookupProfile }));
@@ -179,6 +183,20 @@ describe("DashboardPage", () => {
     expect(tracking.open).toHaveBeenLastCalledWith({
       url: "https://www.instagram.com/p/owned/", days: 12, requestId: expect.any(String)
     }, expect.anything());
+  });
+
+  it("shows inbox metrics for the selected message source and page size", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const analytics = screen.getByText("Instagram analytics").closest("details");
+    if (!analytics) throw new Error("Missing Instagram analytics disclosure");
+    analytics.open = true;
+    fireEvent(analytics, new Event("toggle"));
+    fireEvent.change(await screen.findByLabelText("Metric area"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Message source (optional)"), { target: { value: "broadcast" } });
+    fireEvent.change(screen.getByLabelText("Page size (optional)"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load inbox metrics" }));
+    expect(await screen.findByRole("cell", { name: "18" })).toBeInTheDocument();
+    expect(metrics.inbox).toHaveBeenLastCalledWith({ source: "broadcast", period: 0, limit: 50 });
   });
 
   it("requests bound Instagram account analytics with the selected date and grouping", async () => {

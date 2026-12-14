@@ -439,7 +439,8 @@ internal sealed partial class ZernioOperatingPort
         }
         if (request is Insights insights)
             ApplyInsightFilters(insights, query);
-        if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
+        if (request is InboxMetrics inbox)
+            ApplyInboxMetricFilters(accountId, profileId, inbox, page, query);
         if (request is PostWindows { Status: { } windowStatus })
         {
             if (!Enum.IsDefined(windowStatus))
@@ -517,6 +518,15 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is InboxMetrics)
+            {
+                var scopedConversations = query.GetValueOrDefault("conversationId")?.Split(',');
+                if (projected.RequirePayload<InstagramProviderGetInboxMetricsResponse>().Data.Any(
+                        row => (row.AccountId is not null && row.AccountId != accountId) ||
+                               (row.Platform is not null && row.Platform != "instagram") ||
+                               (scopedConversations is not null && !scopedConversations.Contains(row.ConversationId))))
+                    throw Refused("instagram_inbox_metric_scope_mismatch");
+            }
             if (request is PostWindow windowRead)
             {
                 var window = projected.RequirePayload<InstagramProviderPostWindow>();
@@ -852,6 +862,59 @@ internal sealed partial class ZernioOperatingPort
             InstagramInsightTimeframe.ThisMonth => "this_month",
             _ => null
         };
+    }
+
+    private void ApplyInboxMetricFilters(string accountId, string profileId, InboxMetrics request, SocialPageRequest page,
+        Dictionary<string, string?> query)
+    {
+        string[] groups = ["account", "conversation", "platform", "source", "hourOfWeek", "responseTimeBucket"];
+        string[] sorts = ["received-desc", "sent-desc", "messages-desc", "read-desc", "failed-desc", "conversations-desc",
+            "lastMessage-desc", "lastMessage-asc", "firstMessage-desc", "firstMessage-asc", "received-asc", "sent-asc",
+            "messages-asc", "read-asc", "failed-asc"];
+        var byAccount = request.Groups?.Contains("account") == true;
+        var byConversation = request.Groups?.Contains("conversation") == true;
+        if ((request.From is { } from && request.To is { } to &&
+                (from > to || to.DayNumber - from.DayNumber >= 90)) ||
+            request.Period is not (null or InstagramMetricPeriod.Total or InstagramMetricPeriod.Day or InstagramMetricPeriod.Week) ||
+            !ValidMetricNames(request.Metrics) || request.ConversationIds is { Count: > 25 } ||
+            request.Groups is { Count: > 2 } || request.Groups?.Any(group => !groups.Contains(group)) == true ||
+            request.Sort is { } sort && (!sorts.Contains(sort) || request.Period is InstagramMetricPeriod.Day or InstagramMetricPeriod.Week) ||
+            request.Source is { } source && (source.Length is < 1 or > 40 ||
+                source.Any(ch => !char.IsAsciiLetterLower(ch) && ch is not '_' and not '-') ||
+                request.Metrics?.Any(metric => metric.StartsWith("responseTime", StringComparison.Ordinal)) == true) ||
+            request.Includes?.Any(include => include switch
+            {
+                "account" => !byAccount,
+                "total" => !byConversation,
+                "conversation" => !byConversation && request.ConversationIds is not { Count: > 0 },
+                _ => true
+            }) == true ||
+            request.Groups?.Contains("responseTimeBucket") == true && request.Metrics?.Contains("replied") != true ||
+            page.Cursor is not null && !byConversation ||
+            request.Limit is < 1 || request.Limit > (byConversation ? 1000 : 100))
+            throw Refused("instagram_metric_invalid_query");
+
+        if (request.ConversationIds is { Count: > 0 } conversationIds)
+        {
+            if (conversationIds.Any(id => id.Length is < 1 or > 256 ||
+                    id.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not '_' and not '-' and not ':')))
+                throw Refused("instagram_metric_invalid_query");
+            var verified = conversationIds.Distinct(StringComparer.Ordinal).Select(id =>
+                Read(accountId, profileId, new Conversation(id), new()).RequirePayload<InstagramProviderConversationDetail>().Id);
+            query["conversationId"] = string.Join(',', verified);
+        }
+        if (!byAccount && !byConversation)
+            query.Remove("limit");
+        else
+            query["limit"] = request.Limit?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        query["fromDate"] = request.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        query["toDate"] = request.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        query["metrics"] = request.Metrics is { Count: > 0 } ? string.Join(',', request.Metrics.Distinct(StringComparer.Ordinal)) : null;
+        query["groupBy"] = request.Groups is { Count: > 0 } ? string.Join(',', request.Groups.Distinct(StringComparer.Ordinal)) : null;
+        query["include"] = request.Includes is { Count: > 0 } ? string.Join(',', request.Includes.Distinct(StringComparer.Ordinal)) : null;
+        query["source"] = request.Source;
+        query["sort"] = request.Sort;
+        query["granularity"] = request.Period?.ToString().ToLowerInvariant();
     }
 
     private static bool ValidMetricNames(IReadOnlyList<string>? names) =>

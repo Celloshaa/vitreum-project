@@ -82,7 +82,10 @@ public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, D
 public sealed record Insights(DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null,
     IReadOnlyList<string>? Metrics = null, InstagramInsightPeriod? Period = null, InstagramInsightGroup? Group = null,
     IReadOnlyList<string>? Breakdown = null, InstagramInsightTimeframe? Timeframe = null) : InstagramRead;
-public sealed record InboxMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
+public sealed record InboxMetrics(DateOnly? From = null, DateOnly? To = null, IReadOnlyList<string>? Metrics = null,
+    IReadOnlyList<string>? ConversationIds = null, IReadOnlyList<string>? Groups = null, string? Source = null,
+    InstagramMetricPeriod? Period = null, string? Sort = null, IReadOnlyList<string>? Includes = null,
+    int? Limit = null) : InstagramRead;
 public sealed record PostWindow(string WindowId) : InstagramRead;
 public enum InstagramPostWindowStatus { Open, Completing, Completed, Cancelled }
 public sealed record PostWindows(InstagramPostWindowStatus? Status = null) : InstagramRead;

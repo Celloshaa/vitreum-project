@@ -6,6 +6,7 @@ type CatalogQuery = NonNullable<paths["/api/admin/instagram/metrics/catalog"]["g
 export type InstagramMetricArea = NonNullable<CatalogQuery["area"]>;
 export type InstagramAccountMetricQuery = NonNullable<paths["/api/admin/instagram/metrics/account"]["get"]["parameters"]["query"]>;
 export type InstagramInsightQuery = NonNullable<paths["/api/admin/instagram/metrics/insights"]["get"]["parameters"]["query"]>;
+export type InstagramInboxMetricQuery = NonNullable<paths["/api/admin/instagram/metrics/inbox"]["get"]["parameters"]["query"]>;
 
 export function getInstagramMetricCatalog(area: InstagramMetricArea) {
   return requireData(api.GET("/api/admin/instagram/metrics/catalog", { params: { query: { area } } }),
@@ -20,4 +21,9 @@ export function getInstagramAccountMetrics(query: InstagramAccountMetricQuery) {
 export function getInstagramInsights(query: InstagramInsightQuery) {
   return requireData(api.GET("/api/admin/instagram/metrics/insights", { params: { query } }),
     "Live Instagram insights could not be loaded.");
+}
+
+export function getInstagramInboxMetrics(query: InstagramInboxMetricQuery) {
+  return requireData(api.GET("/api/admin/instagram/metrics/inbox", { params: { query } }),
+    "Instagram inbox metrics could not be loaded.");
 }

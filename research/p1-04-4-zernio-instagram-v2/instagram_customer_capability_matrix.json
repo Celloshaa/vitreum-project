@@ -14757,8 +14757,8 @@
       "path": "/metrics/inbox",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Bound Instagram inbox metrics include provider periods, conversation scopes, current groups, source filters and cursor pagination.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getInboxMetrics"
@@ -14770,9 +14770,12 @@
           "entryPoint": "InboxMetrics"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMetricsController.Inbox → AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram analytics → Inbox",
+      "tests": [
+        "SocialTransportTests.InboxAnalyticsRestrictsTheAccountDatesAndConversationScopes",
+        "DashboardPage.test.tsx shows inbox metrics for the selected message source and page size"
+      ],
       "payload": [
         {
           "field": "query.conversationId",
@@ -14780,9 +14783,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated conversation ids (Zernio or platform), up to 25: one row per conversation.",
-          "providerDescription": "Comma-separated conversation ids (Zernio or platform), up to 25: one row per conversation."
+          "status": "implemented",
+          "reason": "Accepts up to 25 IDs. Proves each thread belongs to the bound Instagram account and forwards provider canonical IDs.",
+          "providerDescription": "Comma-separated conversation ids (Zernio or platform), up to 25: one row per conversation.",
+          "vitreumField": "InboxMetrics.ConversationIds"
         },
         {
           "field": "query.accountId",
@@ -14790,9 +14794,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated account ids, up to 25.",
-          "providerDescription": "Comma-separated account ids, up to 25."
+          "status": "implemented",
+          "reason": "Derived from the current connected Instagram account.",
+          "providerDescription": "Comma-separated account ids, up to 25.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.profileId",
@@ -14800,9 +14805,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "One profile id.",
-          "providerDescription": "One profile id."
+          "status": "implemented_equivalent",
+          "reason": "Equivalent within Admin customer scope because the tenant has exactly one connected Instagram account. Team-wide profile reports could include foreign accounts.",
+          "providerDescription": "One profile id.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.metrics",
@@ -14810,9 +14816,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated metric names from the catalog. Defaults to the counts; response times only when named. Names: received, sent, messages, read, failed, conversations, replied, responseTimeMedian, responseTimeP90, responseTimeP99, responseTimeMean, responseTimeMin, responseTimeMax.",
-          "providerDescription": "Comma-separated metric names from the catalog. Defaults to the counts; response times only when named. Names: received, sent, messages, read, failed, conversations, replied, responseTimeMedian, responseTimeP90, responseTimeP99, responseTimeMean, responseTimeMin, responseTimeMax."
+          "status": "implemented",
+          "reason": "Names come from the provider metric catalog. The request keeps counts as the default.",
+          "providerDescription": "Comma-separated metric names from the catalog. Defaults to the counts; response times only when named. Names: received, sent, messages, read, failed, conversations, replied, responseTimeMedian, responseTimeP90, responseTimeP99, responseTimeMean, responseTimeMin, responseTimeMax.",
+          "vitreumField": "InboxMetrics.Metrics"
         },
         {
           "field": "query.groupBy",
@@ -14820,9 +14827,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated groupings from the catalog, at most 2. Values: account, conversation, platform, source, hourOfWeek, responseTimeBucket.",
-          "providerDescription": "Comma-separated groupings from the catalog, at most 2. Values: account, conversation, platform, source, hourOfWeek, responseTimeBucket."
+          "status": "implemented",
+          "reason": "Limits to two current provider groupings. Response time buckets require replied.",
+          "providerDescription": "Comma-separated groupings from the catalog, at most 2. Values: account, conversation, platform, source, hourOfWeek, responseTimeBucket.",
+          "vitreumField": "InboxMetrics.Groups"
         },
         {
           "field": "query.fromDate",
@@ -14831,9 +14839,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "First day of the window, YYYY-MM-DD, inclusive.",
-          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive."
+          "status": "implemented",
+          "reason": "Inclusive ISO date and 90-day range check.",
+          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive.",
+          "vitreumField": "InboxMetrics.From"
         },
         {
           "field": "query.toDate",
@@ -14842,9 +14851,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "Last day of the window, YYYY-MM-DD, inclusive.",
-          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive."
+          "status": "implemented",
+          "reason": "Inclusive ISO date and 90-day range check.",
+          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive.",
+          "vitreumField": "InboxMetrics.To"
         },
         {
           "field": "query.platform",
@@ -14853,9 +14863,10 @@
             "pattern": "^[a-z]+$",
             "maxLength": 30
           },
-          "status": "missing_must_implement",
-          "reason": "A messaging platform, such as instagram or whatsapp.",
-          "providerDescription": "A messaging platform, such as instagram or whatsapp."
+          "status": "implemented",
+          "reason": "Fixed to instagram and never accepts a different platform.",
+          "providerDescription": "A messaging platform, such as instagram or whatsapp.",
+          "vitreumField": "InstagramAccountBinding.Platform"
         },
         {
           "field": "query.source",
@@ -14864,9 +14875,10 @@
             "pattern": "^[a-z_-]+$",
             "maxLength": 40
           },
-          "status": "missing_must_implement",
-          "reason": "Only messages sent from this source, such as api or broadcast. Not with response time metrics.",
-          "providerDescription": "Only messages sent from this source, such as api or broadcast. Not with response time metrics."
+          "status": "implemented",
+          "reason": "Passes bounded provider source keys. Cannot combine source with response time metrics.",
+          "providerDescription": "Only messages sent from this source, such as api or broadcast. Not with response time metrics.",
+          "vitreumField": "InboxMetrics.Source"
         },
         {
           "field": "query.granularity",
@@ -14878,9 +14890,10 @@
               "week"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "total: one row per group for the whole range. day or week (from Monday): one row per group and period.",
-          "providerDescription": "total: one row per group for the whole range. day or week (from Monday): one row per group and period."
+          "status": "implemented",
+          "reason": "Supports total, day and week.",
+          "providerDescription": "total: one row per group for the whole range. day or week (from Monday): one row per group and period.",
+          "vitreumField": "InboxMetrics.Period"
         },
         {
           "field": "query.sort",
@@ -14888,9 +14901,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "A sort from the catalog, such as messages-desc. With granularity=total. Values: received-desc, sent-desc, messages-desc, read-desc, failed-desc, conversations-desc, lastMessage-desc, lastMessage-asc, firstMessage-desc, firstMessage-asc, received-asc, sent-asc, messages-asc, read-asc, failed-asc.",
-          "providerDescription": "A sort from the catalog, such as messages-desc. With granularity=total. Values: received-desc, sent-desc, messages-desc, read-desc, failed-desc, conversations-desc, lastMessage-desc, lastMessage-asc, firstMessage-desc, firstMessage-asc, received-asc, sent-asc, messages-asc, read-asc, failed-asc."
+          "status": "implemented",
+          "reason": "Supports current provider sort names and requires total granularity.",
+          "providerDescription": "A sort from the catalog, such as messages-desc. With granularity=total. Values: received-desc, sent-desc, messages-desc, read-desc, failed-desc, conversations-desc, lastMessage-desc, lastMessage-asc, firstMessage-desc, firstMessage-asc, received-asc, sent-asc, messages-asc, read-asc, failed-asc.",
+          "vitreumField": "InboxMetrics.Sort"
         },
         {
           "field": "query.include",
@@ -14898,9 +14912,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated includes from the catalog. Values: account: Username and display name of each account, with groupBy=account. conversation: Participant name, username and picture, and the last message of each conversation, with groupBy=conversation or conversationId. total: With groupBy=conversation: conversations the list holds, counted on the first page and carried in the cursor, up to 100,000 (meta.totalIsCapped beyond).",
-          "providerDescription": "Comma-separated includes from the catalog. Values: account: Username and display name of each account, with groupBy=account. conversation: Participant name, username and picture, and the last message of each conversation, with groupBy=conversation or conversationId. total: With groupBy=conversation: conversations the list holds, counted on the first page and carried in the cursor, up to 100,000 (meta.totalIsCapped beyond)."
+          "status": "implemented",
+          "reason": "Supports account and participant labels and capped totals. Message previews remain available in the existing bound Inbox. Metrics does not surface message text.",
+          "providerDescription": "Comma-separated includes from the catalog. Values: account: Username and display name of each account, with groupBy=account. conversation: Participant name, username and picture, and the last message of each conversation, with groupBy=conversation or conversationId. total: With groupBy=conversation: conversations the list holds, counted on the first page and carried in the cursor, up to 100,000 (meta.totalIsCapped beyond).",
+          "vitreumField": "InboxMetrics.Includes"
         },
         {
           "field": "query.limit",
@@ -14908,9 +14923,10 @@
             "type": "integer",
             "maximum": 1000
           },
-          "status": "missing_must_implement",
-          "reason": "Rows returned with groupBy=account (10 by default, 100 at most) or groupBy=conversation (50 by default, 1,000 at most).",
-          "providerDescription": "Rows returned with groupBy=account (10 by default, 100 at most) or groupBy=conversation (50 by default, 1,000 at most)."
+          "status": "implemented",
+          "reason": "Supports up to 100 for account grouping and 1,000 for conversation grouping. Omits for unpaged groupings.",
+          "providerDescription": "Rows returned with groupBy=account (10 by default, 100 at most) or groupBy=conversation (50 by default, 1,000 at most).",
+          "vitreumField": "InboxMetrics.Limit"
         },
         {
           "field": "query.cursor",
@@ -14918,9 +14934,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "With groupBy=conversation: pagination.nextCursor of the previous page.",
-          "providerDescription": "With groupBy=conversation: pagination.nextCursor of the previous page."
+          "status": "implemented",
+          "reason": "Passes the provider cursor with the same bound scope and conversation grouping.",
+          "providerDescription": "With groupBy=conversation: pagination.nextCursor of the previous page.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },

@@ -483,6 +483,48 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InboxAnalyticsRestrictsTheAccountDatesAndConversationScopes()
+    {
+        const string payload = """
+            {"data":[{"date":"2026-12-10","accountId":"mine","platform":"instagram","source":"broadcast",
+                      "conversationId":"thread","metrics":{"sent":18}}],
+             "pagination":{"nextCursor":"after","hasMore":true},
+             "meta":{"entity":"inbox","granularity":"total","groupBy":["conversation","source"],"fromDate":"2026-12-01",
+                     "toDate":"2026-12-10","total":1,"totalIsCapped":false,"stale":false,"staleSince":null}}
+            """;
+        const string foreignThread = """{"id":"thread","accountId":"other","platform":"instagram"}""";
+        var handler = new Handler
+        {
+            Respond = request => new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.RequestUri!.AbsolutePath.EndsWith("/conversations/thread", StringComparison.Ordinal)
+                    ? foreignThread : payload)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var criteria = new InboxMetrics(new(2026, 12, 1), new(2026, 12, 10), Metrics: ["sent"],
+            Groups: ["conversation", "source"], Source: "broadcast", Sort: "sent-desc", Includes: ["total"], Limit: 250);
+        Assert.Equal("instagram_metric_invalid_query", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", criteria with { Metrics = ["responseTimeMedian"] }, new())).Code);
+        Assert.Equal(0, handler.Calls);
+        Assert.Equal("instagram_conversation_not_found", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", criteria with { ConversationIds = ["thread"] }, new())).Code);
+        Assert.Equal(1, handler.Calls);
+        var metrics = adapter.Read("mine", "profile", criteria, new("previous")).RequirePayload<InstagramProviderGetInboxMetricsResponse>();
+        Assert.Equal(18m, Assert.Single(metrics.Data).Metrics["sent"]);
+        Assert.Equal("after", metrics.Pagination.NextCursor);
+        Assert.Contains("accountId=mine", handler.Path);
+        Assert.Contains("platform=instagram", handler.Path);
+        Assert.Contains("groupBy=conversation%2Csource", handler.Path);
+        Assert.Contains("source=broadcast", handler.Path);
+        Assert.Contains("include=total", handler.Path);
+        Assert.Contains("limit=250", handler.Path);
+        Assert.Contains("cursor=previous", handler.Path);
+        Assert.Equal("instagram_inbox_metric_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("other", "profile", criteria, new())).Code);
+    }
+
+    [Fact]
     public void InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting()
     {
         const string page = """
