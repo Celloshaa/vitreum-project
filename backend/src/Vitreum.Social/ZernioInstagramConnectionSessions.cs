@@ -7,6 +7,11 @@ namespace Vitreum.Social;
 
 internal sealed partial class ZernioRestV2Gateway
 {
+    private static readonly JsonSerializerOptions ConnectionJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+    };
+
     // Zernio: createConnection — POST /connections. Starts managed Instagram OAuth for the
     // tenant-owned profile; Facebook Login supports account selection. Custom apps are a
     // separate setup. Expected identity is checked again by Vitreum before binding.
@@ -35,7 +40,7 @@ internal sealed partial class ZernioRestV2Gateway
             ["brandName"] = options.BrandName, ["primaryColor"] = options.PrimaryColor,
             ["logoUrl"] = options.LogoUrl,
             ["welcomeTheme"] = options.WelcomeTheme is null ? null : Compact(JsonSerializer.Deserialize<Dictionary<string, object?>>(
-                JsonSerializer.Serialize(options.WelcomeTheme, new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }))!)
+                JsonSerializer.Serialize(options.WelcomeTheme, ConnectionJsonOptions))!)
         });
         var result = ProjectConnection(_client.Send<InstagramProviderConnection>(HttpMethod.Post,
             "/connections", "createConnection", body), profileId);

@@ -36,7 +36,7 @@ export function InstagramConnectionSession({ connectionId, code, state }: { conn
     {connection?.status === "awaiting_selection" && <>
       <p>Choose the Instagram account to connect.</p>
       {connection.options?.map(option => <button key={option.id} type="button" disabled={busy || !option.id}
-        onClick={() => void select(option.id!)} className="block rounded-lg border px-4 py-2">
+        onClick={() => { if (option.id) void select(option.id); }} className="block rounded-lg border px-4 py-2">
         {option.username ?? option.name}
       </button>)}
       {connection.errorCode === "options_truncated" && <p>Only the accounts returned by Instagram are available in this selection.</p>}

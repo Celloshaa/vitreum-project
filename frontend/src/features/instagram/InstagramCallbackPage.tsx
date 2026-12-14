@@ -1,5 +1,5 @@
 import { Chip } from "@heroui/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
@@ -24,10 +24,10 @@ export default function InstagramCallbackPage() {
   const started = useRef(false);
 
   // Capture callback state only in this component, then remove it from viewer history.
-  const callback = useRef(new URLSearchParams(params));
-  const connectionId = firstPresent(callback.current, ["connectionId"]);
-  const code = firstPresent(callback.current, ["code"]);
-  const state = firstPresent(callback.current, ["state"]);
+  const [callback] = useState(() => new URLSearchParams(params));
+  const connectionId = firstPresent(callback, ["connectionId"]);
+  const code = firstPresent(callback, ["code"]);
+  const state = firstPresent(callback, ["state"]);
   useEffect(() => {
     window.history.replaceState(window.history.state, "", window.location.pathname);
   }, []);

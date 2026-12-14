@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp;
+using Volo.Abp.Uow;
 using Vitreum.Identity;
 
 namespace Vitreum.Social;
