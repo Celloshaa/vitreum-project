@@ -57,7 +57,7 @@ internal sealed partial class ZernioOperatingPort
         DeleteComment c => (new HttpMethod("DELETE"), $"/comments/{Escape(c.CommentId)}", "deleteComment", null),
         LikePost c => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/posts/{Escape(c.PostId)}/like", "likePost", null),
         UnlikePost c => (new HttpMethod("DELETE"), $"/accounts/{Escape(accountId)}/posts/{Escape(c.PostId)}/like", "unlikePost", null),
-        SyncMentions c => (new HttpMethod("POST"), $"/mentions/syncs", "syncMentions", new { accountId, profileId }),
+        SyncMentions => (HttpMethod.Post, "/mentions/syncs", "syncMentions", new { accountId }),
         ReplyMention c => (new HttpMethod("POST"), $"/mentions/{Escape(c.MentionId)}/replies", "createMentionReply", new { text = c.Text }),
         CreatePostWindow c => (new HttpMethod("POST"), "/metrics/post-windows", "createPostWindow", new { postId = c.PostId, accountId, url = c.Url, trackingDays = c.TrackingDays, requestedBy = c.RequestedBy }),
         DeletePostWindow c => (new HttpMethod("DELETE"), $"/metrics/post-windows/{Escape(c.WindowId)}", "deletePostWindow", null),
@@ -169,6 +169,15 @@ internal sealed partial class ZernioOperatingPort
                 throw Refused("instagram_post_not_found");
             command = create with { PostId = platformPostId };
         }
+        if (command is ReplyMention mention)
+        {
+            if (string.IsNullOrWhiteSpace(mention.Text) || mention.Text.Length > 2200)
+                throw Refused("instagram_mention_invalid_reply");
+            var mentions = Read(accountId, profileId, new Mentions(mention.OldestFirst), new(mention.Cursor, mention.Limit))
+                .RequirePayload<InstagramProviderListMentionsResponse>();
+            if (!mentions.Data.Any(item => item.Id == mention.MentionId && item.Type?.Value is "comment" or "caption"))
+                throw Refused("instagram_mention_not_found");
+        }
 
         var mapped = Map(accountId, profileId, command);
         if (mapped.Body is not null && command is CreatePost)
@@ -185,6 +194,13 @@ internal sealed partial class ZernioOperatingPort
             var job = projection.RequirePayload<InstagramProviderExternalPostsSyncJob>();
             if (string.IsNullOrWhiteSpace(job.Id) || job.Type != "external_posts_sync")
                 throw new SocialProviderException("instagram_external_sync_unconfirmed");
+            return new(job.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
+        if (command is SyncMentions)
+        {
+            var job = projection.RequirePayload<InstagramProviderMentionsSyncJob>();
+            if (string.IsNullOrWhiteSpace(job.Id) || job.Type != "mentions_sync")
+                throw new SocialProviderException("instagram_mention_sync_unconfirmed");
             return new(job.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
         }
         if (command is CreateKeywordCommentAutomation)
@@ -259,6 +275,7 @@ internal sealed partial class ZernioOperatingPort
         CommentedPosts c => ($"/comments/posts", "listCommentedPosts"),
         Comments c => ($"/comments?postId=" + Escape(c.PostId), "listPostComments"),
         Mentions c => ($"/mentions", "listMentions"),
+        MentionsSyncStatus c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         CommentAutomations => ("/automations", "listAutomations"),
         CommentAutomation c => ($"/automations/{Escape(c.AutomationId)}", "getAutomation"),
         CommentAutomationRuns c => ($"/automations/{Escape(c.AutomationId)}/runs", "listAutomationRuns"),
@@ -442,6 +459,15 @@ internal sealed partial class ZernioOperatingPort
                 (projected.RequirePayload<InstagramProviderJob>().Option2 is not { } job || job.Id != sync.JobId ||
                  job.Type != "external_posts_sync"))
                 throw Refused("instagram_external_sync_not_found");
+            if (request is Mentions &&
+                projected.RequirePayload<InstagramProviderListMentionsResponse>().Data.Any(
+                    item => item.AccountId != accountId || item.Platform.Value != "instagram"))
+                throw Refused("instagram_mention_scope_mismatch");
+            if (request is MentionsSyncStatus mentionSync &&
+                (projected.RequirePayload<InstagramProviderJob>().Option42 is not { } mentionJob ||
+                 mentionJob.Id != mentionSync.JobId || mentionJob.Type != "mentions_sync" ||
+                 (mentionJob.Result is not null && mentionJob.Result.AccountId != accountId)))
+                throw Refused("instagram_mention_sync_not_found");
             if (request is CommentAutomation detail)
             {
                 var item = projected.RequirePayload<InstagramProviderAutomation>();

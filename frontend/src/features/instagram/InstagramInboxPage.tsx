@@ -8,6 +8,7 @@ import {
 import { useInstagramStatus, useSession } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
+import { InstagramMentions } from "./InstagramMentions";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramMessageOptions, readMessageOptions } from "./InstagramMessageOptions";
 import { InstagramAttachment, InstagramMessageReaction } from "./InstagramMessageControls";
@@ -188,6 +189,7 @@ export default function InstagramInboxPage() {
   return <ProductShell instagramConnected={connected}>
     <h1 className="mb-4 text-3xl font-semibold">Instagram inbox</h1>
     {connected && <div className="mb-4"><InstagramMessagingSettingsPanel /></div>}
+    {connected && <div className="mb-4"><InstagramMentions username={status.data?.username} fieldClass={fieldClass} /></div>}
     {connected ? <div className="grid gap-4 md:grid-cols-2">
       <SurfaceCard>
         <SurfaceCard.Header><SurfaceCard.Title>Conversations</SurfaceCard.Title></SurfaceCard.Header>

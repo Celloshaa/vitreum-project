@@ -483,6 +483,44 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting()
+    {
+        const string page = """
+            {"data":[{"id":"mention-id","platform":"instagram","type":"caption","mediaId":"media","postId":null,"commentId":null,
+                      "accountId":"mine","accountUsername":"shop","content":"Caption","permalink":null,"authorUrn":null,
+                      "authorName":null,"authorUsername":"person","authorPicture":null,"organizationalEntity":"",
+                      "publishedAt":"2026-12-10T12:00:00Z","createdAt":"2026-12-10T12:00:00Z"}],
+             "pagination":{"nextCursor":null,"hasMore":false}}
+            """;
+        var requests = new List<string>();
+        var handler = new Handler
+        {
+            Respond = request =>
+            {
+                requests.Add(request.RequestUri!.AbsoluteUri);
+                return request.Method == HttpMethod.Get
+                    ? new(HttpStatusCode.OK) { Content = new StringContent(page) }
+                    : new(HttpStatusCode.Created) { Content = new StringContent("""{"id":"reply-id"}""") };
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var command = new ReplyMention("mention-id", "Thanks", "valid-cursor", true, 30);
+        var foreign = Assert.Throws<SocialProviderException>(() => adapter.Execute("other", "profile", command, "stable-key"));
+        Assert.Equal("instagram_mention_scope_mismatch", foreign.Code);
+        Assert.Single(requests);
+
+        var reply = adapter.Execute("mine", "profile", command, "stable-key");
+        Assert.Equal("reply-id", reply.ResourceId);
+        Assert.Equal(3, requests.Count);
+        Assert.Contains("accountId=mine", requests[1]);
+        Assert.Contains("cursor=valid-cursor", requests[1]);
+        Assert.Contains("order=asc", requests[1]);
+        Assert.DoesNotContain("profileId=", requests[1]);
+        Assert.EndsWith("/mentions/mention-id/replies", requests[2]);
+        Assert.Equal("stable-key", handler.Key);
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

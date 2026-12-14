@@ -37,7 +37,7 @@ public sealed class InstagramCapabilityMappingTests
             new PublishingQueues(), new PublishingQueueDetails("queue"), new PublishingQueueSlots("queue"), new NextPublishingQueueSlot("queue"),
             new Conversations(), new FindConversations("person"), new Conversation("thread"), new Messages("thread"),
             new FindMessages("text", DateTimeOffset.UnixEpoch), new Attachment("thread", "message", 0),
-            new CommentedPosts(), new Comments("post"), new Mentions(), new CommentAutomations(), new CommentAutomation("automation"), new MetricCatalog(),
+            new CommentedPosts(), new Comments("post"), new Mentions(), new MentionsSyncStatus("job"), new CommentAutomations(), new CommentAutomation("automation"), new MetricCatalog(),
             new CommentAutomationRuns("automation"),
             new AccountMetrics(), new PostMetrics(), new Insights(), new InboxMetrics(),
             new PostWindow("window"), new PostWindows(), new Job("job")

@@ -9182,8 +9182,8 @@
       "path": "/mentions/{mentionId}/replies",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Replies to a caption or comment after proving the provider mention ID belongs to the bound Instagram account on the same scoped list page. Uses the existing outbound idempotency ledger.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMentionReply"
@@ -9195,9 +9195,12 @@
           "entryPoint": "ReplyMention"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMentionsController.Reply → AdminInstagramOperations",
+      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "tests": [
+        "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
+        "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
+      ],
       "payload": [
         {
           "field": "path.mentionId",
@@ -9205,8 +9208,9 @@
             "type": "string",
             "pattern": "^[0-9a-f]{24}$"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "ReplyMention.MentionId"
         },
         {
           "field": "header.idempotency-key",
@@ -9215,8 +9219,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         },
         {
           "field": "text",
@@ -9224,8 +9229,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "ReplyMention.Text"
         }
       ]
     },
@@ -18267,8 +18273,8 @@
       "path": "/mentions",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Reads stored Instagram caption and comment mentions for the current connected account only. The first page may start the documented text fill for that one account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listMentions"
@@ -18280,9 +18286,12 @@
           "entryPoint": "Mentions"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMentionsController.List → AdminInstagramOperations",
+      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "tests": [
+        "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
+        "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -18290,9 +18299,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18300,26 +18310,29 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "One LinkedIn organization, Instagram or Facebook account.",
-          "providerDescription": "One LinkedIn organization, Instagram or Facebook account."
+          "providerDescription": "One LinkedIn organization, Instagram or Facebook account.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum connects one Instagram account per tenant. The exact account scope provides the tenant result and prevents the documented first-page text fill from reaching every account visible to the team key.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.order",
@@ -23316,8 +23329,8 @@
       "path": "/mentions/syncs",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Starts Instagram mention text fill for the bound account and reads the job only through the account and operation in the outbound ledger.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "syncMentions"
@@ -23329,9 +23342,12 @@
           "entryPoint": "SyncMentions"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMentionsController.Sync → AdminInstagramOperations",
+      "productReachability": "Inbox → Instagram caption and comment mentions",
+      "tests": [
+        "SocialTransportTests.InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting",
+        "InstagramInboxPage.test.tsx replies to Instagram mentions through the Admin API with the active page scope"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -23340,25 +23356,28 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "One LinkedIn organization, Instagram or Facebook account."
+          "providerDescription": "One LinkedIn organization, Instagram or Facebook account.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Vitreum connects one Instagram account per tenant. The exact account scope provides the tenant result and prevents the documented first-page text fill from reaching every account visible to the team key.",
+          "vitreumField": "Bound Instagram account ID"
         }
       ]
     },

@@ -52,6 +52,7 @@ public sealed record CommentedPosts(long? MinimumComments = null, DateTimeOffset
     InstagramCommentedPostSort? Sort = null) : InstagramRead;
 public sealed record Comments(string PostId, string? ParentCommentId = null) : InstagramRead;
 public sealed record Mentions(bool OldestFirst = false) : InstagramRead;
+public sealed record MentionsSyncStatus(string JobId) : InstagramRead;
 public sealed record CommentAutomations(string? Search = null) : InstagramRead;
 public sealed record CommentAutomation(string AutomationId, bool IncludeKeywordMisses = false) : InstagramRead;
 public enum InstagramAutomationRunStatus { Live, Paused, Completed, Exited, Failed }
@@ -125,7 +126,7 @@ public sealed record DeleteComment(string CommentId) : InstagramCommand;
 public sealed record LikePost(string PostId) : InstagramCommand;
 public sealed record UnlikePost(string PostId) : InstagramCommand;
 public sealed record SyncMentions() : InstagramCommand;
-public sealed record ReplyMention(string MentionId, string Text) : InstagramCommand;
+public sealed record ReplyMention(string MentionId, string Text, string? Cursor = null, bool OldestFirst = false, int Limit = 50) : InstagramCommand;
 public sealed record CreatePostWindow(string? PostId = null, string? Url = null, int? TrackingDays = null, string RequestedBy = "api") : InstagramCommand;
 public sealed record DeletePostWindow(string WindowId) : InstagramCommand;
 public sealed record ActivateCommentAutomation(string AutomationId) : InstagramCommand;

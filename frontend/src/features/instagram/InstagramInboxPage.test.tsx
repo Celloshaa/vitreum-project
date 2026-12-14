@@ -16,8 +16,21 @@ const refresh = vi.hoisted(() => vi.fn().mockResolvedValue({ url: "https://examp
 const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
   { conversationId: "thread", username: "found-visitor", text: "Last message", archived: false }
 ] }));
+const mentions = vi.hoisted(() => ({
+  list: vi.fn().mockResolvedValue({
+    items: [{ id: "mention", type: "caption", content: "Mention in a caption", author: "visitor" }], nextCursor: "mention-next"
+  }),
+  reply: vi.fn().mockResolvedValue({ state: "succeeded", resourceId: "reply" }),
+  sync: vi.fn(),
+  status: vi.fn()
+}));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
+
+vi.mock("@/api/instagramMentions", () => ({
+  listInstagramMentions: mentions.list, replyToInstagramMention: mentions.reply,
+  syncInstagramMentions: mentions.sync, readInstagramMentionSync: mentions.status
+}));
 
 vi.mock("@/api/instagramInbox", () => ({
   listInstagramInbox: listInbox,
@@ -33,6 +46,22 @@ vi.mock("@/api/instagramInbox", () => ({
 }));
 
 afterEach(cleanup);
+
+it("replies to Instagram mentions through the Admin API with the active page scope", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramInboxPage /></MemoryRouter></QueryClientProvider>);
+  const feed = (await screen.findByText("Instagram caption and comment mentions")).closest("details");
+  if (!feed) throw new Error("Missing Instagram mention disclosure");
+  feed.open = true;
+  fireEvent(feed, new Event("toggle"));
+  fireEvent.click(await screen.findByRole("button", { name: "Next mentions" }));
+  await waitFor(() => expect(mentions.list).toHaveBeenLastCalledWith("mention-next", false, 50));
+  fireEvent.change(await screen.findByLabelText("Reply to mention"), { target: { value: "Thanks!" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send mention reply" }));
+  expect(await screen.findByText("Reply sent.")).toBeInTheDocument();
+  expect(mentions.reply).toHaveBeenLastCalledWith("mention", {
+    requestId: expect.any(String), text: "Thanks!", oldestFirst: false, limit: 50, cursor: "mention-next"
+  });
+});
 
 it("filters conversations and distinguishes a lower-bound total", async () => {
   render(<QueryClientProvider client={new QueryClient()}>
