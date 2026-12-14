@@ -489,12 +489,14 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Empty(fixture.Handler.Requests);
     }
 
+    private static readonly string[] ConnectionTasks = ["MESSAGING"];
+
     private static string ConnectionJson(string profile = "profile-1", string status = "awaiting_selection", string[]? accounts = null) =>
         JsonSerializer.Serialize(new {
             id = "conn-1", platform = "instagram", profileId = profile, status,
             accountIds = accounts ?? [],
             options = new[] { new { id = "option-1", name = "Instagram account", kind = "profile", detail = (string?)null,
-                pictureUrl = (string?)null, metadata = new { username = "vitreum_test", instagramAccountId = "ig-user", followers = 42, tasks = new[] { "MESSAGING" } } } },
+                pictureUrl = (string?)null, metadata = new { username = "vitreum_test", instagramAccountId = "ig-user", followers = 42, tasks = ConnectionTasks } } },
             error = status == "awaiting_selection" ? new { code = "options_truncated", message = "Choose an available account" } : null,
             createdAt = "2026-12-14T00:00:00Z", expiresAt = "2026-12-14T03:00:00Z", authUrl = "https://zernio.com/connect/conn-1"
         });
