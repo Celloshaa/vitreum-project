@@ -374,7 +374,7 @@ export default function InstagramPublishingPage() {
                   Array.from(new Set([...splitPublishingUrls(current), ...urls])).join("\n"))} />
                 <InstagramMediaUploadLink onFiles={(urls) => setMediaText(current =>
                   Array.from(new Set([...splitPublishingUrls(current), ...urls])).join("\n"))} />
-                <InstagramPublishMediaDetails urls={splitPublishingUrls(mediaText)} fieldClass={fieldClass} />
+                <InstagramPublishMediaDetails urls={splitPublishingUrls(mediaText)} fieldClass={fieldClass} kind={postKind(kind)} />
                 <details>
                   <summary className="cursor-pointer">Instagram post options</summary>
                   <div className="mt-3 space-y-3">

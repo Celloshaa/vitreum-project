@@ -6,6 +6,10 @@ using Vitreum.Social;
 namespace Vitreum.Admin;
 
 public sealed record InstagramMediaCheckRequest(string? Url);
+public sealed record InstagramMediaPreparationRequest(Guid RequestId, string? Url, InstagramPostKind Kind);
+public sealed record InstagramMediaPreparationReceipt(string State, string? JobId);
+public sealed record InstagramMediaPreparationReport(string Status, decimal Done, decimal Total, string? Url, bool? Changed,
+    string? MediaType, decimal? OriginalSize, decimal? OutputSize, IReadOnlyList<string> ErrorCodes);
 public sealed record InstagramMediaCheck(bool Valid, string? ErrorCode = null, string? MediaType = null,
     string? Format = null, string? ContentType = null, decimal? Size = null, decimal? Width = null,
     decimal? Height = null, string? Inspection = null, decimal? InstagramLimitBytes = null, bool? WithinInstagramLimit = null);
@@ -165,6 +169,69 @@ public sealed class InstagramPublishingController(
             return StatusCode(503);
         }
     }
+
+    [HttpPost("media/preparations")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramMediaPreparationReceipt>> StartMediaPreparation(
+        [FromBody] InstagramMediaPreparationRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty || request.Url is not { } url || !ValidHttpsUrl(url) || !Enum.IsDefined(request.Kind))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.media-preparation:{request.RequestId:N}", new PrepareMedia(url, request.Kind), cancellationToken);
+            return new InstagramMediaPreparationReceipt(result.State, result.ResourceId);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(MediaPreparationStatusCode(error.Code));
+        }
+    }
+
+    [HttpGet("media/preparations/{jobId}")]
+    public async Task<ActionResult<InstagramMediaPreparationReport>> ReadMediaPreparation(string jobId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (!ValidProviderIdentifier(jobId))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new MediaPreparationStatus(jobId), cancellationToken: cancellationToken);
+            var job = result.RequirePayload<InstagramProviderJob>().Option3;
+            if (job is null || job.Status.Value == "succeeded" && (job.Result is null || !ValidHttpsUrl(job.Result.Url)))
+                return StatusCode(503);
+            var output = job.Status.Value == "succeeded" ? job.Result : null;
+            return new InstagramMediaPreparationReport(job.Status.Value, job.Progress.Done, job.Progress.Total, output?.Url,
+                output?.Changed, output?.MediaType.Value, output?.OriginalSize, output?.OutputSize,
+                job.Errors.Select(error => error.Code).ToArray());
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(MediaPreparationStatusCode(error.Code));
+        }
+    }
+
+    private static int MediaPreparationStatusCode(string code) => code switch
+    {
+        "invalid_request" or "invalid_field_value" => 400,
+        "insufficient_permissions" => 403,
+        "instagram_media_preparation_not_found" or "resource_not_found" => 404,
+        "command_intent_conflict" or "instagram_connection_required" or "reconnect_required" => 409,
+        "rate_limited" => 429,
+        _ => 503
+    };
 
     [HttpPost("media/uploads")]
     [Consumes("application/json")]

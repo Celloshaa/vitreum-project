@@ -3,6 +3,7 @@ import type { components } from "./generated/schema";
 import { requireData } from "./requireData";
 
 export type InstagramPublishRequest = components["schemas"]["Vitreum.Admin.InstagramPublishRequest"];
+export type InstagramMediaPreparationRequest = components["schemas"]["Vitreum.Admin.InstagramMediaPreparationRequest"];
 export type InstagramReelSound = components["schemas"]["Vitreum.Admin.InstagramReelSound"];
 export type InstagramMediaUploadLinkView = components["schemas"]["Vitreum.Admin.InstagramMediaUploadLinkView"];
 export type InstagramMediaUploadRequest = components["schemas"]["Vitreum.Admin.InstagramMediaUploadRequest"];
@@ -54,6 +55,15 @@ export function checkInstagramMedia(url: string) {
   return requireData(api.POST("/api/admin/instagram/posts/media/validate", {
     body: { url }
   }), "The media check could not be completed.");
+}
+
+export function startInstagramMediaPreparation(body: InstagramMediaPreparationRequest) {
+  return requireData(api.POST("/api/admin/instagram/posts/media/preparations", { body }), "Instagram media preparation could not be started.");
+}
+
+export function readInstagramMediaPreparation(jobId: string) {
+  return requireData(api.GET("/api/admin/instagram/posts/media/preparations/{jobId}", { params: { path: { jobId } } }),
+    "The Instagram media preparation status could not be loaded.");
 }
 
 export function createInstagramMediaUpload(request: InstagramMediaUploadRequest) {

@@ -556,6 +556,41 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InstagramMediaPreparationUsesTheStoryTargetAndReadsOnlyMatchingInstagramJobs()
+    {
+        const string pending = """
+            {"id":"prepare-1","type":"media_preparation","status":"queued","progress":{"done":0,"total":1},"result":null,"errors":[]}
+            """;
+        const string complete = """
+            {"id":"prepare-1","type":"media_preparation","status":"succeeded","progress":{"done":1,"total":1},"errors":[],
+             "result":{"target":"instagram_story","url":"https://media.example/prepared.jpg","changed":true,
+                       "mediaType":"image","originalSize":2000,"outputSize":1000}}
+            """;
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.Accepted) { Content = new StringContent(pending) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var write = adapter.Execute("mine", "profile",
+            new PrepareMedia("https://media.example/source.png", InstagramPostKind.Story), "stable-key");
+        Assert.EndsWith("/media/preparations", handler.Path);
+        Assert.Equal("stable-key", handler.Key);
+        Assert.Equal("prepare-1", write.ResourceId);
+        Assert.Null(write.Result);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal("instagram_story", request.RootElement.GetProperty("target").GetString());
+        Assert.Equal("https://media.example/source.png", request.RootElement.GetProperty("url").GetString());
+
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(complete) };
+        var read = adapter.Read("mine", "profile", new MediaPreparationStatus("prepare-1"), new()).RequirePayload<InstagramProviderJob>();
+        Assert.Equal("https://media.example/prepared.jpg", read.Option3?.Result?.Url);
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(complete) };
+        var foreign = Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new MediaPreparationStatus("wrong-job"), new()));
+        Assert.Equal("instagram_media_preparation_not_found", foreign.Code);
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

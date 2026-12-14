@@ -17,6 +17,10 @@ const listSounds = vi.hoisted(() => vi.fn().mockResolvedValue([reelSound]));
 const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, artist: "An artist" }));
 const respondToInvite = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const checkMedia = vi.hoisted(() => vi.fn().mockResolvedValue({ valid: false, errorCode: "unreachable" }));
+const startMediaPreparation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded", jobId: "prepare-story" }));
+const readMediaPreparation = vi.hoisted(() => vi.fn().mockResolvedValue({
+  status: "succeeded", done: 1, total: 1, changed: true, mediaType: "image", url: "https://example.test/prepared.jpg"
+}));
 const createMediaUpload = vi.hoisted(() => vi.fn().mockResolvedValue({
   id: "upload_1", uploadUrl: "https://uploads.example.test/direct/1",
   url: "https://media.example.test/photo.jpg", expiresIn: 3600
@@ -99,6 +103,8 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   listInstagramReelSounds: listSounds,
   getInstagramReelSound: refreshSound,
   checkInstagramMedia: checkMedia,
+  startInstagramMediaPreparation: startMediaPreparation,
+  readInstagramMediaPreparation: readMediaPreparation,
   createInstagramMediaUpload: createMediaUpload,
   completeInstagramMediaUpload: completeMediaUpload,
   createInstagramMediaUploadLink: createUploadLink,
@@ -261,6 +267,27 @@ it("checks a media item without publishing it", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Check media item 1" }));
   expect(await screen.findByText("The media URL could not be reached.")).toBeInTheDocument();
   expect(checkMedia).toHaveBeenLastCalledWith("https://example.test/photo.jpg");
+});
+
+it("applies prepared Story media to the existing publishing form", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  fireEvent.change(await screen.findByLabelText("Post type"), { target: { value: "story" } });
+  fireEvent.change(screen.getByLabelText("Public HTTPS media URLs, one per line"), {
+    target: { value: "https://example.test/original.png" }
+  });
+  fireEvent.click(screen.getByText("Individual media settings"));
+  fireEvent.click(screen.getByRole("button", { name: "Prepare media item 1 for Instagram" }));
+  fireEvent.click(await screen.findByLabelText("Use prepared file for media item 1"));
+  expect(startMediaPreparation).toHaveBeenLastCalledWith({
+    requestId: expect.any(String), kind: 2, url: "https://example.test/original.png"
+  });
+  expect(readMediaPreparation).toHaveBeenLastCalledWith("prepare-story");
+  fireEvent.click(screen.getByRole("button", { name: "Submit post" }));
+  await waitFor(() => expect(publish).toHaveBeenCalledWith(expect.objectContaining({
+    post: expect.objectContaining({ kind: 2, media: [{ url: "https://example.test/prepared.jpg", contentType: "image/jpeg" }] })
+  })));
 });
 
 it("uploads a local file directly and adds the completed public URL to the composer", async () => {

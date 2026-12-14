@@ -27,6 +27,8 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
                 "instagram_queue_job_not_found", cancellationToken);
         if (request is MentionsSyncStatus mentions)
             await RequireBoundJobAsync(account, mentions.JobId, [nameof(SyncMentions)], "instagram_mention_sync_not_found", cancellationToken);
+        if (request is MediaPreparationStatus media)
+            await RequireBoundJobAsync(account, media.JobId, [nameof(PrepareMedia)], "instagram_media_preparation_not_found", cancellationToken);
         using var scope = SocialProviderCallContext.Enter(TenantId);
         return provider.Read(account.ProviderAccountId, account.ProviderProfileId, request, page);
     }

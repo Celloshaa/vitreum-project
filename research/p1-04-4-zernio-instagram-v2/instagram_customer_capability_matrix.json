@@ -9023,8 +9023,8 @@
       "path": "/media/preparations",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The publishing composer submits a typed HTTPS media preparation command, reads the customer-owned job, and can apply the prepared output to the post.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaPreparation"
@@ -9036,9 +9036,13 @@
           "entryPoint": "PrepareMedia"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.StartMediaPreparation and ReadMediaPreparation via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Individual media settings",
+      "tests": [
+        "SocialTransportTests.InstagramMediaPreparationUsesTheStoryTargetAndReadsOnlyMatchingInstagramJobs",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx applies prepared Story media to the existing publishing form"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -9047,8 +9051,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Stable command identity is enforced by the existing tenant/account command ledger.",
+          "vitreumField": "InstagramMediaPreparationRequest.RequestId"
         },
         {
           "field": "url",
@@ -9056,8 +9061,9 @@
             "type": "string",
             "format": "uri"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The Admin endpoint validates HTTPS and passes the typed URL to the provider.",
+          "vitreumField": "PrepareMedia.Url"
         },
         {
           "field": "target",
@@ -9082,8 +9088,9 @@
               "youtube_thumbnail"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Story maps to instagram_story. Feed, carousel and Reel map to instagram. Other target values address different platforms.",
+          "vitreumField": "PrepareMedia.Kind"
         }
       ]
     },
@@ -14887,7 +14894,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Queue delete, delete all, reshuffle, and external-post sync jobs enforce operation and bound-account ownership. Other customer job types remain open.",
+      "reason": "Queue delete, delete all, reshuffle, external-post sync and media preparation enforce operation and bound-account ownership. Other customer job types remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getJob"
@@ -14897,14 +14904,19 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "ExternalPostsSyncStatus"
+        },
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "MediaPreparationStatus"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Status → AdminInstagramOperations",
-      "productReachability": "Publishing → Manage publishing queues",
+      "adminReachability": "InstagramPublishingQueuesController.Status → AdminInstagramOperations; InstagramPublishingController.ReadMediaPreparation → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues; Publishing → Individual media settings",
       "tests": [
         "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
-        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job",
+        "SocialTransportTests.InstagramMediaPreparationUsesTheStoryTargetAndReadsOnlyMatchingInstagramJobs"
       ],
       "payload": [
         {
@@ -14915,7 +14927,7 @@
           },
           "status": "implemented",
           "reason": "The tenant, connected provider account and operation must match a successful command receipt before the provider job is read.",
-          "vitreumField": "ExternalPostsSyncStatus.JobId or PublishingQueueJob.JobId"
+          "vitreumField": "ExternalPostsSyncStatus.JobId or PublishingQueueJob.JobId or MediaPreparationStatus.JobId"
         }
       ]
     },

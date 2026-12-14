@@ -203,6 +203,13 @@ internal sealed partial class ZernioOperatingPort
                 throw new SocialProviderException("instagram_mention_sync_unconfirmed");
             return new(job.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
         }
+        if (command is PrepareMedia)
+        {
+            var job = projection.RequirePayload<InstagramProviderMediaPreparationJob>();
+            if (string.IsNullOrWhiteSpace(job.Id) || job.Type != "media_preparation")
+                throw new SocialProviderException("instagram_media_preparation_unconfirmed");
+            return new(job.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
         if (command is CreateKeywordCommentAutomation)
         {
             var automation = projection.RequirePayload<InstagramProviderAutomation>();
@@ -250,6 +257,7 @@ internal sealed partial class ZernioOperatingPort
         WebhookSubscription => ($"/accounts/{Escape(accountId)}/webhook-subscription", "getWebhookSubscription"),
         ValidateMedia => ("/media/validations", "validateMedia"),
         MediaUploadLink c => ($"/media/upload-links/{Escape(c.UploadLinkId)}", "getMediaUploadLink"),
+        MediaPreparationStatus c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         PublishingLimits => ($"/accounts/{Escape(accountId)}/publishing-limits", "getPublishingLimits"),
         DailyUsage c => ($"/accounts/{Escape(accountId)}/daily-post-usage", "getAccountDailyPostUsage"),
         AccountSounds => ($"/accounts/{Escape(accountId)}/sounds", "listSounds"),
@@ -480,6 +488,11 @@ internal sealed partial class ZernioOperatingPort
                 (projected.RequirePayload<InstagramProviderJob>().Option2 is not { } job || job.Id != sync.JobId ||
                  job.Type != "external_posts_sync"))
                 throw Refused("instagram_external_sync_not_found");
+            if (request is MediaPreparationStatus mediaStatusRequest &&
+                (projected.RequirePayload<InstagramProviderJob>().Option3 is not { } preparation || preparation.Id != mediaStatusRequest.JobId ||
+                 preparation.Type != "media_preparation" ||
+                 preparation.Result is { } output && output.Target.Value is not ("instagram" or "instagram_story")))
+                throw Refused("instagram_media_preparation_not_found");
             if (request is Mentions &&
                 projected.RequirePayload<InstagramProviderListMentionsResponse>().Data.Any(
                     item => item.AccountId != accountId || item.Platform.Value != "instagram"))

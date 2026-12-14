@@ -18,6 +18,7 @@ public sealed record AccountProfileLookup(string Username) : InstagramRead;
 public sealed record MessagingProfile() : InstagramRead;
 public sealed record WebhookSubscription() : InstagramRead;
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
+public sealed record MediaPreparationStatus(string JobId) : InstagramRead;
 public sealed record ValidateMedia(string Url) : InstagramRead;
 public sealed record PublishingLimits() : InstagramRead;
 public sealed record DailyUsage(DateOnly? Date = null) : InstagramRead;
