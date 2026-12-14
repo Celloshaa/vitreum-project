@@ -3,13 +3,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Navigate } from "react-router";
 
 import {
+  getInstagramReelSound,
   instagramPublishingKey,
   listInstagramPosts,
+  listInstagramReelSounds,
   publishInstagramPost,
   readDailyInstagramUsage,
   readInstagramPublishingQuota,
   researchInstagramHashtag,
-  type InstagramPublishRequest
+  type InstagramPublishRequest,
+  type InstagramReelSound
 } from "@/api/instagramPublishing";
 import { useInstagramStatus, useSession } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
@@ -25,6 +28,49 @@ function postKind(value: FormDataEntryValue | null) {
     case "reel": return 3;
     default: return 0;
   }
+}
+
+function InstagramReelSounds({ onSelect }: { onSelect: (sound: InstagramReelSound) => void }) {
+  const search = useMutation({ mutationFn: ({ kind, term }: { kind: 0 | 1; term: string }) =>
+    listInstagramReelSounds(kind, term) });
+  const details = useMutation({ mutationFn: getInstagramReelSound });
+  const preview = details.data?.instagramPreviewUrl ?? details.data?.audioUrl;
+  return (
+    <details className="mb-4">
+      <summary className="cursor-pointer">Instagram Reel audio catalog</summary>
+      <form className="my-3 flex flex-wrap items-end gap-3" onSubmit={event => {
+        event.preventDefault();
+        const fields = new FormData(event.currentTarget);
+        details.reset();
+        search.mutate({ kind: fields.get("kind") === "original" ? 1 : 0, term: String(fields.get("sound")) });
+      }}>
+        <label><span>Audio type</span><select name="kind" className={fieldClass}>
+          <option value="music">Music</option><option value="original">Original sounds</option>
+        </select></label>
+        <label><span>Search audio or leave blank for trending</span><input name="sound" maxLength={200} className={fieldClass} /></label>
+        <ActionButton type="submit" disabled={search.isPending}>Find audio</ActionButton>
+      </form>
+      {(search.isError || details.isError) && <p role="alert">{(details.error ?? search.error)?.message}</p>}
+      {search.data?.length === 0 && <p>No audio found.</p>}
+      {search.data?.length ? <ul className="space-y-2">
+        {search.data.map(sound => <li key={sound.audioId} className="flex flex-wrap items-center gap-3">
+          <span>{sound.title || sound.audioId}{sound.artist ? ` · ${sound.artist}` : ""}</span>
+          <button type="button" className="underline" disabled={!sound.audioId || details.isPending}
+            onClick={() => sound.audioId && details.mutate(sound.audioId)}>Refresh details and preview</button>
+          <button type="button" className="underline" disabled={!sound.audioId}
+            onClick={() => onSelect(sound)}>Use for Reel</button>
+        </li>)}
+      </ul> : null}
+      {details.data && <div className="my-3" aria-live="polite">
+        <p>{details.data.title || details.data.audioId}
+          {details.data.artist ? ` · ${details.data.artist}` : ""}
+          {details.data.durationMilliseconds == null ? "" : ` · ${Math.round(details.data.durationMilliseconds / 1000)} seconds`}
+        </p>
+        {preview && /^https:\/\//i.test(preview) &&
+          <a className="underline" href={preview} target="_blank" rel="noreferrer">Open audio preview</a>}
+      </div>}
+    </details>
+  );
 }
 
 function InstagramPublishingLimits() {
@@ -116,6 +162,7 @@ export default function InstagramPublishingPage() {
   const status = useInstagramStatus(Boolean(session.data?.authenticated));
   const connected = status.data?.state === "connected";
   const [kind, setKind] = useState("feed");
+  const [reelSound, setReelSound] = useState<InstagramReelSound>();
   const [cursor, setCursor] = useState<string>();
   const [feedback, setFeedback] = useState<string>();
   const [attempt, setAttempt] = useState<{ intent: string; requestId: string }>();
@@ -156,6 +203,11 @@ export default function InstagramPublishingPage() {
       ...(fields.has("disableComments") ? { commentsEnabled: false } : {}),
       ...(fields.has("reelsOnly") ? { shareReelToFeed: false } : {}),
       ...(fields.has("muteAudio") ? { muteAudio: true } : {}),
+      ...(kind === "reel" && reelSound?.audioId ? { catalogAudio: {
+        audioId: reelSound.audioId,
+        audioVolume: Number(fields.get("audioVolume")),
+        videoVolume: Number(fields.get("videoVolume"))
+      } } : {}),
       ...(fields.has("isAiGenerated") ? { isAiGenerated: true } : {})
     };
     const post: NonNullable<InstagramPublishRequest["post"]> = {
@@ -200,6 +252,7 @@ export default function InstagramPublishingPage() {
               <SurfaceCard.Title>Publish to Instagram</SurfaceCard.Title>
             </SurfaceCard.Header>
             <SurfaceCard.Content>
+              {kind === "reel" ? <InstagramReelSounds onSelect={setReelSound} /> : null}
               <form className="space-y-4" onSubmit={(event) => void submit(event)}>
                 <label className="block space-y-1">
                   <span>Caption</span>
@@ -259,6 +312,14 @@ export default function InstagramPublishingPage() {
                     ) : null}
                     {kind === "reel" ? (
                       <>
+                        {reelSound && <div className="space-y-2">
+                          <p>Reel audio: {reelSound.title || reelSound.audioId} <button type="button" className="underline"
+                            onClick={() => setReelSound(undefined)}>Remove</button></p>
+                          <label><span>Catalog track volume</span><input className={fieldClass} name="audioVolume"
+                            type="number" defaultValue="100" min="0" max="100" required /></label>
+                          <label><span>Original video volume</span><input className={fieldClass} name="videoVolume"
+                            type="number" defaultValue="100" min="0" max="100" required /></label>
+                        </div>}
                         <label className="flex items-center gap-2">
                           <input name="reelsOnly" type="checkbox" /> Show only in the Reels tab
                         </label>

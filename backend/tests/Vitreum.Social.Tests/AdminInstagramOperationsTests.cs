@@ -130,6 +130,37 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task ReelSoundSearchAndRefreshUseTheAuthenticatedInstagramAccount()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.IsType<BadRequestResult>((await controller.GetSound("wrong/account", ct)).Result);
+        Assert.Null(probe.Read);
+
+        const string sound = """{"platform":"instagram","audioId":"123","title":"A track","audioType":"original_sound","displayArtist":"An artist"}""";
+        using var searchResponse = JsonDocument.Parse($$"""{"data":[{{sound}}]}""");
+        probe.Result = new("listSounds", InstagramProviderResponseRegistry.DeserializeResponse("listSounds", searchResponse.RootElement));
+        var search = await controller.ListSounds(1, " track ", ct);
+        Assert.Equal("123", Assert.Single(Assert.IsType<InstagramReelSound[]>(search.Value)).AudioId);
+        Assert.Equal(new AccountSounds(InstagramSoundKind.OriginalSound, "track"), probe.Read);
+
+        using var detailResponse = JsonDocument.Parse(sound);
+        probe.Result = new("getSound", InstagramProviderResponseRegistry.DeserializeResponse("getSound", detailResponse.RootElement));
+        var details = await controller.GetSound("123", ct);
+        Assert.Equal("An artist", details.Value?.Artist);
+        Assert.Equal(new AccountSound("123"), probe.Read);
+    }
+
+    [Fact]
     public async Task PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota()
     {
         var ct = TestContext.Current.CancellationToken;

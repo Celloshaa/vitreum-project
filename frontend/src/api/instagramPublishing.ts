@@ -3,6 +3,7 @@ import type { components } from "./generated/schema";
 import { requireData } from "./requireData";
 
 export type InstagramPublishRequest = components["schemas"]["Vitreum.Admin.InstagramPublishRequest"];
+export type InstagramReelSound = components["schemas"]["Vitreum.Admin.InstagramReelSound"];
 
 export const instagramPublishingKey = ["admin", "instagram", "posts"] as const;
 
@@ -40,4 +41,25 @@ export async function researchInstagramHashtag(hashtag: string, limit: number) {
   if (result.response.status === 403) throw new Error("Hashtag research requires an eligible Instagram account connected through Facebook Login.");
   if (result.response.status === 429) throw new Error("The account’s hashtag search limit has been reached.");
   throw new Error("Instagram hashtag research is unavailable.");
+}
+
+export async function listInstagramReelSounds(kind: 0 | 1, search: string) {
+  const result = await api.GET("/api/admin/instagram/posts/sounds", {
+    params: { query: { kind, ...(search ? { search } : {}) } }
+  });
+  if (result.data) return result.data;
+  throw reelSoundError(result.response.status);
+}
+
+export async function getInstagramReelSound(audioId: string) {
+  const result = await api.GET("/api/admin/instagram/posts/sounds/{audioId}", { params: { path: { audioId } } });
+  if (result.data) return result.data;
+  throw reelSoundError(result.response.status);
+}
+
+function reelSoundError(status: number) {
+  if (status === 403) return new Error("Reel sounds require an eligible Instagram account connected through Facebook Login.");
+  if (status === 404) return new Error("This sound is no longer available for the connected account.");
+  if (status === 429) return new Error("The audio catalog is rate limited. Try again later.");
+  return new Error("The Instagram audio catalog is unavailable.");
 }

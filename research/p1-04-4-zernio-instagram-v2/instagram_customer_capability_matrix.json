@@ -15263,8 +15263,8 @@
       "path": "/accounts/{accountId}/sounds/{soundId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customer Reel composer can search licensed music or original sounds, browse trending audio, refresh a track, and attach it to a Reel. Zernio requires Facebook Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getSound"
@@ -15276,18 +15276,22 @@
           "entryPoint": "AccountSound"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.GetSound via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Reel audio catalog → GET /api/admin/instagram/posts/sounds/{audioId}",
+      "tests": [
+        "AdminInstagramOperationsTests.ReelSoundSearchAndRefreshUseTheAuthenticatedInstagramAccount",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "An Instagram account connected with Facebook Login, or a TikTok account connected through TikTok for Business.",
-          "providerDescription": "An Instagram account connected with Facebook Login, or a TikTok account connected through TikTok for Business."
+          "providerDescription": "An Instagram account connected with Facebook Login, or a TikTok account connected through TikTok for Business.",
+          "vitreumField": "Bound InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "path.soundId",
@@ -15295,8 +15299,9 @@
             "type": "string",
             "pattern": "^\\d{1,30}$"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "AccountSound.SoundId"
         }
       ]
     },
@@ -18503,8 +18508,8 @@
       "path": "/accounts/{accountId}/sounds",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customer Reel composer can search licensed music or original sounds, browse trending audio, refresh a track, and attach it to a Reel. Zernio requires Facebook Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listSounds"
@@ -18516,18 +18521,22 @@
           "entryPoint": "AccountSounds"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ListSounds via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Reel audio catalog → GET /api/admin/instagram/posts/sounds",
+      "tests": [
+        "AdminInstagramOperationsTests.ReelSoundSearchAndRefreshUseTheAuthenticatedInstagramAccount",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "An Instagram account connected with Facebook Login, or a TikTok account connected through TikTok for Business.",
-          "providerDescription": "An Instagram account connected with Facebook Login, or a TikTok account connected through TikTok for Business."
+          "providerDescription": "An Instagram account connected with Facebook Login, or a TikTok account connected through TikTok for Business.",
+          "vitreumField": "Bound InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.type",
@@ -18538,9 +18547,10 @@
               "original_sound"
             ]
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "music (default) or original_sound. TikTok has music only (its commercial music library).",
-          "providerDescription": "music (default) or original_sound. TikTok has music only (its commercial music library)."
+          "providerDescription": "music (default) or original_sound. TikTok has music only (its commercial music library).",
+          "vitreumField": "AccountSounds.Kind"
         },
         {
           "field": "query.q",
@@ -18549,9 +18559,10 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Instagram only: search the catalog. Without it, the trending list for the type.",
-          "providerDescription": "Instagram only: search the catalog. Without it, the trending list for the type."
+          "providerDescription": "Instagram only: search the catalog. Without it, the trending list for the type.",
+          "vitreumField": "AccountSounds.Search"
         },
         {
           "field": "query.countryCode",
@@ -18559,8 +18570,8 @@
             "type": "string",
             "pattern": "^[A-Za-z]{2}$"
           },
-          "status": "missing_must_implement",
-          "reason": "TikTok only: the country of the trending chart.",
+          "status": "not_instagram",
+          "reason": "The Zernio OpenAPI parameter is TikTok-only.",
           "providerDescription": "TikTok only: the country of the trending chart."
         }
       ]

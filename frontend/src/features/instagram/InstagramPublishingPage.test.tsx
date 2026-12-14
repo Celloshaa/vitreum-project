@@ -12,6 +12,9 @@ const researchHashtag = vi.hoisted(() => vi.fn().mockResolvedValue({
   name: "تست", recentlySearchedCount: 3, weeklySearchLimit: 30,
   top: [{ id: "post-1", caption: "Public Instagram post" }], recent: []
 }));
+const reelSound = vi.hoisted(() => ({ audioId: "123", title: "Catalog track" }));
+const listSounds = vi.hoisted(() => vi.fn().mockResolvedValue([reelSound]));
+const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, artist: "An artist" }));
 
 vi.mock("@/api/queries", () => ({
   useSession: () => ({ isPending: false, data: { authenticated: true } }),
@@ -23,7 +26,9 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
   listInstagramPosts: async () => ({ items: [] }),
   publishInstagramPost: publish,
-  researchInstagramHashtag: researchHashtag
+  researchInstagramHashtag: researchHashtag,
+  listInstagramReelSounds: listSounds,
+  getInstagramReelSound: refreshSound
 }));
 
 afterEach(cleanup);
@@ -56,6 +61,17 @@ it("submits Reel publishing options through the existing Instagram product API",
   fireEvent.change(screen.getByLabelText("First comment"), { target: { value: "Feed only" } });
   fireEvent.change(screen.getByLabelText("Post type"), { target: { value: "reel" } });
   expect(screen.queryByLabelText("First comment")).toBeNull();
+  fireEvent.click(screen.getByText("Instagram Reel audio catalog"));
+  fireEvent.change(screen.getByLabelText("Audio type"), { target: { value: "original" } });
+  fireEvent.change(screen.getByLabelText("Search audio or leave blank for trending"), { target: { value: "catalog" } });
+  fireEvent.click(screen.getByRole("button", { name: "Find audio" }));
+  await screen.findByText("Catalog track");
+  expect(listSounds).toHaveBeenCalledWith(1, "catalog");
+  fireEvent.click(screen.getByRole("button", { name: "Refresh details and preview" }));
+  await screen.findByText(/An artist/);
+  expect(refreshSound).toHaveBeenCalledWith("123");
+  fireEvent.click(screen.getByRole("button", { name: "Use for Reel" }));
+  fireEvent.change(screen.getByLabelText("Original video volume"), { target: { value: "35" } });
   fireEvent.change(screen.getByLabelText("Public HTTPS media URLs, one per line"), {
     target: { value: "https://example.com/reel.mp4" }
   });
@@ -81,7 +97,8 @@ it("submits Reel publishing options through the existing Instagram product API",
         shareReelToFeed: false,
         commentsEnabled: false,
         isAiGenerated: true,
-        muteAudio: true
+        muteAudio: true,
+        catalogAudio: { audioId: "123", audioVolume: 100, videoVolume: 35 }
       }
     })
   })));

@@ -326,6 +326,7 @@ jobs:
 
       - name: Verify Advanced FloeBrowser DOM projection
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
@@ -338,7 +339,7 @@ jobs:
           .ci/projection-verify/node_modules/.bin/esbuild .ci/projection-verify/advanced_projection_viewer.ts --bundle --format=esm --outfile=.ci/projection-verify/assets/viewer.js
           export VITREUM_TEST_PROJECTION_ROOT="$PWD/.ci/projection-verify"
           export VITREUM_TEST_CHROME="$(command -v google-chrome)"
-          node --test tests/unit/advanced_projection_chromium.test.mjs
+          timeout --kill-after=10s 120s node --test tests/unit/advanced_projection_chromium.test.mjs
 
       - name: Zernio verification
         if: ${{ inputs.scope == 'zernio' }}

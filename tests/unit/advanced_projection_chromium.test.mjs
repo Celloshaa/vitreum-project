@@ -18,7 +18,10 @@ async function listen(t, handler, port = 0) {
   const server = createServer(handler);
   server.listen(port, "127.0.0.1");
   await once(server, "listening");
-  t.after(() => server.close());
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+  });
   return server.address().port;
 }
 
@@ -35,7 +38,13 @@ async function stopChild(child) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   const exited = once(child, "exit");
   child.kill();
-  await exited;
+  const escalation = setTimeout(() => child.kill("SIGKILL"), 3000);
+  escalation.unref();
+  try {
+    await exited;
+  } finally {
+    clearTimeout(escalation);
+  }
 }
 
 function html(response, body) {
@@ -76,12 +85,17 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     throw error;
   }
   const debuggingPort = Number(portFile.split("\n")[0]);
+  console.info("Fixture Chromium published a debugging port");
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
   t.after(() => browser.close());
   const source = browser.contexts()[0].pages()[0];
   await source.goto(`http://127.0.0.1:${sitePort}`);
   const sourceCdp = await source.context().newCDPSession(source);
   const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
+  await sourceCdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 390, height: 844, screenWidth: 390, screenHeight: 844, deviceScaleFactor: 1, mobile: true,
+  });
+  await sourceCdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   let navigationType;
   await sourceCdp.send("Page.enable");
   sourceCdp.on("Page.frameNavigated", ({ frame, type }) => {
@@ -105,6 +119,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
     body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId }) });
   assert.equal(start.status, 200);
+  console.info("DOM relay attached to the Vitreum-owned fixture target");
   const { projectionPath } = await start.json();
   assert.equal((await fetch(origin + projectionPath)).status, 403);
 
@@ -166,7 +181,8 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await tap(dom.locator("#eye"));
   await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
   assert.notEqual(await projectedPassword.inputValue(), probeValue);
-  t.diagnostic(`Upstream plaintext marker observed after input and eye toggle: ${leaked}`);
+  console.info(`Source-to-viewer plaintext marker after eye toggle: ${leaked}`);
+  assert.equal(leaked, false, "Password reveal introduced plaintext into the FloeBrowser source-to-viewer stream");
 
   await tap(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
@@ -177,5 +193,11 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   } finally {
     t.diagnostic(`Back command sent: ${backCommand !== undefined}; reply: ${backReply ?? "none"}; source back at home: ${new URL(source.url()).pathname === "/"}; navigation type: ${navigationType ?? "none"}`);
   }
-  assert.equal(leaked, false, "Password reveal introduced plaintext into the FloeBrowser source-to-viewer stream");
+  const beforeResize = await source.evaluate(() => window.innerHeight);
+  await viewer.setViewportSize({ width: 390, height: 520 });
+  await source.waitForFunction(previous => innerHeight < previous, beforeResize, { timeout: 8000 });
+  const mobileViewport = await source.evaluate(() => ({
+    width: innerWidth, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches,
+  }));
+  assert.deepEqual(mobileViewport, { width: 390, screenWidth: 390, coarsePointer: true });
 });
