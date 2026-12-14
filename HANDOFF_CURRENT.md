@@ -4,6 +4,17 @@ Date: 2026-12-13
 Branch: `dev`
 Status: **P1-02.12 ACCEPTED — P1-02.11 DEPLOYED / CURRENT / MOBILE TOUCH FIXED; TEMP PSIPHON US ACTIVE**
 
+## Current transfer override — 2026-12-14 — Zernio Instagram-plan scope correction
+
+- Owner scope is now the **connected Instagram social account**, not every Zernio capability that happens to mention Instagram. Implement capabilities available with that account; defer separate purchased/connected product surfaces.
+- Live Zernio OpenAPI review `2.20261214.155407` and current pricing/connection docs produced **32 owner-approved deferred customer rows**: 25 Ads, 5 Ads/creator metrics, 1 store catalog sync, 1 creator-campaign ad launch.
+- Customer matrix after classification: **67/162 implemented, 63 `missing_must_implement`, 32 `deferred_outside_instagram_plan`**.
+- Automations and Webhooks remain required: the provider-operator completeness matrix is **111 implemented-consumable / 25 catalog-only**, with all 25 catalog-only rows in Automation/Webhook families. Usage metering does not make these a separate plan.
+- Shared multi-product endpoints are required only for their Instagram-applicable branch; unrelated Ads/WhatsApp/store/Drive/other-network branches are deferred sub-scope.
+- Unique outstanding required operation IDs across customer + operator authorities are **75** (63 customer rows + 12 operator-only rows; 13 automation IDs overlap).
+- No backend/frontend implementation was added or removed by this classification. Preserve the existing Codex WIP and continue only in-scope capability batches.
+- Do not implement a `deferred_outside_instagram_plan` row unless the owner later explicitly expands scope. Do not delete already implemented out-of-scope behavior merely to conform to this decision.
+
 ## Current transfer override — 2026-12-14 — back to Codex
 
 This section is the current implementation-continuity override. Older browser/live sections below remain evidence unless contradicted here.

@@ -46,6 +46,19 @@ Current runtime-role counts:
 
 Core consumability audit previously reached zero catalog-only core gaps. Optional/provider-operator status is explicit rather than silently presented as customer-facing behavior.
 
+## Owner scope override — 2026-12-14 — connected Instagram account only
+
+This decision supersedes the broader interpretation below wherever it would require a separate Zernio product/account/connection. The current implementation boundary is the capability surface usable with the connected Instagram social account under the normal Zernio usage-based account model.
+
+- Keep implementing every Instagram-applicable capability available through that connected social account, including publishing, account/inbox/comments/analytics, Webhooks and Automations. Metered Automation/message usage does **not** make those a separate product and therefore does not defer them.
+- Defer capabilities that require a separate Meta Ads/Ads connection or Ads add-on, a separate connected store, creator-campaign extra-account surface, or a provider-gated Ads entitlement/private beta. They remain inventoried and are **not** treated as implemented or deleted.
+- Shared multi-product endpoints remain required only for the Instagram-applicable branch. Ads/WhatsApp/store/Drive/other-network branches of those shared contracts do not expand the current implementation scope.
+- Do not spend time removing an already implemented capability merely because it later falls outside this scope.
+- The canonical customer matrix now records **67 implemented, 63 `missing_must_implement`, and 32 `deferred_outside_instagram_plan`** among 162 customer-usable rows.
+- The Growth Coach completeness matrix still has **111 `implemented_consumable` and 25 `catalog_only_explicit_role`** rows. All 25 catalog-only rows are Automation/Webhook provider-operator capabilities and therefore remain required. Thirteen overlap the customer matrix; total unique outstanding required operation IDs across both authorities are **75**.
+- Deferred rows do not block the current Instagram-plan completeness gate; they require a later explicit owner decision before implementation or deletion.
+- Scope review used the live Zernio OpenAPI `2.20261214.155407` plus current Zernio pricing/connection documentation.
+
 ## Owner-corrected completeness invariant
 
 The owner requirement is broader than the historical `core`-only consumability rule. The intended requirement has always been: implement all Zernio capabilities relevant to Vitreum's Instagram product, not merely classify or generate them.

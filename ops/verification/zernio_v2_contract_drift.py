@@ -120,7 +120,7 @@ def check_customer_capability_rows(matrix: dict[str, Any]) -> tuple[set[str], li
         inventory_ids.update(row["operationId"] for row in inventory["operations"])
         inventory_ids.update(row["operationId"] for row in inventory.get("excludedOperations", []))
     exclusions = {"provider_restricted", "provider_operator_not_customer", "not_instagram",
-                  "unsupported_by_current_account", "provider_gap"}
+                  "unsupported_by_current_account", "provider_gap", "deferred_outside_instagram_plan"}
     resolved = {"implemented", "implemented_equivalent"}
     statuses = exclusions | resolved | {"missing_must_implement"}
     counts: dict[str, int] = {}

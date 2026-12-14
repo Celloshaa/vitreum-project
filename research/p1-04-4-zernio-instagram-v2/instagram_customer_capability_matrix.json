@@ -6,6 +6,25 @@
     "version": "2.20261214.140409",
     "sha256": "e92c74963890fc232760a1bcc7bdf01f23a27c010a4b08f288190572d4b56af4"
   },
+  "ownerScopePolicy": {
+    "decisionDate": "2026-12-14",
+    "scope": "connected_instagram_social_account",
+    "rule": "Implement capabilities usable through the connected Instagram/social account. Defer capabilities that require a separate Zernio Ads connection/add-on, store connection, creator-campaign account surface, or provider-gated Ads entitlement. Shared multi-product operations remain required only for their Instagram-applicable branch; unrelated branches are deferred.",
+    "doNotRemoveExistingOutOfScopeImplementation": true,
+    "liveProviderReview": {
+      "url": "https://zernio.com/openapi-v2.json",
+      "version": "2.20261214.155407",
+      "sha256": "328a9d72f342b33747cc04861c93a09b006a2a84b4826ab593f246a0d7400c79"
+    },
+    "customerMatrixCountsAfterDecision": {
+      "implemented": 67,
+      "missingMustImplement": 63,
+      "deferredOutsideInstagramPlan": 32,
+      "customerUsable": 162
+    },
+    "operatorCompleteness": "Automation and Webhook operations remain in scope because they are available under the connected social-account platform; usage metering is not a separate product/account purchase.",
+    "deferredPayloadFieldRule": "Payload-field gap details remain recorded as missing for future reactivation, but do not block current completeness while their parent operation is deferred."
+  },
   "inventorySources": [
     "instagram_v2_operation_manifest.json",
     "../p1-04-5-zernio-completeness/zernio_instagram_operation_manifest.json"
@@ -90,8 +109,8 @@
       "path": "/accounts/{accountId}/instagram-posts/{mediaId}/boost-access/{brandUsername}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Allow a brand to boost a post of the Instagram account. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "allowPostBoost",
@@ -134,7 +153,14 @@
           "reason": "The Instagram username of the brand, with or without @. It must be a public business or creator account.",
           "providerDescription": "The Instagram username of the brand, with or without @. It must be a public business or creator account."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -143,8 +169,8 @@
       "path": "/accounts/{accountId}/approved-creators/{username}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Let a creator tag the Instagram account in branded content without asking each time. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "approveCreator",
@@ -177,7 +203,14 @@
           "reason": "The Instagram username of the creator, with or without @. It must be a public business or creator account.",
           "providerDescription": "The Instagram username of the creator, with or without @. It must be a public business or creator account."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -186,8 +219,8 @@
       "path": "/accounts/{accountId}/approved-creators",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Check which of these creators may tag the Instagram account in branded content, live from Instagram. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "checkApprovedCreators",
@@ -219,7 +252,14 @@
           "reason": "Comma-separated Instagram usernames, 1 to 25. Instagram cannot list the approved creators, so only the names asked for are checked.",
           "providerDescription": "Comma-separated Instagram usernames, 1 to 25. Instagram cannot list the approved creators, so only the names asked for are checked."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "connection",
@@ -1192,8 +1232,8 @@
       "path": "/ad-accounts/{adAccountId}/boosts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Boost an existing post as an ad in an ad account. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountBoost",
@@ -2757,7 +2797,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "providerDescription": "Reddit only: the id of the ad account's payment method (funding instrument) the new campaign bills to. Omitted: the ad account's only usable payment method; with none or several, the campaign is created without one, and a campaign create answers the warning `reddit_payment_method_missing` or `reddit_payment_method_ambiguous`. An id that is not a usable payment method of the ad account is refused with invalid_field_value: a campaign create answers 422, while an ad or boost create, which runs as a job, fails the job with that error. If Reddit cannot list the payment methods, the id is sent as given."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -2766,8 +2813,8 @@
       "path": "/ad-accounts/{adAccountId}/creatives",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountCreative",
@@ -3036,7 +3083,14 @@
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -3045,8 +3099,8 @@
       "path": "/ad-accounts/{adAccountId}/messaging-ads",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Create a click-to-message or click-to-call ad in a Meta ad account. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountMessagingAd",
@@ -7217,7 +7271,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "providerDescription": "The Instagram account the ad runs as (the creative's instagram_user_id), on create and with adSetId alike. Omitted, it is the Instagram account linked to the Page. Given, it is never swapped: one the ad account cannot use fails with insufficient_permissions on instagramAccountId. List the usable ones with GET /ad-accounts/{adAccountId}/instagram-identities."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -7226,8 +7287,8 @@
       "path": "/ad-accounts/{adAccountId}/previews",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountPreview",
@@ -7315,7 +7376,14 @@
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "automation_primitives",
@@ -9691,8 +9759,8 @@
       "path": "/accounts/{accountId}/instagram-posts/{mediaId}/partnership-ad-code",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Create the code a creator hands to a brand so it can run this post as a Partnership Ad. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPartnershipAdCode",
@@ -9734,7 +9802,14 @@
           "status": "missing_must_implement",
           "reason": "See the operation classification and bound identifier rules."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -9743,8 +9818,8 @@
       "path": "/accounts/{accountId}/partnership-permissions",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Ask a creator for permission to run their posts as Partnership Ads, or revoke the permission with revoke: true. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPartnershipPermission",
@@ -9808,7 +9883,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "providerDescription": "true revokes the permission instead of asking for it, and answers 200."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "publishing",
@@ -11662,8 +11744,8 @@
       "path": "/stores/{accountId}/catalog-syncs",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Keep a Meta catalog in sync with the store; answers the job of the first run. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability requires a separate connected store/account surface, which is outside the connected-Instagram-account implementation scope.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createStoreCatalogSync",
@@ -11712,7 +11794,14 @@
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "inbox",
@@ -12677,8 +12766,8 @@
       "path": "/accounts/{accountId}/instagram-posts/{mediaId}/partnership-ad-code",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Delete the Partnership Ad code of a post. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePartnershipAdCode",
@@ -12710,7 +12799,14 @@
           "reason": "A post of the Instagram account, as GET /v2/accounts/{accountId}/instagram-posts returns its id. A write on a post of another account answers 404.",
           "providerDescription": "A post of the Instagram account, as GET /v2/accounts/{accountId}/instagram-posts returns its id. A write on a post of another account answers 404."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "publishing",
@@ -13571,8 +13667,8 @@
       "path": "/ads/{adId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Instagram Ads are customer-relevant. The current provider adds reading an unstored platform ad through a specific connected Meta Ads account. Vitreum still needs typed access and scoped binding for that Ads operation.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAd",
@@ -13613,7 +13709,14 @@
           "reason": "Resolve the supplied ad ID through an authorized, linked Meta Ads connection before retrieving and storing a previously unknown ad.",
           "providerDescription": "The Meta ads connection that reaches the ad. With a Meta ad id that Zernio has not stored, Zernio reads the ad from Meta through it, stores it as the ads sync would, and answers it. Ignored when Zernio stores the ad."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -13622,8 +13725,8 @@
       "path": "/ad-accounts/{adAccountId}/health",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountHealth",
@@ -13654,7 +13757,14 @@
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
           "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Metrics",
@@ -13663,8 +13773,8 @@
       "path": "/metrics/ad-accounts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "The provider supports daily delivery and attribution totals through a Meta ads connection linked to Instagram. A tenant-bound ads account selector and typed reporting path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountMetrics",
@@ -13771,7 +13881,14 @@
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account.",
           "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -13780,8 +13897,8 @@
       "path": "/ad-accounts/{adAccountId}/partnership-ads/content",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Requires a separate Meta ads account connection with a linked Instagram account in a business portfolio and instagram_branded_content_ads_brand permission. The operation validates a creator post for boosting. The typed Vitreum ads-account ownership and consumer path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountPartnershipContent",
@@ -13833,7 +13950,14 @@
           "reason": "The current provider contract lets the customer disambiguate the Instagram account used for partnership-content reads, but Vitreum has not yet exposed this query binding.",
           "providerDescription": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account. Read only when the connection's Facebook Page has no Instagram account: then, omitted, the ad account's one linked Instagram account is used, and with several linked the read answers 422 instagram_business_account_unresolved listing them. An account not linked to the ad account answers the same 422."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -13842,8 +13966,8 @@
       "path": "/ads/{adId}/media",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Read the images and videos a Meta ad shows, live from its creative. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdMedia",
@@ -13875,7 +13999,14 @@
           "reason": "The Meta ads connection that reaches the ad. Required for a Meta ad id that Zernio has not synced.",
           "providerDescription": "The Meta ads connection that reaches the ad. Required for a Meta ad id that Zernio has not synced."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Metrics",
@@ -13884,8 +14015,8 @@
       "path": "/metrics/ads",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Read the metrics of ads by id, or one ad day by day with its breakdowns. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdMetrics",
@@ -13963,7 +14094,14 @@
           "reason": "Meta attribution windows for the breakdowns, comma-separated.",
           "providerDescription": "Meta attribution windows for the breakdowns, comma-separated."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Metrics",
@@ -13972,8 +14110,8 @@
       "path": "/metrics/ad-sets",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Read the delivery metrics of ad sets by id, or of the ad sets of one campaign. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdSetMetrics",
@@ -14071,7 +14209,14 @@
           "reason": "day adds one point per day to each ad set.",
           "providerDescription": "day adds one point per day to each ad set."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -14080,8 +14225,8 @@
       "path": "/ads/{adId}/url-tags",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Read the URL parameters an ad adds to its landing page, live: Meta url_tags, the Google Ads tracking template, LinkedIn's value parameters. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdUrlTags",
@@ -14105,7 +14250,14 @@
           "reason": "The Zernio ad id or the platform ad id.",
           "providerDescription": "The Zernio ad id or the platform ad id."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "automation_primitives",
@@ -14322,8 +14474,8 @@
       "path": "/metrics/campaigns",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Read the delivery metrics or the uploaded results of each campaign over a range. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getCampaignMetrics",
@@ -14439,7 +14591,14 @@
           "reason": "The attribution model the uploaded results are counted under. Defaults to last_click. Not with metrics, which read delivery.",
           "providerDescription": "The attribution model the uploaded results are counted under. Defaults to last_click. Not with metrics, which read delivery."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "connection",
@@ -14607,8 +14766,8 @@
       "path": "/metrics/creator-campaigns",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Read a creator campaign's spend, views, earnings and, on request, its ad results and store orders, in total, per participant or per post. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability belongs to the creator-campaign/extra creator-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getCreatorCampaignMetrics",
@@ -14708,7 +14867,14 @@
           "reason": "What ads.rank of each participant ranks the creators whose posts ran as ads by: spend (default), roas or purchases; ties keep the bigger spender first. Only with groupBy=participant and include=ads.",
           "providerDescription": "What ads.rank of each participant ranks the creators whose posts ran as ads by: spend (default), roas or purchases; ties keep the bigger spender first. Only with groupBy=participant and include=ads."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "account",
@@ -16282,8 +16448,8 @@
       "path": "/creator-campaigns/{campaignId}/ad-launches",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Run approved campaign posts as ads, each on its own, as a job. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability belongs to the creator-campaign/extra creator-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "launchCreatorCampaignAds",
@@ -16449,7 +16615,14 @@
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "comments",
@@ -16632,8 +16805,8 @@
       "path": "/accounts/{accountId}/instagram-posts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "List the Instagram posts a Meta ads connection can promote, live from Meta. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountInstagramPosts",
@@ -16695,7 +16868,14 @@
           "reason": "The Instagram account; defaults to the connection's Page account.",
           "providerDescription": "The Instagram account; defaults to the connection's Page account."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "account",
@@ -17051,8 +17231,8 @@
       "path": "/ad-accounts/{adAccountId}/ads",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "List the ads of an ad account, newest created first. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountAds",
@@ -17258,7 +17438,14 @@
           "reason": "Comma-separated: details (every stored field), post (the promoted post), metrics (spend and delivery over the window), total (the ads in the list in pagination.total, counted on the first page up to 10,000).",
           "providerDescription": "Comma-separated: details (every stored field), post (the promoted post), metrics (spend and delivery over the window), total (the ads in the list in pagination.total, counted on the first page up to 10,000)."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -17267,8 +17454,8 @@
       "path": "/ad-accounts/{adAccountId}/campaigns",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "List the campaigns of an ad account with their metrics, ad sets and ads. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountCampaigns",
@@ -17541,7 +17728,14 @@
           "reason": "false lists the campaigns without metrics and reads no stored analytics; the call still counts against the ads listings limit, as in v1. It sorts by created only and takes no adSets, ads, creative or results include, granularity=day, compare, hasDelivery=true or minSpend above 0.",
           "providerDescription": "false lists the campaigns without metrics and reads no stored analytics; the call still counts against the ads listings limit, as in v1. It sorts by created only and takes no adSets, ads, creative or results include, granularity=day, compare, hasDelivery=true or minSpend above 0."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -17550,8 +17744,8 @@
       "path": "/ad-accounts/{adAccountId}/instagram-identities",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountInstagramIdentities",
@@ -17582,7 +17776,14 @@
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
           "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -17591,8 +17792,8 @@
       "path": "/ad-accounts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "List the ad accounts the team uses, with their Zernio ids. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccounts",
@@ -17690,7 +17891,14 @@
           "reason": "Comma-separated: details (the platform listing stored at the last discovery), total (the ad accounts in the list, in pagination.total).",
           "providerDescription": "Comma-separated: details (the platform listing stored at the last discovery), total (the ad accounts in the list, in pagination.total)."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "automation_primitives",
@@ -18925,8 +19133,8 @@
       "path": "/accounts/{accountId}/partnership-permissions",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "List the Partnership Ads permissions the Instagram account asked creators for, live from Meta. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPartnershipPermissions",
@@ -18978,7 +19186,14 @@
           "reason": "Only the permissions with this creator.",
           "providerDescription": "Only the permissions with this creator."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -18987,8 +19202,8 @@
       "path": "/accounts/{accountId}/instagram-posts/{mediaId}/boost-access",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "List the brands allowed to boost a post of the Instagram account, live from Instagram. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostBoostAccess",
@@ -19020,7 +19235,14 @@
           "reason": "A post of the Instagram account, as GET /v2/accounts/{accountId}/instagram-posts returns its id. A write on a post of another account answers 404.",
           "providerDescription": "A post of the Instagram account, as GET /v2/accounts/{accountId}/instagram-posts returns its id. A write on a post of another account answers 404."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "account",
@@ -19817,8 +20039,8 @@
       "path": "/accounts/{accountId}/approved-creators/{username}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Remove a creator from the approved creators of the Instagram account. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "removeApprovedCreator",
@@ -19851,7 +20073,14 @@
           "reason": "The Instagram username of the creator, with or without @. It must be a public business or creator account.",
           "providerDescription": "The Instagram username of the creator, with or without @. It must be a public business or creator account."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "Ads",
@@ -19860,8 +20089,8 @@
       "path": "/accounts/{accountId}/instagram-posts/{mediaId}/boost-access/{brandUsername}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Stop a brand from boosting a post of the Instagram account. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: current Zernio provider authority requires the Ads add-on and/or provider beta/Meta approval for this capability. It is outside the connected-Instagram-account implementation scope until the owner separately enables that entitlement.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "removePostBoostAccess",
@@ -19904,7 +20133,14 @@
           "reason": "The Instagram username of the brand, with or without @. It must be a public business or creator account.",
           "providerDescription": "The Instagram username of the brand, with or without @. It must be a public business or creator account."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "inbox",
@@ -26607,8 +26843,8 @@
       "path": "/ad-accounts/{adAccountId}/campaigns/validations",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks. The typed implementation and authorized customer or operator path remain open.",
+      "status": "deferred_outside_instagram_plan",
+      "reason": "Owner-deferred on 2026-12-14: this capability depends on a separate Ads connection/ad-account surface rather than the connected Instagram social account alone.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateAdAccountCampaign",
@@ -27098,7 +27334,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "providerDescription": "PAUSED (the default) or ACTIVE. Google, X and The Trade Desk always create the campaign paused, and LinkedIn as a draft, whatever this says."
         }
-      ]
+      ],
+      "scopeDecision": {
+        "decision": "deferred",
+        "code": "outside_connected_instagram_account_scope",
+        "ownerApprovedOn": "2026-12-14",
+        "reviewedOpenApiVersion": "2.20261214.155407",
+        "providerAuthority": "https://zernio.com/openapi-v2.json"
+      }
     },
     {
       "area": "media",

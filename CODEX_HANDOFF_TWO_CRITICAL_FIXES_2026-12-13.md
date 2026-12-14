@@ -165,6 +165,16 @@ Preserve unrelated dirty/untracked work.
 
 Task A is not allowed to close merely because inbound comments/mentions work. It also owns closure of the previously narrowed Zernio/Instagram completeness definition.
 
+### Owner scope override — 2026-12-14
+
+The implementation boundary is now the connected Instagram social-account capability set. Current Zernio pricing and live OpenAPI `2.20261214.155407` were reviewed operation-by-operation.
+
+- Continue the **63** customer `missing_must_implement` rows that are usable through the connected Instagram account.
+- Keep all Automation/Webhook completeness work in scope; the 25 current `catalog_only_explicit_role` rows are Automation/Webhook operations available under the social-account platform.
+- Treat the **32** customer rows marked `deferred_outside_instagram_plan` as non-blocking and do not implement them unless the owner later expands scope. They require a separate Ads connection/add-on/provider entitlement, store connection, or creator-campaign extra-account surface.
+- For shared multi-product endpoints, implement only the Instagram-applicable branch; unrelated product/network branches are deferred sub-scope.
+- Do not remove already implemented behavior merely because it is outside this newly narrowed scope.
+
 Binding completeness authority:
 
 `research/p1-04-5-zernio-completeness/ZERNIO_GROWTH_COACH_HANDOFF.md`
