@@ -195,12 +195,6 @@ function serveViewerDocument(res) {
 <link rel="stylesheet" href="/advanced-projection/assets/viewer.css">
 </head>
 <body>
-<div id="browser-actions" aria-label="Browser navigation">
-  <button type="button" data-action="back" aria-label="Back">←</button>
-  <button type="button" data-action="forward" aria-label="Forward">→</button>
-  <button type="button" data-action="reload" aria-label="Refresh">↻</button>
-  <div id="browser-tabs" role="group" aria-label="Browser tabs" hidden></div>
-</div>
 <main id="projection" aria-label="Instagram"></main>
 <script type="module" src="/advanced-projection/assets/viewer.js"></script>
 </body>

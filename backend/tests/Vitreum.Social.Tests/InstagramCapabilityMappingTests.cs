@@ -173,6 +173,47 @@ public sealed class InstagramCapabilityMappingTests
     }
 
     [Fact]
+    public void RecyclingMapsIntervalCaptionsAndExplicitNullLimits()
+    {
+        var settings = new InstagramPostRecycling(Enabled: true, Gap: 2, Interval: InstagramRecyclingInterval.Week,
+            CaptionVariations: ["First", "Second"], ClearMaximumCopies: true, ClearEndDate: true);
+        var write = ZernioOperatingPort.Map("account", "profile", new SetPostRecycling("post", settings));
+        var stop = ZernioOperatingPort.Map("account", "profile", new StopPostRecycling("post"));
+        var body = JsonSerializer.SerializeToElement(write.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal(HttpMethod.Patch, write.Method);
+        Assert.Equal("updatePostRecycling", write.Operation);
+        Assert.Equal("/posts/post/recycling", write.Path);
+        Assert.True(body.GetProperty("enabled").GetBoolean());
+        Assert.Equal(2, body.GetProperty("gap").GetInt64());
+        Assert.Equal("week", body.GetProperty("gapFreq").GetString());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("expireCount").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("expireDate").ValueKind);
+        Assert.Equal("Second", body.GetProperty("contentVariations")[1].GetString());
+        Assert.Equal(HttpMethod.Delete, stop.Method);
+        Assert.Equal("deletePostRecycling", stop.Operation);
+        Assert.Equal(write.Path, stop.Path);
+        Assert.Null(stop.Body);
+    }
+
+    [Fact]
+    public void RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount()
+    {
+        var retry = ZernioOperatingPort.Map("bound-account", "profile", new RetryPost("post"));
+        var comments = ZernioOperatingPort.Map("bound-account", "profile", new SetPostCommentSettings("post", false));
+        var target = JsonSerializer.SerializeToElement(retry.Body, ZernioV2Client.JsonOptions).GetProperty("platforms")[0];
+        var settings = JsonSerializer.SerializeToElement(comments.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal("createPostRetry", retry.Operation);
+        Assert.Equal("/posts/post/retries", retry.Path);
+        Assert.Equal("instagram", target.GetProperty("platform").GetString());
+        Assert.Equal("bound-account", target.GetProperty("accountId").GetString());
+        Assert.Equal("updatePostCommentSettings", comments.Operation);
+        Assert.Equal("/posts/post/comment-settings", comments.Path);
+        Assert.Equal("instagram", settings.GetProperty("platform").GetString());
+        Assert.Equal("bound-account", settings.GetProperty("accountId").GetString());
+        Assert.False(settings.GetProperty("enabled").GetBoolean());
+    }
+
+    [Fact]
     public void ReelPublishesTypedOptionsAndKeepsBoundDestination()
     {
         var post = new InstagramPost("caption", InstagramPostKind.Reel,

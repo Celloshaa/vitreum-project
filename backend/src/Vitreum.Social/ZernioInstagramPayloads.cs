@@ -135,7 +135,9 @@ internal sealed partial class ZernioOperatingPort
 
     private static Dictionary<string, object?> RecyclingBody(InstagramPostRecycling request)
     {
-        if (request.Gap is <= 0 || request.MaximumCopies is <= 0 ||
+        const long maxSafeInteger = 9_007_199_254_740_991;
+        if (request.Gap is <= 0 or > maxSafeInteger || request.MaximumCopies is <= 0 or > maxSafeInteger ||
+            request.Interval is { } intervalValue && !Enum.IsDefined(intervalValue) ||
             request.ClearMaximumCopies && request.MaximumCopies is not null ||
             request.ClearEndDate && request.EndDate is not null ||
             request.CaptionVariations is { Count: 1 or > 20 })

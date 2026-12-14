@@ -19,10 +19,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Activate an automation; a comment automation can also answer the comments left in the last hours. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "activateAutomation"
+        "operationId": "activateAutomation",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Activate an automation; a comment automation can also answer the comments left in the last hours"
       },
       "requestSha256": "07e87983f3fc8d06aaa16c4cb971c94ca9bb14f135e2831cff1dbb27b118b58c",
       "adapterMappings": [],
@@ -79,10 +81,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Allow a brand to boost a post of the Instagram account. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "allowPostBoost"
+        "operationId": "allowPostBoost",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Allow a brand to boost a post of the Instagram account"
       },
       "requestSha256": "35ec5c1305b2b549c7192104cbbf7758748f996a14b7b2886d60b1860d81f143",
       "adapterMappings": [],
@@ -130,10 +134,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Let a creator tag the Instagram account in branded content without asking each time. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "approveCreator"
+        "operationId": "approveCreator",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Let a creator tag the Instagram account in branded content without asking each time"
       },
       "requestSha256": "f7f458dd586448e3ac5143cb5b95944d068619bcc68f7a75914c5ced1ed5f4b2",
       "adapterMappings": [],
@@ -171,10 +177,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Check which of these creators may tag the Instagram account in branded content, live from Instagram. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "checkApprovedCreators"
+        "operationId": "checkApprovedCreators",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Check which of these creators may tag the Instagram account in branded content, live from Instagram"
       },
       "requestSha256": "4e95c92d4a719e42cb69972b9899c2d1e78953b9ca4909ab6850c6842db2d365",
       "adapterMappings": [],
@@ -304,7 +312,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createAccountConversationLabel"
+        "operationId": "createAccountConversationLabel",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Create a label on a Facebook Page, to put on its Messenger conversations"
       },
       "requestSha256": "639e564b679870f55b0653c35d3b6c41ea4ad541c330ccbd6e6f9e0577bffbd7",
       "adapterMappings": [],
@@ -354,10 +364,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Create a lead form on the Page of a Meta connection or on a LinkedIn ad account. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createAccountLeadForm"
+        "operationId": "createAccountLeadForm",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Create a lead form on the Page of a Meta connection or on a LinkedIn ad account"
       },
       "requestSha256": "e5e96abe23a03b8859c40c9f39e26c2d779d20a50dfaff9f49560ae5a85ec31f",
       "adapterMappings": [],
@@ -1162,10 +1174,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Boost an existing post as an ad in an ad account. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createAdAccountBoost"
+        "operationId": "createAdAccountBoost",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Boost an existing post as an ad in an ad account"
       },
       "requestSha256": "c3caa49612523d02e03e8b8db21863a7224775f4bc3e4b93258d8cc807f13141",
       "adapterMappings": [],
@@ -2734,10 +2748,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createAdAccountCreative"
+        "operationId": "createAdAccountCreative",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation"
       },
       "requestSha256": "66b011bc30d3e375c98e57002af3cb45950f98b9bc71676d90a5bd765bf9cec8",
       "adapterMappings": [],
@@ -3011,10 +3027,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Create a click-to-message or click-to-call ad in a Meta ad account. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createAdAccountMessagingAd"
+        "operationId": "createAdAccountMessagingAd",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Create a click-to-message or click-to-call ad in a Meta ad account"
       },
       "requestSha256": "1c667c6210195b7dbc6b91ebd2c058eeb79314370344d3219a2ad5bc19f25904",
       "adapterMappings": [],
@@ -7156,10 +7174,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createAdAccountPreview"
+        "operationId": "createAdAccountPreview",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative"
       },
       "requestSha256": "47d175367d1d7d215c3d4f7b542ae1ed144bd37f6dd36d62dc079e92b777822b",
       "adapterMappings": [],
@@ -7252,10 +7272,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Create an automation of any kind. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createAutomation"
+        "operationId": "createAutomation",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Create an automation of any kind"
       },
       "requestSha256": "9734b86fcd95cb2704238495a723c17ebd708c844e93621eee224b8234d92086",
       "adapterMappings": [],
@@ -7370,10 +7392,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Run one sample through a saved automation without acting: what it would match and the steps it would take. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createAutomationDryRun"
+        "operationId": "createAutomationDryRun",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Run one sample through a saved automation without acting: what it would match and the steps it would take"
       },
       "requestSha256": "0d658923c3348a8b813c4d277ded8944e9d3d2c341739ef33d2d79d50877e6cb",
       "adapterMappings": [],
@@ -7419,10 +7443,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Share the Facebook Page of an account with a partner business. A Page already shared with it keeps its tasks: to change them, delete the partner and share again. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createBusinessPartner"
+        "operationId": "createBusinessPartner",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Share the Facebook Page of an account with a partner business. A Page already shared with it keeps its tasks: to change them, delete the partner and share again"
       },
       "requestSha256": "777023f1d44425b42edd292b48d9e3b56f02c56db5ec2b0c9da2b8069ec121fe",
       "adapterMappings": [],
@@ -8710,7 +8736,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createConversationLabel"
+        "operationId": "createConversationLabel",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Put one of the Page's labels on a Facebook Messenger conversation"
       },
       "requestSha256": "860c1f695ad4c0457e6786e51b4bc7977de2d77b9c8e329c0a6e556d7438f15d",
       "adapterMappings": [],
@@ -8827,10 +8855,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Submit a test lead to a Meta lead form. Meta keeps one test lead per form: delete it before submitting another. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createLeadFormTestLead"
+        "operationId": "createLeadFormTestLead",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Submit a test lead to a Meta lead form. Meta keeps one test lead per form: delete it before submitting another"
       },
       "requestSha256": "f69a3c793fb2870571ef2768c6582bdb69b318721bf2157e23f72805f31afca3",
       "adapterMappings": [],
@@ -9560,10 +9590,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Create the code a creator hands to a brand so it can run this post as a Partnership Ad. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPartnershipAdCode"
+        "operationId": "createPartnershipAdCode",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Create the code a creator hands to a brand so it can run this post as a Partnership Ad"
       },
       "requestSha256": "3e37ea23670cddb1a76dfc961ed617605d218bd15c3e1ceec7f1a96d3c13017e",
       "adapterMappings": [],
@@ -9610,10 +9642,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Ask a creator for permission to run their posts as Partnership Ads, or revoke the permission with revoke: true. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPartnershipPermission"
+        "operationId": "createPartnershipPermission",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Ask a creator for permission to run their posts as Partnership Ads, or revoke the permission with revoke: true"
       },
       "requestSha256": "0f06f12156c7f8267307c87b61720b46c6c9a88eb82799a75a1434db12dbbce9",
       "adapterMappings": [],
@@ -10722,7 +10756,9 @@
       "reason": "Provider contract limits this to another platform.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPostEdit"
+        "operationId": "createPostEdit",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Edit a published post on its platform"
       },
       "requestSha256": "b0666ad14432db6c3713658eccc71f47188544ff6401dc41f7e9f7f6db3fecfd",
       "adapterMappings": [],
@@ -10738,10 +10774,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Import posts from a CSV, delete posts, or reshuffle a queue. A typed adapter already exists. The customer or operator path remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPostJob"
+        "operationId": "createPostJob",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Import posts from a CSV, delete posts, or reshuffle a queue"
       },
       "requestSha256": "dc024cf24d916a12524cf559b8b8216fb09eae9c4c1770d86f8a212deb4348d0",
       "adapterMappings": [
@@ -10947,7 +10985,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPostPin"
+        "operationId": "createPostPin",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Pin a published post to the top of its Facebook Page"
       },
       "requestSha256": "47540a2b7865ad2de1edd82d9fc967e719304ca02cad4abe022ff6806e2ff4c3",
       "adapterMappings": [],
@@ -10961,9 +11001,9 @@
       "method": "POST",
       "path": "/posts/{postId}/platform-deletions",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "provider_restricted",
+      "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostPlatformDeletion"
@@ -10984,8 +11024,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "provider_restricted",
+          "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram."
         },
         {
           "field": "header.idempotency-key",
@@ -10994,8 +11034,8 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "provider_restricted",
+          "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram."
         },
         {
           "field": "platform",
@@ -11019,16 +11059,16 @@
               "slack"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "provider_restricted",
+          "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram."
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "provider_restricted",
+          "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram."
         }
       ]
     },
@@ -11039,8 +11079,8 @@
       "path": "/posts/{postId}/retries",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostRetry"
@@ -11052,17 +11092,22 @@
           "entryPoint": "RetryPost"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Manage post",
+      "tests": [
+        "PublishingPostActionsUseTheBoundOperatingPlane",
+        "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
+        "changes published Instagram comment settings through the post action"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "postId"
         },
         {
           "field": "platforms",
@@ -11070,8 +11115,9 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "Bound Instagram destination"
         },
         {
           "field": "platforms[]",
@@ -11081,8 +11127,9 @@
               "platform"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "Bound Instagram destination"
         },
         {
           "field": "platforms[].platform",
@@ -11090,16 +11137,18 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "Constant instagram"
         },
         {
           "field": "platforms[].accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },
@@ -11413,10 +11462,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Keep a Meta catalog in sync with the store; answers the job of the first run. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createStoreCatalogSync"
+        "operationId": "createStoreCatalogSync",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Keep a Meta catalog in sync with the store; answers the job of the first run"
       },
       "requestSha256": "89e2c6415633ed6af10ecc2682b2bbc86345d651cee26d227a74c9c2d1f6a9c6",
       "adapterMappings": [],
@@ -11546,12 +11597,14 @@
       "method": "POST",
       "path": "/tracking/destinations",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "not_instagram",
+      "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createTrackingDestination"
+        "operationId": "createTrackingDestination",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Create a conversion destination on a Google Ads or LinkedIn ad account, or get or create the Meta dataset of a WhatsApp account, Facebook Page or Instagram account (200 with created false when it already had one, and always for a Page or Instagram account)"
       },
       "requestSha256": "407f504131c47c543eed8f9ec5deed0a1f40b4f4110634f44cd914a41ed8b86d",
       "adapterMappings": [],
@@ -11568,8 +11621,8 @@
               "false"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead.",
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
           "providerDescription": "true stores the write as a staged change instead of sending it. A write with a body can send stage: true in the body instead."
         },
         {
@@ -11577,8 +11630,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
           "providerDescription": "Creates a Google Ads conversion action or a LinkedIn conversion rule on this ad account. Other platforms answer 422."
         },
         {
@@ -11586,8 +11639,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
           "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
         },
         {
@@ -11595,8 +11648,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
           "providerDescription": "Gets or creates the Meta dataset of this WhatsApp account, Facebook Page, or Instagram account (connected through Facebook Login, with instagram_manage_events granted; its dataset takes its Instagram Direct conversion events). Takes no other field."
         },
         {
@@ -11606,8 +11659,8 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "type",
@@ -11615,8 +11668,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
           "providerDescription": "A unified event name (Purchase, Lead...) or the platform enum. Google: the conversion action category."
         },
         {
@@ -11628,14 +11681,14 @@
               "LAST_TOUCH_BY_CONVERSION"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "postClickAttributionWindowSize",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "postClickAttributionWindowSize{1}",
@@ -11643,8 +11696,8 @@
             "type": "number",
             "const": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "postClickAttributionWindowSize{2}",
@@ -11652,8 +11705,8 @@
             "type": "number",
             "const": 7
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "postClickAttributionWindowSize{3}",
@@ -11661,8 +11714,8 @@
             "type": "number",
             "const": 30
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "postClickAttributionWindowSize{4}",
@@ -11670,8 +11723,8 @@
             "type": "number",
             "const": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "postClickAttributionWindowSize{5}",
@@ -11679,14 +11732,14 @@
             "type": "number",
             "const": 365
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "viewThroughAttributionWindowSize",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "viewThroughAttributionWindowSize{1}",
@@ -11694,8 +11747,8 @@
             "type": "number",
             "const": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "viewThroughAttributionWindowSize{2}",
@@ -11703,8 +11756,8 @@
             "type": "number",
             "const": 7
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "viewThroughAttributionWindowSize{3}",
@@ -11712,8 +11765,8 @@
             "type": "number",
             "const": 30
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "viewThroughAttributionWindowSize{4}",
@@ -11721,8 +11774,8 @@
             "type": "number",
             "const": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "viewThroughAttributionWindowSize{5}",
@@ -11730,8 +11783,8 @@
             "type": "number",
             "const": 365
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "valueType",
@@ -11743,8 +11796,8 @@
               "NO_VALUE"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "autoAssociationType",
@@ -11756,8 +11809,8 @@
               "NONE"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "countingType",
@@ -11768,8 +11821,8 @@
               "ONE_PER_CLICK"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
           "providerDescription": "Google only."
         },
         {
@@ -11777,8 +11830,8 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
           "providerDescription": "Google only."
         },
         {
@@ -11790,8 +11843,8 @@
               "amount"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "value.currencyCode",
@@ -11800,8 +11853,8 @@
             "maxLength": 3,
             "minLength": 3
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         },
         {
           "field": "value.amount",
@@ -11809,8 +11862,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported."
         }
       ]
     },
@@ -11857,10 +11910,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Creates the team endpoint and returns its signing secret. This belongs to Vitreum integration operations and affects ingress configuration. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createWebhook"
+        "operationId": "createWebhook",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Create a webhook"
       },
       "requestSha256": "9c378ed64b3ed7be4564363fea93f4b0d8dc0d54f6ef184dea89fb27e32dd133",
       "adapterMappings": [],
@@ -11876,10 +11931,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Replays the original delivery to the webhook’s current URL under its original event ID. The owner/admin must ensure the target is the canonical Vitreum ingress. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createWebhookRedelivery"
+        "operationId": "createWebhookRedelivery",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Send a delivery again"
       },
       "requestSha256": "6d94e759bdad03898f0ba193d548ea4142c872ea8a10f658f62697b7133a1ccc",
       "adapterMappings": [],
@@ -11929,10 +11986,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Sends a signed test to the team webhook URL. Zernio v2 always delivers webhook.test and legacy endpoints can send sample event payloads. This is ingress qualification. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createWebhookTest"
+        "operationId": "createWebhookTest",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Send a test event to a webhook"
       },
       "requestSha256": "d5b818f2aab22cd85bc2029d1bcfb8c8e6a37ac0abdce68921f2493ea95ee6a7",
       "adapterMappings": [],
@@ -11951,7 +12010,9 @@
       "reason": "Operation is platform-specific to YouTube rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createYouTubeVideoEdit"
+        "operationId": "createYouTubeVideoEdit",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Edit a YouTube video of the account, including one not published with Zernio"
       },
       "requestSha256": "9227ac1a30134aa358f65dac4936d5356d45cd389195e83642d4e9ed83553598",
       "adapterMappings": [],
@@ -12023,7 +12084,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deleteAccountConversationLabel"
+        "operationId": "deleteAccountConversationLabel",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Delete a label from a Facebook Page"
       },
       "requestSha256": "d7b2fb4e1cbdbfc91c6c9c5ed9018b270c66421e1a2960d751bec47a3467effe",
       "adapterMappings": [],
@@ -12039,10 +12102,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Delete an automation. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deleteAutomation"
+        "operationId": "deleteAutomation",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Delete an automation"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
       "adapterMappings": [],
@@ -12068,10 +12133,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Take a contact out of a sequence. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deleteAutomationEnrollment"
+        "operationId": "deleteAutomationEnrollment",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Take a contact out of a sequence"
       },
       "requestSha256": "8a06cc42b2ffc704502d2c828b300f18e082b54e4864449adc23df105d811aae",
       "adapterMappings": [],
@@ -12257,7 +12324,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deleteConversationLabel"
+        "operationId": "deleteConversationLabel",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Take a label off a Facebook Messenger conversation"
       },
       "requestSha256": "a471acd1bd884a7d584ff4adb560cf1d29eb62c36ade4484b2941a23ca083c2f",
       "adapterMappings": [],
@@ -12394,10 +12463,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Delete the Partnership Ad code of a post. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deletePartnershipAdCode"
+        "operationId": "deletePartnershipAdCode",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Delete the Partnership Ad code of a post"
       },
       "requestSha256": "d03521329a90fb787e075bcc059a4683968183fe4c18364ca86867ad4d05b90d",
       "adapterMappings": [],
@@ -12433,8 +12504,8 @@
       "path": "/posts/{postId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The customer can remove an unpublished provider post or stop pending destinations. The provider preserves any already-published Instagram copy.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePost"
@@ -12446,17 +12517,22 @@
           "entryPoint": "DeletePost"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Manage post",
+      "tests": [
+        "PublishingPostActionsUseTheBoundOperatingPlane",
+        "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
+        "changes published Instagram comment settings through the post action"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The customer can remove an unpublished provider post or stop pending destinations. The provider preserves any already-published Instagram copy.",
+          "vitreumField": "postId"
         }
       ]
     },
@@ -12471,7 +12547,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deletePostPin"
+        "operationId": "deletePostPin",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Unpin a published post from its Facebook Page"
       },
       "requestSha256": "7d05d3e38215567467ac2f5e857dbef6b7242b4aec3409fd4938e6358dfc8553",
       "adapterMappings": [],
@@ -12486,11 +12564,13 @@
       "path": "/posts/{postId}/recycling",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Current provider contract supports Instagram recycling for retained posts and excludes YouTube and TikTok. The customer manages the schedule from Publishing.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deletePostRecycling"
+        "operationId": "deletePostRecycling",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Stop recycling a post"
       },
       "requestSha256": "d3747809ab9eac4ae218d02b681f42ebc429d28ce0387a400e13fab9ea7fdf08",
       "adapterMappings": [
@@ -12499,17 +12579,22 @@
           "entryPoint": "StopPostRecycling"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangeRecycling → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Repost schedule",
+      "tests": [
+        "PublishingRecyclingUsesBoundCommandsAndRequiresAnExplicitAction",
+        "RecyclingMapsIntervalCaptionsAndExplicitNullLimits",
+        "changes and stops the repost schedule from an existing Instagram post"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "postId"
         }
       ]
     },
@@ -12651,10 +12736,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Permanently deletes a team endpoint, which may receive multiple tenants’ events. Zernio restricts deletion to the account owner or an admin. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deleteWebhook"
+        "operationId": "deleteWebhook",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Delete a webhook"
       },
       "requestSha256": "ec85a1a38ec9f9f7b147aafebaa294f89d001dc5609a05aa24e114a0fc04a6f6",
       "adapterMappings": [],
@@ -12670,10 +12757,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Copy an automation, paused (a workflow or a sequence as a draft). The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "duplicateAutomation"
+        "operationId": "duplicateAutomation",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Copy an automation, paused (a workflow or a sequence as a draft)"
       },
       "requestSha256": "68f6350fd50a1e01a68487c7065c89200e94e74d3e4fe533a753bb2f4cc9b731",
       "adapterMappings": [],
@@ -12720,10 +12809,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Download, as CSV, the people your comment automations sent a DM to (at most 10,000 rows). The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "exportCollectedContacts"
+        "operationId": "exportCollectedContacts",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Download, as CSV, the people your comment automations sent a DM to (at most 10,000 rows)"
       },
       "requestSha256": "4c5cf98a7815a4fb4e987de9f133af06cfe80ac4805861f20b7a98b9eadc463c",
       "adapterMappings": [],
@@ -13208,10 +13299,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Read an ad as Zernio last synced it, with its creative and the rest of its stored fields on request. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAd"
+        "operationId": "getAd",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Read an ad as Zernio last synced it, with its creative and the rest of its stored fields on request"
       },
       "requestSha256": "a33b126af99cd475b8c830ea38f3bb3844561292e6c52fd585f78db3623c72dc",
       "adapterMappings": [],
@@ -13248,10 +13341,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAdAccountHealth"
+        "operationId": "getAdAccountHealth",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp"
       },
       "requestSha256": "b71017e278f3230543052c53065ef5ed4ab66e0af85edebf05609cb7091d2667",
       "adapterMappings": [],
@@ -13287,10 +13382,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Read the images and videos a Meta ad shows, live from its creative. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAdMedia"
+        "operationId": "getAdMedia",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Read the images and videos a Meta ad shows, live from its creative"
       },
       "requestSha256": "bfb548f772690df6e4e0184631a18950d8cf6fb69219c77abab3a6d7a1f183e5",
       "adapterMappings": [],
@@ -13327,10 +13424,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Read the metrics of ads by id, or one ad day by day with its breakdowns. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAdMetrics"
+        "operationId": "getAdMetrics",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Read the metrics of ads by id, or one ad day by day with its breakdowns"
       },
       "requestSha256": "bc43ad27226c636a3b26cf8e5801527396b6f6b723cc113ac43fb70bc53bb041",
       "adapterMappings": [],
@@ -13413,10 +13512,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Read the delivery metrics of ad sets by id, or of the ad sets of one campaign. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAdSetMetrics"
+        "operationId": "getAdSetMetrics",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Read the delivery metrics of ad sets by id, or of the ad sets of one campaign"
       },
       "requestSha256": "70188caf120297fb412432b9fab8d3e3c6d12648fd95fecd101d6bce07d58b12",
       "adapterMappings": [],
@@ -13519,10 +13620,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Read the URL parameters an ad adds to its landing page, live: Meta url_tags, the Google Ads tracking template, LinkedIn's value parameters. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAdUrlTags"
+        "operationId": "getAdUrlTags",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Read the URL parameters an ad adds to its landing page, live: Meta url_tags, the Google Ads tracking template, LinkedIn's value parameters"
       },
       "requestSha256": "43d63f3cd01209c74f0ad7f56765e99b8badd621b7cda55f21f9014e537f11f5",
       "adapterMappings": [],
@@ -13551,10 +13654,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Get an automation. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAutomation"
+        "operationId": "getAutomation",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Get an automation"
       },
       "requestSha256": "019d6dfd06c00e1f8c44614f8bd23da2f34f551ec82a53f11b3777cf35382670",
       "adapterMappings": [],
@@ -13589,10 +13694,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "The JSON schema of an automation's definition, the triggers of each kind and the ad rule sections: changes only with a Zernio release. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAutomationCatalog"
+        "operationId": "getAutomationCatalog",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "The JSON schema of an automation's definition, the triggers of each kind and the ad rule sections: changes only with a Zernio release"
       },
       "requestSha256": "74919fa3adb84f4321fb49c1c94878d219b56b6558d1c3f6c14e38f94f1a429c",
       "adapterMappings": [],
@@ -13619,10 +13726,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "A sample body to dry-run this automation with. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAutomationDryRunSample"
+        "operationId": "getAutomationDryRunSample",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "A sample body to dry-run this automation with"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
       "adapterMappings": [],
@@ -13648,10 +13757,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Get one run of an automation, with its steps. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAutomationRun"
+        "operationId": "getAutomationRun",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Get one run of an automation, with its steps"
       },
       "requestSha256": "9cebb3c851e4fc6a8e8ba30ef4ad4782602535f2bef69bfed8aff27ce8105e68",
       "adapterMappings": [],
@@ -13683,12 +13794,14 @@
       "method": "GET",
       "path": "/automations/settings",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "provider_operator_not_customer",
+      "reason": "Reads the Zernio workspace-wide click tracking default for links in comment automation DMs. The setting is shared across customers under a connected Vitreum provider workspace. It needs operator access. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAutomationSettings"
+        "operationId": "getAutomationSettings",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Get the automation settings of the account or the workspace"
       },
       "requestSha256": "3ffc7938a835b4eddcbd0106fd10bd4afd085af7f5b9952d754d12e1f0335205",
       "adapterMappings": [],
@@ -13705,10 +13818,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Get an automation template. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAutomationTemplate"
+        "operationId": "getAutomationTemplate",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Get an automation template"
       },
       "requestSha256": "72a80e02e3e83ac89ae391134d23262fb23b0a4a768caf41908756bfb868ca2c",
       "adapterMappings": [],
@@ -13736,10 +13851,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Read the delivery metrics or the uploaded results of each campaign over a range. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getCampaignMetrics"
+        "operationId": "getCampaignMetrics",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Read the delivery metrics or the uploaded results of each campaign over a range"
       },
       "requestSha256": "460a876704e76a7b8ae59062a93f784b73f342fcb7f2f36d29413b85a85a34e6",
       "adapterMappings": [],
@@ -14019,10 +14136,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Read a creator campaign's spend, views, earnings and, on request, its ad results and store orders, in total, per participant or per post. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getCreatorCampaignMetrics"
+        "operationId": "getCreatorCampaignMetrics",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Read a creator campaign's spend, views, earnings and, on request, its ad results and store orders, in total, per participant or per post"
       },
       "requestSha256": "fbf2ca7d2191db27711b96cd31aec5b2ab73f93848f7142df1288a4b5037cde3",
       "adapterMappings": [],
@@ -14678,7 +14797,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getMessengerContact"
+        "operationId": "getMessengerContact",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Get a Messenger contact's locale, time zone and gender"
       },
       "requestSha256": "cb30d1055f6872c4aed814e8404b059c8e7343cfbd4ccd787ab0d4b95fbee922",
       "adapterMappings": [],
@@ -15376,10 +15497,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Reads the configuration of a Zernio team webhook including its enabled state. It is an ingress operation. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getWebhook"
+        "operationId": "getWebhook",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Get a webhook"
       },
       "requestSha256": "ec85a1a38ec9f9f7b147aafebaa294f89d001dc5609a05aa24e114a0fc04a6f6",
       "adapterMappings": [],
@@ -15395,10 +15518,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Returns signing material and custom header values for a team endpoint. Those are Vitreum ingress secrets, and the signing secret is restricted by Zernio to the account owner or an admin. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getWebhookCredentials"
+        "operationId": "getWebhookCredentials",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Get the signing secret and custom header values of a webhook. The secret is null unless the caller is the owner or an admin"
       },
       "requestSha256": "ec85a1a38ec9f9f7b147aafebaa294f89d001dc5609a05aa24e114a0fc04a6f6",
       "adapterMappings": [],
@@ -15451,7 +15576,9 @@
       "reason": "WhatsApp provider domain is not an Instagram Social operation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getWhatsAppCommerceSettings"
+        "operationId": "getWhatsAppCommerceSettings",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "The number's cart and catalog visibility switches, read live from Meta"
       },
       "requestSha256": "6c960ff0aa2995ae42d6556cd2080004ba124818b289992e4b6a0c8b1e740afc",
       "adapterMappings": [],
@@ -15466,11 +15593,13 @@
       "path": "/posts/{postId}/hide",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The customer can permanently hide a provider post record from publishing history. A hidden scheduled post retains its schedule.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "hidePost"
+        "operationId": "hidePost",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Hide a post from Zernio without deleting it from any platform"
       },
       "requestSha256": "d3747809ab9eac4ae218d02b681f42ebc429d28ce0387a400e13fab9ea7fdf08",
       "adapterMappings": [
@@ -15479,17 +15608,22 @@
           "entryPoint": "HidePostFromPublishingHistory"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Manage post",
+      "tests": [
+        "PublishingPostActionsUseTheBoundOperatingPlane",
+        "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
+        "changes published Instagram comment settings through the post action"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The customer can permanently hide a provider post record from publishing history. A hidden scheduled post retains its schedule.",
+          "vitreumField": "postId"
         }
       ]
     },
@@ -15501,10 +15635,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Run approved campaign posts as ads, each on its own, as a job. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "launchCreatorCampaignAds"
+        "operationId": "launchCreatorCampaignAds",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Run approved campaign posts as ads, each on its own, as a job"
       },
       "requestSha256": "27c05ad210921bedfdc6a435bf452038d833370e5626d26b35a255d6e7087104",
       "adapterMappings": [],
@@ -15702,7 +15838,9 @@
       "reason": "WhatsApp provider domain is not an Instagram Social operation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "linkWhatsAppCatalog"
+        "operationId": "linkWhatsAppCatalog",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Link a product catalog to the WhatsApp Business Account"
       },
       "requestSha256": "ed8d9861d65634933fe13fa6250034b88f3c1afed10d3c79f83a7e5051c4612c",
       "adapterMappings": [],
@@ -15721,7 +15859,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAccountConversationLabels"
+        "operationId": "listAccountConversationLabels",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "The labels a Facebook Page can put on its Messenger conversations, read live from Meta"
       },
       "requestSha256": "f7413f7053933dc98cabc25a4fcc0a5c26264ef44e163367282479d6fcdeb41b",
       "adapterMappings": [],
@@ -15740,7 +15880,9 @@
       "reason": "Instagram appears as a linked destination on Facebook Page records; the provider does not accept an Instagram source account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAccountDestinations"
+        "operationId": "listAccountDestinations",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List where a connected account can publish: Facebook Pages (also those of a Meta Ads connection), Google Business locations, Pinterest boards, LinkedIn organizations, YouTube playlists or Discord channels, one platform page per call"
       },
       "requestSha256": "89662e2f346c7c3252b00ee8adfef151d792a4da1d1e463b36af01bc19538963",
       "adapterMappings": [],
@@ -15843,10 +15985,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the Instagram posts a Meta ads connection can promote, live from Meta. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAccountInstagramPosts"
+        "operationId": "listAccountInstagramPosts",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the Instagram posts a Meta ads connection can promote, live from Meta"
       },
       "requestSha256": "0da67d52bfbef04ee81b5b93cfcd7a99303db3aa7d64dc1bfee46ee085101716",
       "adapterMappings": [],
@@ -16200,10 +16344,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the ads of an ad account, newest created first. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAdAccountAds"
+        "operationId": "listAdAccountAds",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the ads of an ad account, newest created first"
       },
       "requestSha256": "ce652492740a7dc26974fde75c2bbbab752ba3b81517f6782394f38532235386",
       "adapterMappings": [],
@@ -16414,10 +16560,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the campaigns of an ad account with their metrics, ad sets and ads. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAdAccountCampaigns"
+        "operationId": "listAdAccountCampaigns",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the campaigns of an ad account with their metrics, ad sets and ads"
       },
       "requestSha256": "6c48a905e67d2a273d14183b6e688ab0261dc808d4ad61ebb51b6ce6a7c12f15",
       "adapterMappings": [],
@@ -16695,10 +16843,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAdAccountInstagramIdentities"
+        "operationId": "listAdAccountInstagramIdentities",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer"
       },
       "requestSha256": "b71017e278f3230543052c53065ef5ed4ab66e0af85edebf05609cb7091d2667",
       "adapterMappings": [],
@@ -16734,10 +16884,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the ad accounts the team uses, with their Zernio ids. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAdAccounts"
+        "operationId": "listAdAccounts",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the ad accounts the team uses, with their Zernio ids"
       },
       "requestSha256": "eff3b547d89136a458876aaa5a38e43144eff8c409ee5c481af0e076ecc1b213",
       "adapterMappings": [],
@@ -16840,10 +16992,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the step events of a workflow run. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAutomationRunEvents"
+        "operationId": "listAutomationRunEvents",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the step events of a workflow run"
       },
       "requestSha256": "13c359231cd5ffbd8daa82910c5f59f81903129d15fbb8c51a980f37adaac43c",
       "adapterMappings": [],
@@ -16888,10 +17042,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the runs of an automation. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAutomationRuns"
+        "operationId": "listAutomationRuns",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the runs of an automation"
       },
       "requestSha256": "0114ac62771f0e1dd2085155a87980e0778d96f4617f4fa608d45b2f42c6f423",
       "adapterMappings": [],
@@ -16953,10 +17109,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the team's automation templates, newest first, or Zernio's. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAutomationTemplates"
+        "operationId": "listAutomationTemplates",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the team's automation templates, newest first, or Zernio's"
       },
       "requestSha256": "c2afe96752688de781fa73916749c54f66af1cb3bb88d8f791838578cae77e51",
       "adapterMappings": [],
@@ -17007,10 +17165,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List automations of one kind. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAutomations"
+        "operationId": "listAutomations",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List automations of one kind"
       },
       "requestSha256": "581be286e6e1d669ec2f803c33cb4c75e8acbb51feb0fdc5a9babc3122405acf",
       "adapterMappings": [],
@@ -17084,10 +17244,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the partner businesses the Facebook Page of an account is shared with, and the business that owns it, live. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listBusinessPartners"
+        "operationId": "listBusinessPartners",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the partner businesses the Facebook Page of an account is shared with, and the business that owns it, live"
       },
       "requestSha256": "3a592461725c5f0d63623229681a4cd9a1604c91377772b629524bd88a1f4ef0",
       "adapterMappings": [],
@@ -17114,10 +17276,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the Meta business portfolios the user of an ads connection belongs to, or the TikTok Business Centers a TikTok Ads connection reaches. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listBusinesses"
+        "operationId": "listBusinesses",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the Meta business portfolios the user of an ads connection belongs to, or the TikTok Business Centers a TikTok Ads connection reaches"
       },
       "requestSha256": "6e3e07b4363179d9eefcde2dddb69672317c69d5d6803b6a254e0c3d133d3d0f",
       "adapterMappings": [],
@@ -17353,10 +17517,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Read live the ad accounts a connection reaches, to choose which ones to use. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listConnectionAdAccounts"
+        "operationId": "listConnectionAdAccounts",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Read live the ad accounts a connection reaches, to choose which ones to use"
       },
       "requestSha256": "cca7f78456739a9d2008fea409d4b91afe6093ec8c81780b4149bb364eb699e0",
       "adapterMappings": [],
@@ -17494,7 +17660,9 @@
       "reason": "Operation is platform-specific to Facebook/Messenger rather than Instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listConversationLabels"
+        "operationId": "listConversationLabels",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "The labels on a Facebook Messenger conversation, read live from Meta"
       },
       "requestSha256": "cb30d1055f6872c4aed814e8404b059c8e7343cfbd4ccd787ab0d4b95fbee922",
       "adapterMappings": [],
@@ -17931,10 +18099,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the users of a business portfolio assigned to a Facebook Page it owns or has as a partner, live. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listPageUsers"
+        "operationId": "listPageUsers",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the users of a business portfolio assigned to a Facebook Page it owns or has as a partner, live"
       },
       "requestSha256": "daa460789b6157e2ab8f4b9cfdf0ca18d7b364d08ad7b86193abb9f3d21ca4d4",
       "adapterMappings": [],
@@ -17981,10 +18151,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the Partnership Ads permissions the Instagram account asked creators for, live from Meta. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listPartnershipPermissions"
+        "operationId": "listPartnershipPermissions",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the Partnership Ads permissions the Instagram account asked creators for, live from Meta"
       },
       "requestSha256": "3e73121720b2794f0eeccb0155fb867a7d8c77e8428d32e4cd1b046fefd4d76b",
       "adapterMappings": [],
@@ -18041,10 +18213,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "List the brands allowed to boost a post of the Instagram account, live from Instagram. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listPostBoostAccess"
+        "operationId": "listPostBoostAccess",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the brands allowed to boost a post of the Instagram account, live from Instagram"
       },
       "requestSha256": "d03521329a90fb787e075bcc059a4683968183fe4c18364ca86867ad4d05b90d",
       "adapterMappings": [],
@@ -18678,10 +18852,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Lists delivery attempts for every webhook in the Zernio team. The provider scope is across Vitreum tenants. Delivery inspection needs an authorized operator path. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listTeamWebhookDeliveries"
+        "operationId": "listTeamWebhookDeliveries",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List the deliveries of every webhook of the team"
       },
       "requestSha256": "b93114058236cf30775c5b6f57506166cc93dff7726ce5662314d88582a00104",
       "adapterMappings": [],
@@ -18697,10 +18873,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Lists delivery diagnostics for a team endpoint. The payload option contains full emitted event and response bodies and is limited to the owner or an admin. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listWebhookDeliveries"
+        "operationId": "listWebhookDeliveries",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List a webhook's deliveries"
       },
       "requestSha256": "15feba1173f27daaf8e763e55b6d008eb9779909462655c9e4059aef3eeb67d3",
       "adapterMappings": [],
@@ -18716,10 +18894,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Lists all team webhooks. Zernio rejects profile-scoped or handed-over keys and members without developer-resource privileges. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listWebhooks"
+        "operationId": "listWebhooks",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "List webhooks"
       },
       "requestSha256": "1d29798da30a7f6b3d45959b9ab60c5fec7c768bd947dee8a6180405505488de",
       "adapterMappings": [],
@@ -18735,10 +18915,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Pause an automation. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "pauseAutomation"
+        "operationId": "pauseAutomation",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Pause an automation"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
       "adapterMappings": [],
@@ -18823,10 +19005,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Remove a creator from the approved creators of the Instagram account. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "removeApprovedCreator"
+        "operationId": "removeApprovedCreator",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Remove a creator from the approved creators of the Instagram account"
       },
       "requestSha256": "f7f458dd586448e3ac5143cb5b95944d068619bcc68f7a75914c5ced1ed5f4b2",
       "adapterMappings": [],
@@ -18864,10 +19048,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Stop a brand from boosting a post of the Instagram account. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "removePostBoostAccess"
+        "operationId": "removePostBoostAccess",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Stop a brand from boosting a post of the Instagram account"
       },
       "requestSha256": "35ec5c1305b2b549c7192104cbbf7758748f996a14b7b2886d60b1860d81f143",
       "adapterMappings": [],
@@ -22687,10 +22873,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Start a real run of a workflow in any status and with any trigger, to try it on one conversation: it sends its messages and counts as a run. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "startAutomationManualRun"
+        "operationId": "startAutomationManualRun",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Start a real run of a workflow in any status and with any trigger, to try it on one conversation: it sends its messages and counts as a run"
       },
       "requestSha256": "2f859f76c2410a9b0be4c0bb813a39f921672f091f3aa1065d16ed64f4c0a636",
       "adapterMappings": [],
@@ -22762,10 +22950,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Start a workflow run for one conversation, contact or phone number. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "startAutomationRun"
+        "operationId": "startAutomationRun",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Start a workflow run for one conversation, contact or phone number"
       },
       "requestSha256": "90441c79241cbcfea12b8983c53e897da39038cb6defdca228495142893834b9",
       "adapterMappings": [],
@@ -22888,10 +23078,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Become the owner of a workspace automation whose owner left the workspace, so its AI steps spend your own AI key. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "takeOverAutomation"
+        "operationId": "takeOverAutomation",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Become the owner of a workspace automation whose owner left the workspace, so its AI steps spend your own AI key"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
       "adapterMappings": [],
@@ -23031,10 +23223,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Change an automation. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updateAutomation"
+        "operationId": "updateAutomation",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Change an automation"
       },
       "requestSha256": "e503c702ce95041384d149e34f08437ef090ef757ba3aade74a58e9380a15d1a",
       "adapterMappings": [],
@@ -23154,12 +23348,14 @@
       "method": "PATCH",
       "path": "/automations/settings",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "provider_operator_not_customer",
+      "reason": "Updates the Zernio workspace-wide click tracking default for links in comment automation DMs. Zernio restricts updates to workspace owners or admins. A tenant-authorized customer must not change the setting for other customers. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updateAutomationSettings"
+        "operationId": "updateAutomationSettings",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Turn click tracking of links sent by comment automations on or off"
       },
       "requestSha256": "63ab5f65cb74cf8690cc8a682c9d290a90a16afbf68c624b5420b99d4c115a3d",
       "adapterMappings": [],
@@ -23172,8 +23368,8 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "provider_operator_not_customer",
+          "reason": "Updates the Zernio workspace-wide click tracking default for links in comment automation DMs. Zernio restricts updates to workspace owners or admins. A tenant-authorized customer must not change the setting for other customers."
         }
       ]
     },
@@ -25040,8 +25236,8 @@
       "path": "/posts/{postId}/comment-settings",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePostCommentSettings"
@@ -25053,17 +25249,22 @@
           "entryPoint": "SetPostCommentSettings"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Manage post",
+      "tests": [
+        "PublishingPostActionsUseTheBoundOperatingPlane",
+        "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
+        "changes published Instagram comment settings through the post action"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
+          "vitreumField": "postId"
         },
         {
           "field": "platform",
@@ -25071,24 +25272,27 @@
             "type": "string",
             "const": "instagram"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
+          "vitreumField": "Constant instagram"
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "enabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
+          "vitreumField": "InstagramPostAction.EnableComments / DisableComments"
         }
       ]
     },
@@ -25099,11 +25303,13 @@
       "path": "/posts/{postId}/recycling",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Current provider contract supports Instagram recycling for retained posts and excludes YouTube and TikTok. The customer manages the schedule from Publishing.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updatePostRecycling"
+        "operationId": "updatePostRecycling",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Change how a post recycles, in any status"
       },
       "requestSha256": "380cabfbb058ddbac74ca849f11d110bf62204b0bc733779868f465331a1ae23",
       "adapterMappings": [
@@ -25112,25 +25318,31 @@
           "entryPoint": "SetPostRecycling"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangeRecycling → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Repost schedule",
+      "tests": [
+        "PublishingRecyclingUsesBoundCommandsAndRequiresAnExplicitAction",
+        "RecyclingMapsIntervalCaptionsAndExplicitNullLimits",
+        "changes and stops the repost schedule from an existing Instagram post"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "postId"
         },
         {
           "field": "enabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "Enabled"
         },
         {
           "field": "gap",
@@ -25139,8 +25351,9 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "Gap"
         },
         {
           "field": "gapFreq",
@@ -25151,8 +25364,10 @@
               "month"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "Interval",
+          "transformation": "Week or Month is serialized as week or month."
         },
         {
           "field": "startDate",
@@ -25161,14 +25376,16 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "StartDate"
         },
         {
           "field": "expireCount",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "MaximumCopies / ClearMaximumCopies"
         },
         {
           "field": "expireCount{1}",
@@ -25177,22 +25394,26 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "MaximumCopies"
         },
         {
           "field": "expireCount{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "ClearMaximumCopies",
+          "transformation": "An explicit clear is serialized as null."
         },
         {
           "field": "expireDate",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "EndDate / ClearEndDate"
         },
         {
           "field": "expireDate{1}",
@@ -25201,16 +25422,19 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "EndDate"
         },
         {
           "field": "expireDate{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "ClearEndDate",
+          "transformation": "An explicit clear is serialized as null."
         },
         {
           "field": "contentVariations",
@@ -25218,16 +25442,19 @@
             "type": "array",
             "maxItems": 20
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "CaptionVariations",
+          "transformation": "The empty list clears alternate captions."
         },
         {
           "field": "contentVariations[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
+          "vitreumField": "CaptionVariations[]"
         }
       ]
     },
@@ -25408,10 +25635,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": false,
       "status": "provider_operator_not_customer",
-      "reason": "Manages or exposes the integration delivery endpoint, signing credentials or team delivery records. Vitreum owns this trust boundary.",
+      "reason": "Changes a team endpoint’s subscriptions and delivery state. An edit can drop delivery for unrelated tenants. Zernio restricts this to the owner or an admin. Operator implementation or an explicitly approved equivalent remains open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updateWebhook"
+        "operationId": "updateWebhook",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Update a webhook"
       },
       "requestSha256": "71247fcc38bc37155956d62a997d918973448e306edca2ebe04e527725e537ca",
       "adapterMappings": [],
@@ -25464,10 +25693,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "validateAdAccountCampaign"
+        "operationId": "validateAdAccountCampaign",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks"
       },
       "requestSha256": "357969e189c21ea75f3e4c2ba299c6d2bfd3574ee89e5aa3f3828ed6983c16a0",
       "adapterMappings": [],
@@ -27014,10 +27245,12 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row. The typed implementation and authorized customer or operator path remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "validatePostJob"
+        "operationId": "validatePostJob",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row"
       },
       "requestSha256": "dd1b714646c96c5e4f68e1d668142fb25be926031aae49d7f28e402726a0012d",
       "adapterMappings": [],

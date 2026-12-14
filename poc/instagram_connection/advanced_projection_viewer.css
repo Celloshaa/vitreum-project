@@ -19,28 +19,6 @@ body {
   overflow: hidden;
 }
 
-#browser-actions {
-  display: flex;
-}
-
-#browser-actions button {
-  min-width: 44px;
-  min-height: 36px;
-}
-
-#browser-tabs:not([hidden]) {
-  display: flex;
-  min-width: 0;
-  overflow: auto;
-}
-
-#browser-tabs button {
-  max-width: 12rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .floe-input-surface {
   -webkit-tap-highlight-color: transparent;
   touch-action: none;

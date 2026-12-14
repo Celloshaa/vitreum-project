@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -16,17 +16,21 @@ const reelSound = vi.hoisted(() => ({ audioId: "123", title: "Catalog track" }))
 const listSounds = vi.hoisted(() => vi.fn().mockResolvedValue([reelSound]));
 const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, artist: "An artist" }));
 const respondToInvite = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const changePost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const changeRecycling = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
-  listInstagramPosts: async () => ({ items: [{ id: "post_123", status: "pending_approval" }] }),
+  listInstagramPosts: async () => ({ items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published" }] }),
   publishInstagramPost: publish,
   researchInstagramHashtag: researchHashtag,
   listInstagramReelSounds: listSounds,
   getInstagramReelSound: refreshSound,
+  changeInstagramPost: changePost,
+  changeInstagramPostRecycling: changeRecycling,
   reviewInstagramPost: reviewPost
 }));
 
@@ -40,6 +44,38 @@ vi.mock("@/api/instagramCollaborations", () => ({
 }));
 
 afterEach(cleanup);
+
+it("changes and stops the repost schedule from an existing Instagram post", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByText("Repost schedule"));
+  fireEvent.change(screen.getByLabelText("Repeat every"), { target: { value: "2" } });
+  fireEvent.change(screen.getByLabelText("Interval"), { target: { value: "0" } });
+  fireEvent.click(screen.getByLabelText("Clear end date"));
+  fireEvent.click(screen.getByRole("button", { name: "Save repost schedule" }));
+  expect(await screen.findByText("Repost schedule updated.")).toBeInTheDocument();
+  expect(changeRecycling).toHaveBeenLastCalledWith("post_456", {
+    requestId: expect.any(String), settings: { enabled: true, gap: 2, interval: 0, clearEndDate: true }
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Stop reposting" }));
+  await waitFor(() => expect(changeRecycling).toHaveBeenLastCalledWith("post_456", { requestId: expect.any(String), stop: true }));
+});
+
+it("changes published Instagram comment settings through the post action", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  const manage = (await screen.findAllByText("Manage post"))[1];
+  const details = manage?.closest("details");
+  if (!manage || !details) throw new Error("Published post controls are missing");
+  fireEvent.click(manage);
+  const post = within(details);
+  fireEvent.change(post.getByLabelText("Post action"), { target: { value: "4" } });
+  fireEvent.click(post.getByRole("button", { name: "Apply post action" }));
+  expect(await post.findByText("Post action accepted.")).toBeInTheDocument();
+  expect(changePost).toHaveBeenLastCalledWith("post_456", 4, expect.any(String));
+});
 
 it("reviews a pending Instagram post through the publishing API", async () => {
   render(

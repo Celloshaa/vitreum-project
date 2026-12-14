@@ -36,7 +36,7 @@ internal sealed partial class ZernioOperatingPort
         RespondToCollaborationInvite c => (HttpMethod.Post, $"/accounts/{Escape(accountId)}/collaboration-invites/{Escape(c.MediaId)}/responses",
             "createCollaborationInviteResponse", new { action = c.Accept ? "accept" : "decline" }),
         DeletePost c => (new HttpMethod("DELETE"), $"/posts/{Escape(c.PostId)}", "deletePost", null),
-        RetryPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/retries", "createPostRetry", new { }),
+        RetryPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/retries", "createPostRetry", new { platforms = new[] { new { platform = "instagram", accountId } } }),
         DeletePlatformPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/platform-deletions", "createPostPlatformDeletion", new { platform = "instagram" }),
         SyncExternalPosts c => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/external-posts/syncs", "createExternalPostsSync", new { postId = c.PostId, url = c.Url }),
         SetConversationStatus c => (new HttpMethod("PATCH"), $"/conversations/{Escape(c.ConversationId)}", "updateConversation", new { status = c.Status }),
