@@ -182,14 +182,14 @@ public sealed class InstagramPublishingController(
         var contentType = request.ContentType?.Trim().ToLowerInvariant();
         if (request.RequestId == Guid.Empty || string.IsNullOrWhiteSpace(filename) ||
             contentType is null || !AllowedMediaUploadContentTypes.Contains(contentType) ||
-            request.Size is < 0 or > MaxMediaUploadBytes)
+            (request.Size is { } size && (size < 0 || size > MaxMediaUploadBytes || size != decimal.Truncate(size))))
             return BadRequest();
 
         try
         {
             var result = await operations.ExecuteAsync(principal.Value.TenantId,
                 $"admin.customer.media-upload:{request.RequestId:N}",
-                new BeginUpload(filename, contentType, request.Size), cancellationToken);
+                new BeginUpload(filename, contentType, (long?)request.Size), cancellationToken);
             if (result.Result?.Payload is not InstagramProviderMediaUpload upload ||
                 string.IsNullOrWhiteSpace(upload.Id) || !ValidHttpsUrl(upload.UploadUrl) ||
                 !ValidHttpsUrl(upload.Url) || upload.ExpiresIn < 0)

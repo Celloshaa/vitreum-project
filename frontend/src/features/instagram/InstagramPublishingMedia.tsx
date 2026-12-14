@@ -135,7 +135,7 @@ export function InstagramMediaUploadLink({ onFiles }: { onFiles: (urls: string[]
       </ActionButton>
     ) : (
       <div className="flex flex-wrap items-center gap-2">
-        <a href={link.uploadUrl} target="_blank" rel="noopener noreferrer" className="underline">Open temporary upload page</a>
+        {link.uploadUrl && <a href={link.uploadUrl} target="_blank" rel="noopener noreferrer" className="underline">Open temporary upload page</a>}
         <ActionButton type="button" quiet disabled={refresh.isPending || !link.id} onClick={() => refresh.mutate()}>
           Use uploaded files
         </ActionButton>
