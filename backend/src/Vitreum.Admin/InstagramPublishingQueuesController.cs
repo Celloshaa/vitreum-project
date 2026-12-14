@@ -10,6 +10,9 @@ public sealed record InstagramPublishingQueueRow(string Id, string Name, string?
     bool IsDefault, IReadOnlyList<InstagramPublishingQueueSlot> Slots);
 public sealed record InstagramPublishingQueuePage(IReadOnlyList<InstagramPublishingQueueRow> Items, string? NextCursor);
 public sealed record InstagramPublishingQueuePreview(string TimeZone, IReadOnlyList<string> Times);
+public sealed record InstagramPublishingQueueCreate(Guid RequestId, InstagramQueueSettings Settings);
+public sealed record InstagramPublishingQueueUpdate(Guid RequestId, InstagramQueueChanges Changes);
+public sealed record InstagramPublishingQueueSaveReceipt(string State, string? QueueId);
 
 [ApiController]
 [Route("api/admin/instagram/publishing-queues")]
@@ -47,6 +50,44 @@ public sealed class InstagramPublishingQueuesController(VitreumRequestSession se
             return new InstagramPublishingQueuePreview(preview.Timezone, [preview.Slot]);
         }, ValidQueueId(queueId), cancellationToken);
 
+    [HttpPost]
+    [Consumes("application/json")]
+    public Task<ActionResult<InstagramPublishingQueueSaveReceipt>> Create([FromBody] InstagramPublishingQueueCreate request,
+        CancellationToken cancellationToken) =>
+        Save(request.RequestId, new CreatePublishingQueueCommand(request.Settings),
+            request.Settings is not null && ValidName(request.Settings.Name) && ValidZone(request.Settings.TimeZone) &&
+            ValidSlots(request.Settings.Slots) && request.Settings.Description is not { Length: > 500 }, cancellationToken);
+
+    [HttpPatch("{queueId}")]
+    [Consumes("application/json")]
+    public Task<ActionResult<InstagramPublishingQueueSaveReceipt>> Update(string queueId, [FromBody] InstagramPublishingQueueUpdate request,
+        CancellationToken cancellationToken) =>
+        Save(request.RequestId, new UpdatePublishingQueueCommand(queueId, request.Changes),
+            ValidQueueId(queueId) && ValidChanges(request.Changes), cancellationToken);
+
+    private async Task<ActionResult<InstagramPublishingQueueSaveReceipt>> Save(Guid requestId, InstagramCommand command, bool valid,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (!valid || requestId == Guid.Empty)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.publishing-queue:{requestId:N}",
+                command, cancellationToken);
+            return new InstagramPublishingQueueSaveReceipt(result.State, result.ResourceId);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
     private async Task<ActionResult<T>> Read<T>(InstagramRead request, Func<InstagramProviderResult, T> map, bool valid,
         CancellationToken cancellationToken, SocialPageRequest? page = null)
     {
@@ -64,20 +105,39 @@ public sealed class InstagramPublishingQueuesController(VitreumRequestSession se
         }
         catch (SocialProviderException error)
         {
-            return StatusCode(error.Code switch
-            {
-                "instagram_queue_invalid_query" or "invalid_request" => 400,
-                "instagram_queue_scope_mismatch" or "queue_not_found" or "resource_not_found" => 404,
-                "instagram_connection_required" or "reconnect_required" or "invalid_resource_state" => 409,
-                "insufficient_permissions" => 403,
-                "rate_limited" => 429,
-                _ => 503
-            });
+            return StatusCode(ProviderStatus(error.Code));
         }
     }
 
     private static bool ValidQueueId(string value) =>
         value.Length is >= 1 and <= 128 && value.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-');
+
+    private static bool ValidName(string? name) => !string.IsNullOrWhiteSpace(name) && name.Length <= 100;
+
+    private static bool ValidZone(string? zone) =>
+        !string.IsNullOrWhiteSpace(zone) && zone.Length <= 128 && TimeZoneInfo.TryFindSystemTimeZoneById(zone, out _);
+
+    private static bool ValidSlots(IReadOnlyList<InstagramQueueSlot>? slots) =>
+        slots is { Count: > 0 } && slots.All(slot => slot is not null && Enum.IsDefined(slot.Day) && slot.Time.Ticks % TimeSpan.TicksPerMinute == 0);
+
+    private static bool ValidChanges(InstagramQueueChanges? changes) =>
+        changes is not null &&
+        (changes.Name is not null || changes.TimeZone is not null || changes.Slots is not null || changes.Description is not null ||
+         changes.ClearDescription || changes.Active.HasValue || changes.MakeDefault) &&
+        (changes.Name is null || ValidName(changes.Name)) &&
+        (changes.TimeZone is null || ValidZone(changes.TimeZone)) &&
+        (changes.Slots is null || ValidSlots(changes.Slots)) &&
+        changes.Description is not { Length: > 500 } && !(changes.ClearDescription && changes.Description is not null);
+
+    private static int ProviderStatus(string code) => code switch
+    {
+        "instagram_queue_invalid_query" or "invalid_request" or "invalid_field_value" => 400,
+        "instagram_queue_scope_mismatch" or "queue_not_found" or "resource_not_found" => 404,
+        "instagram_connection_required" or "reconnect_required" or "invalid_resource_state" or "queue_name_conflict" or "command_intent_conflict" => 409,
+        "insufficient_permissions" or "profile_over_limit" => 403,
+        "rate_limited" => 429,
+        _ => 503
+    };
 
     private static InstagramPublishingQueueRow QueueRow(InstagramProviderQueue queue) =>
         new(queue.Id, queue.Name, queue.Description, queue.Timezone, queue.Active, queue.IsDefault,

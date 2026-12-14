@@ -194,6 +194,13 @@ internal sealed partial class ZernioOperatingPort
                 !OwnsCommentAutomation(automation, accountId, profileId))
                 throw new SocialProviderException("instagram_automation_creation_unconfirmed");
         }
+        if (command is CreatePublishingQueueCommand or UpdatePublishingQueueCommand)
+        {
+            var queue = projection.RequirePayload<InstagramProviderQueue>();
+            if (string.IsNullOrWhiteSpace(queue.Id) || queue.ProfileId != profileId ||
+                (command is UpdatePublishingQueueCommand updateQueue && queue.Id != updateQueue.QueueId))
+                throw new SocialProviderException("instagram_queue_change_unconfirmed");
+        }
         return new(ResourceId(result), "succeeded",
             automationId is null && command is not CreateKeywordCommentAutomation ? projection : null, SocialProviderCallContext.RequestId);
     }
@@ -370,7 +377,7 @@ internal sealed partial class ZernioOperatingPort
             var wrongQueue = (request, projected.Payload) switch
             {
                 (PublishingQueues, InstagramProviderListQueuesResponse queues) => queues.Data.Any(queue => queue.ProfileId != profileId),
-                (PublishingQueueDetails detail, InstagramProviderQueue queue) => queue.ProfileId != profileId || queue.Id != detail.QueueId,
+                (PublishingQueueDetails queueRequest, InstagramProviderQueue queue) => queue.ProfileId != profileId || queue.Id != queueRequest.QueueId,
                 (PublishingQueueSlots slotsRequest, InstagramProviderQueueSlotPreview preview) => preview.QueueId != slotsRequest.QueueId,
                 (NextPublishingQueueSlot next, InstagramProviderNextQueueSlot preview) => preview.QueueId != next.QueueId,
                 _ => false

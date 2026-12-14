@@ -23,6 +23,7 @@ import { InstagramCollaborations } from "./InstagramCollaborations";
 import { InstagramPostActions } from "./InstagramPostActions";
 import { InstagramPostRecycling } from "./InstagramPostRecycling";
 import { InstagramPublishingQueuePicker } from "./InstagramPublishingQueuePicker";
+import { InstagramPublishingQueueSettings } from "./InstagramPublishingQueueSettings";
 import { InstagramCommentAutomations } from "./InstagramCommentAutomations";
 import { InstagramExternalPosts } from "./InstagramExternalPosts";
 import { InstagramComments } from "./InstagramComments";
@@ -467,6 +468,7 @@ export default function InstagramPublishingPage() {
                 {feedback ? <p role="status">{feedback}</p> : null}
               </form>
               <div className="mt-4"><InstagramPublishingLimits /></div>
+              <div className="mt-4"><InstagramPublishingQueueSettings username={status.data?.username} fieldClass={fieldClass} /></div>
               <div className="mt-4"><InstagramHashtagResearch /></div>
               <div className="mt-4"><InstagramCollaborations /></div>
               <div className="mt-4"><InstagramComments /></div>

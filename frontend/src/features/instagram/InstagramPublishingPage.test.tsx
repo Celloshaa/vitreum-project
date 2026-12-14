@@ -24,7 +24,9 @@ const queues = vi.hoisted(() => ({
   list: vi.fn().mockResolvedValue({ items: [{ id: "queue-1", name: "Weekly", active: true }] }),
   read: vi.fn().mockResolvedValue({ name: "Weekly", timeZone: "UTC", slots: [{ dayOfWeek: 1, time: "12:00" }] }),
   next: vi.fn().mockResolvedValue({ timeZone: "UTC", times: ["2026-12-15T12:00:00Z"] }),
-  preview: vi.fn()
+  preview: vi.fn(),
+  create: vi.fn().mockResolvedValue({ state: "succeeded", queueId: "queue-new" }),
+  update: vi.fn()
 }));
 const listAutomations = vi.hoisted(() => vi.fn().mockResolvedValue({
   items: [{ id: "auto-1", name: "Shop replies", status: "active" }]
@@ -48,7 +50,8 @@ vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQue
 
 vi.mock("@/api/instagramPublishingQueues", () => ({
   listInstagramPublishingQueues: queues.list, readInstagramPublishingQueue: queues.read,
-  nextInstagramPublishingQueueSlot: queues.next, previewInstagramPublishingQueue: queues.preview
+  nextInstagramPublishingQueueSlot: queues.next, previewInstagramPublishingQueue: queues.preview,
+  createInstagramPublishingQueue: queues.create, updateInstagramPublishingQueue: queues.update
 }));
 
 vi.mock("@/api/instagramExternalPosts", () => ({
@@ -107,6 +110,22 @@ it("previews the next slot and queues an Instagram post without copying a schedu
     post: expect.objectContaining({ options: { usePublishingQueue: true, publishingQueueId: "queue-1" } })
   })));
   expect(publish.mock.calls[0]?.[0]).not.toMatchObject({ post: { scheduledFor: expect.anything() } });
+});
+
+it("creates a publishing queue from a typed weekly schedule", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  const editor = (await screen.findByText("Manage publishing queues")).closest("details");
+  if (!editor) throw new Error("Missing publishing queue editor");
+  editor.open = true;
+  fireEvent(editor, new Event("toggle"));
+  fireEvent.change(screen.getByLabelText("Queue name"), { target: { value: "Store hours" } });
+  fireEvent.change(screen.getByLabelText("Weekly slots, one per line"), { target: { value: "Monday 12:30" } });
+  fireEvent.click(screen.getByRole("button", { name: "Create queue" }));
+  expect(await screen.findByText("Publishing queue saved.")).toBeInTheDocument();
+  expect(queues.create).toHaveBeenLastCalledWith({
+    requestId: expect.any(String),
+    settings: { name: "Store hours", timeZone: "UTC", active: true, slots: [{ day: 1, time: "12:30:00" }] }
+  });
 });
 
 it("lists external Instagram posts and reads the job for an explicitly requested single-post sync", async () => {

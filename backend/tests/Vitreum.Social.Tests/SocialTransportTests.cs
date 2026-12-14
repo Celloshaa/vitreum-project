@@ -356,6 +356,35 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void PublishingQueueChangesKeepProfileAndScheduleTypedAndCanClearTheDescription()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"id":"queue","profileId":"profile","name":"Weekdays","description":null,"timezone":"UTC",
+                     "slots":[{"dayOfWeek":1,"time":"12:30"}],"active":true,"isDefault":true,
+                     "createdAt":"2026-12-01T12:00:00Z","updatedAt":"2026-12-14T12:00:00Z"}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var command = new UpdatePublishingQueueCommand("queue", new(Name: "Weekdays", TimeZone: "UTC",
+            Slots: [new(DayOfWeek.Monday, new TimeOnly(12, 30))], ClearDescription: true, MakeDefault: true));
+        var result = adapter.Execute("mine", "profile", command, "stable-key");
+        Assert.EndsWith("/profiles/profile/queues/queue", handler.Path);
+        Assert.Equal("stable-key", handler.Key);
+        Assert.Equal("queue", result.ResourceId);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal(JsonValueKind.Null, request.RootElement.GetProperty("description").ValueKind);
+        Assert.True(request.RootElement.GetProperty("isDefault").GetBoolean());
+        var slot = request.RootElement.GetProperty("slots")[0];
+        Assert.Equal(1, slot.GetProperty("dayOfWeek").GetInt32());
+        Assert.Equal("12:30", slot.GetProperty("time").GetString());
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

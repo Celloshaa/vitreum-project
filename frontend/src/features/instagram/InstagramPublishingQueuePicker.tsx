@@ -8,16 +8,22 @@ import { ActionButton } from "@/shared/ActionButton";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export function InstagramPublishingQueuePicker({ username, fieldClass }: { username: string | null | undefined; fieldClass: string }) {
-  const [queueId, setQueueId] = useState("");
-  const [count, setCount] = useState(20);
-  const key = ["admin", "instagram", "publishing-queues", username];
-  const queues = useInfiniteQuery({
-    queryKey: key,
+export const publishingQueueKey = (username: string | null | undefined) => ["admin", "instagram", "publishing-queues", username];
+
+export function usePublishingQueues(username: string | null | undefined) {
+  return useInfiniteQuery({
+    queryKey: publishingQueueKey(username),
     queryFn: ({ pageParam }) => listInstagramPublishingQueues(pageParam ?? undefined),
     initialPageParam: null as string | null,
     getNextPageParam: page => page.nextCursor ?? undefined
   });
+}
+
+export function InstagramPublishingQueuePicker({ username, fieldClass }: { username: string | null | undefined; fieldClass: string }) {
+  const [queueId, setQueueId] = useState("");
+  const [count, setCount] = useState(20);
+  const key = publishingQueueKey(username);
+  const queues = usePublishingQueues(username);
   const options = queues.data?.pages.flatMap(page => page.items ?? []).filter(queue => queue.active && queue.id) ?? [];
   const queue = useQuery({ queryKey: [...key, queueId], queryFn: () => readInstagramPublishingQueue(queueId), enabled: Boolean(queueId) });
   const preview = useMutation({ mutationFn: (next: boolean) => next

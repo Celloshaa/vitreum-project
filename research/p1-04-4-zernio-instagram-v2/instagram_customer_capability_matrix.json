@@ -11361,8 +11361,8 @@
       "path": "/profiles/{profileId}/queues",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Creates a bound-profile queue using weekly slots, timezone, name, optional description, and active state. Uses the existing outbound command idempotency ledger.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createQueue"
@@ -11374,17 +11374,21 @@
           "entryPoint": "CreatePublishingQueueCommand"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Create → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueChangesKeepProfileAndScheduleTypedAndCanClearTheDescription",
+        "InstagramPublishingPage.test.tsx creates a publishing queue from a typed weekly schedule"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "header.idempotency-key",
@@ -11393,8 +11397,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         },
         {
           "field": "name",
@@ -11403,14 +11408,16 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.name"
         },
         {
           "field": "description",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.description"
         },
         {
           "field": "description{1}",
@@ -11418,16 +11425,18 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.description{1}"
         },
         {
           "field": "description{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.description{2}"
         },
         {
           "field": "timezone",
@@ -11435,8 +11444,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.timezone"
         },
         {
           "field": "slots",
@@ -11444,8 +11454,9 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.slots"
         },
         {
           "field": "slots[]",
@@ -11456,8 +11467,9 @@
               "time"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.slots[]"
         },
         {
           "field": "slots[].dayOfWeek",
@@ -11466,8 +11478,9 @@
             "minimum": 0,
             "maximum": 6
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.slots[].dayOfWeek"
         },
         {
           "field": "slots[].time",
@@ -11475,16 +11488,18 @@
             "type": "string",
             "pattern": "^([0-1][0-9]|2[0-3]):([0-5][0-9])$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.slots[].time"
         },
         {
           "field": "active",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueSettings.active"
         }
       ]
     },
@@ -25715,8 +25730,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Updates bound-profile queue settings with sparse fields, explicit clear description, and selection of the default queue.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateQueue"
@@ -25728,25 +25743,30 @@
           "entryPoint": "UpdatePublishingQueueCommand"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Update → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueChangesKeepProfileAndScheduleTypedAndCanClearTheDescription",
+        "InstagramPublishingPage.test.tsx creates a publishing queue from a typed weekly schedule"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         },
         {
           "field": "name",
@@ -25755,14 +25775,16 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.name"
         },
         {
           "field": "description",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.description"
         },
         {
           "field": "description{1}",
@@ -25770,16 +25792,18 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.description{1}"
         },
         {
           "field": "description{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.description{2}"
         },
         {
           "field": "timezone",
@@ -25787,8 +25811,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.timezone"
         },
         {
           "field": "slots",
@@ -25796,8 +25821,9 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.slots"
         },
         {
           "field": "slots[]",
@@ -25808,8 +25834,9 @@
               "time"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.slots[]"
         },
         {
           "field": "slots[].dayOfWeek",
@@ -25818,8 +25845,9 @@
             "minimum": 0,
             "maximum": 6
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.slots[].dayOfWeek"
         },
         {
           "field": "slots[].time",
@@ -25827,16 +25855,18 @@
             "type": "string",
             "pattern": "^([0-1][0-9]|2[0-3]):([0-5][0-9])$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.slots[].time"
         },
         {
           "field": "active",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.active"
         },
         {
           "field": "isDefault",
@@ -25844,8 +25874,9 @@
             "type": "boolean",
             "const": true
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramQueueChanges.isDefault"
         }
       ]
     },
