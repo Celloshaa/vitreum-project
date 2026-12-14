@@ -15,6 +15,7 @@ internal static class ZernioReadParameters
         "listAccountHealth" => ["limit", "cursor", "profileId", "platform", "status", "include"],
         "getAccount" => ["include"],
         "getAccountHealth" => [],
+        "createAccountHealthCheck" => [],
         "listAccountPosts" => ["limit", "cursor"],
         "listExternalPosts" => ["limit", "cursor", "include"],
         "getAccountRelationship" => ["refresh"],

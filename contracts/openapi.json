@@ -139,6 +139,64 @@
         }
       }
     },
+    "/api/admin/instagram/account-health": {
+      "get": {
+        "tags": [
+          "InstagramAccountHealth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountHealthReport"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountHealthReport"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountHealthReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/account-health/checks": {
+      "post": {
+        "tags": [
+          "InstagramAccountHealth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountHealthReport"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountHealthReport"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountHealthReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/automations": {
       "get": {
         "tags": [
@@ -1982,6 +2040,97 @@
   },
   "components": {
     "schemas": {
+      "Vitreum.Admin.InstagramAccountHealthReport": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "tokenValid": {
+            "type": "boolean"
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "canPost": {
+            "type": "boolean"
+          },
+          "analyticsSupported": {
+            "type": "boolean"
+          },
+          "canFetchAnalytics": {
+            "type": "boolean"
+          },
+          "needsReconnect": {
+            "type": "boolean"
+          },
+          "messagingRestricted": {
+            "type": "boolean"
+          },
+          "messagingPausedUntil": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishingBlocked": {
+            "type": "boolean"
+          },
+          "publishingRestriction": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastAnalyticsSyncAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "missingPermissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountPermission"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramAccountPermission": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "nullable": true
+          },
+          "granted": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramAutomationAction": {
         "enum": [
           0,
@@ -3963,6 +4112,9 @@
     },
     {
       "name": "GoogleAuth"
+    },
+    {
+      "name": "InstagramAccountHealth"
     },
     {
       "name": "InstagramAutomations"

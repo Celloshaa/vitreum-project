@@ -339,8 +339,8 @@
       "path": "/accounts/{accountId}/health-checks",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The connected customer can inspect the bound account's recorded health or explicitly probe Instagram for live health, permissions, issues and recommendations. The report carries account availability and restrictions without provider administrative identifiers or other platform data.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAccountHealthCheck"
@@ -352,17 +352,21 @@
           "entryPoint": "CheckAccountHealth"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.Check via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram account health → Check account now",
+      "tests": [
+        "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The current tenant's connected account supplies the account ID and the response account/platform are checked before projection.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },
@@ -13034,8 +13038,8 @@
       "path": "/accounts/{accountId}/health",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The connected customer can inspect the bound account's recorded health or explicitly probe Instagram for live health, permissions, issues and recommendations. The report carries account availability and restrictions without provider administrative identifiers or other platform data.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountHealth"
@@ -13043,21 +13047,25 @@
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "BoundAccountHealth"
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.Get via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram account health",
+      "tests": [
+        "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The current tenant's connected account supplies the account ID and the response account/platform are checked before projection.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },

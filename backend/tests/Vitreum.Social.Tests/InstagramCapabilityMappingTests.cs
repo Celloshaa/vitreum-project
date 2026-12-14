@@ -28,6 +28,7 @@ public sealed class InstagramCapabilityMappingTests
         InstagramRead[] reads =
         [
             new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(),
+            new BoundAccountHealth(), new CheckAccountHealth(),
             new AccountRelationship("person"), new AccountMention("mention", "comment"), new AccountMentions(),
             new AccountProfileLookup("user"), new MessagingProfile(), new WebhookSubscription(),
             new ValidateMedia("https://media.example/photo.jpg"), new MediaUploadLink("link"), new PublishingLimits(), new DailyUsage(),
@@ -44,7 +45,7 @@ public sealed class InstagramCapabilityMappingTests
         var post = new InstagramPost("caption", InstagramPostKind.Feed, [new("https://media.example/photo.jpg", "image/jpeg")]);
         InstagramCommand[] commands =
         [
-            new CheckAccountHealth(), new RepairWebhookSubscription(), new UpdateAccountSettings(DisplayName: "Brand"),
+            new RepairWebhookSubscription(), new UpdateAccountSettings(DisplayName: "Brand"),
             new UpdateMessagingProfileSettings(ClearMenu: true), new CreateMediaUploadLink(), new SetPostCommentSettings("post", true),
             new BeginUpload("photo.jpg", "image/jpeg"),
             new CompleteUpload("upload"), new PrepareMedia("https://media.example/photo.jpg"), new ValidatePost(post),

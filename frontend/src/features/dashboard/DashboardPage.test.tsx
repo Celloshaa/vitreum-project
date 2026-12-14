@@ -1,10 +1,23 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppError } from "@/api/errors";
 
 import DashboardPage from "./DashboardPage";
+
+const health = vi.hoisted(() => ({
+  stored: vi.fn().mockResolvedValue({ status: "healthy", canPost: true, analyticsSupported: true, canFetchAnalytics: true }),
+  live: vi.fn().mockResolvedValue({
+    status: "warning", needsReconnect: true, canPost: false, recommendations: ["Review Instagram account permissions."]
+  })
+}));
+
+vi.mock("@/api/instagramAccountHealth", () => ({
+  getInstagramAccountHealth: health.stored,
+  checkInstagramAccountHealth: health.live
+}));
 
 const hooks = {
   session: vi.fn(),
@@ -54,6 +67,20 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("button", { name: "Connect Instagram" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     expect(screen.queryByRole("link", { name: "Advanced Interaction" })).not.toBeInTheDocument();
+  });
+
+  it("shows stored account health and probes Instagram only when requested", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const details = screen.getByText("Instagram account health").closest("details");
+    if (!details) throw new Error("Missing account health disclosure");
+    details.open = true;
+    fireEvent(details, new Event("toggle"));
+    expect(await screen.findByText("Last recorded account health")).toBeInTheDocument();
+    expect(health.live).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Check account now" }));
+    expect(await screen.findByText("Review Instagram account permissions.")).toBeInTheDocument();
+    expect(screen.getByText("Publishing unavailable")).toBeInTheDocument();
+    expect(health.live).toHaveBeenCalledTimes(1);
   });
 
   it("turns provider capacity failures into a business-facing connection message", () => {

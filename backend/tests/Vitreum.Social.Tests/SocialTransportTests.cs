@@ -216,6 +216,55 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount()
+    {
+        var handler = new Handler
+        {
+            Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent("""{"id":"other","platform":"instagram","profileId":"profile"}""") }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var stored = Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", new BoundAccountHealth(), new()));
+        Assert.Equal("instagram_account_scope_mismatch", stored.Code);
+        Assert.EndsWith("/accounts/mine/health", handler.Path);
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        var live = Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", new CheckAccountHealth(), new()));
+        Assert.Equal("instagram_account_scope_mismatch", live.Code);
+        Assert.EndsWith("/accounts/mine/health-checks", handler.Path);
+        Assert.Equal(HttpMethod.Post, handler.Method);
+    }
+
+    [Fact]
+    public void LiveAccountHealthProjectsTheProviderPermissionVerdict()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"id":"mine","platform":"instagram","integrationLane":"instagram_login","username":"shop","displayName":"Shop",
+                     "ownerUserId":"owner","status":"warning",
+                     "tokenStatus":{"valid":true,"expiresAt":null,"expiresIn":null,"needsRefresh":false},
+                     "permissions":{"posting":[{"scope":"instagram_business_content_publish","granted":false,"required":true}],
+                                    "analytics":[],"optional":[],"canPost":false,"canFetchAnalytics":false,"analyticsSupported":true,
+                                    "missingRequired":["instagram_business_content_publish"],"scopeAreas":null},
+                     "issues":["Missing publishing permission"],"recommendations":["Review Instagram permissions"],
+                     "platformConnection":null,"lineWebhook":null,"sendCap":null,"push":null,"imapHealth":null,"sentItemsSync":null,
+                     "mailbox":null,"messagingRestriction":null,"publishingRestriction":null,"analyticsSync":null,"analyticsOff":null,
+                     "inboundActivity":null,"coexistenceHistorySync":null,"disconnectReason":null,"disconnectionType":null,
+                     "unhealthySince":null,"providerError":null}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var result = adapter.Read("mine", "profile", new CheckAccountHealth(), new())
+            .RequirePayload<InstagramProviderAccountHealthCheck>();
+        Assert.True(result.TokenStatus.Valid);
+        Assert.False(result.Permissions.CanPost);
+        Assert.Equal("instagram_business_content_publish", Assert.Single(result.Permissions.MissingRequired));
+        Assert.Equal("Review Instagram permissions", Assert.Single(result.Recommendations));
+    }
+
+    [Fact]
     public void MediaInspectionPostsTheUrlAndProjectsTheProviderDecision()
     {
         var handler = new Handler
@@ -312,11 +361,13 @@ public sealed class SocialTransportTests
     private sealed class Handler : HttpMessageHandler
     {
         internal int Calls; internal string? Body; internal string? Path; internal string? Key;
+        internal HttpMethod? Method;
         internal Func<HttpRequestMessage, HttpResponseMessage>? Respond;
         internal HttpResponseMessage Response = new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"resource\"}") };
         protected override HttpResponseMessage Send(HttpRequestMessage request,CancellationToken cancellationToken)
         {
-            Calls++; Path = request.RequestUri!.AbsoluteUri; Body = request.Content?.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
+            Calls++; Method = request.Method; Path = request.RequestUri!.AbsoluteUri;
+            Body = request.Content?.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
             Key = request.Headers.TryGetValues("Idempotency-Key",out var values) ? values.Single() : null;
             return Respond?.Invoke(request) ?? Response;
         }

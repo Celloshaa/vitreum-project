@@ -4,7 +4,6 @@ internal sealed partial class ZernioOperatingPort
 {
     internal static (HttpMethod Method, string Path, string Operation, object? Body) Map(string accountId, string profileId, InstagramCommand command) => command switch
     {
-        CheckAccountHealth => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/health-checks", "createAccountHealthCheck", null),
         RepairWebhookSubscription => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/webhook-subscription/repairs", "createWebhookSubscriptionRepair", null),
         UpdateAccountSettings c => (HttpMethod.Patch, $"/accounts/{Escape(accountId)}", "updateAccount",
             new { c.DisplayName, c.Username }),
@@ -195,6 +194,8 @@ internal sealed partial class ZernioOperatingPort
     {
         AccountCapabilities => ($"/accounts/{Escape(accountId)}/capabilities", "getAccountCapabilities"),
         AccountHealth => ("/account-health", "listAccountHealth"),
+        BoundAccountHealth => ($"/accounts/{Escape(accountId)}/health", "getAccountHealth"),
+        CheckAccountHealth => ($"/accounts/{Escape(accountId)}/health-checks", "createAccountHealthCheck"),
         AccountPosts => ($"/accounts/{Escape(accountId)}/posts", "listAccountPosts"),
         AccountStories => ($"/accounts/{Escape(accountId)}/stories", "listAccountStories"),
         AccountRelationship c => ($"/accounts/{Escape(accountId)}/relationships/{Escape(c.UserId)}", "getAccountRelationship"),
@@ -310,14 +311,24 @@ internal sealed partial class ZernioOperatingPort
                 if (request is Attachment attachment && attachment.ConversationId != ownedId)
                     path = $"/conversations/{Escape(ownedId)}/messages/{Escape(attachment.MessageId)}/attachments/{Escape(attachment.Index)}";
             }
-            // The provider uses POST for this inspection and creates no platform state.
-            var response = request is ValidateMedia media
-                ? client.Send<JsonElement>(HttpMethod.Post, path, mapped.Operation, new { url = media.Url })
-                : client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation);
+            // These provider POST endpoints inspect media and credentials without changing Instagram state.
+            var response = request switch
+            {
+                ValidateMedia media => client.Send<JsonElement>(HttpMethod.Post, path, mapped.Operation, new { url = media.Url }),
+                CheckAccountHealth => client.Send<JsonElement>(HttpMethod.Post, path, mapped.Operation),
+                _ => client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation)
+            };
             if (request is Conversation)
                 OwnedConversationId(response, accountId);
             if (request is Post)
                 RequireOwnedPost(response, accountId);
+            if (request is BoundAccountHealth or CheckAccountHealth)
+            {
+                var account = ResponseResource(response);
+                if (Read(account, "id") != accountId || Read(account, "platform") != "instagram" ||
+                    (request is BoundAccountHealth && Read(account, "profileId") != profileId))
+                    throw Refused("instagram_account_scope_mismatch");
+            }
             var projected = ProjectResponse(mapped.Operation, response);
             if (request is CommentAutomation detail)
             {

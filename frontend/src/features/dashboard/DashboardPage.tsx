@@ -12,6 +12,7 @@ import {
 } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
+import { InstagramAccountHealth } from "@/features/instagram/InstagramAccountHealth";
 
 function connectionMessage(error: unknown) {
   if (error instanceof AppError && error.code === "social.provider_billing_required") {
@@ -98,6 +99,8 @@ export default function DashboardPage() {
                 <p className="mt-1 text-lg font-semibold">@{instagram.data.username}</p>
               </div>
             ) : null}
+
+            {connected && <InstagramAccountHealth key={instagram.data?.username} username={instagram.data?.username} />}
 
             {connected ? (
               <p className="text-sm leading-6 text-foreground/65">

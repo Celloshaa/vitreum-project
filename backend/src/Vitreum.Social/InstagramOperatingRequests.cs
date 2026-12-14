@@ -5,6 +5,8 @@ public abstract record InstagramRead;
 public abstract record InstagramCommand;
 public sealed record AccountCapabilities() : InstagramRead;
 public sealed record AccountHealth(string? Status = null, bool IncludeSummary = false) : InstagramRead;
+public sealed record BoundAccountHealth() : InstagramRead;
+public sealed record CheckAccountHealth() : InstagramRead;
 public sealed record AccountPosts() : InstagramRead;
 public sealed record AccountStories(string Type = "story", bool IncludeExpired = false) : InstagramRead;
 public sealed record AccountRelationship(string UserId, bool Refresh = false) : InstagramRead;
@@ -58,7 +60,6 @@ public sealed record InboxMetrics(DateOnly? From = null, DateOnly? To = null) : 
 public sealed record PostWindow(string WindowId) : InstagramRead;
 public sealed record PostWindows(string? Status = null) : InstagramRead;
 public sealed record Job(string JobId) : InstagramRead;
-public sealed record CheckAccountHealth() : InstagramCommand;
 public sealed record RepairWebhookSubscription() : InstagramCommand;
 public sealed record UpdateAccountSettings(string? DisplayName = null, string? Username = null) : InstagramCommand;
 public sealed record UpdateMessagingProfileSettings(
