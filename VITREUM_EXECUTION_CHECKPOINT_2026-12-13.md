@@ -12,6 +12,26 @@ Authoritative architecture/task sources remain:
 - live Shrimp task state
 - current source/Git/CI/Development evidence
 
+## 2026-12-14 continuation checkpoint — ChatGPT -> original Codex session
+
+This checkpoint supersedes the old **progress baseline** below, not the architecture authorities.
+
+- Original Codex session: `01a26fe4-9ead-7ca1-95e4-447a64c92750`; resumed but idle/no post-resume turn after the prior out-of-credits failure.
+- Pre-handoff-doc implementation SHA: `5ed113156f33b8222313ee63f0437e6a4753857d`; `dev == origin/dev`; only `.developer/planner/tasks.json` dirty.
+- Canonical tasks `4500e18f-0ddf-4291-b8ac-9aa6522906f3` and `d7098941-99a8-4534-ae68-834f38a06784` both remain `in_progress`.
+- Task A matrix: **55 implemented / 105 missing** of 160 customer-usable; adapter 106, Admin 95, product 75, tests 75.
+- Takeover added nine source commits after `31b1acf`, ending at `5ed113156f33b8222313ee63f0437e6a4753857d`; the committed customer media delta closes upload-link create/read and direct upload create/complete.
+- `createMediaPreparation` remains open/uncommitted.
+- Provider/projection baseline is green at `8ba30bcb...` run **49288563144**.
+- Current candidate still has two localized hosted blockers:
+  - backend **49293180740**: `InstagramPublishingController.cs(192,56)` CS1503, `decimal?` cannot convert to `long?`;
+  - frontend **49293189988**: `InstagramPublishingMedia.tsx(138,12)` TS2322, nullable string not assignable to `string | undefined`.
+- On **49293180740**, product/Zernio verification itself is green.
+- Task B source was not changed during takeover; reuse its existing qualification evidence.
+- No final full verify/build/deploy/live acceptance was performed.
+- Exact resume: fix the two current candidate failures first; rerun only their invalidated scopes; then continue Task A from `createMediaPreparation`, remaining customer parity, organic live acceptance, and finally the existing Task B closure path.
+
+
 ## 1. Current baseline
 
 At the start of this checkpoint:

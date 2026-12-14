@@ -4,6 +4,26 @@ Date: 2026-12-13
 Branch: `dev`
 Status: **P1-02.12 ACCEPTED — P1-02.11 DEPLOYED / CURRENT / MOBILE TOUCH FIXED; TEMP PSIPHON US ACTIVE**
 
+## Current transfer override — 2026-12-14 — back to Codex
+
+This section is the current implementation-continuity override. Older browser/live sections below remain evidence unless contradicted here.
+
+- Original Codex session: `01a26fe4-9ead-7ca1-95e4-447a64c92750`. It is resumed in the TUI but idle: its last actual turn failed for credits, and there is no post-resume `turn_input` or source-mutating activity.
+- Implementation state before this documentation-only handoff commit: `dev == origin/dev == 5ed113156f33b8222313ee63f0437e6a4753857d`, with only `.developer/planner/tasks.json` dirty. Preserve that planner file.
+- Both delegated tasks remain `in_progress`: Task A `4500e18f-0ddf-4291-b8ac-9aa6522906f3`; Task B `d7098941-99a8-4534-ae68-834f38a06784`.
+- Task A matrix is now **55/160 implemented, 105 missing**, adapter **106**, Admin **95**, product **75**, tests **75**.
+- ChatGPT added the upload-link and browser-direct upload customer paths plus current Zernio request/webhook/projection refreshes after the prior `31b1acf` Codex stop point.
+- Implemented media rows: `createMediaUploadLink`, `getMediaUploadLink`, `createMediaUpload`, `completeMediaUpload`.
+- `createMediaPreparation` remains **missing_must_implement**; no preparation implementation is committed.
+- Reusable green baseline: `8ba30bcb...` run **49288563144** passed backend/tests/OpenAPI/live Zernio drift/typed projection/product-Zernio.
+- Current implementation SHA `5ed113156f33b8222313ee63f0437e6a4753857d` is **not green**:
+  - run **49293180740**: product/Zernio verification green, backend build fails `InstagramPublishingController.cs(192,56)` with `decimal?` -> `long?` CS1503;
+  - run **49293189988**: frontend typecheck fails `InstagramPublishingMedia.tsx(138,12)` with nullable-string TS2322.
+- First Codex action: repair only those two proven failures and rerun only the invalidated scopes. Then continue Task A with `createMediaPreparation` and the remaining 105 customer parity rows.
+- Task B was not modified during this takeover. Preserve all existing FloeBrowser `DOMBrowserView` qualification evidence; real `@vitreum_1` mobile acceptance and off-host durable restore remain open.
+- No final full Verify, canonical build, Development deployment or final live acceptance was performed during this takeover.
+
+
 ## Architecture override — 2026-12-13
 
 This section supersedes any older contradictory browser-presentation wording later in this Handoff.

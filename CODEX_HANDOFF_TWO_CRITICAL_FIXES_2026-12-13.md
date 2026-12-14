@@ -4,6 +4,92 @@ Date: 2026-12-13
 Repository: `vitreum`
 Branch: `dev`
 
+## RESUME UPDATE — 2026-12-14 — RETURN TO THE SAME CODEX SESSION
+
+This section is the authoritative progress delta for resuming Codex session `01a26fe4-9ead-7ca1-95e4-447a64c92750`. It supersedes stale progress/status statements below, but **does not change** the frozen Task A/Task B architecture or completion criteria.
+
+### Collision-safe session state
+
+- The original Codex TUI was resumed at 2026-12-14 13:29 UTC with `codex --no-daemon resume 01a26fe4-9ead-7ca1-95e4-447a64c92750`.
+- Its last actual turn remains `01a273bc-4924-7fe3-93d2-575ec8d57aaf`, which ended with **"Your workspace is out of credits. Add credits to continue."**
+- After resume, persistent Codex logs contain only `thread/resume` / shell-snapshot initialization. There is **no later `turn_input` or source-mutating tool activity**.
+- The resumed Codex process has no open Vitreum repository file descriptors. It is safe to resume from the repository state below after re-fetching `origin/dev`.
+
+### Exact implementation state handed back to Codex
+
+Before this documentation-only handoff update:
+
+- `dev == origin/dev == 5ed113156f33b8222313ee63f0437e6a4753857d`;
+- ahead/behind = `0/0`;
+- the only dirty file is the pre-existing task authority `.developer/planner/tasks.json`;
+- preserve that file exactly; do not reset, stash, clean, overwrite, absorb or stage it;
+- canonical Task A `4500e18f-0ddf-4291-b8ac-9aa6522906f3` remains `in_progress`;
+- canonical Task B `d7098941-99a8-4534-ae68-834f38a06784` remains `in_progress`.
+
+ChatGPT took over after Codex stopped at `31b1acfd28adf36123a08b55259fa92d28dd40b0`. The following source commits were added on `dev` while Codex was unavailable:
+
+1. `6e5bb1a6bf0067565cca0f8bfaf563f4f60da131` — Add Instagram media upload-link workflow
+2. `55932c80e66bfde9dafdaa2216e4f0f0f060a5a4` — Sync Instagram upload-link OpenAPI contract
+3. `35c18d249f53c02bfe3e49f357f05effe61d0658` — Review current Zernio request and webhook drift
+4. `00d95f853ab5e2d455ae2b6519f0845714856313` — Refresh current Zernio request review
+5. `3bb468d095538ed62785627374b5bc85a62ff8d8` — Review remaining Zernio request drift
+6. `3a43f9f4ca7d9dd99dc0af44a73313edc7878726` — Refresh Zernio typed projection
+7. `8ba30bcb1938e7d763b1fafcf30d7b9421e1afca` — Update Zernio projection fixtures
+8. `cdc1c910d64072b49f3c4c7158aa888acc006651` — Add direct Instagram media upload workflow
+9. `5ed113156f33b8222313ee63f0437e6a4753857d` — Narrow media upload ticket types
+
+Current single capability matrix authority:
+
+- 210 reviewed operations;
+- 160 `customerUsable=true`;
+- **55 implemented / 105 missing_must_implement**;
+- adapter mappings: **106/160**;
+- Admin reachability: **95/160**;
+- product reachability: **75/160**;
+- tests: **75/160**.
+
+Compared with the `31b1acf` takeover point, this is **+4 implemented** and **-4 missing**, with product/test reachability **71 -> 75**. Adapter/Admin coverage is unchanged.
+
+The media-upload work now committed as implemented is:
+
+- `createMediaUploadLink`;
+- `getMediaUploadLink`;
+- `createMediaUpload`;
+- `completeMediaUpload`.
+
+`createMediaPreparation` was investigated during takeover but **was not committed** and remains `missing_must_implement` with no product reachability/tests. Treat the repository/matrix as authority; do not assume any transient uncommitted preparation experiment exists.
+
+### Hosted evidence and current blocking failures
+
+Reusable green evidence:
+
+- `8ba30bcb...` targeted Verify Vitreum run **49288563144** succeeded: backend build/tests, generated OpenAPI, NuGet lock check, live Zernio v2 drift, typed projection completeness, and product Zernio verification all passed.
+- On current implementation SHA `5ed113156f33b8222313ee63f0437e6a4753857d`, run **49293180740** has `product-verify=success`; its **Zernio verification step passed**.
+
+The current source candidate is **not hosted-green yet**. Repair these two exact failures before implementing more capability rows:
+
+1. Backend targeted run **49293180740** fails at `Build backend`:
+   - `backend/src/Vitreum.Admin/InstagramPublishingController.cs(192,56)`
+   - `CS1503: Argument 3: cannot convert from 'decimal?' to 'long?'`.
+2. Frontend targeted run **49293189988** fails at `Typecheck frontend`:
+   - `frontend/src/features/instagram/InstagramPublishingMedia.tsx(138,12)`
+   - `TS2322: Type 'string | null | undefined' is not assignable to type 'string | undefined'`.
+   - Run **49290748823** failed at the same frontend typecheck scope earlier.
+
+Do **not** call the direct-upload batch accepted until those exact scopes are repaired and rerun successfully. Do not rerun the already-green unchanged Zernio/provider/projection gates just for reassurance.
+
+### Exact continuation order
+
+1. Re-fetch `origin/dev` and establish the true current HEAD. This handoff update itself is documentation-only and may advance `dev` beyond implementation SHA `5ed113156f33b8222313ee63f0437e6a4753857d`; do not confuse that docs commit with a new implementation candidate.
+2. Preserve `.developer/planner/tasks.json` and the two canonical task identities.
+3. Fix only the two proven current-head compile/type errors above, commit/push a minimal coherent repair, and rerun only the invalidated targeted backend/Zernio and frontend scopes.
+4. Once the direct-upload batch is genuinely green, continue Task A from **`createMediaPreparation`** using the current live provider contract and existing publishing composer. Do not create a synthetic/generic media API or polling architecture.
+5. Continue the remaining **105** customer-usable parity rows in small coherent batches with current provider evidence, typed/provider-neutral contracts, existing product/Admin reachability, focused tests and same-batch matrix updates.
+6. Keep the existing organic real-Instagram interaction requirement for final Task A live acceptance; fixtures/provider tests do not replace it.
+7. No Task B source implementation was changed during this ChatGPT takeover. Resume Task B from its existing accepted FloeBrowser evidence and open live-acceptance/off-host-restore criteria below; do not replay already-green browser qualification gates.
+8. No final full Verify/build/deploy/live acceptance was completed during this takeover.
+
+
 The owner authorizes Codex to work directly on `dev` for this mission.
 
 This handoff has exactly two implementation scopes:
