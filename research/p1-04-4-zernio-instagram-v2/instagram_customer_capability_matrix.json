@@ -13228,40 +13228,57 @@
       "path": "/accounts/{accountId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Vitreum has the official connection or disconnect flow. Full equivalence to the customer-relevant parts of this request is pending field and account-restriction verification.",
+      "status": "implemented",
+      "reason": "Typed account read is consumable through authenticated Admin and the connection-details product surface. Exact account/profile/platform checks protect the current binding; list scope is the tenant-owned provider profile created by InstagramConnectionService. Provider pagination, status distinctions and first-page capped health summary precision are preserved.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getAccount"
+        "operationId": "getAccount",
+        "reviewedOpenApiVersion": "2.20261214.174954"
       },
       "requestSha256": "37130e3caca1fca45f5ab320c701f887ad30ccab64b8421622420890801e40f2",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "AccountConnection"
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionsController.Current → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → Instagram connection details; connection filters/pagination and health status/pagination",
+      "tests": [
+        "SocialTransportTests.ConnectionReadsPreserveScopeFiltersAndProviderPagination",
+        "SocialTransportTests.ProfileHealthKeepsEmptyFilteredPagesAndSummaryPrecision",
+        "AdminInstagramOperationsTests.ConnectionReadsUseOnlyTheAuthenticatedTenantAndTypedQueries",
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "InstagramConnections.test.tsx loads real connection state and preserves filters across empty paginated results"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Caller cannot substitute an account ID; response must match bound account, tenant profile and Instagram.",
+          "vitreumField": "AccountConnection: account ID from the authenticated tenant binding"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Relevant expansions are always requested and projected as typed fields. Provider-opaque metadata/capabilities dictionaries stay at the transport boundary; adsStatus is outside the Instagram social connection and no generic data bag is exposed.",
+          "vitreumField": "Always permissions,inboundActivity,profile; typed AccountCapabilities supplies the equivalent Instagram capability view"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49361590667,
+        "backendSha": "fb1400cfd04097f598b6cbf4b834dd5ddfd7c2f7",
+        "frontendRun": 49362021917,
+        "frontendSha": "bd40e07680bda7e9e31728d23fefe76e531227f5",
+        "reuseReason": "Follow-up changes only frontend test mocks and awaiting asynchronous pagination; backend source and generated OpenAPI are unchanged. No live Zernio drift or production acceptance is claimed by these focused scopes.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "account",
@@ -16767,22 +16784,29 @@
       "path": "/account-health",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Typed account read is consumable through authenticated Admin and the connection-details product surface. Exact account/profile/platform checks protect the current binding; list scope is the tenant-owned provider profile created by InstagramConnectionService. Provider pagination, status distinctions and first-page capped health summary precision are preserved.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAccountHealth"
+        "operationId": "listAccountHealth",
+        "reviewedOpenApiVersion": "2.20261214.174954"
       },
-      "requestSha256": "b2c689ec519fa4dbcfb69a4795319c62e6bc56668a45ed7c9752aa34d3e97139",
+      "requestSha256": "04686a6609f220e34ea74b54171996d5c8693950ffd6c766ea6c7781ea699336",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "AccountHealth"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionsController.Health → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → Instagram connection details; connection filters/pagination and health status/pagination",
+      "tests": [
+        "SocialTransportTests.ConnectionReadsPreserveScopeFiltersAndProviderPagination",
+        "SocialTransportTests.ProfileHealthKeepsEmptyFilteredPagesAndSummaryPrecision",
+        "AdminInstagramOperationsTests.ConnectionReadsUseOnlyTheAuthenticatedTenantAndTypedQueries",
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "InstagramConnections.test.tsx loads real connection state and preserves filters across empty paginated results"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -16790,9 +16814,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "Validated range 1–100 with provider cursor semantics.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -16800,17 +16825,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "Opaque provider next cursor is retained even for an empty status-filtered page; UI preserves submitted filters across pages.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "InstagramConnectionService creates the provider profile per tenant; no caller profile override; every returned row must match that profile.",
+          "vitreumField": "Bound provider profile from InstagramOperatingPlane"
         },
         {
           "field": "query.platform",
@@ -16819,8 +16846,9 @@
             "maxLength": 50,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "The Instagram operating plane selects exactly Instagram; multi-platform intersection cannot widen this scope.",
+          "vitreumField": "Fixed platform=instagram and category=social (account list)"
         },
         {
           "field": "query.status",
@@ -16832,20 +16860,30 @@
               "error"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Only with profileId. A page keeps the accounts of its slice of the list that have this status, so it can hold fewer than limit: keep following nextCursor.",
-          "providerDescription": "Only with profileId. A page keeps the accounts of its slice of the list that have this status, so it can hold fewer than limit: keep following nextCursor."
+          "status": "implemented",
+          "reason": "Typed filter is validated and forwarded using the current provider semantics, without treating needsReconnection as disconnected or hiding over-limit accounts unconditionally.",
+          "providerDescription": "Only with profileId. A page keeps the accounts of its slice of the list that have this status, so it can hold fewer than limit: keep following nextCursor.",
+          "vitreumField": "AccountHealth.Status"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "summary adds the status counts of the scope on the first page, counted over at most 1000 accounts.",
-          "providerDescription": "summary adds the status counts of the scope on the first page, counted over at most 1000 accounts."
+          "status": "implemented",
+          "reason": "Requests summary only on first page; preserves exact/atLeast precision and provider counts without reconstructing totals.",
+          "providerDescription": "summary adds the status counts of the scope on the first page, counted over at most 1000 accounts.",
+          "vitreumField": "AccountHealth.IncludeSummary"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49361590667,
+        "backendSha": "fb1400cfd04097f598b6cbf4b834dd5ddfd7c2f7",
+        "frontendRun": 49362021917,
+        "frontendSha": "bd40e07680bda7e9e31728d23fefe76e531227f5",
+        "reuseReason": "Follow-up changes only frontend test mocks and awaiting asynchronous pagination; backend source and generated OpenAPI are unchanged. No live Zernio drift or production acceptance is claimed by these focused scopes.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "Ads",
@@ -17141,29 +17179,31 @@
       "path": "/accounts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Typed account read is consumable through authenticated Admin and the connection-details product surface. Exact account/profile/platform checks protect the current binding; list scope is the tenant-owned provider profile created by InstagramConnectionService. Provider pagination, status distinctions and first-page capped health summary precision are preserved.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccounts",
-        "reviewedOpenApiVersion": "2.20261214.132846",
+        "reviewedOpenApiVersion": "2.20261214.174954",
         "operationSummary": "List accounts",
         "contractDelta": "Provider adds multi-platform, account category and hidden-account filters. The product continues to use the exact Instagram binding."
       },
-      "requestSha256": "0862facb8aa2ef3773dd248557540eb2309dc3e3a2f90b0789f4f0e608aad10b",
+      "requestSha256": "909f7d193281d986732df33cd24b2658212dae2f610bfd7c25fac5e39f901f66",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
-        },
-        {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "AccountConnections"
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionsController.List → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → Instagram connection details; connection filters/pagination and health status/pagination",
+      "tests": [
+        "SocialTransportTests.ConnectionReadsPreserveScopeFiltersAndProviderPagination",
+        "SocialTransportTests.ProfileHealthKeepsEmptyFilteredPagesAndSummaryPrecision",
+        "AdminInstagramOperationsTests.ConnectionReadsUseOnlyTheAuthenticatedTenantAndTypedQueries",
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "InstagramConnections.test.tsx loads real connection state and preserves filters across empty paginated results"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -17171,9 +17211,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "Validated range 1–100 with provider cursor semantics.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17181,17 +17222,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "Opaque provider next cursor is retained even for an empty status-filtered page; UI preserves submitted filters across pages.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "InstagramConnectionService creates the provider profile per tenant; no caller profile override; every returned row must match that profile.",
+          "vitreumField": "Bound provider profile from InstagramOperatingPlane"
         },
         {
           "field": "query.platform",
@@ -17200,8 +17243,9 @@
             "maxLength": 50,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "The Instagram operating plane selects exactly Instagram; multi-platform intersection cannot widen this scope.",
+          "vitreumField": "Fixed platform=instagram and category=social (account list)"
         },
         {
           "field": "query.platforms",
@@ -17209,9 +17253,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated platforms, up to 50, listed together.",
-          "providerDescription": "Comma-separated platforms, up to 50, listed together."
+          "status": "implemented_equivalent",
+          "reason": "The Instagram operating plane selects exactly Instagram; multi-platform intersection cannot widen this scope.",
+          "providerDescription": "Comma-separated platforms, up to 50, listed together.",
+          "vitreumField": "Fixed platform=instagram and category=social (account list)"
         },
         {
           "field": "query.status",
@@ -17223,9 +17268,10 @@
               "parked"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Only with profileId. `disconnected`: accounts that must be reconnected. `parked`: accounts the owner parked.",
-          "providerDescription": "Only with profileId. As v1 `status`: `disconnected` lists the inactive accounts and those whose token expired where expiry counts. An active account flagged `needsReconnection` stays under `connected`, or `parked` when the owner parked it."
+          "status": "implemented",
+          "reason": "Typed filter is validated and forwarded using the current provider semantics, without treating needsReconnection as disconnected or hiding over-limit accounts unconditionally.",
+          "providerDescription": "Only with profileId. As v1 `status`: `disconnected` lists the inactive accounts and those whose token expired where expiry counts. An active account flagged `needsReconnection` stays under `connected`, or `parked` when the owner parked it.",
+          "vitreumField": "AccountConnections.Status"
         },
         {
           "field": "query.category",
@@ -17241,37 +17287,62 @@
               "workspace"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Only accounts of this kind. `ads`: ad platforms. `communication`: WhatsApp, Telegram, Discord, Slack, iMessage, LINE and WeChat. `blogs`: Shopify, WordPress, Wix, Webflow and hosted blogs. `crm`: HubSpot, Salesforce and HighLevel. `analytics`: analytics, payment and conversion destinations. `workspace`: Google, Microsoft and IMAP mailboxes. `social`: every other platform.",
-          "providerDescription": "Only accounts of this kind. `ads`: ad platforms. `communication`: WhatsApp, Telegram, Discord, Slack, iMessage, LINE and WeChat. `blogs`: Shopify, WordPress, Wix, Webflow and hosted blogs. `crm`: HubSpot, Salesforce and HighLevel. `analytics`: analytics, payment and conversion destinations. `workspace`: Google, Microsoft and IMAP mailboxes. `social`: every other platform."
+          "status": "implemented_equivalent",
+          "reason": "The Instagram operating plane selects exactly Instagram; multi-platform intersection cannot widen this scope.",
+          "providerDescription": "Only accounts of this kind. `ads`: ad platforms. `communication`: WhatsApp, Telegram, Discord, Slack, iMessage, LINE and WeChat. `blogs`: Shopify, WordPress, Wix, Webflow and hosted blogs. `crm`: HubSpot, Salesforce and HighLevel. `analytics`: analytics, payment and conversion destinations. `workspace`: Google, Microsoft and IMAP mailboxes. `social`: every other platform.",
+          "vitreumField": "Fixed platform=instagram and category=social (account list)"
         },
         {
           "field": "query.excludeHidden",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "Leave out the accounts the dashboard does not show as connections: posting accounts with `isEnabled: false` (ads accounts always stay) and the internal `sms` and `phone` accounts behind each phone number.",
-          "providerDescription": "Leave out the accounts the dashboard does not show as connections: posting accounts with `isEnabled: false` (ads accounts always stay) and the internal `sms` and `phone` accounts behind each phone number."
+          "status": "implemented",
+          "reason": "Typed filter is validated and forwarded using the current provider semantics, without treating needsReconnection as disconnected or hiding over-limit accounts unconditionally.",
+          "providerDescription": "Leave out the accounts the dashboard does not show as connections: posting accounts with `isEnabled: false` (ads accounts always stay) and the internal `sms` and `phone` accounts behind each phone number.",
+          "vitreumField": "AccountConnections.ExcludeHidden"
         },
         {
           "field": "query.includeOverLimit",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "Also list the accounts of profiles beyond the plan profile limit.",
-          "providerDescription": "Also list the accounts of profiles beyond the plan profile limit."
+          "status": "implemented",
+          "reason": "Typed filter is validated and forwarded using the current provider semantics, without treating needsReconnection as disconnected or hiding over-limit accounts unconditionally.",
+          "providerDescription": "Also list the accounts of profiles beyond the plan profile limit.",
+          "vitreumField": "AccountConnections.IncludeOverLimit"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Relevant expansions are always requested and projected as typed fields. Provider-opaque metadata/capabilities dictionaries stay at the transport boundary; adsStatus is outside the Instagram social connection and no generic data bag is exposed.",
+          "vitreumField": "Always permissions,inboundActivity,profile; typed AccountCapabilities supplies the equivalent Instagram capability view"
+        },
+        {
+          "field": "query.search",
+          "schema": {
+            "description": "Text of 1 to 100 characters. A 24-character hexadecimal value matches only the account with that `id`. Any other text matches the accounts whose `username`, `displayName` or `platformUserId` contains it, ignoring case; `%` and `_` match themselves.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "providerDescription": "Text of 1 to 100 characters. A 24-character hexadecimal value matches only the account with that `id`. Any other text matches the accounts whose `username`, `displayName` or `platformUserId` contains it, ignoring case; `%` and `_` match themselves.",
+          "status": "implemented",
+          "vitreumField": "AccountConnections.Search",
+          "reason": "Typed filter is validated and forwarded using the current provider semantics, without treating needsReconnection as disconnected or hiding over-limit accounts unconditionally."
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49361590667,
+        "backendSha": "fb1400cfd04097f598b6cbf4b834dd5ddfd7c2f7",
+        "frontendRun": 49362021917,
+        "frontendSha": "bd40e07680bda7e9e31728d23fefe76e531227f5",
+        "reuseReason": "Follow-up changes only frontend test mocks and awaiting asynchronous pagination; backend source and generated OpenAPI are unchanged. No live Zernio drift or production acceptance is claimed by these focused scopes.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "Ads",
