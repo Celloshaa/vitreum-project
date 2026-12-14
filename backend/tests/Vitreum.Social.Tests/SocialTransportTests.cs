@@ -586,6 +586,34 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InstagramProfileLookupKeepsDocumentedBusinessDiscoveryFieldsAndChecksTheRequestedHandle()
+    {
+        const string payload = """
+            {"platform":"instagram","profile":{"id":"business","username":"Creator","followersCount":100},
+             "media":[{"id":"carousel","mediaType":"CAROUSEL_ALBUM","likeCount":null,
+                       "children":[{"id":"slide","mediaType":"IMAGE","mediaUrl":"https://media.example/slide"}]}],
+             "pagination":{"nextCursor":"older","hasMore":true}}
+            """;
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var result = adapter.Read("mine", "profile", new AccountProfileLookup("creator"), new("current", 12))
+            .RequirePayload<InstagramProfileDiscovery>();
+        Assert.Contains("/accounts/mine/profile-lookups?", handler.Path);
+        Assert.Contains("cursor=current", handler.Path);
+        Assert.Contains("username=creator", handler.Path);
+        Assert.Equal("older", result.NextCursor);
+        Assert.Equal(100, result.Profile.FollowersCount);
+        var media = Assert.Single(result.Media);
+        Assert.Null(media.LikeCount);
+        Assert.Equal("slide", Assert.Single(media.Children!).Id);
+        Assert.Equal("instagram_profile_lookup_mismatch", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("mine", "profile", new AccountProfileLookup("other"), new())).Code);
+    }
+
+    [Fact]
     public void PublishingValidationInspectsTheBoundPayloadWithoutCreatingAPost()
     {
         const string report = """

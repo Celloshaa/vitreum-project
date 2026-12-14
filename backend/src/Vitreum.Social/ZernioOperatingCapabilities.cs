@@ -363,6 +363,9 @@ internal sealed partial class ZernioOperatingPort
         }
         if (request is AccountProfileLookup lookup)
         {
+            if (lookup.Username.Length is < 1 or > 30 ||
+                lookup.Username.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('.' or '_')))
+                throw Refused("instagram_profile_lookup_invalid");
             query["username"] = lookup.Username;
             query["limit"] = Math.Min(25, page.Size).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -464,6 +467,24 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is AccountProfileLookup profileLookup)
+            {
+                var match = projected.RequirePayload<InstagramProviderProfileLookup>().Option1;
+                if (match is null || match.Platform != "instagram" ||
+                    !string.Equals(match.Profile.Username, profileLookup.Username, StringComparison.OrdinalIgnoreCase))
+                    throw Refused("instagram_profile_lookup_mismatch");
+                try
+                {
+                    var source = ResponseResource(response);
+                    var matchedProfile = source.GetProperty("profile").Deserialize<InstagramDiscoveredProfile>(ZernioV2Client.JsonOptions)!;
+                    var media = source.GetProperty("media").Deserialize<InstagramDiscoveredMedia[]>(ZernioV2Client.JsonOptions)!;
+                    return projected with { Payload = new InstagramProfileDiscovery(matchedProfile, media, match.Pagination.NextCursor) };
+                }
+                catch (JsonException)
+                {
+                    throw Refused("instagram_profile_lookup_schema_drift");
+                }
+            }
             if (request is ValidatePost)
             {
                 var validation = projected.RequirePayload<InstagramProviderPostValidation>();

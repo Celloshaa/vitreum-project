@@ -15819,8 +15819,8 @@
       "path": "/accounts/{accountId}/profile-lookups",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The Dashboard looks up public Instagram Business and Creator profiles through the bound account. Zernio requires Facebook Login and supplies media pagination. Known optional response fields follow the operation’s explicitly linked v1 InstagramBusinessDiscovery schema.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getProfileLookup"
@@ -15832,18 +15832,22 @@
           "entryPoint": "AccountProfileLookup"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramProfilesController.Lookup → AdminInstagramOperations.ReadAsync",
+      "productReachability": "Dashboard → Look up an Instagram professional profile",
+      "tests": [
+        "SocialTransportTests.InstagramProfileLookupKeepsDocumentedBusinessDiscoveryFieldsAndChecksTheRequestedHandle",
+        "DashboardPage.test.tsx looks up a public professional profile and pages through its media"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "An Instagram account connected with Facebook Login, or a LinkedIn account connected through Zernio's LinkedIn app.",
-          "providerDescription": "An Instagram account connected with Facebook Login, or a LinkedIn account connected through Zernio's LinkedIn app."
+          "status": "implemented",
+          "reason": "The operating plane resolves the bound Instagram account.",
+          "providerDescription": "An Instagram account connected with Facebook Login, or a LinkedIn account connected through Zernio's LinkedIn app.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.username",
@@ -15851,7 +15855,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The Admin path accepts the Instagram handle with or without a leading @. The adapter verifies the returned handle.",
           "providerDescription": "Instagram: the handle to look up, with or without the leading @.",
           "vitreumField": "AccountProfileLookup.Username"
         },
@@ -15861,8 +15865,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "LinkedIn: the profile or company URL to turn into a mention (urn and mentionFormat).",
+          "status": "not_instagram",
+          "reason": "The Zernio v2 operation documents URLs only for LinkedIn profile and company resolution.",
           "providerDescription": "LinkedIn: the profile or company URL to turn into a mention (urn and mentionFormat)."
         },
         {
@@ -15870,8 +15874,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "LinkedIn, a person only: the name to show in the mention instead of the one LinkedIn gives. Empty or blank counts as absent.",
+          "status": "not_instagram",
+          "reason": "The provider only accepts displayName for a LinkedIn person mention.",
           "providerDescription": "LinkedIn, a person only: the name to show in the mention instead of the one LinkedIn gives. Empty or blank counts as absent."
         },
         {
@@ -15881,7 +15885,7 @@
             "maximum": 25
           },
           "status": "implemented",
-          "reason": "The adapter clamps the count of included media to the provider maximum of 25.",
+          "reason": "Media pagination honors the provider limit of 1 to 25.",
           "providerDescription": "Newest media to include, 1 to 25. Defaults to 12.",
           "vitreumField": "SocialPageRequest.Size"
         },
@@ -15891,9 +15895,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "The current Instagram profile lookup contract supports pagination, but Vitreum has not yet bound nextCursor through the typed customer lookup request.",
-          "providerDescription": "Instagram: pagination.nextCursor of the previous lookup, sent with the same username and limit, to read the older media."
+          "status": "implemented",
+          "reason": "The product sends the matching handle and page size with the returned media cursor.",
+          "providerDescription": "Instagram: pagination.nextCursor of the previous lookup, sent with the same username and limit, to read the older media.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },

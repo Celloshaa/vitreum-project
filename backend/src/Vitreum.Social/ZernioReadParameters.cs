@@ -25,7 +25,7 @@ internal static class ZernioReadParameters
         "getAccountCapabilities" => [],
         "getPublishingLimits" => ["mediaType"],
         "getAccountDailyPostUsage" => ["date"],
-        "getProfileLookup" => ["username", "url", "displayName", "limit"],
+        "getProfileLookup" => ["username", "limit", "cursor"],
         "listSounds" => ["type", "q", "countryCode"],
         "getSound" => [],
         "listAccountMentions" => ["limit", "cursor", "type"],

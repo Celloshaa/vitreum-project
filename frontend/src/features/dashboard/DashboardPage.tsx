@@ -14,6 +14,7 @@ import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { InstagramAccountHealth } from "@/features/instagram/InstagramAccountHealth";
 import { InstagramMetrics } from "@/features/instagram/InstagramMetrics";
+import { InstagramProfileLookup } from "@/features/instagram/InstagramProfileLookup";
 import { InstagramStories } from "@/features/instagram/InstagramStories";
 
 function connectionMessage(error: unknown) {
@@ -105,6 +106,7 @@ export default function DashboardPage() {
             {connected && <InstagramAccountHealth key={instagram.data?.username} username={instagram.data?.username} />}
             {connected && <InstagramMetrics key={`metrics-${instagram.data?.username ?? ""}`} username={instagram.data?.username} />}
             {connected && <InstagramStories key={`stories-${instagram.data?.username ?? ""}`} username={instagram.data?.username} />}
+            {connected && <InstagramProfileLookup key={`lookup-${instagram.data?.username ?? ""}`} />}
 
             {connected ? (
               <p className="text-sm leading-6 text-foreground/65">

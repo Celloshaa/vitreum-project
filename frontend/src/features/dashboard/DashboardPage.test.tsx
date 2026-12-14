@@ -31,6 +31,10 @@ const metrics = vi.hoisted(() => ({
 const stories = vi.hoisted(() => vi.fn().mockResolvedValue([
   { id: "retained-story", mediaType: "IMAGE", expired: true, metrics: [{ name: "views", value: 24 }] }
 ]));
+const lookupProfile = vi.hoisted(() => vi.fn().mockResolvedValue({
+  profile: { username: "creator", name: "Creator", followersCount: 100 },
+  media: [{ id: "media", caption: "Carousel preview" }], nextCursor: "older"
+}));
 
 vi.mock("@/api/instagramAccountHealth", () => ({
   getInstagramAccountHealth: health.stored,
@@ -46,6 +50,7 @@ vi.mock("@/api/instagramMetrics", () => ({
   getInstagramInsights: metrics.insights
 }));
 vi.mock("@/api/instagramStories", () => ({ getInstagramStories: stories }));
+vi.mock("@/api/instagramProfiles", () => ({ lookupInstagramProfile: lookupProfile }));
 
 const hooks = {
   session: vi.fn(),
@@ -133,6 +138,21 @@ describe("DashboardPage", () => {
     fireEvent.click(repair);
     expect(await screen.findByText("Instagram confirmed the repair request.")).toBeInTheDocument();
     expect(health.repair).toHaveBeenLastCalledWith(expect.any(String));
+  });
+
+  it("looks up a public professional profile and pages through its media", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const lookup = screen.getByText("Look up an Instagram professional profile").closest("details");
+    if (!lookup) throw new Error("Missing professional profile lookup");
+    lookup.open = true;
+    fireEvent(lookup, new Event("toggle"));
+    fireEvent.change(await screen.findByLabelText("Instagram username"), { target: { value: "@creator" } });
+    fireEvent.click(screen.getByRole("button", { name: "Look up profile" }));
+    expect(await screen.findByText("100 followers")).toBeInTheDocument();
+    expect(screen.getByText("Carousel preview")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Older profile media" }));
+    await screen.findByRole("button", { name: "Newest profile media" });
+    expect(lookupProfile).toHaveBeenLastCalledWith("@creator", "older");
   });
 
   it("requests bound Instagram account analytics with the selected date and grouping", async () => {
