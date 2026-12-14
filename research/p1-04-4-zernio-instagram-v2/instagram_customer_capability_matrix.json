@@ -3031,10 +3031,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountMessagingAd",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.103443",
         "operationSummary": "Create a click-to-message or click-to-call ad in a Meta ad account"
       },
-      "requestSha256": "1c667c6210195b7dbc6b91ebd2c058eeb79314370344d3219a2ad5bc19f25904",
+      "requestSha256": "779ac5430c4f6d9126236e7ddfc1ccb2cfd44c72d356d1155a6826b8205bc17f",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -8070,9 +8070,10 @@
       "reason": "Vitreum has the official connection or disconnect flow. Full equivalence to the customer-relevant parts of this request is pending field and account-restriction verification.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createConnection"
+        "operationId": "createConnection",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "06e8ee3218553ffb895cf64b5e5411b9727888a894d4f7463490b70161945d5e",
+      "requestSha256": "653693c5753f8ef306c59b72582d6a9a467db6c65e81045c1ef48a22c6b09650",
       "adapterMappings": [
         {
           "file": "ZernioGateway.cs",
@@ -9719,9 +9720,10 @@
       "reason": "A product path exists. Open payload rows include cloud drive asset references and other cross-cutting features. Remaining options need product and live acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPost"
+        "operationId": "createPost",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "55e64cdc59727b4e25b0fea91dcae2dd91033795bdd18d7ff6a55d9c9c7bcc2c",
+      "requestSha256": "ab3fa10098e692ed2b609ba5365f220a8d40f817ae33c27df61f2a18e9a2639f",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -11006,9 +11008,10 @@
       "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPostPlatformDeletion"
+        "operationId": "createPostPlatformDeletion",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "d227432f8dd602bdf98e105e9c73618033b9f983ae3ddb6972748655d3c8b5c2",
+      "requestSha256": "22856dc97e71b2f78ef088382f732b60ec32927c04ef730954b817613655593d",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -11914,10 +11917,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhook",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.103443",
         "operationSummary": "Create a webhook"
       },
-      "requestSha256": "9c378ed64b3ed7be4564363fea93f4b0d8dc0d54f6ef184dea89fb27e32dd133",
+      "requestSha256": "abd401f7e1d0722df3fb4b2fefe7d5fb2e4c1ae7123b355ecfa6aa314767ae77",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13303,10 +13306,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAd",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.103443",
         "operationSummary": "Read an ad as Zernio last synced it, with its creative and the rest of its stored fields on request"
       },
-      "requestSha256": "a33b126af99cd475b8c830ea38f3bb3844561292e6c52fd585f78db3623c72dc",
+      "requestSha256": "3a233582810f33848346ea61eb5ef5f84dca8e9cf3b47b1c17a7a642729d64d8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13371,6 +13374,71 @@
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
           "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+        }
+      ]
+    },
+    {
+      "area": "Ads",
+      "operationId": "getAdAccountPartnershipContent",
+      "method": "GET",
+      "path": "/ad-accounts/{adAccountId}/partnership-ads/content",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta. The typed implementation and authorized customer or operator path remain open.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "getAdAccountPartnershipContent",
+        "reviewedOpenApiVersion": "2.20261214.103128",
+        "operationSummary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta"
+      },
+      "requestSha256": "819c50a134346a4260f9c28bd18370d028c8ed43912a2a8fcf49125cf7681243",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.adAccountId",
+          "schema": {
+            "type": "string",
+            "description": "The Zernio ad account id."
+          },
+          "status": "missing_must_implement",
+          "reason": "The Zernio ad account id.",
+          "providerDescription": "The Zernio ad account id."
+        },
+        {
+          "field": "query.connectionId",
+          "schema": {
+            "description": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+        },
+        {
+          "field": "query.postUrl",
+          "schema": {
+            "type": "string",
+            "format": "uri",
+            "description": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost."
+          },
+          "status": "missing_must_implement",
+          "reason": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost.",
+          "providerDescription": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost."
+        },
+        {
+          "field": "query.instagramAccountId",
+          "schema": {
+            "description": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account. Read only when the connection's Facebook Page has no Instagram account: then, omitted, the ad account's one linked Instagram account is used, and with several linked the read answers 422 instagram_business_account_unresolved listing them. An account not linked to the ad account answers the same 422.",
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account. Read only when the connection's Facebook Page has no Instagram account: then, omitted, the ad account's one linked Instagram account is used, and with several linked the read answers 422 instagram_business_account_unresolved listing them. An account not linked to the ad account answers the same 422.",
+          "providerDescription": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account. Read only when the connection's Facebook Page has no Instagram account: then, omitted, the ad account's one linked Instagram account is used, and with several linked the read answers 422 instagram_business_account_unresolved listing them. An account not linked to the ad account answers the same 422."
         }
       ]
     },
@@ -15009,9 +15077,10 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getPostMetrics"
+        "operationId": "getPostMetrics",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "a1f8add6699875461382afe3ea32c9dff5371510baaf3d1d1cf1ceafb6d75bd2",
+      "requestSha256": "749e51c91c6ac58e44f72b5500ee302aeb76cbfbe9ade4f223a03f33ea089f7f",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -15881,10 +15950,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountDestinations",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.103443",
         "operationSummary": "List where a connected account can publish: Facebook Pages (also those of a Meta Ads connection), Google Business locations, Pinterest boards, LinkedIn organizations, YouTube playlists or Discord channels, one platform page per call"
       },
-      "requestSha256": "89662e2f346c7c3252b00ee8adfef151d792a4da1d1e463b36af01bc19538963",
+      "requestSha256": "4fdcdd9dad47a1c540c19be0d76dde822afd3c23bbe5ea8499a23f3b23e0d5c8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -16248,9 +16317,10 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAccounts"
+        "operationId": "listAccounts",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "20aa4d31d313cb88fd49b19bfc766807b25a25c69abc81a92af0d563c993a48b",
+      "requestSha256": "3133a7faef0a371f30def9abb31403c7578f9ab3357813608e0ccaf2d952f34d",
       "adapterMappings": [
         {
           "file": "ZernioGateway.cs",
@@ -18308,9 +18378,10 @@
       "reason": "Organic Instagram comments are available. The Instagram ad comment and placement path still requires the separate bound Ads account surface.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listPostComments"
+        "operationId": "listPostComments",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "5b2c09b6b302ae0e94e96610e2b8de366936f3c86550a69569b5f78021cd09d4",
+      "requestSha256": "cfd0c95cc851e8ae786999852e9286f990bb981e532114e22a906f38cb8612bf",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -23384,9 +23455,10 @@
       "reason": "The typed customer action is bound to the workspace Instagram account. Provider eligibility still applies to likes and private replies.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updateComment"
+        "operationId": "updateComment",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "2a824df75f6102d7c930ed36a3b0f7fda38bfcf47ffdc92ec49b21a45be5b858",
+      "requestSha256": "c5ec32303ba939da7f3fa952bde1c864f7a900d5c5a9260b662f03d87dd42207",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -24207,9 +24279,10 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updatePost"
+        "operationId": "updatePost",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "91312ecb047d7ba810436a74ff7c94664de7f9fa1b172bd352bb30357a436fdf",
+      "requestSha256": "2966c5eedeccb8e418f5bf0a6ca20f78a5f6163e794037cf5f5a33395b0f3223",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -25639,10 +25712,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWebhook",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.103443",
         "operationSummary": "Update a webhook"
       },
-      "requestSha256": "71247fcc38bc37155956d62a997d918973448e306edca2ebe04e527725e537ca",
+      "requestSha256": "a9b3b197636910be127670d9169caeec1f70e7cf0720033fa2ef841b6e1048e3",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -26231,9 +26304,10 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "validatePost"
+        "operationId": "validatePost",
+        "reviewedOpenApiVersion": "2.20261214.103443"
       },
-      "requestSha256": "ff3c0b955b1452d79bb4c7a0458905fa3638fd67d45a02d5fe6e2ef9303ab55d",
+      "requestSha256": "d426757bc09fa3ee02704ffbed024020800195592e81752478f9763b2be80437",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",

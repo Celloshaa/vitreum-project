@@ -964,6 +964,16 @@
       "providerPayload": "#/components/schemas/WebhookPayloadConversationStarted"
     },
     {
+      "event": "conversion.delivery_failed",
+      "area": "conversion",
+      "classification": "outside_instagram_binding",
+      "reason": "Conversion delivery lifecycle, not an Instagram interaction delivery.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A destination did not take a conversion: refused for good when sent, dropped before sending, or refused by Google after it accepted it",
+      "providerPayload": "#/components/schemas/ConversionDeliveryFailedWebhook"
+    },
+    {
       "event": "conversion.received",
       "area": "conversion",
       "classification": "outside_instagram_binding",
@@ -1099,9 +1109,9 @@
       "classification": "outside_instagram_binding",
       "reason": "File integrations.",
       "v1Subscription": false,
-      "v2Subscription": false,
-      "providerSummary": "Files picked",
-      "providerPayload": "#/components/schemas/WebhookPayloadFilePicked"
+      "v2Subscription": true,
+      "providerSummary": "A user picked files in a hosted picker session, so the app may now open them",
+      "providerPayload": "#/components/schemas/FilePickedWebhook"
     },
     {
       "event": "file.updated",
