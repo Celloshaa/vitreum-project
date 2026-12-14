@@ -682,7 +682,7 @@ public sealed class SocialTransportTests
              "scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],
              "mediaItems":[],"platforms":[{"id":"destination","accountId":"mine","profileId":"profile","status":"pending",
              "scheduledFor":null,"publishedAt":null,"platformPostId":null,"platformPostUrl":null,"customContent":null,
-             "customMedia":[],"error":null,"publishAttempts":0,"publishRetries":0,"removedFromPlatformAt":null,"platformError":null,
+             "customMedia":[],"error":null,"publishAttempts":0,"publishRetries":0,"removedFromPlatformAt":null,"platformError":null,"deferral":null,
              "platform":"instagram"}],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}
             """;
         var handler = new Handler

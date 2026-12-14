@@ -22,7 +22,7 @@ const readMediaPreparation = vi.hoisted(() => vi.fn().mockResolvedValue({
   status: "succeeded", done: 1, total: 1, changed: true, mediaType: "image", url: "https://example.test/prepared.jpg"
 }));
 const listPosts = vi.hoisted(() => vi.fn().mockResolvedValue({
-  items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published" },
+  items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published", text: "Published QA caption" },
     { id: "post_draft", status: "draft", text: "Original draft caption" }]
 }));
 const readCaptionPoll = vi.hoisted(() => vi.fn().mockResolvedValue({
@@ -430,16 +430,19 @@ it("changes and stops the repost schedule from an existing Instagram post", asyn
   render(
     <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
   );
-  fireEvent.click(await screen.findByText("Repost schedule"));
-  fireEvent.change(screen.getByLabelText("Repeat every"), { target: { value: "2" } });
-  fireEvent.change(screen.getByLabelText("Interval"), { target: { value: "0" } });
-  fireEvent.click(screen.getByLabelText("Clear end date"));
-  fireEvent.click(screen.getByRole("button", { name: "Save repost schedule" }));
-  expect(await screen.findByText("Repost schedule updated.")).toBeInTheDocument();
+  const published = (await screen.findByText("Published QA caption")).closest("li");
+  if (!published) throw new Error("Missing published post");
+  const controls = within(published);
+  fireEvent.click(controls.getByText("Repost schedule"));
+  fireEvent.change(controls.getByLabelText("Repeat every"), { target: { value: "2" } });
+  fireEvent.change(controls.getByLabelText("Interval"), { target: { value: "0" } });
+  fireEvent.click(controls.getByLabelText("Clear end date"));
+  fireEvent.click(controls.getByRole("button", { name: "Save repost schedule" }));
+  expect(await controls.findByText("Repost schedule updated.")).toBeInTheDocument();
   expect(changeRecycling).toHaveBeenLastCalledWith("post_456", {
     requestId: expect.any(String), settings: { enabled: true, gap: 2, interval: 0, clearEndDate: true }
   });
-  fireEvent.click(screen.getByRole("button", { name: "Stop reposting" }));
+  fireEvent.click(controls.getByRole("button", { name: "Stop reposting" }));
   await waitFor(() => expect(changeRecycling).toHaveBeenLastCalledWith("post_456", { requestId: expect.any(String), stop: true }));
 });
 
