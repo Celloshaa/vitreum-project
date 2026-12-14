@@ -26,9 +26,9 @@ it("loads real connection state and preserves filters across empty paginated res
   fireEvent.click(screen.getByLabelText("Include connections over the plan limit"));
   fireEvent.click(screen.getByRole("button", { name: "Find connections" }));
   await waitFor(() => expect(accounts).toHaveBeenLastCalledWith("parked", "shop", false, true, undefined));
-  fireEvent.click(screen.getByRole("button", { name: "Next connections" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Next connections" }));
   await waitFor(() => expect(accounts).toHaveBeenLastCalledWith("parked", "shop", false, true, "accounts-next"));
-  fireEvent.click(screen.getByRole("button", { name: "Next health results" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Next health results" }));
   await waitFor(() => expect(health).toHaveBeenLastCalledWith("", "health-next"));
   fireEvent.change(screen.getByLabelText("Health status"), { target: { value: "error" } });
   await waitFor(() => expect(health).toHaveBeenLastCalledWith("error", undefined));

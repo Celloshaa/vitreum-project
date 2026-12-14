@@ -49,6 +49,9 @@ const tracking = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/instagramAccountHealth", () => ({
+  getInstagramConnection: vi.fn(),
+  listInstagramConnections: vi.fn(),
+  listInstagramConnectionHealth: vi.fn(),
   getInstagramAccountHealth: health.stored,
   checkInstagramAccountHealth: health.live,
   getInstagramAccountCapabilities: health.capabilities,
