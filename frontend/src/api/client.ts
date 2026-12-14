@@ -33,3 +33,13 @@ const errorMiddleware: Middleware = {
 };
 
 api.use(errorMiddleware);
+
+export async function putExternalContent(url: string, contentType: string, body: BodyInit) {
+  const response = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": contentType },
+    body,
+    credentials: "omit"
+  });
+  if (!response.ok) throw new Error("The external upload failed.");
+}

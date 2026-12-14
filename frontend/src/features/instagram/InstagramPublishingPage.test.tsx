@@ -285,7 +285,8 @@ it("uploads a local file directly and adds the completed public URL to the compo
   expect(uploadFetch).toHaveBeenLastCalledWith("https://uploads.example.test/direct/1", {
     method: "PUT",
     headers: { "Content-Type": "image/jpeg" },
-    body: file
+    body: file,
+    credentials: "omit"
   });
   await waitFor(() => expect(completeMediaUpload).toHaveBeenLastCalledWith("upload_1", expect.any(String)));
   expect(screen.getByLabelText("Public HTTPS media URLs, one per line"))

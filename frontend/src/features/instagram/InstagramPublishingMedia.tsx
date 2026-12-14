@@ -7,6 +7,7 @@ import {
   createInstagramMediaUpload,
   createInstagramMediaUploadLink,
   getInstagramMediaUploadLink,
+  uploadInstagramMediaContent,
   type InstagramPublishRequest
 } from "@/api/instagramPublishing";
 import { ActionButton } from "@/shared/ActionButton";
@@ -80,12 +81,7 @@ export function InstagramDirectMediaUpload({ onFiles }: { onFiles: (urls: string
         size: file.size
       });
       if (!ticket.id || !ticket.uploadUrl) throw new Error("The media upload ticket was incomplete.");
-      const response = await fetch(ticket.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": contentType },
-        body: file
-      });
-      if (!response.ok) throw new Error("The file upload failed.");
+      await uploadInstagramMediaContent(ticket.uploadUrl, contentType, file);
       const completed = await completeInstagramMediaUpload(ticket.id, crypto.randomUUID());
       if (!completed.url) throw new Error("The completed media upload did not return a public URL.");
       return completed.url;

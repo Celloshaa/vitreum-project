@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, putExternalContent } from "./client";
 import type { components } from "./generated/schema";
 import { requireData } from "./requireData";
 
@@ -66,6 +66,14 @@ export function completeInstagramMediaUpload(uploadId: string, requestId: string
   return requireData(api.POST("/api/admin/instagram/posts/media/uploads/complete", {
     body: { requestId, uploadId }
   }), "The media upload could not be completed.");
+}
+
+export async function uploadInstagramMediaContent(uploadUrl: string, contentType: string, body: BodyInit) {
+  try {
+    await putExternalContent(uploadUrl, contentType, body);
+  } catch {
+    throw new Error("The file upload failed.");
+  }
 }
 
 export function createInstagramMediaUploadLink(requestId: string) {
