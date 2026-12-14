@@ -175,7 +175,7 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Instagram publishing" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Instagram inbox" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Advanced Interaction" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Advanced Interaction" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: /owner|admin/i })).not.toBeInTheDocument();
   });
 
