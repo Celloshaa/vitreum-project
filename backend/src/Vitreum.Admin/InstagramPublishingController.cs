@@ -7,8 +7,16 @@ namespace Vitreum.Admin;
 
 public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post);
 public sealed record InstagramPublishReceipt(string State);
+public sealed record InstagramPostReviewDecision(Guid RequestId, bool? Approve, string? Comment);
 public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, long Remaining, DateTimeOffset ResetsAt);
 public sealed record InstagramPublishingQuota(bool CanPostMore, decimal Used, decimal Limit, decimal WindowSeconds);
+public sealed record InstagramHashtagPost(string Id, string? Caption, string? MediaType, string? MediaProductType,
+    string? MediaUrl, string? ThumbnailUrl, string? Permalink, string? Timestamp, decimal? LikeCount, decimal? CommentsCount);
+public sealed record InstagramHashtagResult(string Id, string Name, long? RecentlySearchedCount, long WeeklySearchLimit,
+    IReadOnlyList<InstagramHashtagPost> Top, IReadOnlyList<InstagramHashtagPost> Recent);
+public sealed record InstagramReelSound(string AudioId, string? Title, string? Kind, decimal? DurationMilliseconds,
+    string? Artist, string? ArtworkUrl, string? AudioUrl, string? InstagramUsername, string? ProfilePictureUrl,
+    bool? AdsEligible, string? InstagramPreviewUrl);
 
 [ApiController]
 [Route("api/admin/instagram/posts")]
@@ -54,7 +62,11 @@ public sealed class InstagramPublishingController(
             return Unauthorized();
         if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
             return StatusCode(403);
-        if (request.RequestId == Guid.Empty || !ValidPost(request.Post))
+        if (request.RequestId == Guid.Empty || !ValidPost(request.Post) ||
+            (request.Post.Options?.CatalogAudio is { } audio &&
+                (request.Post.Kind != InstagramPostKind.Reel || request.Post.Media.Count != 1 ||
+                 request.Post.Media[0].ContentType is not ("video/mp4" or "video/quicktime") ||
+                 string.IsNullOrWhiteSpace(audio.AudioId) || audio.AudioVolume is < 0 or > 100 || audio.VideoVolume is < 0 or > 100)))
             return BadRequest();
 
         try
@@ -102,6 +114,45 @@ public sealed class InstagramPublishingController(
         }
     }
 
+    [HttpPost("{postId}/review")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramPublishReceipt>> Review(string postId,
+        [FromBody] InstagramPostReviewDecision decision, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (decision.RequestId == Guid.Empty || decision.Approve is not { } approve || decision.Comment?.Length > 2000 ||
+            postId.Length is < 1 or > 128 || postId.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('_' or '-')))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.post-review:{decision.RequestId:N}",
+                new ReviewPost(postId, approve, decision.Comment), cancellationToken);
+            return new InstagramPublishReceipt(result.State);
+        }
+        catch (SocialProviderException error) when (error.Code is "instagram_post_not_found" or "resource_not_found")
+        {
+            return NotFound();
+        }
+        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required" or "invalid_resource_state")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "rate_limited")
+        {
+            return StatusCode(429);
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
     [HttpGet("publishing-quota")]
     public async Task<ActionResult<InstagramPublishingQuota>> PublishingQuota(CancellationToken cancellationToken)
     {
@@ -125,6 +176,119 @@ public sealed class InstagramPublishingController(
             return StatusCode(503);
         }
     }
+
+    [HttpGet("hashtag-research")]
+    public async Task<ActionResult<InstagramHashtagResult>> HashtagResearch(
+        [FromQuery] string? hashtag, [FromQuery] int limit = 24, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        var term = hashtag?.Trim();
+        if (term?.StartsWith('#') == true)
+            term = term[1..];
+        if (term is null || term.Length is < 1 or > 100 || !term.EnumerateRunes().All(ch => ch.Value == '_' || System.Text.Rune.IsLetterOrDigit(ch)) ||
+            limit is < 1 or > 50)
+            return BadRequest();
+
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new HashtagPosts(term), new(Size: limit), cancellationToken);
+            if (result.Payload is not InstagramProviderInstagramHashtagResearch research)
+                return StatusCode(503);
+            return new InstagramHashtagResult(research.Hashtag.Id, research.Hashtag.Name, research.RecentlySearchedCount,
+                research.WeeklySearchLimit, research.TopMedia.Select(HashtagPost).ToArray(), research.RecentMedia.Select(HashtagPost).ToArray());
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code is "instagram_business_account_unresolved" or "platform_not_supported" or "insufficient_permissions")
+        {
+            return StatusCode(403);
+        }
+        catch (SocialProviderException error) when (error.Code is "instagram_hashtag_search_limit_reached" or "rate_limited")
+        {
+            return StatusCode(429);
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    private static InstagramHashtagPost HashtagPost(InstagramProviderInstagramHashtagMedia post) => new(
+        post.Id, post.Caption, post.MediaType, post.MediaProductType, post.MediaUrl, post.ThumbnailUrl, post.Permalink,
+        post.Timestamp, post.LikeCount, post.CommentsCount);
+
+    [HttpGet("sounds")]
+    public async Task<ActionResult<InstagramReelSound[]>> ListSounds([FromQuery] int kind = (int)InstagramSoundKind.Music,
+        [FromQuery] string? search = null, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (!Enum.IsDefined((InstagramSoundKind)kind) || search?.Length > 200)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new AccountSounds((InstagramSoundKind)kind, string.IsNullOrWhiteSpace(search) ? null : search.Trim()),
+                cancellationToken: cancellationToken);
+            if (result.Payload is not InstagramProviderListSoundsResponse sounds ||
+                sounds.Data.Any(sound => sound.Option1 is not { Platform: "instagram" }))
+                return StatusCode(503);
+            return sounds.Data.Select(sound => MapSound(sound.Option1!)).ToArray();
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(SoundErrorStatus(error.Code));
+        }
+    }
+
+    [HttpGet("sounds/{audioId}")]
+    public async Task<ActionResult<InstagramReelSound>> GetSound(string audioId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (audioId.Length is < 1 or > 30 || !audioId.All(char.IsAsciiDigit))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new AccountSound(audioId), cancellationToken: cancellationToken);
+            if (result.Payload is not InstagramProviderSound { Option1: { Platform: "instagram" } sound })
+                return StatusCode(503);
+            return MapSound(sound);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(SoundErrorStatus(error.Code));
+        }
+    }
+
+    private static InstagramReelSound MapSound(InstagramProviderSoundOption1 sound) => new(
+        sound.AudioId, sound.Title, sound.AudioType?.Value, sound.DurationInMs, sound.DisplayArtist,
+        sound.CoverArtworkThumbnailUrl, sound.DownloadUrl, sound.IgUsername, sound.ProfilePictureUrl,
+        sound.IsAdsEligible, sound.OnPlatformAudioPreviewLink);
+
+    private static int SoundErrorStatus(string code) => code switch
+    {
+        "instagram_connection_required" or "reconnect_required" => 409,
+        "instagram_business_account_unresolved" or "platform_not_supported" or "insufficient_permissions" => 403,
+        "resource_not_found" => 404,
+        "rate_limited" => 429,
+        _ => 503
+    };
 
     private static bool ValidPost(InstagramPost? post) =>
         post is { Media.Count: >= 1 and <= 10 } && Enum.IsDefined(post.Kind) &&

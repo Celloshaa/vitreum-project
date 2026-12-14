@@ -3,6 +3,7 @@ import type { components } from "./generated/schema";
 import { requireData } from "./requireData";
 
 export type InstagramPublishRequest = components["schemas"]["Vitreum.Admin.InstagramPublishRequest"];
+export type InstagramReelSound = components["schemas"]["Vitreum.Admin.InstagramReelSound"];
 
 export const instagramPublishingKey = ["admin", "instagram", "posts"] as const;
 
@@ -20,6 +21,13 @@ export function publishInstagramPost(request: InstagramPublishRequest) {
   );
 }
 
+export function reviewInstagramPost(postId: string, requestId: string, approve: boolean, comment: string) {
+  return requireData(api.POST("/api/admin/instagram/posts/{postId}/review", {
+    params: { path: { postId } },
+    body: { requestId, approve, ...(comment ? { comment } : {}) }
+  }), "The Instagram post review could not be confirmed.");
+}
+
 export function readDailyInstagramUsage(date: string) {
   return requireData(
     api.GET("/api/admin/instagram/posts/daily-usage", { params: { query: date ? { date } : {} } }),
@@ -32,4 +40,33 @@ export function readInstagramPublishingQuota() {
     api.GET("/api/admin/instagram/posts/publishing-quota"),
     "The server did not return the Instagram publishing quota."
   );
+}
+
+export async function researchInstagramHashtag(hashtag: string, limit: number) {
+  const result = await api.GET("/api/admin/instagram/posts/hashtag-research", { params: { query: { hashtag, limit } } });
+  if (result.data) return result.data;
+  if (result.response.status === 403) throw new Error("Hashtag research requires an eligible Instagram account connected through Facebook Login.");
+  if (result.response.status === 429) throw new Error("The account’s hashtag search limit has been reached.");
+  throw new Error("Instagram hashtag research is unavailable.");
+}
+
+export async function listInstagramReelSounds(kind: 0 | 1, search: string) {
+  const result = await api.GET("/api/admin/instagram/posts/sounds", {
+    params: { query: { kind, ...(search ? { search } : {}) } }
+  });
+  if (result.data) return result.data;
+  throw reelSoundError(result.response.status);
+}
+
+export async function getInstagramReelSound(audioId: string) {
+  const result = await api.GET("/api/admin/instagram/posts/sounds/{audioId}", { params: { path: { audioId } } });
+  if (result.data) return result.data;
+  throw reelSoundError(result.response.status);
+}
+
+function reelSoundError(status: number) {
+  if (status === 403) return new Error("Reel sounds require an eligible Instagram account connected through Facebook Login.");
+  if (status === 404) return new Error("This sound is no longer available for the connected account.");
+  if (status === 429) return new Error("The audio catalog is rate limited. Try again later.");
+  return new Error("The Instagram audio catalog is unavailable.");
 }

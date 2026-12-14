@@ -21,7 +21,7 @@ Do not add an abstraction, package, queue, broker, fallback parser, generic meta
 
 When a custom path is superseded by the accepted framework-native path, remove the superseded production path in the same coherent batch. Do not leave old and new implementations active together.
 
-For Task B, the product contract is frozen: the projected Dedicated Vitreum Browser must behave like the original website in a normal browser. FloeBrowser is only an implementation detail. Keep it only if it satisfies that contract without behavioral hacks; otherwise replace the projection layer with one canonical source-faithful implementation while preserving the same Vitreum-owned Chrome/profile/session/network authority.
+For Task B, the product contract and presentation architecture are frozen: preserve the prior FloeBrowser `DOMBrowserView` live DOM projection experience. The end user must feel they are directly using the website, not watching a remote desktop. A full-page raster/screenshot/video/screencast/canvas presentation is not an acceptable final architecture. Preserve the Vitreum-owned Chromium runtime/profile/session authority and repair the DOM projection in the priority order defined in Task B below. The browser's network route is a separate, replaceable concern; Xray is only a current Development route choice and is not part of FloeBrowser, DOM projection, or browser identity.
 
 ## 1. Onboard before mutation
 
@@ -73,7 +73,30 @@ Preserve unrelated dirty/untracked work.
 
 ---
 
-# TASK A — COMPLETE INBOUND INSTAGRAM EVENTS INTO ADMIN
+# TASK A — COMPLETE INSTAGRAM/ZERNIO PRODUCT CAPABILITY + INBOUND EVENTS INTO ADMIN
+
+## Completion invariant — no more "catalog-only means complete"
+
+Task A is not allowed to close merely because inbound comments/mentions work. It also owns closure of the previously narrowed Zernio/Instagram completeness definition.
+
+Binding completeness authority:
+
+`research/p1-04-5-zernio-completeness/ZERNIO_GROWTH_COACH_HANDOFF.md`
+
+The owner requirement is:
+
+- every Instagram-relevant Zernio operation that is useful to Vitreum must be `implemented_consumable` in the appropriate real surface;
+- customer-facing capabilities belong in the customer/product surface;
+- useful provider-operator capabilities belong in an explicit Owner/Operator surface;
+- `optional` does not mean implementation may remain catalog-only when the capability is still relevant;
+- `catalog_only_explicit_role` is unresolved work, not Done;
+- the current 33 catalog-only relevant capabilities must each become consumable unless the owner explicitly approves that exact operation as excluded;
+- the existing 65 exclusions must be re-audited against current owner intent and provider evidence; an implementation agent may propose an exclusion but may not self-approve it as equivalent to completeness;
+- completion requires zero owner-relevant catalog-only operations and zero unresolved/unapproved exclusions.
+
+Do not turn this into implementation of all 1,262 Zernio OpenAPI operations. The boundary is the reviewed Instagram/Vitreum-relevant surface plus any newly discovered Instagram-relevant operation. But within that boundary, classification/catalog/schema generation alone never counts as implementation.
+
+This completeness closure remains part of the existing Task A authority; do not create a third parallel task or a second capability matrix.
 
 ## What is already implemented
 
@@ -254,29 +277,77 @@ A random path token alone is not sufficient product authorization.
 
 Bind the viewer lease to the authenticated Vitreum tenant/user/profile/session, allow only the authorized viewer, expire/revoke it correctly, and protect HTTP/WebSocket/resource access without exposing credentials.
 
-### FloeBrowser is not sacred
+### FloeBrowser DOM projection is the required final presentation
 
-First determine whether the observed reCAPTCHA/password/navigation failures are:
+The owner explicitly requires the previous clean DOM-like FloeBrowser experience. Do not replace it with full-page pixels, screenshots, JPEG frames, video, screencast, canvas remote desktop, VNC-style presentation, or another rasterized browser surface.
 
-- Vitreum adapter/configuration bugs;
-- a pinned FloeBrowser issue that can be fixed cleanly;
-- an inherent limitation of semantic DOM projection for this kind of cross-origin browser flow.
+Official FloeBrowser authority reviewed on 2026-12-13:
 
-If FloeBrowser can provide truly normal source behavior without unsafe patches, keep it.
+- `https://github.com/floegence/floebrowser`
+- current upstream package version: `@floegence/floebrowser` `0.1.28`;
+- current upstream runtime requirement: Node.js `>=26`;
+- current upstream qualified rrweb family: `2.1.7`; do not independently upgrade `rrweb`, `@rrweb/record`, `@rrweb/replay`, `@rrweb/types`, `@rrweb/utils`, `rrdom` or `rrweb-snapshot` outside FloeBrowser's qualified pins;
+- host and viewer must use the same FloeBrowser release/protocol version; version mismatch must fail closed rather than attempting compatibility replay;
+- FloeBrowser describes itself as a DOM-based remote browser: the website executes in source Chromium; the client receives a live inert DOM projection and returns input to the source;
+- it explicitly states there is no screen capture for the browser surface;
+- the lower-level `DOMBrowserView` export is intended for products such as Vitreum that already provide their own product shell/browser chrome;
+- current upstream documentation declares same-origin and cross-origin iframe DOM/styles/images/input/navigation, native text focus/carets, IME, paste, native selects, source scrolling, responsive viewport behavior, reconnect snapshots and user-operable DOM-based CAPTCHA widgets;
+- cross-origin frames use rrweb's cross-origin mirror API plus source-frame sessions; input is mapped back to source coordinates after frame hit-testing;
+- the source page remains authoritative; website JavaScript never runs in the viewer and the projected nested frames remain scriptless;
+- password inputs intentionally retain rrweb masking; this is a security property to preserve, not a defect to disable;
+- DOM projection can still require site-specific qualification: image CAPTCHA challenges and anti-automation/site admission are not guaranteed by FloeBrowser and must never be bypassed;
+- full-screen raster capture is not the documented browser-surface architecture. Canvas/video element forwarding is element-scoped media support and must not be confused with replacing the whole page by pixels.
 
-If it cannot, do not keep stacking compatibility hacks.
+The prior Vitreum integration pinned `@floegence/floebrowser` `0.1.27`. Qualify `0.1.28` first against the exact Vitreum mobile acceptance matrix before writing or carrying any fork. Do not infer a FloeBrowser limitation from the old pin, from one Instagram flow, or from a Vitreum adapter defect.
 
-Replace only the presentation/projection layer with one canonical source-faithful interactive transport while preserving the existing:
+Required implementation order:
 
-- Dedicated Vitreum Browser;
-- same Chrome target;
-- same profile;
-- same network route;
-- same browser/session ownership.
+1. Restore the prior `DOMBrowserView` architecture and qualify the current upstream FloeBrowser release with the Vitreum-owned existing Chromium target.
+2. Fix Vitreum adapter/configuration/integration defects first.
+3. If a concrete upstream FloeBrowser defect remains, implement the smallest maintainable FloeBrowser patch/fork required for that proven defect and keep the DOM architecture.
+4. If a defect is still proven impossible to solve in FloeBrowser after the above evidence, **stop Task B and return the exact evidence to the owner**. Codex is not authorized to replace FloeBrowser on its own.
+5. A same-class alternative live DOM/native-interaction projection library may be evaluated only after an explicit owner architecture decision. A Vitreum-owned DOM projection implementation may be considered only after a further explicit owner decision that no suitable library can satisfy the proven requirement.
 
-Do not keep two presentation implementations as runtime fallback paths.
+Do not skip levels in this hierarchy. Do not infer a fundamental limitation from one failing site flow or from the old `0.1.27` pin. No implementation difficulty, deadline, test failure, provider challenge, or network-route issue authorizes raster/cast fallback or unilateral presentation redesign.
 
-If the accepted projection architecture changes materially, update the governing ADR explicitly.
+#### Password reveal contract
+
+Do not restore the old `maskInputOptions: { password: false }` patch. Source-to-viewer password content stays masked.
+
+The secure target behavior is:
+
+- normal password input is forwarded to the source Chromium;
+- only the currently authenticated viewer may keep the value it personally typed in ephemeral client memory;
+- when the source website changes that exact field from `type=password` to `type=text`, the viewer may reveal only that local typed shadow value for that viewer;
+- when the source changes it back to password, mask it again;
+- if the value was not typed by this viewer, do not reveal it;
+- never send source password plaintext through the projection stream;
+- never persist, log, audit, telemetry-record, screenshot or broadcast password/OTP/recovery/challenge values;
+- clear the client secret shadow on navigation, reload, document/target replacement, disconnect, viewer revoke, field removal, logout and session close.
+
+Implement this at the narrowest FloeBrowser/Vitreum viewer-input boundary that preserves upstream masking and source authority.
+
+#### Cross-origin challenge/reCAPTCHA contract
+
+Use FloeBrowser's cross-origin frame recording, resource capture, source hit-testing/input mapping and scriptless nested iframe replay. First prove whether the old failure was caused by the Vitreum adapter or the old pinned version.
+
+A naturally occurring Meta/Google challenge must remain a real human interaction. No challenge solving, automation, bypass or provider-detection evasion is allowed.
+
+For a naturally occurring DOM-based challenge, the projected experience must allow the human to see, focus, tap/click, scroll and navigate it normally. Image challenges and provider anti-automation acceptance require real site qualification; if a concrete FloeBrowser defect is reproduced, fix/fork that defect while preserving DOM projection rather than falling back to raster screen streaming.
+
+#### Presentation cleanliness
+
+Use `DOMBrowserView` or the equivalent lower-level projection-only surface. Vitreum already owns the product shell; do not mount FloeBrowser standalone browser chrome or add a Vitreum Back/Forward/Reload toolbar over the website unless the owner explicitly requests it later.
+
+Remove full-page status overlays that cover a usable projected page. Connection/recovery messaging may exist outside or unobtrusively around the projection without making the user feel they are operating a remote-desktop product.
+
+Preserve the security/session/profile improvements already made by Codex: authenticated viewer lease, tenant/user/profile/session binding, one authorized controller, revoke/expiry, Dedicated Vitreum Chromium ownership, durable profile/checkpoint/recovery and fail-closed authorization.
+
+Keep network routing orthogonal. The Dedicated Vitreum Browser may currently use Xray in Development, and may use another approved route later, without changing browser identity, profile/session semantics, or the FloeBrowser presentation architecture. FloeBrowser must not depend on Xray-specific behavior. Projection bugs must not be solved in the network layer, and network-route changes must not redesign presentation.
+
+The current CDP JPEG/canvas screencast implementation is rejected as the final product presentation. Once DOM projection is restored and verified, remove the raster full-page presentation from the production path; do not keep it as a runtime fallback.
+
+Do not keep two presentation implementations active.
 
 ## Durable session/profile requirement
 
@@ -336,6 +407,6 @@ For each Shrimp task report:
 
 For Task A explicitly state which Zernio inbound event families are now normalized and where they land.
 
-For Task B explicitly state whether FloeBrowser remained or was replaced, why, and what proves normal-browser behavior.
+For Task B explicitly state how FloeBrowser `DOMBrowserView` was restored/updated/fixed, which exact upstream or narrow fork version is used, and what live evidence proves the previous natural DOM-like browser experience. Do not report a replacement unless the repository contains a newer explicit owner architecture decision authorizing that replacement.
 
 Do not report a finding as solved without evidence.

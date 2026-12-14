@@ -1,0 +1,97 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, expect, it, vi } from "vitest";
+import InstagramInboxPage from "./InstagramInboxPage";
+
+const send = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const react = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const refresh = vi.hoisted(() => vi.fn().mockResolvedValue({ url: "https://example.test/attachment" }));
+const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
+  { conversationId: "thread", username: "found-visitor", text: "Last message", archived: false }
+] }));
+
+vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
+
+vi.mock("@/api/instagramInbox", () => ({
+  listInstagramInbox: vi.fn().mockResolvedValue({ items: [{ id: "thread", participantUsername: "visitor" }] }),
+  listInstagramMessages: vi.fn().mockResolvedValue({ items: [
+    { id: "message", direction: "incoming", text: "Hello", attachments: [{ name: "photo" }] }
+  ] }),
+  sendInstagramMessage: send,
+  removeInstagramInboxCopy: remove,
+  changeInstagramConversation: change,
+  reactToInstagramMessage: react,
+  refreshInstagramAttachment: refresh,
+  searchInstagramInbox: search
+}));
+
+afterEach(cleanup);
+
+it("refreshes media on demand and applies a reaction to the selected message", async () => {
+  const view = render(<QueryClientProvider client={new QueryClient()}>
+    <MemoryRouter><InstagramInboxPage /></MemoryRouter>
+  </QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
+  expect(refresh).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole("button", { name: "Load photo" }));
+  expect(await screen.findByRole("link", { name: "Open photo" })).toHaveAttribute("href", "https://example.test/attachment");
+  expect(refresh).toHaveBeenCalledWith("thread", "message", 0);
+  fireEvent.click(view.getByText("Message reactions"));
+  fireEvent.change(view.getByLabelText("Emoji"), { target: { value: "👍" } });
+  fireEvent.click(view.getByRole("button", { name: "Add reaction" }));
+  expect(await view.findByText("Reaction updated.")).toBeInTheDocument();
+  expect(react).toHaveBeenCalledWith("thread", {
+    requestId: expect.any(String), messageId: "message", remove: false, emoji: "👍"
+  });
+});
+
+it("marks a viewed conversation read and archives it through explicit customer actions", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter><InstagramInboxPage /></MemoryRouter>
+    </QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByText("Search Instagram inbox"));
+  fireEvent.change(screen.getByLabelText("Search terms"), { target: { value: "found" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+  fireEvent.click(await screen.findByRole("button", { name: "@found-visitor" }));
+  expect(search).toHaveBeenCalledWith({ query: "found" });
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
+  expect(await screen.findByText("Conversation marked as read.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Archive conversation" }));
+  expect(await screen.findByText("Conversation archived.")).toBeInTheDocument();
+  expect(change).toHaveBeenNthCalledWith(1, "thread", 0, expect.any(String));
+  expect(change).toHaveBeenNthCalledWith(2, "thread", 1, expect.any(String));
+});
+
+it("sends a composed message and requires explicit confirmation before removing the provider copy", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter><InstagramInboxPage /></MemoryRouter>
+    </QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
+  expect(await screen.findByText("Hello")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Reply" } });
+  fireEvent.click(screen.getByText("Interactive options"));
+  fireEvent.change(screen.getByLabelText("Message format"), { target: { value: "quick" } });
+  fireEvent.change(screen.getByLabelText("Quick reply text"), { target: { value: "More" } });
+  fireEvent.change(screen.getByLabelText("Quick reply payload"), { target: { value: "more" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+  expect(await screen.findByText("Message sent.")).toBeInTheDocument();
+  expect(send).toHaveBeenCalledWith("thread", {
+    text: "Reply", requestId: expect.any(String),
+    options: { interactive: { quickReplies: [{ title: "More", payload: "more" }] } }
+  });
+
+  fireEvent.click(screen.getByText("Remove provider inbox copy"));
+  fireEvent.click(screen.getByRole("button", { name: "Remove stored copy" }));
+  expect(remove).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm removal" }));
+  expect(await screen.findByText("The stored inbox copy was removed.")).toBeInTheDocument();
+  expect(remove).toHaveBeenCalledWith("thread", expect.any(String));
+});

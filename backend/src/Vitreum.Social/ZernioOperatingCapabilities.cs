@@ -77,6 +77,17 @@ internal sealed partial class ZernioOperatingPort
 
     private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
+        var commentId = command switch
+        {
+            ReplyComment reply => reply.CommentId,
+            PrivateReply reply => reply.CommentId,
+            ModerateComment moderation => moderation.CommentId,
+            DeleteComment deletion => deletion.CommentId,
+            _ => null
+        };
+        if (commentId is not null && !BelongsToInstagramAccount(commentId, accountId))
+            throw Refused("instagram_comment_not_found");
+
         var thread = command switch
         {
             SendMessage send => send.ConversationId,
@@ -100,6 +111,10 @@ internal sealed partial class ZernioOperatingPort
             {
                 SendMessage send => send with { ConversationId = ownedId },
                 DeleteInboxCopy delete => delete with { ConversationId = ownedId },
+                MarkRead read => read with { ConversationId = ownedId },
+                SetConversationStatus status => status with { ConversationId = ownedId },
+                React reaction => reaction with { ConversationId = ownedId },
+                RemoveReaction reaction => reaction with { ConversationId = ownedId },
                 _ => command
             };
         }
@@ -225,14 +240,31 @@ internal sealed partial class ZernioOperatingPort
             {
                 var conversation = client.Send<JsonElement>(HttpMethod.Get,
                     $"/conversations/{Escape(conversationId)}", "getConversation");
-                OwnedConversationId(conversation, accountId);
+                var ownedId = OwnedConversationId(conversation, accountId);
+                if (request is Attachment attachment && attachment.ConversationId != ownedId)
+                    path = $"/conversations/{Escape(ownedId)}/messages/{Escape(attachment.MessageId)}/attachments/{Escape(attachment.Index)}";
             }
             var response = client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation);
             if (request is Conversation)
                 OwnedConversationId(response, accountId);
             if (request is Post)
                 RequireOwnedPost(response, accountId);
-            return ProjectResponse(mapped.Operation, response);
+            var projected = ProjectResponse(mapped.Operation, response);
+            if ((projected.Payload is InstagramProviderListConversationsResponse conversations &&
+                 conversations.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
+                (projected.Payload is InstagramProviderListConversationMessagesResponse messagesPage &&
+                 messagesPage.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
+                (projected.Payload is InstagramProviderSearchConversationsResponse matches &&
+                 matches.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
+                (projected.Payload is InstagramProviderSearchMessagesResponse hits &&
+                 hits.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")))
+                throw Refused("instagram_inbox_scope_mismatch");
+            if ((projected.Payload is InstagramProviderListCommentedPostsResponse commentedPosts &&
+                 commentedPosts.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
+                (projected.Payload is InstagramProviderListPostCommentsResponse comments &&
+                 (comments.Meta.Platform != "instagram" || !AreOwnedInstagramComments(comments.Data, accountId))))
+                throw Refused("instagram_comment_scope_mismatch");
+            return projected;
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }

@@ -28,9 +28,21 @@ This means:
 - Phase 1 uses **one managed active browser runtime slot**; customer profiles are switched into that slot instead of keeping one running browser per customer;
 - each customer has one durable browser profile containing normal browser-managed cookies, local storage, IndexedDB and session state;
 - inactive customer profiles consume durable storage but do not require continuously running browser processes;
-- the Flame/local route is bound only to the active Advanced runtime; host traffic remains native;
+- the configured local route is bound only to the active Advanced runtime; host traffic remains native;
 - no host-global proxy is allowed;
 - no parallel browser pool, per-customer always-on browser fleet or second product browser runtime is required in Phase 1.
+
+### Orthogonal runtime, network and presentation layers
+
+These three concerns are independent and must not be collapsed into one architecture:
+
+1. **Dedicated Vitreum Browser runtime** — the Vitreum-owned Chromium process/target, customer profile, browser session, lifecycle, checkpoint/recovery and ownership model.
+2. **Network route** — the replaceable outbound network adapter used by that browser session. Xray is only the current owner-approved Development route. It may be replaced later without changing browser identity, profile/session semantics or presentation. Network routing is not FloeBrowser and is not part of the projection architecture.
+3. **Presentation/projection** — the mechanism that exposes the live browser content and human interaction to the end user. The accepted Advanced Second Login presentation is the FloeBrowser live DOM projection described below. It consumes the browser target; it must not depend on which approved network route the browser uses.
+
+A change in one layer does not authorize redesign of either of the other two. In particular, a projection/input defect must be repaired in the presentation/integration layer rather than hidden by changing the network route, and replacing Xray does not justify changing FloeBrowser or the Dedicated Vitreum Browser runtime.
+
+For the current owner-approved Development Xray route, set `VITREUM_ADVANCED_SOCKS5_PORT=10808` in the Development service environment before activation. Chromium uses that loopback listener for the lifetime of that browser session. An unavailable configured listener blocks activation and loss of the listener fails that route closed. This is a Development network configuration detail, not a browser or projection identity.
 
 ## Browser normality and account-safety principles
 
@@ -70,21 +82,38 @@ Phase 1 optimizes for correctness and low server waste:
 
 ## Advanced Second Login presentation
 
-The December 13 incident exposed two differences in the semantic DOM viewer.
-The original Instagram password eye could still show masked text in the viewer,
-and the Android handoff became gray and unresponsive during a real challenge.
-The pinned FloeBrowser recorder masks password inputs independently of the
-source browser. Vitreum requires the rendered result of the website's own action.
+The December 13 incident exposed two defects in the then-current Vitreum/FloeBrowser integration: Instagram's password eye did not reveal the expected locally typed value in the projected view, and the Android challenge flow became gray/unresponsive during a real challenge.
 
-The authenticated viewer relays Chromium's composited page frames and sends
-human input to the same source target through CDP. Chromium renders the original
-DOM, nested frames, field masking and site dialogs on its own. Source-opened
-popup targets belong to the same viewer lease. The viewer controls resize and
-browser history through Chromium. It does not interpret challenge content or
-submit input on the customer's behalf. Frames and input stay in the live
-authenticated channel and are not retained, cached or logged. The existing
-runtime slot, browser process, profile, network route and ownership continue to
-apply.
+These defects do **not** change the accepted product presentation architecture.
+
+Vitreum Advanced Second Login uses a live DOM-based projection of the real Vitreum-owned Chromium target. The required user experience is the previous clean FloeBrowser `DOMBrowserView` experience: the user should feel they are directly operating the website, not watching a remote desktop.
+
+The authoritative projection model is:
+
+- website requests, scripts, cookies, storage and form submission execute only in source Chromium;
+- FloeBrowser records/reconstructs a live inert DOM projection and maps user input back to the source;
+- the viewer does not execute website JavaScript;
+- source Chromium remains authoritative for navigation, focus, scrolling, form effects, iframe ownership and browser state;
+- same-origin and cross-origin iframe DOM/input/navigation are projected through FloeBrowser's frame model;
+- password source content remains masked in the projection transport;
+- Vitreum may maintain only an ephemeral authenticated-viewer-local shadow of text that the same viewer typed, solely to reproduce the website's own password reveal/hide action without exposing source plaintext;
+- sensitive typed values are never persisted, logged, audited, telemetry-recorded or broadcast.
+
+A full-page screenshot, JPEG/video stream, CDP screencast, canvas remote desktop, VNC-style surface or equivalent rasterized presentation is **not** an accepted final implementation for Advanced Second Login.
+
+The integration priority is binding:
+
+1. use/qualify the current upstream FloeBrowser release with `DOMBrowserView`;
+2. fix Vitreum adapter/configuration defects;
+3. if a concrete upstream defect remains, maintain the smallest FloeBrowser fork/patch that fixes it while preserving the DOM architecture;
+4. this ADR does **not** authorize an agent to replace FloeBrowser. If the steps above produce reproducible evidence that FloeBrowser cannot satisfy a required invariant, stop and return that evidence to the owner;
+5. only an explicit owner architecture decision may authorize evaluation of another live DOM/native-interaction projection implementation, and only an explicit owner decision after that may authorize Vitreum to implement an equivalent DOM projection itself.
+
+The presentation class is therefore frozen independently of implementation difficulty: no agent may degrade Advanced Second Login into full-page pixels, screenshot/video/screencast/canvas/VNC-style presentation as a workaround.
+
+Official FloeBrowser documentation reviewed for this decision states that the browser surface is DOM-based rather than screen capture, supports source scrolling, native text focus/carets/IME, navigation, same-origin and cross-origin iframe DOM/input/navigation, and user-operable DOM-based CAPTCHA widgets. Site admission and image-challenge compatibility remain provider/site qualification concerns and must never be bypassed.
+
+The Dedicated Vitreum Browser runtime slot, Chromium target, durable profile, session-scoped network route, viewer authorization/lease and browser/session ownership remain unchanged by this presentation decision.
 
 ## Checkpoint deployment
 

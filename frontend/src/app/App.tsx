@@ -5,6 +5,7 @@ const EntryPage = lazy(() => import("@/features/session/EntryPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const InstagramCallbackPage = lazy(() => import("@/features/instagram/InstagramCallbackPage"));
 const InstagramPublishingPage = lazy(() => import("@/features/instagram/InstagramPublishingPage"));
+const InstagramInboxPage = lazy(() => import("@/features/instagram/InstagramInboxPage"));
 const AdvancedPage = lazy(() => import("@/features/advanced/AdvancedPage"));
 const LegalPage = lazy(() => import("@/features/legal/LegalPage"));
 
@@ -25,6 +26,7 @@ export function App() {
           <Route element={<DashboardPage />} path="/dashboard" />
           <Route element={<InstagramCallbackPage />} path="/instagram/callback" />
           <Route element={<InstagramPublishingPage />} path="/instagram/posts" />
+          <Route element={<InstagramInboxPage />} path="/instagram/inbox" />
           <Route element={<AdvancedPage />} path="/advanced" />
           <Route element={<LegalPage />} path="/privacy" />
           <Route element={<LegalPage />} path="/terms" />

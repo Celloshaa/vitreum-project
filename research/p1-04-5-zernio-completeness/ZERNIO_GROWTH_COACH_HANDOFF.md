@@ -46,6 +46,26 @@ Current runtime-role counts:
 
 Core consumability audit previously reached zero catalog-only core gaps. Optional/provider-operator status is explicit rather than silently presented as customer-facing behavior.
 
+## Owner-corrected completeness invariant
+
+The owner requirement is broader than the historical `core`-only consumability rule. The intended requirement has always been: implement all Zernio capabilities relevant to Vitreum's Instagram product, not merely classify or generate them.
+
+Therefore, from this revision forward:
+
+- `catalog_only_explicit_role` is **not a Done state** for an owner-relevant Instagram capability;
+- generated request/response types, registry/catalog presence and schema coverage are evidence of understanding, not evidence of product implementation;
+- every included Instagram-relevant operation must become `implemented_consumable` through the appropriate Vitreum surface;
+- customer-facing capabilities belong in the customer/product surface;
+- provider-operator capabilities that are useful to operate Vitreum belong in an explicit Owner/Operator surface rather than being left catalog-only;
+- `optional` means optional for a product/user workflow, not optional for implementation when the capability is still relevant to Vitreum;
+- an operation may remain unimplemented only when it is explicitly recorded as an **owner-approved exclusion** with a concrete reason and provider evidence;
+- an AI agent or implementation task may propose an exclusion but may not self-approve it as equivalent to completeness;
+- the existing 65 reviewed exclusions must be re-audited against owner intent before the Zernio/Instagram implementation can be declared complete;
+- the current 33 `catalog_only_explicit_role` capabilities are unresolved implementation work unless the owner explicitly excludes a specific operation;
+- completion requires zero owner-relevant catalog-only operations and zero unresolved/unapproved exclusions.
+
+This invariant supersedes any earlier interpretation that `core` consumability plus explicit optional/provider-operator cataloging was sufficient for full Instagram/Zernio completeness.
+
 ## Optimized response contract
 
 The previous implementation returned duplicate representations:

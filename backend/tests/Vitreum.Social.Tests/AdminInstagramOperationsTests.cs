@@ -101,6 +101,208 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task HashtagResearchUsesTheAuthenticatedAccountAndNormalizesTheSearch()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        Assert.IsType<UnauthorizedResult>((await controller.HashtagResearch("#تست", 12, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.IsType<BadRequestResult>((await controller.HashtagResearch("two words", 12, ct)).Result);
+        Assert.Null(probe.Read);
+        using var provider = JsonDocument.Parse("""
+            {"hashtag":{"id":"hashtag-1","name":"تست"},"topMedia":[],"recentMedia":[],"recentlySearchedCount":3,"weeklySearchLimit":30}
+            """);
+        probe.Result = new("getHashtag", InstagramProviderResponseRegistry.DeserializeResponse("getHashtag", provider.RootElement));
+        var response = (await controller.HashtagResearch("#تست", 12, ct)).Value;
+        Assert.Equal("تست", Assert.IsType<HashtagPosts>(probe.Read).Hashtag);
+        Assert.Equal(12, probe.Page?.Size);
+        Assert.Equal(3L, response?.RecentlySearchedCount);
+        Assert.Empty(Assert.IsType<InstagramHashtagResult>(response).Recent);
+    }
+
+    [Fact]
+    public async Task ReelSoundSearchAndRefreshUseTheAuthenticatedInstagramAccount()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.IsType<BadRequestResult>((await controller.GetSound("wrong/account", ct)).Result);
+        Assert.Null(probe.Read);
+
+        const string sound = """{"platform":"instagram","audioId":"123","title":"A track","audioType":"original_sound","displayArtist":"An artist"}""";
+        using var searchResponse = JsonDocument.Parse($$"""{"data":[{{sound}}]}""");
+        probe.Result = new("listSounds", InstagramProviderResponseRegistry.DeserializeResponse("listSounds", searchResponse.RootElement));
+        var search = await controller.ListSounds(1, " track ", ct);
+        Assert.Equal("123", Assert.Single(Assert.IsType<InstagramReelSound[]>(search.Value)).AudioId);
+        Assert.Equal(new AccountSounds(InstagramSoundKind.OriginalSound, "track"), probe.Read);
+
+        using var detailResponse = JsonDocument.Parse(sound);
+        probe.Result = new("getSound", InstagramProviderResponseRegistry.DeserializeResponse("getSound", detailResponse.RootElement));
+        var details = await controller.GetSound("123", ct);
+        Assert.Equal("An artist", details.Value?.Artist);
+        Assert.Equal(new AccountSound("123"), probe.Read);
+    }
+
+    [Fact]
+    public async Task CollaborationInvitesAndDecisionsUseTheBoundOperatingPlane()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramCollaborationsController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var decision = new InstagramCollaborationDecision(Guid.NewGuid(), true);
+        Assert.IsType<UnauthorizedResult>((await controller.Invites(null, 25, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.Respond("123", decision, ct)).Result).StatusCode);
+        Assert.Null(probe.Command);
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+
+        using var inviteResponse = JsonDocument.Parse("""
+            {"data":[{"mediaId":"123","mediaOwnerUsername":"creator","caption":"Post","mediaUrl":null}],
+             "pagination":{"nextCursor":"next","hasMore":true}}
+            """);
+        probe.Result = new("listCollaborationInvites", InstagramProviderResponseRegistry.DeserializeResponse("listCollaborationInvites", inviteResponse.RootElement));
+        var invites = Assert.IsType<SocialPage<InstagramCollaborationInvite>>((await controller.Invites("previous", 25, ct)).Value);
+        Assert.Equal("123", Assert.Single(invites.Items).MediaId);
+        Assert.Equal("next", invites.NextCursor);
+        Assert.Equal(new SocialPageRequest("previous", 25), probe.Page);
+
+        var response = await controller.Respond("123", decision, ct);
+        Assert.Equal("confirmed", response.Value?.State);
+        Assert.Equal(new RespondToCollaborationInvite("123", true), probe.Command);
+        Assert.Equal($"admin.customer.collaboration:{decision.RequestId:N}", probe.CommandIdentity);
+
+        using var collaboratorsResponse = JsonDocument.Parse("""{"data":[{"id":"456","username":"creator","inviteStatus":"accepted"}]}""");
+        probe.Result = new("listPostCollaborators", InstagramProviderResponseRegistry.DeserializeResponse("listPostCollaborators", collaboratorsResponse.RootElement));
+        var collaborators = (await controller.PostCollaborators("123", ct)).Value;
+        Assert.Equal("creator", Assert.Single(Assert.IsType<InstagramPostCollaborator[]>(collaborators)).Username);
+        Assert.Equal(new PostCollaborators("123"), probe.Read);
+    }
+
+    [Fact]
+    public async Task PublishingReviewRequiresAnExplicitDecisionAndUsesTheBoundCommandIdentity()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        var decision = new InstagramPostReviewDecision(Guid.NewGuid(), null, "Confirm timing");
+        Assert.IsType<BadRequestResult>((await controller.Review("post_123", decision, ct)).Result);
+        Assert.Null(probe.Command);
+        Assert.Equal("confirmed", (await controller.Review("post_123", decision with { Approve = false }, ct)).Value?.State);
+        Assert.Equal(new ReviewPost("post_123", false, "Confirm timing"), probe.Command);
+        Assert.Equal($"admin.customer.post-review:{decision.RequestId:N}", probe.CommandIdentity);
+    }
+
+    [Fact]
+    public async Task InboxCustomerActionsUseSeparateIdempotentCommands()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramInboxController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var commandId = Guid.NewGuid();
+        var removal = new InstagramInboxRemoval(commandId, false);
+        Assert.IsType<UnauthorizedResult>((await controller.RemoveProviderCopy("thread_42", removal, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.IsType<BadRequestResult>((await controller.RemoveProviderCopy("thread_42", removal, ct)).Result);
+        Assert.Null(probe.Command);
+
+        var options = new InstagramMessageOptions(Interactive: new(QuickReplies: [new("More", "more")]));
+        var send = await controller.Send("thread_42", new(commandId, "Hello", null, null, options), ct);
+        Assert.Equal("confirmed", send.Value?.State);
+        Assert.Equal(new SendMessage("thread_42", "Hello", Options: options), probe.Command);
+        Assert.Equal($"admin.customer.inbox.send:{commandId:N}", probe.CommandIdentity);
+
+        var archive = new InstagramInboxConversationChange(commandId, InstagramInboxConversationAction.Archive);
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.ChangeConversation("thread_42", archive, ct)).Result).StatusCode);
+        Assert.IsType<SendMessage>(probe.Command);
+        controller.Request.Headers.Remove("Sec-Fetch-Site");
+        Assert.Equal("confirmed", (await controller.ChangeConversation("thread_42", archive, ct)).Value?.State);
+        Assert.Equal(new SetConversationStatus("thread_42", "archived"), probe.Command);
+        Assert.Equal($"admin.customer.inbox.change:{commandId:N}", probe.CommandIdentity);
+        var read = new InstagramInboxConversationChange(Guid.NewGuid(), InstagramInboxConversationAction.MarkRead);
+        Assert.Equal("confirmed", (await controller.ChangeConversation("thread_42", read, ct)).Value?.State);
+        Assert.Equal(new MarkRead("thread_42"), probe.Command);
+        Assert.Equal($"admin.customer.inbox.change:{read.RequestId:N}", probe.CommandIdentity);
+
+        var reaction = new InstagramInboxReactionChange(Guid.NewGuid(), "message_1", "👍", false);
+        Assert.Equal("confirmed", (await controller.ReactToMessage("thread_42", reaction, ct)).Value?.State);
+        Assert.Equal(new React("thread_42", "message_1", "👍"), probe.Command);
+        Assert.Equal($"admin.customer.inbox.reaction:{reaction.RequestId:N}", probe.CommandIdentity);
+        Assert.IsType<BadRequestResult>((await controller.ReactToMessage("thread_42", reaction with { Remove = true }, ct)).Result);
+
+        var result = await controller.RemoveProviderCopy("thread_42", removal with { Confirmed = true }, ct);
+        Assert.Equal("confirmed", result.Value?.State);
+        Assert.Equal(new DeleteInboxCopy("thread_42"), probe.Command);
+        Assert.Equal($"admin.customer.inbox.remove-copy:{commandId:N}", probe.CommandIdentity);
+    }
+
+    [Fact]
+    public async Task PrivateCommentReplyRequiresAProductSessionAndUsesTheBoundTenantOperatingPlane()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramCommentsController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var interactive = new InstagramInteractiveMessage(QuickReplies: [new("Details", "details")]);
+        var change = new InstagramCommentChange(Guid.NewGuid(), InstagramCommentAction.ReplyPrivately,
+            null, "account:post:comment", "Reply", interactive);
+        Assert.IsType<UnauthorizedResult>((await controller.Change(change, ct)).Result);
+        Assert.Null(probe.Command);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.IsType<BadRequestResult>((await controller.Change(change with { Action = InstagramCommentAction.Hide }, ct)).Result);
+        Assert.Null(probe.Command);
+        Assert.Equal("confirmed", (await controller.Change(change, ct)).Value?.State);
+        Assert.Equal(new PrivateReply("account:post:comment", "Reply", interactive), probe.Command);
+        Assert.Equal($"admin.customer.comments.change:{change.RequestId:N}", probe.CommandIdentity);
+    }
+
+    [Fact]
     public async Task PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota()
     {
         var ct = TestContext.Current.CancellationToken;

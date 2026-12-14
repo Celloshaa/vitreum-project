@@ -59,6 +59,13 @@ export function ProductShell({
                 <Link
                   className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
                   onClick={() => setOpen(false)}
+                  to="/instagram/inbox"
+                >
+                  Instagram inbox
+                </Link>
+                <Link
+                  className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
+                  onClick={() => setOpen(false)}
                   to="/advanced"
                 >
                   Advanced Interaction

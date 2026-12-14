@@ -7,10 +7,20 @@
     "node": ">=26"
   },
   "dependencies": {
+    "@floegence/floebrowser": "0.1.28",
     "playwright": "1.63.0",
     "ws": "8.22.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "rrweb": "2.1.7",
+    "@rrweb/types": "2.1.7",
+    "@rrweb/record": "2.1.7",
+    "@rrweb/replay": "2.1.7",
+    "@rrweb/utils": "2.1.7",
+    "rrdom": "2.1.7",
+    "rrweb-snapshot": "2.1.7"
   }
 }

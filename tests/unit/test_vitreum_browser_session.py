@@ -2,8 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from socketserver import BaseRequestHandler, TCPServer
+from threading import Thread
 
 import pytest
+
+from vitreum.browser.session import LoopbackSocks5Route
 
 from vitreum.browser import (
     AdvancedBrowserSession,
@@ -119,6 +123,37 @@ def test_unrelated_browser_controller_remains_native(tmp_path: Path) -> None:
     assert advanced_state.browser.proxy_enabled is True
     assert unrelated_state.proxy_enabled is False
     assert unrelated_state.proxy_server is None
+
+
+def test_configured_socks5_listener_is_bound_to_chromium_and_loss_stops_session(
+    tmp_path: Path,
+) -> None:
+    class SocksGreeting(BaseRequestHandler):
+        def handle(self) -> None:
+            with self.request.makefile("rb") as request:
+                if request.read(3) == b"\x05\x01\x00":
+                    self.request.sendall(b"\x05\x00")
+
+    backend = FakeBackend()
+    session = AdvancedBrowserSession(ChromeController(tmp_path / "profiles", backend))
+    with TCPServer(("127.0.0.1", 0), SocksGreeting) as listener:
+        thread = Thread(target=listener.serve_forever, daemon=True)
+        thread.start()
+        route = LoopbackSocks5Route(listener.server_address[1])
+        try:
+            active = session.activate("customer-a", route=route)
+            assert active.route_endpoint == f"socks5://127.0.0.1:{listener.server_address[1]}"
+            assert backend.requests[0].proxy is not None
+            assert backend.requests[0].proxy.server == active.route_endpoint
+        finally:
+            listener.shutdown()
+            thread.join()
+
+    with pytest.raises(BrowserControlError, match="fail-closed"):
+        session.state()
+    with pytest.raises(BrowserControlError, match="listener is unavailable"):
+        session.activate("customer-a", route=route)
+    assert len(backend.requests) == 1
 
 
 def test_required_route_start_failure_stops_existing_browser_fail_closed(tmp_path: Path) -> None:

@@ -180,6 +180,9 @@ public sealed class InstagramCapabilityMappingTests
             Options: new(ShareReelToFeed: false, FirstComment: "More details",
                 TrialGraduation: InstagramTrialGraduation.Performance,
                 CatalogAudio: new("track", 75, 20), CoverImageUrl: "https://media.example/cover.jpg",
+                CoverFrameMilliseconds: 2400, AudioName: "Original track", Collaborators: ["collaborator"],
+                IsPaidPartnership: true, BrandedContentSponsors: ["sponsor"],
+                UserTags: [new("featured")], ProductTags: [new("123", 0.1m, 0.5m)],
                 IsAiGenerated: true, CommentsEnabled: false, IsDraft: true));
 
         var mapped = ZernioOperatingPort.Map("bound-account", "bound-profile", new CreatePost(post));
@@ -194,6 +197,14 @@ public sealed class InstagramCapabilityMappingTests
         Assert.Equal("SS_PERFORMANCE", options.GetProperty("trialParams").GetProperty("graduationStrategy").GetString());
         Assert.Equal(75, options.GetProperty("audioConfiguration").GetProperty("audioVolume").GetInt32());
         Assert.Equal("https://media.example/cover.jpg", options.GetProperty("thumbnailUrl").GetString());
+        Assert.False(options.TryGetProperty("thumbOffset", out _));
+        Assert.Equal("More details", options.GetProperty("firstComment").GetString());
+        Assert.Equal("Original track", options.GetProperty("audioName").GetString());
+        Assert.Equal("collaborator", options.GetProperty("collaborators")[0].GetString());
+        Assert.True(options.GetProperty("isPaidPartnership").GetBoolean());
+        Assert.Equal("sponsor", options.GetProperty("brandedContentSponsors")[0].GetString());
+        Assert.Equal("featured", options.GetProperty("userTags")[0].GetProperty("username").GetString());
+        Assert.Equal(0.1m, options.GetProperty("productTags")[0].GetProperty("x").GetDecimal());
         Assert.True(options.GetProperty("isAiGenerated").GetBoolean());
     }
 
@@ -245,6 +256,14 @@ public sealed class InstagramCapabilityMappingTests
         Assert.Equal("default", body.GetProperty("iceBreakers")[0].GetProperty("locale").GetString());
         Assert.Equal("hours", body.GetProperty("iceBreakers")[0].GetProperty("questions")[0].GetProperty("payload").GetString());
         Assert.False(body.TryGetProperty("greeting", out _));
+        var link = new InstagramMenuButton(InstagramMessageButtonType.Link, "View hours",
+            "https://example.test/hours", WebviewHeight: InstagramWebviewHeight.Compact);
+        var menu = new UpdateMessagingProfileSettings(Menu: [new("default", [link], true), new("es_ES", [link])]);
+        var mappedMenu = JsonSerializer.SerializeToElement(
+            ZernioOperatingPort.Map("bound", "profile", menu).Body, ZernioV2Client.JsonOptions);
+        Assert.True(mappedMenu.GetProperty("menu")[0].GetProperty("composerInputDisabled").GetBoolean());
+        Assert.Equal("es_ES", mappedMenu.GetProperty("menu")[1].GetProperty("locale").GetString());
+        Assert.Equal("compact", mappedMenu.GetProperty("menu")[1].GetProperty("buttons")[0].GetProperty("webviewHeightRatio").GetString());
     }
 
     [Fact]

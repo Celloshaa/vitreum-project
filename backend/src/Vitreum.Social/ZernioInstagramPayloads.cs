@@ -27,6 +27,32 @@ internal sealed partial class ZernioOperatingPort
     private static SocialProviderException Refused(string code) =>
         new(code, new(code, RefusedBeforeExecution: true));
 
+    private static bool BelongsToInstagramAccount(string commentId, string accountId)
+    {
+        // Zernio v2 returns {accountId}:{platformPostId}:{platformCommentId}.
+        var parts = commentId.Split(':');
+        return parts is [var account, { Length: > 0 }, { Length: > 0 }] &&
+            string.Equals(account, accountId, StringComparison.Ordinal);
+    }
+
+    private static bool AreOwnedInstagramComments(IEnumerable<InstagramProviderComment> comments, string accountId) =>
+        comments.All(comment => comment.Platform == "instagram" && BelongsToInstagramAccount(comment.Id, accountId) &&
+            AreOwnedInstagramComments(comment.Replies, accountId));
+
+    private static bool ValidTagPosition(InstagramPost post, int? mediaIndex, decimal? x, decimal? y) =>
+        (mediaIndex ?? 0) >= 0 && (mediaIndex ?? 0) < post.Media.Count &&
+        ((mediaIndex ?? 0) == 0 || post.Kind == InstagramPostKind.Carousel) &&
+        x is not (< 0 or > 1) && y is not (< 0 or > 1);
+
+    private static bool VisibleUserTag(InstagramPost post, InstagramUserTag tag)
+    {
+        if (string.IsNullOrWhiteSpace(tag.Username) || !ValidTagPosition(post, tag.MediaIndex, tag.X, tag.Y))
+            return false;
+        var image = post.Media[tag.MediaIndex ?? 0].ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+        var requiresPosition = post.Kind == InstagramPostKind.Story ? !image : image;
+        return !requiresPosition || tag.X.HasValue && tag.Y.HasValue;
+    }
+
     private static object PostBody(string accountId, string profileId, InstagramPost post)
     {
         var options = post.Options;
@@ -35,6 +61,18 @@ internal sealed partial class ZernioOperatingPort
             throw Refused("instagram_post_review_requires_schedule");
         if (queue && (post.ScheduledFor is not null || options?.IsDraft == true))
             throw Refused("instagram_post_schedule_conflict");
+        if (options is not null &&
+            (options.Collaborators is { Count: > 3 } ||
+             options.BrandedContentSponsors is { Count: > 2 } ||
+             options.UserTags?.Any(tag => !VisibleUserTag(post, tag)) == true ||
+             options.ProductTags?.Any(tag => string.IsNullOrWhiteSpace(tag.ProductId) || !tag.ProductId.All(char.IsAsciiDigit) ||
+                 !ValidTagPosition(post, tag.MediaIndex, tag.X, tag.Y)) == true ||
+             options.CoverFrameMilliseconds is < 0 ||
+             options.FirstComment?.Length > 2200 ||
+             post.Kind != InstagramPostKind.Reel && (options.CoverFrameMilliseconds is not null || options.AudioName is not null) ||
+             post.Kind == InstagramPostKind.Story && (options.FirstComment is not null || options.Collaborators is { Count: > 0 } ||
+                 options.IsPaidPartnership == true || options.BrandedContentSponsors is { Count: > 0 })))
+            throw Refused("instagram_invalid_publishing_options");
         var platformOptions = options is null && post.Kind != InstagramPostKind.Story ? null : new
         {
             contentType = post.Kind == InstagramPostKind.Story ? "story" : null,
@@ -53,7 +91,7 @@ internal sealed partial class ZernioOperatingPort
             audioName = options?.AudioName,
             audioConfiguration = options?.CatalogAudio,
             muteAudio = options?.MuteAudio,
-            thumbOffset = options?.CoverFrameMilliseconds,
+            thumbOffset = options?.CoverImageUrl is null ? options?.CoverFrameMilliseconds : null,
             thumbnailUrl = options?.CoverImageUrl,
             isAiGenerated = options?.IsAiGenerated,
             isPaidPartnership = options?.IsPaidPartnership,
@@ -189,8 +227,13 @@ internal sealed partial class ZernioOperatingPort
     {
         if (settings.ClearMenu && settings.Menu is not null ||
             settings.ClearIceBreakers && settings.IceBreakers is not null ||
-            settings.Menu is { Count: 0 } ||
-            settings.IceBreakers is { Count: < 1 or > 4 })
+            settings.Menu is { } entries && (entries.Count == 0 ||
+                entries.Any(entry => entry is null || string.IsNullOrWhiteSpace(entry.Locale) ||
+                    entry.Buttons is not { Count: >= 1 and <= 20 } || entry.Buttons.Any(button => !ValidMenuButton(button))) ||
+                entries.Select(entry => entry.Locale).Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Count) ||
+            settings.IceBreakers is { } iceBreakers && (iceBreakers.Count is < 1 or > 4 ||
+                iceBreakers.Any(item => item is null || string.IsNullOrWhiteSpace(item.Question) || item.Question.Length > 80 ||
+                    string.IsNullOrWhiteSpace(item.Payload) || item.Payload.Length > 1000)))
             throw Refused("instagram_invalid_messaging_profile");
 
         var patch = new Dictionary<string, object?>();
@@ -216,6 +259,17 @@ internal sealed partial class ZernioOperatingPort
             patch["iceBreakers"] = new[] { new { locale = "default", questions } };
         return patch;
     }
+
+    private static bool ValidMenuButton(InstagramMenuButton? button) =>
+        button is not null && !string.IsNullOrWhiteSpace(button.Title) && button.Title.Length <= 30 && (button.Type switch
+        {
+            InstagramMessageButtonType.Link => button.Payload is null &&
+                Uri.TryCreate(button.Url, UriKind.Absolute, out var url) && url.Scheme is "https" or "http" && url.UserInfo.Length == 0 &&
+                (button.WebviewHeight is null || Enum.IsDefined(button.WebviewHeight.Value)),
+            InstagramMessageButtonType.Postback => button.Url is null && button.WebviewHeight is null &&
+                !string.IsNullOrWhiteSpace(button.Payload) && button.Payload.Length <= 1000,
+            _ => false
+        });
 
     private static void ValidateInteractive(InstagramInteractiveMessage? interactive)
     {

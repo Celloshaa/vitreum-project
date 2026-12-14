@@ -48,6 +48,29 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InboxSearchRejectsCrossAccountResults()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"data":[{"id":"message","conversationId":"thread","accountId":"other","platform":"instagram",
+                    "direction":"incoming","message":"private","senderName":null,"createdAt":"2026-12-13T00:00:00Z"}],
+                    "pagination":{"nextCursor":null,"hasMore":false},
+                    "meta":{"accountsSearched":1,"accountsSkipped":[],"contentNotRetained":false}}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var from = DateTimeOffset.Parse("2026-12-12T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        var error = Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new FindMessages("test", from, from.AddDays(2)), new()));
+        Assert.Equal("instagram_inbox_scope_mismatch", error.Code);
+        Assert.Contains("accountId=mine", handler.Path);
+    }
+
+    [Fact]
     public void InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter()
     {
         var handler = new Handler
@@ -88,6 +111,25 @@ public sealed class SocialTransportTests
         Assert.Equal(1, handler.Calls);
         Assert.EndsWith("/conversations/thread", handler.Path);
     }
+    [Fact]
+    public void CommentCommandsRefuseUnboundIdentifiersBeforeProviderWrite()
+    {
+        var handler = new Handler();
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        InstagramCommand[] commands =
+        [
+            new ReplyComment("other:post:comment", "Reply"), new PrivateReply("other:post:comment", "Reply"),
+            new ModerateComment("bare-comment-id", Hidden: true), new DeleteComment("other:post:comment")
+        ];
+        foreach (var command in commands)
+        {
+            var error = Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", command, "stable"));
+            Assert.Equal("instagram_comment_not_found", error.Code);
+            Assert.True(error.Details?.RefusedBeforeExecution == true);
+        }
+        Assert.Equal(0, handler.Calls);
+    }
+
     [Fact]
     public void JobReadUsesCuratedPathWithoutUnsupportedPagination()
     {
