@@ -285,7 +285,7 @@ it("applies prepared Story media to the existing publishing form", async () => {
   });
   expect(readMediaPreparation).toHaveBeenLastCalledWith("prepare-story");
   fireEvent.click(screen.getByRole("button", { name: "Submit post" }));
-  await waitFor(() => expect(publish).toHaveBeenCalledWith(expect.objectContaining({
+  await waitFor(() => expect(publish.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
     post: expect.objectContaining({ kind: 2, media: [{ url: "https://example.test/prepared.jpg", contentType: "image/jpeg" }] })
   })));
 });
