@@ -954,6 +954,16 @@
       "providerPayload": "#/components/schemas/WebhookPayloadConversationControlChanged"
     },
     {
+      "event": "conversation.referred",
+      "area": "conversation",
+      "classification": "v2_transport_deferred",
+      "reason": "Instagram-relevant v2 Standard Webhooks event, but the current canonical Zernio ingress intentionally parses the legacy event/timestamp HMAC envelope. Treating it as typed before v2 envelope/signature support would fabricate transport compatibility.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Zernio stored the first ad, post or link that brought someone to a Facebook, Instagram or WhatsApp conversation",
+      "providerPayload": "#/components/schemas/ConversationReferredWebhook"
+    },
+    {
       "event": "conversation.started",
       "area": "conversation",
       "classification": "typed",
@@ -962,6 +972,26 @@
       "v2Subscription": true,
       "providerSummary": "Conversation started event",
       "providerPayload": "#/components/schemas/WebhookPayloadConversationStarted"
+    },
+    {
+      "event": "conversion.delivered",
+      "area": "conversion",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider conversion-tracking destination delivery verdict, not an Instagram social interaction delivery.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A destination took a conversion when it was sent",
+      "providerPayload": "#/components/schemas/ConversionDeliveredWebhook"
+    },
+    {
+      "event": "conversion.delivery_failed",
+      "area": "conversion",
+      "classification": "outside_instagram_binding",
+      "reason": "Provider conversion-tracking destination failure/drop verdict, not an Instagram social interaction delivery.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A destination did not take a conversion: refused for good when sent, dropped before sending, or refused by Google after it accepted it",
+      "providerPayload": "#/components/schemas/ConversionDeliveryFailedWebhook"
     },
     {
       "event": "conversion.received",
@@ -1099,7 +1129,7 @@
       "classification": "outside_instagram_binding",
       "reason": "File integrations.",
       "v1Subscription": false,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Files picked",
       "providerPayload": "#/components/schemas/WebhookPayloadFilePicked"
     },
@@ -1369,7 +1399,7 @@
       "classification": "outside_instagram_binding",
       "reason": "Provider notification delivery.",
       "v1Subscription": true,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Notification sent event",
       "providerPayload": "#/components/schemas/WebhookPayloadNotificationSent"
     },
