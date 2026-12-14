@@ -11,12 +11,17 @@ const health = vi.hoisted(() => ({
   stored: vi.fn().mockResolvedValue({ status: "healthy", canPost: true, analyticsSupported: true, canFetchAnalytics: true }),
   live: vi.fn().mockResolvedValue({
     status: "warning", needsReconnect: true, canPost: false, recommendations: ["Review Instagram account permissions."]
+  }),
+  capabilities: vi.fn().mockResolvedValue({
+    usable: true, accountType: "business", publishing: { postTypes: ["reel", "story"], maxMedia: 10 },
+    features: [{ name: "Comments", available: true, options: ["reply", "moderate"] }]
   })
 }));
 
 vi.mock("@/api/instagramAccountHealth", () => ({
   getInstagramAccountHealth: health.stored,
-  checkInstagramAccountHealth: health.live
+  checkInstagramAccountHealth: health.live,
+  getInstagramAccountCapabilities: health.capabilities
 }));
 
 const hooks = {
@@ -81,6 +86,12 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("Review Instagram account permissions.")).toBeInTheDocument();
     expect(screen.getByText("Publishing unavailable")).toBeInTheDocument();
     expect(health.live).toHaveBeenCalledTimes(1);
+    const capabilities = screen.getByText("Instagram account capabilities").closest("details");
+    if (!capabilities) throw new Error("Missing account capabilities disclosure");
+    capabilities.open = true;
+    fireEvent(capabilities, new Event("toggle"));
+    expect(await screen.findByText("Post types reel, story")).toBeInTheDocument();
+    expect(screen.getByText("reply, moderate")).toBeInTheDocument();
   });
 
   it("turns provider capacity failures into a business-facing connection message", () => {

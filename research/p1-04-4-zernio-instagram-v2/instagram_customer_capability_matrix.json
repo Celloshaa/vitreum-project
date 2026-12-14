@@ -356,7 +356,8 @@
       "productReachability": "Dashboard → Instagram account health → Check account now",
       "tests": [
         "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
-        "DashboardPage.test.tsx"
+        "DashboardPage.test.tsx",
+        "SocialTransportTests.LiveAccountHealthProjectsTheProviderPermissionVerdict"
       ],
       "payload": [
         {
@@ -12951,8 +12952,8 @@
       "path": "/accounts/{accountId}/capabilities",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The dashboard displays the bound Instagram account's supported post types and limits, direct messages, comment actions, mentions, profile settings, analytics, ads availability, capability restrictions and required scopes. The cross-platform reviews and playlists are outside the Instagram binding.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountCapabilities"
@@ -12962,23 +12963,23 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "AccountCapabilities"
-        },
-        {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.Capabilities via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram account health → Instagram account capabilities",
+      "tests": [
+        "SocialTransportTests.StoredAndLiveHealthRejectAnAccountOutsideTheBoundInstagramAccount",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The connected tenant account supplies the provider identifier and the response account/platform are checked.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },

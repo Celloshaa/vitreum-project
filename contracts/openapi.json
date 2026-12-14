@@ -197,6 +197,35 @@
         }
       }
     },
+    "/api/admin/instagram/account-health/capabilities": {
+      "get": {
+        "tags": [
+          "InstagramAccountHealth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountCapabilityReport"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountCapabilityReport"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountCapabilityReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/automations": {
       "get": {
         "tags": [
@@ -2040,6 +2069,64 @@
   },
   "components": {
     "schemas": {
+      "Vitreum.Admin.InstagramAccountCapabilityReport": {
+        "type": "object",
+        "properties": {
+          "accountType": {
+            "type": "string",
+            "nullable": true
+          },
+          "usable": {
+            "type": "boolean"
+          },
+          "unusableReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "publishing": {
+            "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingCapabilities"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountFeature"
+            },
+            "nullable": true
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramMissingCapability"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramAccountFeature": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "unavailableReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramAccountHealthReport": {
         "type": "object",
         "properties": {
@@ -2108,14 +2195,14 @@
           "permissions": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountPermission"
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramAccountPermissionStatus"
             },
             "nullable": true
           }
         },
         "additionalProperties": false
       },
-      "Vitreum.Admin.InstagramAccountPermission": {
+      "Vitreum.Admin.InstagramAccountPermissionStatus": {
         "type": "object",
         "properties": {
           "scope": {
@@ -3024,6 +3111,27 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramMissingCapability": {
+        "type": "object",
+        "properties": {
+          "capability": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramPostAction": {
         "enum": [
           0,
@@ -3145,6 +3253,68 @@
           },
           "post": {
             "$ref": "#/components/schemas/Vitreum.Social.InstagramPost"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPublishingCapabilities": {
+        "type": "object",
+        "properties": {
+          "postTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "maxTextLength": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "textCounting": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxTextBytes": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "maxMedia": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "maxMediaWithVideo": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "maxFirstCommentLength": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "maxPollOptions": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "maxPollOptionLength": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "dailyScheduleLimit": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "schedulingExpirySeconds": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         },
         "additionalProperties": false

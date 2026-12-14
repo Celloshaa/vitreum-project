@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { checkInstagramAccountHealth, getInstagramAccountHealth } from "@/api/instagramAccountHealth";
+import { checkInstagramAccountHealth, getInstagramAccountCapabilities, getInstagramAccountHealth } from "@/api/instagramAccountHealth";
 import { ActionButton } from "@/shared/ActionButton";
 
 export function InstagramAccountHealth({ username }: { username: string | null | undefined }) {
@@ -53,5 +53,54 @@ function AccountHealthDetails({ username }: { username: string | null | undefine
       {live.isPending ? "Checking Instagram…" : "Check account now"}
     </ActionButton>
     {live.isError && <p role="alert">{live.error.message}</p>}
+    <AccountCapabilities username={username} />
   </div>;
+}
+
+function AccountCapabilities({ username }: { username: string | null | undefined }) {
+  const [open, setOpen] = useState(false);
+  const capabilities = useQuery({ queryKey: ["admin", "instagram", "account-capabilities", username],
+    queryFn: getInstagramAccountCapabilities, enabled: open });
+  const account = capabilities.data;
+  const publishing = account?.publishing;
+  const limits = [
+    ["Caption length", publishing?.maxTextLength],
+    ["Caption bytes", publishing?.maxTextBytes],
+    ["Media items per post", publishing?.maxMedia],
+    ["Media items per post with video", publishing?.maxMediaWithVideo],
+    ["First comment length", publishing?.maxFirstCommentLength],
+    ["Poll options", publishing?.maxPollOptions],
+    ["Poll option length", publishing?.maxPollOptionLength],
+    ["Daily scheduled posts", publishing?.dailyScheduleLimit],
+    ["Scheduling grace period (seconds)", publishing?.schedulingExpirySeconds]
+  ] as const;
+  return <details onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary className="cursor-pointer">Instagram account capabilities</summary>
+    {capabilities.isFetching && <p role="status">Loading account capabilities…</p>}
+    {capabilities.isError && <p role="alert">{capabilities.error.message}</p>}
+    {account && <div className="space-y-2">
+      {account.accountType && <p>Account type {account.accountType.replaceAll("_", " ")}</p>}
+      {!account.usable && <p>Account unavailable{account.unusableReason && ` · ${account.unusableReason.replaceAll("_", " ")}`}</p>}
+      {publishing?.postTypes?.length ? <p>Post types {publishing.postTypes.join(", ")}</p> : null}
+      {publishing?.textCounting && <p>Caption counting {publishing.textCounting.replaceAll("_", " ")}</p>}
+      <dl className="grid gap-1">
+        {limits.flatMap(([label, amount]) => amount == null ? [] : [<div key={label} className="flex justify-between gap-2">
+          <dt>{label}</dt><dd>{amount}</dd>
+        </div>])}
+      </dl>
+      <ul className="space-y-1">
+        {account.features?.map((feature, index) => <li key={index}>
+          <strong>{feature.name}</strong> {feature.available ? "available" : "unavailable"}
+          {!feature.available && feature.unavailableReason && ` · ${feature.unavailableReason.replaceAll("_", " ")}`}
+          {feature.options?.length ? <span className="block text-sm opacity-80">{feature.options.join(", ")}</span> : null}
+        </li>)}
+      </ul>
+      {account.missing?.length ? <ul>
+        {account.missing.map((item, index) => <li key={index}>
+          {item.capability} {item.reason?.replaceAll("_", " ")}
+          {item.scopes?.length ? <span className="block text-sm opacity-80">{item.scopes.join(", ")}</span> : null}
+        </li>)}
+      </ul> : null}
+    </div>}
+  </details>;
 }

@@ -329,6 +329,12 @@ internal sealed partial class ZernioOperatingPort
                     (request is BoundAccountHealth && Read(account, "profileId") != profileId))
                     throw Refused("instagram_account_scope_mismatch");
             }
+            if (request is AccountCapabilities)
+            {
+                var account = ResponseResource(response);
+                if (Read(account, "accountId") != accountId || Read(account, "platform") != "instagram")
+                    throw Refused("instagram_account_scope_mismatch");
+            }
             var projected = ProjectResponse(mapped.Operation, response);
             if (request is CommentAutomation detail)
             {

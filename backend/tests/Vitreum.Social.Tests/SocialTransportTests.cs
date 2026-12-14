@@ -231,6 +231,10 @@ public sealed class SocialTransportTests
         Assert.Equal("instagram_account_scope_mismatch", live.Code);
         Assert.EndsWith("/accounts/mine/health-checks", handler.Path);
         Assert.Equal(HttpMethod.Post, handler.Method);
+        var capabilities = Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", new AccountCapabilities(), new()));
+        Assert.Equal("instagram_account_scope_mismatch", capabilities.Code);
+        Assert.EndsWith("/accounts/mine/capabilities", handler.Path);
+        Assert.Equal(HttpMethod.Get, handler.Method);
     }
 
     [Fact]
