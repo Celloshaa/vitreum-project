@@ -7570,8 +7570,8 @@
       "path": "/comments",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The typed customer action is bound to the workspace Instagram account. Provider eligibility still applies to likes and private replies.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createComment"
@@ -7583,8 +7583,8 @@
           "entryPoint": "Comment"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "adminReachability": "InstagramCommentsController.Change via AdminInstagramOperations",
+      "productReachability": "InstagramComments, on the Instagram publishing page",
       "tests": [],
       "payload": [
         {
@@ -7594,16 +7594,16 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
         },
         {
           "field": "postId",
@@ -7612,8 +7612,8 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "A Zernio post id or the post id on the platform."
         },
         {
@@ -7622,8 +7622,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
         },
         {
           "field": "attachmentUrl",
@@ -7631,8 +7631,8 @@
             "type": "string",
             "format": "uri"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "An image (Facebook, Bluesky, LinkedIn, Threads, X) or a GIF (Facebook, Threads from GIPHY, X)."
         },
         {
@@ -7644,8 +7644,8 @@
               "gif"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "Facebook, Threads and X. Needs attachmentUrl."
         }
       ]
@@ -7657,8 +7657,8 @@
       "path": "/comments/{commentId}/private-replies",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The typed customer action is bound to the workspace Instagram account. Provider eligibility still applies to likes and private replies.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createCommentPrivateReply"
@@ -7670,11 +7670,13 @@
           "entryPoint": "PrivateReply"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "adminReachability": "InstagramCommentsController.Change via AdminInstagramOperations",
+      "productReachability": "InstagramComments, on the Instagram publishing page",
       "tests": [
         "InstagramCapabilityMappingTests.PrivateReplySupportsQuickRepliesAndRejectsAnIncompatibleButton",
-        "SocialTransportTests.CommentCommandsRefuseUnboundIdentifiersBeforeProviderWrite"
+        "SocialTransportTests.CommentCommandsRefuseUnboundIdentifiersBeforeProviderWrite",
+        "AdminInstagramOperationsTests.PrivateCommentReplyRequiresAProductSessionAndUsesTheBoundTenantOperatingPlane",
+        "InstagramComments.test.tsx"
       ],
       "payload": [
         {
@@ -7682,8 +7684,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path."
         },
         {
@@ -7693,8 +7695,8 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
         },
         {
           "field": "text",
@@ -7703,7 +7705,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "Mapped through the existing typed command.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "PrivateReply.Text"
         },
         {
@@ -7713,7 +7715,7 @@
             "maxItems": 13
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "Up to 13, not with buttons. Each title is 1 to 20 characters.",
           "vitreumField": "Interactive.QuickReplies"
         },
@@ -7727,7 +7729,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.QuickReplies"
         },
         {
@@ -7738,7 +7740,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.QuickReplies"
         },
         {
@@ -7748,7 +7750,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.QuickReplies"
         },
         {
@@ -7758,7 +7760,7 @@
             "format": "uri"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.QuickReplies"
         },
         {
@@ -7769,7 +7771,7 @@
             "minItems": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "1 to 3, not with quickReplies. Each title is 1 to 20 characters. A url button takes url, a postback button payload, a phone button phone. Instagram takes no phone button: the send answers 400.",
           "vitreumField": "Interactive.Buttons"
         },
@@ -7779,7 +7781,7 @@
             "type": "object"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7793,7 +7795,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7803,7 +7805,7 @@
             "const": "url"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7814,7 +7816,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7824,7 +7826,7 @@
             "format": "uri"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7838,7 +7840,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7848,7 +7850,7 @@
             "const": "postback"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7859,7 +7861,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7869,7 +7871,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7882,8 +7884,8 @@
               "phone"
             ]
           },
-          "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7892,8 +7894,8 @@
             "type": "string",
             "const": "phone"
           },
-          "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7903,8 +7905,8 @@
             "maxLength": 20,
             "minLength": 1
           },
-          "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -7914,7 +7916,7 @@
             "minLength": 1
           },
           "status": "not_instagram",
-          "reason": "Provider limits this field to other messaging platforms."
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms."
         }
       ]
     },
@@ -7925,8 +7927,8 @@
       "path": "/comments/{commentId}/replies",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The typed customer action is bound to the workspace Instagram account. Provider eligibility still applies to likes and private replies.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createCommentReply"
@@ -7938,8 +7940,8 @@
           "entryPoint": "ReplyComment"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "adminReachability": "InstagramCommentsController.Change via AdminInstagramOperations",
+      "productReachability": "InstagramComments, on the Instagram publishing page",
       "tests": [
         "SocialTransportTests.CommentCommandsRefuseUnboundIdentifiersBeforeProviderWrite"
       ],
@@ -7949,22 +7951,22 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path."
         },
         {
           "field": "query.since",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "A TikTok ad comment only: the first day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used (30 days at most with until; the last 30 days by default).",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "A TikTok ad comment only: the first day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used (30 days at most with until; the last 30 days by default)."
         },
         {
           "field": "query.until",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "A TikTok ad comment only: the last day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "A TikTok ad comment only: the last day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used."
         },
         {
@@ -7974,8 +7976,8 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
         },
         {
           "field": "text",
@@ -7983,8 +7985,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
         },
         {
           "field": "attachmentUrl",
@@ -7992,8 +7994,8 @@
             "type": "string",
             "format": "uri"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "An image (Facebook, Bluesky, LinkedIn, Threads, X) or a GIF (Facebook, Threads from GIPHY, X)."
         },
         {
@@ -8005,8 +8007,8 @@
               "gif"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "Facebook, Threads and X. Needs attachmentUrl."
         },
         {
@@ -8014,8 +8016,8 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "LinkedIn: mention the comment's author in the reply."
         }
       ]
@@ -12084,8 +12086,8 @@
       "path": "/comments/{commentId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The typed customer action is bound to the workspace Instagram account. Provider eligibility still applies to likes and private replies.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteComment"
@@ -12097,8 +12099,8 @@
           "entryPoint": "DeleteComment"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "adminReachability": "InstagramCommentsController.Change via AdminInstagramOperations",
+      "productReachability": "InstagramComments, on the Instagram publishing page",
       "tests": [
         "SocialTransportTests.CommentCommandsRefuseUnboundIdentifiersBeforeProviderWrite"
       ],
@@ -12108,22 +12110,22 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path."
         },
         {
           "field": "query.since",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "A TikTok ad comment only: the first day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used (30 days at most with until; the last 30 days by default).",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "A TikTok ad comment only: the first day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used (30 days at most with until; the last 30 days by default)."
         },
         {
           "field": "query.until",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "A TikTok ad comment only: the last day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "A TikTok ad comment only: the last day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used."
         }
       ]
@@ -17192,7 +17194,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Organic Instagram comments are available. The Instagram ad comment and placement path still requires the separate bound Ads account surface.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listCommentedPosts"
@@ -17204,9 +17206,11 @@
           "entryPoint": "CommentedPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramCommentsController.Posts via AdminInstagramOperations",
+      "productReachability": "InstagramComments, on the Instagram publishing page",
+      "tests": [
+        "InstagramComments.test.tsx"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -17214,8 +17218,8 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
         },
         {
@@ -17224,8 +17228,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
         },
         {
@@ -17233,16 +17237,16 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
         },
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
         },
         {
           "field": "query.platform",
@@ -17262,7 +17266,7 @@
             ]
           },
           "status": "missing_must_implement",
-          "reason": "metaads lists only the posts behind your Meta ads; a platform lists only its organic posts; none lists both.",
+          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
           "providerDescription": "metaads lists only the posts behind your Meta ads; a platform lists only its organic posts; none lists both."
         },
         {
@@ -17273,7 +17277,7 @@
             "maximum": 9007199254740991
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "Applied to the page served, so a page can be short while hasMore is true.",
           "vitreumField": "CommentedPosts.MinimumComments"
         },
@@ -17285,7 +17289,7 @@
             "format": "date-time"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "CommentedPosts.Since"
         },
         {
@@ -17300,7 +17304,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "CommentedPosts.Sort"
         }
       ]
@@ -18091,7 +18095,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Organic Instagram comments are available. The Instagram ad comment and placement path still requires the separate bound Ads account surface.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostComments"
@@ -18103,9 +18107,11 @@
           "entryPoint": "Comments"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramCommentsController.Thread via AdminInstagramOperations",
+      "productReachability": "InstagramComments, on the Instagram publishing page",
+      "tests": [
+        "InstagramComments.test.tsx"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -18113,8 +18119,8 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
         },
         {
@@ -18123,8 +18129,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
         },
         {
@@ -18132,8 +18138,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "With postId, for a post. Not with adId.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "With postId, for a post. Not with adId."
         },
         {
@@ -18143,8 +18149,8 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "A Zernio post id or the post id on the platform. Needs accountId.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "A Zernio post id or the post id on the platform. Needs accountId."
         },
         {
@@ -18155,7 +18161,7 @@
             "minLength": 1
           },
           "status": "missing_must_implement",
-          "reason": "The comments of an ad (Meta or TikTok) or of a discovered Facebook dark post, instead of accountId and postId. Needs ads access.",
+          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
           "providerDescription": "The comments of an ad (Meta or TikTok) or of a discovered Facebook dark post, instead of accountId and postId. Needs ads access."
         },
         {
@@ -18168,21 +18174,21 @@
             ]
           },
           "status": "missing_must_implement",
-          "reason": "With adId, a Meta ad: one side of the ad.",
+          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
           "providerDescription": "With adId, a Meta ad: one side of the ad."
         },
         {
           "field": "query.since",
           "schema": {},
           "status": "missing_must_implement",
-          "reason": "With adId, a TikTok ad: the first day, as YYYY-MM-DD or a date-time whose UTC day is used. Other ads ignore it.",
+          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
           "providerDescription": "With adId, a TikTok ad: the first day, as YYYY-MM-DD or a date-time whose UTC day is used. Other ads ignore it."
         },
         {
           "field": "query.until",
           "schema": {},
           "status": "missing_must_implement",
-          "reason": "With adId, a TikTok ad: the last day, as YYYY-MM-DD or a date-time whose UTC day is used. Other ads ignore it.",
+          "reason": "The organic Instagram path binds the connected Instagram account. The same provider field also selects a Meta Ads path that remains open.",
           "providerDescription": "With adId, a TikTok ad: the last day, as YYYY-MM-DD or a date-time whose UTC day is used. Other ads ignore it."
         },
         {
@@ -18193,7 +18199,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "Lists the replies of this comment (its id or its platformCommentId), answered in parentComment.",
           "vitreumField": "Comments.ParentCommentId"
         }
@@ -23121,8 +23127,8 @@
       "path": "/comments/{commentId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The typed customer action is bound to the workspace Instagram account. Provider eligibility still applies to likes and private replies.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateComment"
@@ -23134,8 +23140,8 @@
           "entryPoint": "ModerateComment"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
+      "adminReachability": "InstagramCommentsController.Change via AdminInstagramOperations",
+      "productReachability": "InstagramComments, on the Instagram publishing page",
       "tests": [
         "SocialTransportTests.CommentCommandsRefuseUnboundIdentifiersBeforeProviderWrite"
       ],
@@ -23145,22 +23151,22 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path."
         },
         {
           "field": "query.since",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "A TikTok ad comment only: the first day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used (30 days at most with until; the last 30 days by default).",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "A TikTok ad comment only: the first day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used (30 days at most with until; the last 30 days by default)."
         },
         {
           "field": "query.until",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "A TikTok ad comment only: the last day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "A TikTok ad comment only: the last day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used."
         },
         {
@@ -23168,8 +23174,8 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "implemented",
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "providerDescription": "Facebook, Instagram, Threads, X and TikTok."
         },
         {
@@ -23177,8 +23183,8 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "implemented",
+          "reason": "InstagramComments exposes like and unlike when canLike is reported. The provider restricts eligibility to Facebook Login and its limited Meta release.",
           "providerDescription": "Facebook, Instagram, X, Bluesky, LinkedIn and TikTok."
         },
         {
@@ -23194,8 +23200,8 @@
               "ENTERTAINMENT"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "LinkedIn, with liked: true."
         },
         {
@@ -23203,8 +23209,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "Bluesky, with liked: true: the cid a comment listing answers."
         },
         {
@@ -23212,8 +23218,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "Bluesky, with liked: false: the likeUri the like answered."
         },
         {
@@ -23221,8 +23227,8 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "TikTok accounts connected through TikTok for Business."
         },
         {
@@ -23235,8 +23241,8 @@
               "heldForReview"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "YouTube."
         },
         {
@@ -23244,8 +23250,8 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "YouTube, with moderationStatus: rejected."
         }
       ]

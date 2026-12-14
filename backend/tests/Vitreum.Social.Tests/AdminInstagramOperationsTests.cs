@@ -271,6 +271,32 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task PrivateCommentReplyRequiresAProductSessionAndUsesTheBoundTenantOperatingPlane()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramCommentsController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var interactive = new InstagramInteractiveMessage(QuickReplies: [new("Details", "details")]);
+        var change = new InstagramCommentChange(Guid.NewGuid(), InstagramCommentAction.ReplyPrivately,
+            null, "account:post:comment", "Reply", interactive);
+        Assert.IsType<UnauthorizedResult>((await controller.Change(change, ct)).Result);
+        Assert.Null(probe.Command);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        Assert.IsType<BadRequestResult>((await controller.Change(change with { Action = InstagramCommentAction.Hide }, ct)).Result);
+        Assert.Null(probe.Command);
+        Assert.Equal("confirmed", (await controller.Change(change, ct)).Value?.State);
+        Assert.Equal(new PrivateReply("account:post:comment", "Reply", interactive), probe.Command);
+        Assert.Equal($"admin.customer.comments.change:{change.RequestId:N}", probe.CommandIdentity);
+    }
+
+    [Fact]
     public async Task PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota()
     {
         var ct = TestContext.Current.CancellationToken;

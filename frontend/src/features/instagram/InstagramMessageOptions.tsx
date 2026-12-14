@@ -64,7 +64,7 @@ function ButtonFields({ scope, title }: { scope: string; title: string }) {
   </fieldset>;
 }
 
-export function InstagramMessageOptions() {
+export function InstagramMessageOptions({ privateReply = false }: { privateReply?: boolean }) {
   const [format, setFormat] = useState("plain");
   const [quickReplies, setQuickReplies] = useState(0);
   const [cards, setCards] = useState(0);
@@ -75,10 +75,10 @@ export function InstagramMessageOptions() {
       setCards(event.target.value === "carousel" ? 1 : 0);
       setQuickReplies(event.target.value === "quick" ? 1 : 0);
     }}>
-      <option value="plain">Text or media</option>
+      <option value="plain">{privateReply ? "Text only" : "Text or media"}</option>
       <option value="quick">Quick replies</option>
       <option value="buttons">Action buttons</option>
-      <option value="carousel">Carousel cards</option>
+      {!privateReply && <option value="carousel">Carousel cards</option>}
     </select></label>
     {format === "buttons" && <ButtonFields scope="message" title="Message buttons" />}
     {format === "carousel" && <div className="space-y-2">
@@ -103,6 +103,8 @@ export function InstagramMessageOptions() {
       {quickReplies > (format === "quick" ? 1 : 0) &&
         <button className="underline" type="button" onClick={() => setQuickReplies(quickReplies - 1)}>Remove last quick reply</button>}
     </div>}
-    <label className="flex items-center gap-2"><input name="humanAgent" type="checkbox" /> Human support reply outside the standard window</label>
+    {!privateReply && <label className="flex items-center gap-2"><input name="humanAgent" type="checkbox" />
+      Human support reply outside the standard window
+    </label>}
   </details>;
 }
