@@ -430,7 +430,9 @@ it("changes and stops the repost schedule from an existing Instagram post", asyn
   render(
     <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
   );
-  const published = (await screen.findByText("Published QA caption")).closest("li");
+  const published = (await screen.findAllByText("Published QA caption"))
+    .map(element => element.closest("li"))
+    .find(element => element && within(element).queryByText("published"));
   if (!published) throw new Error("Missing published post");
   const controls = within(published);
   fireEvent.click(controls.getByText("Repost schedule"));
