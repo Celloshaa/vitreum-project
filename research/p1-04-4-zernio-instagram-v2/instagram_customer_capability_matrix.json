@@ -17651,8 +17651,8 @@
               "requests"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Current Zernio Instagram contract exposes the requests folder and supports acceptance by reply. Customer inbox request selection is still open.",
+          "status": "provider_restricted",
+          "reason": "GET /conversations documents folder=requests as Facebook Page-only and returns 400 platform_limitation for an Instagram account. POST /messages documents accepting an Instagram request if its platform conversation ID is already known; these semantics do not provide an Instagram request-listing path.",
           "providerDescription": "requests: Facebook Page message requests, read live, one page and no cursor. An Instagram accountId answers 400 platform_limitation."
         },
         {
@@ -19037,7 +19037,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Committed customer inbox path exists. Additional provider inbox filters or message variants remain open at the payload level.",
+      "reason": "The bound conversation composer supports text, attachments, interactive buttons, quick replies, generic carousels and human-agent replies. The Instagram-scoped request acceptance path and shared-schema applicability review remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "sendMessage"
@@ -19054,7 +19054,7 @@
         }
       ],
       "adminReachability": "InstagramInboxController.Send via AdminInstagramOperations",
-      "productReachability": "Instagram inbox (partial request and feature coverage; open payload fields remain)",
+      "productReachability": "InstagramInboxPage and InstagramMessageOptions, for existing bound conversations",
       "tests": [
         "AdminInstagramOperationsTests.InboxCustomerSendAndProviderCopyRemovalUseSeparateIdempotentCommands",
         "InstagramInboxPage.test.tsx"
@@ -19179,7 +19179,7 @@
             "maxLength": 255
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.AttachmentName"
         },
         {
@@ -19188,7 +19188,7 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "Quick replies, not with buttons. Facebook, Instagram and LINE take up to 13, WhatsApp sends the first 3 as reply buttons, Telegram sends them as a reply keyboard. They need message, an attachment or template with them.",
           "vitreumField": "Interactive.QuickReplies"
         },
@@ -19201,7 +19201,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Interactive.QuickReplies"
         },
         {
@@ -19211,7 +19211,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "The label. Facebook, Instagram and LINE take up to 20 characters; WhatsApp cuts a longer one.",
           "vitreumField": "Interactive.QuickReplies"
         },
@@ -19221,7 +19221,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "Comes back on the message.received webhook when the recipient taps, except on Telegram, where a tap sends only the title as text. Required on Facebook and Instagram; on WhatsApp it becomes the reply button id.",
           "vitreumField": "Interactive.QuickReplies"
         },
@@ -19231,7 +19231,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "Facebook, Instagram and LINE: an icon shown on the quick reply.",
           "vitreumField": "Interactive.QuickReplies"
         },
@@ -19241,7 +19241,7 @@
             "type": "array"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "Buttons, not with quickReplies. Facebook and Instagram take up to 3 and send them with message as a button template (message up to 640 characters, not with template). WhatsApp takes up to 3 as reply buttons, and an image, video or file attachmentUrl becomes their header. Telegram sends them as an inline keyboard, LINE as a buttons template.",
           "vitreumField": "Interactive.Buttons"
         },
@@ -19254,7 +19254,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Interactive.Buttons"
         },
         {
@@ -19268,7 +19268,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "What the button does (phone on Facebook and LINE only). Ignored on WhatsApp, where every button is a reply button.",
           "vitreumField": "Interactive.Buttons"
         },
@@ -19279,7 +19279,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "The label. Facebook, Instagram and LINE take up to 20 characters; WhatsApp cuts a longer one.",
           "vitreumField": "Interactive.Buttons"
         },
@@ -19289,7 +19289,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "The link of a url button.",
           "vitreumField": "Interactive.Buttons"
         },
@@ -19299,7 +19299,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "The value of a postback button, sent back on the message.received webhook. On WhatsApp it becomes the reply button id.",
           "vitreumField": "Interactive.Buttons"
         },
@@ -19316,7 +19316,7 @@
           "field": "template",
           "schema": {},
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "WhatsApp: an approved template, { name, language, components }; { elements: [{ name, language, components }] }, the shape v1 takes, works too. Facebook and Instagram: a generic template, { type: \"generic\", elements: [{ title, subtitle, imageUrl, buttons }] }.",
           "vitreumField": "Options.Cards"
         },
@@ -19330,7 +19330,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "A carousel of cards, not with buttons.",
           "vitreumField": "Options.Cards"
         },
@@ -19341,7 +19341,7 @@
             "const": "generic"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.Cards"
         },
         {
@@ -19365,7 +19365,7 @@
             "minItems": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "The cards.",
           "vitreumField": "Options.Cards"
         },
@@ -19378,7 +19378,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.Cards"
         },
         {
@@ -19389,7 +19389,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.Cards"
         },
         {
@@ -19399,7 +19399,7 @@
             "maxLength": 80
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.Cards"
         },
         {
@@ -19408,7 +19408,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "An http(s) URL.",
           "vitreumField": "Options.Cards"
         },
@@ -19419,7 +19419,7 @@
             "maxItems": 3
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.Cards"
         },
         {
@@ -19431,7 +19431,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.Cards"
         },
         {
@@ -19444,7 +19444,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.Cards"
         },
         {
@@ -19454,7 +19454,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "The label. Facebook, Instagram and LINE take up to 20 characters; WhatsApp cuts a longer one.",
           "vitreumField": "Options.Cards"
         },
@@ -19464,7 +19464,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "The link of a url button.",
           "vitreumField": "Options.Cards"
         },
@@ -19474,7 +19474,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "providerDescription": "The value of a postback button, sent back on the message.received webhook. On WhatsApp it becomes the reply button id.",
           "vitreumField": "Options.Cards"
         },
@@ -19532,16 +19532,16 @@
               "address_message"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent interactive field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "interactive.header",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent interactive field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "Meta's interactive header: { type: \"text\", text } or { type: \"image\", image: { link } } (video, document). Required as text on product_list; not on product or carousel."
         },
         {
@@ -19552,8 +19552,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent interactive field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "Required on every type but product."
         },
         {
@@ -19562,8 +19562,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent interactive field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "interactive.footer",
@@ -19573,8 +19573,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent interactive field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "Not on carousel."
         },
         {
@@ -19582,16 +19582,16 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent interactive field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "interactive.action",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent interactive field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "Meta's interactive action for the type, passed through unchanged. location_request_message, request_contact_info and catalog_message may leave it out."
         },
         {
@@ -19660,7 +19660,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.HumanAgent"
         },
         {
@@ -19669,7 +19669,7 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer inbox composer builds typed InstagramMessageOptions and sends through InstagramInboxController.Send.",
           "vitreumField": "Options.HumanAgent"
         },
         {
@@ -19778,8 +19778,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "The published flow to open (draft: true sends an unpublished one)."
         },
         {
@@ -19789,8 +19789,8 @@
             "maxLength": 20,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "Text of the button that opens the flow."
         },
         {
@@ -19799,8 +19799,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "flow.action",
@@ -19811,8 +19811,8 @@
               "data_exchange"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "navigate (default) opens actionPayload.screen; data_exchange asks your flow endpoint for the first screen."
         },
         {
@@ -19822,8 +19822,8 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "Comes back on the flow response. Omitted, we generate <flowId>:<uuid>. The flow responses list filters by flowId only on tokens that start with <flowId>:, so keep that prefix on your own token."
         },
         {
@@ -19834,8 +19834,8 @@
               "screen"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "flow.actionPayload.screen",
@@ -19843,16 +19843,16 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "flow.actionPayload.data",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "flow.header",
@@ -19860,8 +19860,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "flow.footer",
@@ -19869,16 +19869,16 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract."
         },
         {
           "field": "flow.draft",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The parent flow field is WhatsApp-only in the current provider sendMessage contract.",
           "providerDescription": "Send the flow in draft mode, to test it before publishing."
         },
         {
@@ -19897,8 +19897,8 @@
             "type": "string",
             "format": "uri"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent mediaUrls field is SMS-only in the current provider sendMessage contract."
         },
         {
           "field": "sendAt",
@@ -19925,8 +19925,8 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}",
@@ -19937,8 +19937,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.type",
@@ -19946,8 +19946,8 @@
             "type": "string",
             "const": "text"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.text",
@@ -19956,8 +19956,8 @@
             "maxLength": 3072,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions",
@@ -19965,16 +19965,16 @@
             "type": "array",
             "maxItems": 11
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{1}",
@@ -19985,8 +19985,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{1}.type",
@@ -19994,8 +19994,8 @@
             "type": "string",
             "const": "reply"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{1}.text",
@@ -20004,8 +20004,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{1}.postbackData",
@@ -20014,8 +20014,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{2}",
@@ -20027,8 +20027,8 @@
               "phoneNumber"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{2}.type",
@@ -20036,8 +20036,8 @@
             "type": "string",
             "const": "dial"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{2}.text",
@@ -20046,8 +20046,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{2}.phoneNumber",
@@ -20055,8 +20055,8 @@
             "type": "string",
             "pattern": "^\\+[1-9]\\d{1,14}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{2}.postbackData",
@@ -20065,8 +20065,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{3}",
@@ -20078,8 +20078,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{3}.type",
@@ -20087,8 +20087,8 @@
             "type": "string",
             "const": "openUrl"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{3}.text",
@@ -20097,8 +20097,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{3}.url",
@@ -20107,8 +20107,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{3}.application",
@@ -20119,8 +20119,8 @@
               "WEBVIEW"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{3}.webviewViewMode",
@@ -20132,8 +20132,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{3}.postbackData",
@@ -20142,8 +20142,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{4}",
@@ -20154,8 +20154,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{4}.type",
@@ -20163,8 +20163,8 @@
             "type": "string",
             "const": "viewLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{4}.text",
@@ -20173,8 +20173,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{4}.latitude",
@@ -20183,8 +20183,8 @@
             "minimum": -90,
             "maximum": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{4}.longitude",
@@ -20193,8 +20193,8 @@
             "minimum": -180,
             "maximum": 180
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{4}.query",
@@ -20202,8 +20202,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{4}.label",
@@ -20211,8 +20211,8 @@
             "type": "string",
             "maxLength": 100
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{4}.postbackData",
@@ -20221,8 +20221,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{5}",
@@ -20233,8 +20233,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{5}.type",
@@ -20242,8 +20242,8 @@
             "type": "string",
             "const": "shareLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{5}.text",
@@ -20252,8 +20252,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{5}.postbackData",
@@ -20262,8 +20262,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{6}",
@@ -20277,8 +20277,8 @@
               "title"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{6}.type",
@@ -20286,8 +20286,8 @@
             "type": "string",
             "const": "calendarEvent"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{6}.text",
@@ -20296,8 +20296,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{6}.startTime",
@@ -20306,8 +20306,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{6}.endTime",
@@ -20316,8 +20316,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{6}.title",
@@ -20326,8 +20326,8 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{6}.description",
@@ -20335,8 +20335,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{1}.suggestions[]{6}.postbackData",
@@ -20345,8 +20345,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}",
@@ -20357,8 +20357,8 @@
               "media"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.type",
@@ -20366,8 +20366,8 @@
             "type": "string",
             "const": "media"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.media",
@@ -20377,8 +20377,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.media.url",
@@ -20387,8 +20387,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.media.thumbnailUrl",
@@ -20397,8 +20397,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.media.height",
@@ -20410,8 +20410,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions",
@@ -20419,16 +20419,16 @@
             "type": "array",
             "maxItems": 11
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{1}",
@@ -20439,8 +20439,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{1}.type",
@@ -20448,8 +20448,8 @@
             "type": "string",
             "const": "reply"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{1}.text",
@@ -20458,8 +20458,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{1}.postbackData",
@@ -20468,8 +20468,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{2}",
@@ -20481,8 +20481,8 @@
               "phoneNumber"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{2}.type",
@@ -20490,8 +20490,8 @@
             "type": "string",
             "const": "dial"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{2}.text",
@@ -20500,8 +20500,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{2}.phoneNumber",
@@ -20509,8 +20509,8 @@
             "type": "string",
             "pattern": "^\\+[1-9]\\d{1,14}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{2}.postbackData",
@@ -20519,8 +20519,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{3}",
@@ -20532,8 +20532,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{3}.type",
@@ -20541,8 +20541,8 @@
             "type": "string",
             "const": "openUrl"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{3}.text",
@@ -20551,8 +20551,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{3}.url",
@@ -20561,8 +20561,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{3}.application",
@@ -20573,8 +20573,8 @@
               "WEBVIEW"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{3}.webviewViewMode",
@@ -20586,8 +20586,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{3}.postbackData",
@@ -20596,8 +20596,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{4}",
@@ -20608,8 +20608,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{4}.type",
@@ -20617,8 +20617,8 @@
             "type": "string",
             "const": "viewLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{4}.text",
@@ -20627,8 +20627,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{4}.latitude",
@@ -20637,8 +20637,8 @@
             "minimum": -90,
             "maximum": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{4}.longitude",
@@ -20647,8 +20647,8 @@
             "minimum": -180,
             "maximum": 180
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{4}.query",
@@ -20656,8 +20656,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{4}.label",
@@ -20665,8 +20665,8 @@
             "type": "string",
             "maxLength": 100
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{4}.postbackData",
@@ -20675,8 +20675,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{5}",
@@ -20687,8 +20687,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{5}.type",
@@ -20696,8 +20696,8 @@
             "type": "string",
             "const": "shareLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{5}.text",
@@ -20706,8 +20706,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{5}.postbackData",
@@ -20716,8 +20716,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{6}",
@@ -20731,8 +20731,8 @@
               "title"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{6}.type",
@@ -20740,8 +20740,8 @@
             "type": "string",
             "const": "calendarEvent"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{6}.text",
@@ -20750,8 +20750,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{6}.startTime",
@@ -20760,8 +20760,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{6}.endTime",
@@ -20770,8 +20770,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{6}.title",
@@ -20780,8 +20780,8 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{6}.description",
@@ -20789,8 +20789,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{2}.suggestions[]{6}.postbackData",
@@ -20799,8 +20799,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}",
@@ -20811,8 +20811,8 @@
               "card"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.type",
@@ -20820,16 +20820,16 @@
             "type": "string",
             "const": "card"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.title",
@@ -20837,8 +20837,8 @@
             "type": "string",
             "maxLength": 200
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.description",
@@ -20846,8 +20846,8 @@
             "type": "string",
             "maxLength": 2000
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.media",
@@ -20857,8 +20857,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.media.url",
@@ -20867,8 +20867,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.media.thumbnailUrl",
@@ -20877,8 +20877,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.media.height",
@@ -20890,8 +20890,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions",
@@ -20899,16 +20899,16 @@
             "type": "array",
             "maxItems": 4
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{1}",
@@ -20919,8 +20919,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{1}.type",
@@ -20928,8 +20928,8 @@
             "type": "string",
             "const": "reply"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{1}.text",
@@ -20938,8 +20938,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{1}.postbackData",
@@ -20948,8 +20948,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{2}",
@@ -20961,8 +20961,8 @@
               "phoneNumber"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{2}.type",
@@ -20970,8 +20970,8 @@
             "type": "string",
             "const": "dial"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{2}.text",
@@ -20980,8 +20980,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{2}.phoneNumber",
@@ -20989,8 +20989,8 @@
             "type": "string",
             "pattern": "^\\+[1-9]\\d{1,14}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{2}.postbackData",
@@ -20999,8 +20999,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{3}",
@@ -21012,8 +21012,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{3}.type",
@@ -21021,8 +21021,8 @@
             "type": "string",
             "const": "openUrl"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{3}.text",
@@ -21031,8 +21031,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{3}.url",
@@ -21041,8 +21041,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{3}.application",
@@ -21053,8 +21053,8 @@
               "WEBVIEW"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{3}.webviewViewMode",
@@ -21066,8 +21066,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{3}.postbackData",
@@ -21076,8 +21076,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{4}",
@@ -21088,8 +21088,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{4}.type",
@@ -21097,8 +21097,8 @@
             "type": "string",
             "const": "viewLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{4}.text",
@@ -21107,8 +21107,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{4}.latitude",
@@ -21117,8 +21117,8 @@
             "minimum": -90,
             "maximum": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{4}.longitude",
@@ -21127,8 +21127,8 @@
             "minimum": -180,
             "maximum": 180
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{4}.query",
@@ -21136,8 +21136,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{4}.label",
@@ -21145,8 +21145,8 @@
             "type": "string",
             "maxLength": 100
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{4}.postbackData",
@@ -21155,8 +21155,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{5}",
@@ -21167,8 +21167,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{5}.type",
@@ -21176,8 +21176,8 @@
             "type": "string",
             "const": "shareLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{5}.text",
@@ -21186,8 +21186,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{5}.postbackData",
@@ -21196,8 +21196,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{6}",
@@ -21211,8 +21211,8 @@
               "title"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{6}.type",
@@ -21220,8 +21220,8 @@
             "type": "string",
             "const": "calendarEvent"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{6}.text",
@@ -21230,8 +21230,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{6}.startTime",
@@ -21240,8 +21240,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{6}.endTime",
@@ -21250,8 +21250,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{6}.title",
@@ -21260,8 +21260,8 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{6}.description",
@@ -21269,8 +21269,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.card.suggestions[]{6}.postbackData",
@@ -21279,8 +21279,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.orientation",
@@ -21291,8 +21291,8 @@
               "HORIZONTAL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.thumbnailAlignment",
@@ -21303,8 +21303,8 @@
               "RIGHT"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions",
@@ -21312,16 +21312,16 @@
             "type": "array",
             "maxItems": 11
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{1}",
@@ -21332,8 +21332,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{1}.type",
@@ -21341,8 +21341,8 @@
             "type": "string",
             "const": "reply"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{1}.text",
@@ -21351,8 +21351,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{1}.postbackData",
@@ -21361,8 +21361,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{2}",
@@ -21374,8 +21374,8 @@
               "phoneNumber"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{2}.type",
@@ -21383,8 +21383,8 @@
             "type": "string",
             "const": "dial"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{2}.text",
@@ -21393,8 +21393,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{2}.phoneNumber",
@@ -21402,8 +21402,8 @@
             "type": "string",
             "pattern": "^\\+[1-9]\\d{1,14}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{2}.postbackData",
@@ -21412,8 +21412,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{3}",
@@ -21425,8 +21425,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{3}.type",
@@ -21434,8 +21434,8 @@
             "type": "string",
             "const": "openUrl"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{3}.text",
@@ -21444,8 +21444,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{3}.url",
@@ -21454,8 +21454,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{3}.application",
@@ -21466,8 +21466,8 @@
               "WEBVIEW"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{3}.webviewViewMode",
@@ -21479,8 +21479,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{3}.postbackData",
@@ -21489,8 +21489,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{4}",
@@ -21501,8 +21501,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{4}.type",
@@ -21510,8 +21510,8 @@
             "type": "string",
             "const": "viewLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{4}.text",
@@ -21520,8 +21520,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{4}.latitude",
@@ -21530,8 +21530,8 @@
             "minimum": -90,
             "maximum": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{4}.longitude",
@@ -21540,8 +21540,8 @@
             "minimum": -180,
             "maximum": 180
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{4}.query",
@@ -21549,8 +21549,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{4}.label",
@@ -21558,8 +21558,8 @@
             "type": "string",
             "maxLength": 100
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{4}.postbackData",
@@ -21568,8 +21568,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{5}",
@@ -21580,8 +21580,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{5}.type",
@@ -21589,8 +21589,8 @@
             "type": "string",
             "const": "shareLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{5}.text",
@@ -21599,8 +21599,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{5}.postbackData",
@@ -21609,8 +21609,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{6}",
@@ -21624,8 +21624,8 @@
               "title"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{6}.type",
@@ -21633,8 +21633,8 @@
             "type": "string",
             "const": "calendarEvent"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{6}.text",
@@ -21643,8 +21643,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{6}.startTime",
@@ -21653,8 +21653,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{6}.endTime",
@@ -21663,8 +21663,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{6}.title",
@@ -21673,8 +21673,8 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{6}.description",
@@ -21682,8 +21682,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{3}.suggestions[]{6}.postbackData",
@@ -21692,8 +21692,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}",
@@ -21704,8 +21704,8 @@
               "cards"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.type",
@@ -21713,8 +21713,8 @@
             "type": "string",
             "const": "carousel"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards",
@@ -21723,16 +21723,16 @@
             "maxItems": 10,
             "minItems": 2
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[]",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].title",
@@ -21740,8 +21740,8 @@
             "type": "string",
             "maxLength": 200
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].description",
@@ -21749,8 +21749,8 @@
             "type": "string",
             "maxLength": 2000
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].media",
@@ -21760,8 +21760,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].media.url",
@@ -21770,8 +21770,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].media.thumbnailUrl",
@@ -21780,8 +21780,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].media.height",
@@ -21793,8 +21793,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions",
@@ -21802,16 +21802,16 @@
             "type": "array",
             "maxItems": 4
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{1}",
@@ -21822,8 +21822,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{1}.type",
@@ -21831,8 +21831,8 @@
             "type": "string",
             "const": "reply"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{1}.text",
@@ -21841,8 +21841,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{1}.postbackData",
@@ -21851,8 +21851,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{2}",
@@ -21864,8 +21864,8 @@
               "phoneNumber"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{2}.type",
@@ -21873,8 +21873,8 @@
             "type": "string",
             "const": "dial"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{2}.text",
@@ -21883,8 +21883,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{2}.phoneNumber",
@@ -21892,8 +21892,8 @@
             "type": "string",
             "pattern": "^\\+[1-9]\\d{1,14}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{2}.postbackData",
@@ -21902,8 +21902,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{3}",
@@ -21915,8 +21915,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{3}.type",
@@ -21924,8 +21924,8 @@
             "type": "string",
             "const": "openUrl"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{3}.text",
@@ -21934,8 +21934,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{3}.url",
@@ -21944,8 +21944,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{3}.application",
@@ -21956,8 +21956,8 @@
               "WEBVIEW"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{3}.webviewViewMode",
@@ -21969,8 +21969,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{3}.postbackData",
@@ -21979,8 +21979,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{4}",
@@ -21991,8 +21991,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{4}.type",
@@ -22000,8 +22000,8 @@
             "type": "string",
             "const": "viewLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{4}.text",
@@ -22010,8 +22010,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{4}.latitude",
@@ -22020,8 +22020,8 @@
             "minimum": -90,
             "maximum": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{4}.longitude",
@@ -22030,8 +22030,8 @@
             "minimum": -180,
             "maximum": 180
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{4}.query",
@@ -22039,8 +22039,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{4}.label",
@@ -22048,8 +22048,8 @@
             "type": "string",
             "maxLength": 100
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{4}.postbackData",
@@ -22058,8 +22058,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{5}",
@@ -22070,8 +22070,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{5}.type",
@@ -22079,8 +22079,8 @@
             "type": "string",
             "const": "shareLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{5}.text",
@@ -22089,8 +22089,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{5}.postbackData",
@@ -22099,8 +22099,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{6}",
@@ -22114,8 +22114,8 @@
               "title"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{6}.type",
@@ -22123,8 +22123,8 @@
             "type": "string",
             "const": "calendarEvent"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{6}.text",
@@ -22133,8 +22133,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{6}.startTime",
@@ -22143,8 +22143,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{6}.endTime",
@@ -22153,8 +22153,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{6}.title",
@@ -22163,8 +22163,8 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{6}.description",
@@ -22172,8 +22172,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cards[].suggestions[]{6}.postbackData",
@@ -22182,8 +22182,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.cardWidth",
@@ -22194,8 +22194,8 @@
               "MEDIUM"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions",
@@ -22203,16 +22203,16 @@
             "type": "array",
             "maxItems": 11
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{1}",
@@ -22223,8 +22223,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{1}.type",
@@ -22232,8 +22232,8 @@
             "type": "string",
             "const": "reply"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{1}.text",
@@ -22242,8 +22242,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{1}.postbackData",
@@ -22252,8 +22252,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{2}",
@@ -22265,8 +22265,8 @@
               "phoneNumber"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{2}.type",
@@ -22274,8 +22274,8 @@
             "type": "string",
             "const": "dial"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{2}.text",
@@ -22284,8 +22284,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{2}.phoneNumber",
@@ -22293,8 +22293,8 @@
             "type": "string",
             "pattern": "^\\+[1-9]\\d{1,14}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{2}.postbackData",
@@ -22303,8 +22303,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{3}",
@@ -22316,8 +22316,8 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{3}.type",
@@ -22325,8 +22325,8 @@
             "type": "string",
             "const": "openUrl"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{3}.text",
@@ -22335,8 +22335,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{3}.url",
@@ -22345,8 +22345,8 @@
             "format": "uri",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{3}.application",
@@ -22357,8 +22357,8 @@
               "WEBVIEW"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{3}.webviewViewMode",
@@ -22370,8 +22370,8 @@
               "TALL"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{3}.postbackData",
@@ -22380,8 +22380,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{4}",
@@ -22392,8 +22392,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{4}.type",
@@ -22401,8 +22401,8 @@
             "type": "string",
             "const": "viewLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{4}.text",
@@ -22411,8 +22411,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{4}.latitude",
@@ -22421,8 +22421,8 @@
             "minimum": -90,
             "maximum": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{4}.longitude",
@@ -22431,8 +22431,8 @@
             "minimum": -180,
             "maximum": 180
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{4}.query",
@@ -22440,8 +22440,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{4}.label",
@@ -22449,8 +22449,8 @@
             "type": "string",
             "maxLength": 100
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{4}.postbackData",
@@ -22459,8 +22459,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{5}",
@@ -22471,8 +22471,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{5}.type",
@@ -22480,8 +22480,8 @@
             "type": "string",
             "const": "shareLocation"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{5}.text",
@@ -22490,8 +22490,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{5}.postbackData",
@@ -22500,8 +22500,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{6}",
@@ -22515,8 +22515,8 @@
               "title"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{6}.type",
@@ -22524,8 +22524,8 @@
             "type": "string",
             "const": "calendarEvent"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{6}.text",
@@ -22534,8 +22534,8 @@
             "maxLength": 25,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{6}.startTime",
@@ -22544,8 +22544,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{6}.endTime",
@@ -22554,8 +22554,8 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{6}.title",
@@ -22564,8 +22564,8 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{6}.description",
@@ -22573,8 +22573,8 @@
             "type": "string",
             "maxLength": 500
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.content{4}.suggestions[]{6}.postbackData",
@@ -22583,8 +22583,8 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.fallbackText",
@@ -22593,8 +22593,8 @@
             "maxLength": 3072,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         },
         {
           "field": "rcs.ttlSeconds",
@@ -22603,8 +22603,8 @@
             "minimum": 1,
             "maximum": 2592000
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         }
       ]
     },

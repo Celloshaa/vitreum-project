@@ -6,6 +6,7 @@ import { useInstagramStatus, useSession } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
+import { InstagramMessageOptions, readMessageOptions } from "./InstagramMessageOptions";
 
 const inboxKey = ["admin", "instagram", "inbox"] as const;
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
@@ -16,6 +17,8 @@ function InstagramConversation({ id, onRemove }: { id: string; onRemove: () => v
   const [cursor, setCursor] = useState<string>();
   const [removal, setRemoval] = useState<string>();
   const [intent, setIntent] = useState<{ fingerprint: string; requestId: string }>();
+  const [composerVersion, setComposerVersion] = useState(0);
+  const [composeError, setComposeError] = useState<string>();
   const messages = useQuery({
     queryKey: [...inboxKey, "messages", id, cursor],
     queryFn: () => listInstagramMessages(id, cursor)
@@ -36,18 +39,31 @@ function InstagramConversation({ id, onRemove }: { id: string; onRemove: () => v
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
+    const data = new FormData(event.currentTarget);
     const text = String(data.get("text") ?? "").trim();
     const attachmentUrl = String(data.get("attachmentUrl") ?? "").trim();
-    if (!text && !attachmentUrl) return;
-    const body = { text, ...(attachmentUrl ? { attachmentUrl, attachmentType: String(data.get("attachmentType")) } : {}) };
+    const options = readMessageOptions(data);
+    setComposeError(undefined);
+    if (!text && !attachmentUrl && !options?.cards?.length) {
+      setComposeError("Enter a message, attach media, or add a carousel card.");
+      return;
+    }
+    if (options?.interactive?.buttons?.length && (!text || text.length > 640)) {
+      setComposeError("Action buttons require a message of up to 640 characters.");
+      return;
+    }
+    if (options?.attachmentName && !attachmentUrl) {
+      setComposeError("Enter a media URL to send a named attachment.");
+      return;
+    }
+    const body = { text, ...(options ? { options } : {}),
+      ...(attachmentUrl ? { attachmentUrl, attachmentType: String(data.get("attachmentType")) } : {}) };
     const fingerprint = JSON.stringify(body);
     const requestId = intent?.fingerprint === fingerprint ? intent.requestId : crypto.randomUUID();
     setIntent({ fingerprint, requestId });
     const result = await send.mutateAsync({ ...body, requestId }).catch(() => undefined);
     if (isConfirmed(result?.state)) {
-      form.reset();
+      setComposerVersion((version) => version + 1);
       setIntent(undefined);
       setCursor(undefined);
       await client.invalidateQueries({ queryKey: inboxKey });
@@ -75,16 +91,19 @@ function InstagramConversation({ id, onRemove }: { id: string; onRemove: () => v
       </ul>
       {nextCursor && <ActionButton type="button" quiet onClick={() => setCursor(nextCursor)}>Earlier messages</ActionButton>}
       {cursor && <ActionButton type="button" quiet onClick={() => setCursor(undefined)}>Latest messages</ActionButton>}
-      <form className="space-y-2" onSubmit={(event) => void submit(event)}>
+      <form key={composerVersion} className="space-y-2" onSubmit={(event) => void submit(event)}>
         <label className="block"><span>Message</span><textarea name="text" rows={3} maxLength={1000} className={fieldClass} /></label>
         <details>
           <summary className="cursor-pointer">Attach media</summary>
           <label className="block"><span>Media URL</span><input name="attachmentUrl" type="url" pattern="https://.*" className={fieldClass} /></label>
+          <label className="block"><span>Attachment name</span><input name="attachmentName" className={fieldClass} /></label>
           <label className="block"><span>Media type</span><select name="attachmentType" className={fieldClass}>
             <option value="image">Image</option><option value="video">Video</option><option value="audio">Audio</option>
           </select></label>
         </details>
+        <InstagramMessageOptions />
         <ActionButton type="submit" disabled={send.isPending || !!removal}>Send message</ActionButton>
+        {composeError && <p role="alert">{composeError}</p>}
         {send.isError && <p role="alert">{send.error.message}</p>}
         {send.isSuccess && <p role="status">{isConfirmed(send.data.state) ? "Message sent." : "Message delivery is unconfirmed."}</p>}
       </form>

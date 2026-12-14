@@ -6,13 +6,13 @@ export type InstagramInboxSend = components["schemas"]["Vitreum.Admin.InstagramI
 
 export function listInstagramInbox(cursor: string | undefined, unread: boolean, archived: boolean) {
   return requireData(api.GET("/api/admin/instagram/inbox/conversations", {
-    params: { query: { cursor, unread, archived } }
+    params: { query: { ...(cursor ? { cursor } : {}), unread, archived } }
   }), "The Instagram inbox could not be loaded.");
 }
 
 export function listInstagramMessages(conversationId: string, cursor?: string) {
   return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/messages", {
-    params: { path: { conversationId }, query: { cursor } }
+    params: { path: { conversationId }, query: cursor ? { cursor } : {} }
   }), "Messages in this conversation could not be loaded.");
 }
 

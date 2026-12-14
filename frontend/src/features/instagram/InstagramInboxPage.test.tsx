@@ -31,9 +31,16 @@ it("sends a composed message and requires explicit confirmation before removing 
   fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
   expect(await screen.findByText("Hello")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Message"), { target: { value: "Reply" } });
+  fireEvent.click(screen.getByText("Interactive options"));
+  fireEvent.change(screen.getByLabelText("Message format"), { target: { value: "quick" } });
+  fireEvent.change(screen.getByLabelText("Quick reply text"), { target: { value: "More" } });
+  fireEvent.change(screen.getByLabelText("Quick reply payload"), { target: { value: "more" } });
   fireEvent.click(screen.getByRole("button", { name: "Send message" }));
   expect(await screen.findByText("Message sent.")).toBeInTheDocument();
-  expect(send).toHaveBeenCalledWith("thread", { text: "Reply", requestId: expect.any(String) });
+  expect(send).toHaveBeenCalledWith("thread", {
+    text: "Reply", requestId: expect.any(String),
+    options: { interactive: { quickReplies: [{ title: "More", payload: "more" }] } }
+  });
 
   fireEvent.click(screen.getByText("Remove provider inbox copy"));
   fireEvent.click(screen.getByRole("button", { name: "Remove stored copy" }));
