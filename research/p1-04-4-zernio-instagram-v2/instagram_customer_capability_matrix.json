@@ -268,30 +268,38 @@
       "path": "/connections/{connectionId}/complete",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Vitreum has the official connection or disconnect flow. Full equivalence to the customer-relevant parts of this request is pending field and account-restriction verification.",
+      "status": "implemented",
+      "reason": "Official managed Instagram connection lifecycle is consumable through the existing authenticated connection service and callback. Profile ownership is checked before provider writes; final binding reuses health, expected identity and cross-tenant safeguards. This does not start Advanced Second Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "completeConnection"
+        "operationId": "completeConnection",
+        "reviewedOpenApiVersion": "2.20261214.190819"
       },
       "requestSha256": "237555af2178ca98beb41be047a9970823ad12c87b59c28c1a5be35b668d8e9d",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioInstagramConnectionSessions.cs",
           "entryPoint": null
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionController → IInstagramConnectionService → tenant-owned IInstagramProviderConnectionPort",
+      "productReachability": "Official Connect → InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
+      "tests": [
+        "InstagramConnectionFlowTests.SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity",
+        "ZernioRestV2GatewayTests.ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect",
+        "ZernioRestV2GatewayTests.ConnectionSelectionPreservesPartialDiagnosticsMetadataAndUsesStableIdempotency",
+        "ZernioRestV2GatewayTests.ConnectionScopeIsCheckedBeforeWritesAndCodeIsConfinedToRequestBody",
+        "InstagramConnectionSession.test.tsx provider selection, separate bind and code confidentiality"
+      ],
       "payload": [
         {
           "field": "path.connectionId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "SelectInstagramConnection: path.connectionId"
         },
         {
           "field": "optionIds",
@@ -300,9 +308,10 @@
             "maxItems": 25,
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The ids of the options to connect, from `options` of the connection. One account is connected per option."
+          "status": "implemented",
+          "reason": "1–25 unique provider-offered options only; awaiting_selection and profile/platform authority checked before write; deterministic command key and read-only completed retry.",
+          "providerDescription": "The ids of the options to connect, from `options` of the connection. One account is connected per option.",
+          "vitreumField": "InstagramConnectionSelection.OptionIds"
         },
         {
           "field": "optionIds[]",
@@ -311,8 +320,9 @@
             "maxLength": 2048,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "1–25 unique provider-offered options only; awaiting_selection and profile/platform authority checked before write; deterministic command key and read-only completed retry.",
+          "vitreumField": "InstagramConnectionSelection.OptionIds"
         }
       ]
     },
@@ -8198,26 +8208,30 @@
       "path": "/connections",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Vitreum has the official connection or disconnect flow. Full equivalence to the customer-relevant parts of this request is pending field and account-restriction verification.",
+      "status": "implemented",
+      "reason": "Official managed Instagram connection lifecycle is consumable through the existing authenticated connection service and callback. Profile ownership is checked before provider writes; final binding reuses health, expected identity and cross-tenant safeguards. This does not start Advanced Second Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnection",
-        "reviewedOpenApiVersion": "2.20261214.140409",
+        "reviewedOpenApiVersion": "2.20261214.190819",
         "operationSummary": "Connect an account",
         "contractDelta": "This revision changes pageId on the Meta Ads connection variant. The Instagram connection request variant is unchanged."
       },
       "requestSha256": "9a79f2db5836be24e879c83de8fbe37484c71ab3baa6b59243eb4bbc9f2ebe14",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioInstagramConnectionSessions.cs",
           "entryPoint": null
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
+      "adminReachability": "InstagramConnectionController → IInstagramConnectionService → tenant-owned IInstagramProviderConnectionPort",
+      "productReachability": "Official Connect → InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
       "tests": [
-        "ZernioRestV2GatewayTests.ReconnectUsesCanonicalProviderAccountId"
+        "InstagramConnectionFlowTests.SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity",
+        "ZernioRestV2GatewayTests.ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect",
+        "ZernioRestV2GatewayTests.ConnectionSelectionPreservesPartialDiagnosticsMetadataAndUsesStableIdempotency",
+        "ZernioRestV2GatewayTests.ConnectionScopeIsCheckedBeforeWritesAndCodeIsConfinedToRequestBody",
+        "InstagramConnectionSession.test.tsx provider selection, separate bind and code confidentiality"
       ],
       "payload": [
         {
@@ -8230,8 +8244,9 @@
               "redirectUrl"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: {32}"
         },
         {
           "field": "{32}.platform",
@@ -8239,24 +8254,27 @@
             "type": "string",
             "const": "instagram"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: platform"
         },
         {
           "field": "{32}.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: profileId"
         },
         {
           "field": "{32}.reconnectAccountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: reconnectAccountId"
         },
         {
           "field": "{32}.redirectUrl",
@@ -8264,9 +8282,10 @@
             "type": "string",
             "maxLength": 2000
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Where the user lands after the platform login, with `connectionId` and `connected`, `accountId` and `username`, or `error` and `error_message`, added to it. A hosted WhatsApp signup adds no `connectionId`."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "Where the user lands after the platform login, with `connectionId` and `connected`, `accountId` and `username`, or `error` and `error_message`, added to it. A hosted WhatsApp signup adds no `connectionId`.",
+          "vitreumField": "StartInstagramConnection: redirectUrl"
         },
         {
           "field": "{32}.scopes",
@@ -8274,9 +8293,10 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The areas to ask for. Required for google and microsoft; leave it out elsewhere to ask for every permission."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "The areas to ask for. Required for google and microsoft; leave it out elsewhere to ask for every permission.",
+          "vitreumField": "StartInstagramConnection: scopes"
         },
         {
           "field": "{32}.scopes[]",
@@ -8299,16 +8319,17 @@
               "directory"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Allows all six Instagram social permission areas. Ads, mail, calendar, files and directory are separate product/platform branches outside the connected Instagram social setup.",
+          "vitreumField": "StartInstagramConnection: scopes[]"
         },
         {
           "field": "{32}.oauthAppId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Requires a separate customer-owned OAuth app setup. Current intended connection uses Zernio managed OAuth; ZernioV2Contract rejects custom app configuration and provider excludes custom OAuth from Facebook Login. Existing owner-deferred own-app setup is unchanged.",
           "providerDescription": "One of your own OAuth apps for this platform. The login runs on it, under your brand, with the scope areas the app enables, and the account keeps using it. Not for ads, Instagram through Facebook Login or WhatsApp by login."
         },
         {
@@ -8316,9 +8337,10 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "When the login can reach several Pages, organizations, locations, boards, channels, numbers, properties, sites or profiles, Zernio shows its own picker to the user instead of sending them to redirectUrl with connection_status=awaiting_selection. After the pick the user lands on redirectUrl with connectionId, connection_status=connected, connected and accountId. Defaults to false: you show the options yourself and call POST /v2/connections/{connectionId}/complete."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "When the login can reach several Pages, organizations, locations, boards, channels, numbers, properties, sites or profiles, Zernio shows its own picker to the user instead of sending them to redirectUrl with connection_status=awaiting_selection. After the pick the user lands on redirectUrl with connectionId, connection_status=connected, connected and accountId. Defaults to false: you show the options yourself and call POST /v2/connections/{connectionId}/complete.",
+          "vitreumField": "StartInstagramConnection: hostedSelection"
         },
         {
           "field": "{32}.expectedPlatformUserId",
@@ -8328,9 +8350,9 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The existing bound platform user identifier is sent to Zernio for reconnect, with Vitreum verifying exact identity again after the callback.",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
           "providerDescription": "The platform user id the login must land on, such as the platformUserId of an account you already have. Any other account fails the connection with `account_mismatch` and connects nothing. TikTok ids belong to the app that made the login, so an id from your own TikTok app never matches: use expectedUsername there. Not checked on a login that ends in a selection, except the accounts you pick after an Instagram Facebook Login.",
-          "vitreumField": "InstagramConnectAttempt.ExpectedPlatformUserId"
+          "vitreumField": "StartInstagramConnection: expectedPlatformUserId"
         },
         {
           "field": "{32}.expectedUsername",
@@ -8339,18 +8361,20 @@
             "maxLength": 100,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The username the login must land on, in any case, with or without @. Checked where expectedPlatformUserId is; with both, both must match."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "The username the login must land on, in any case, with or without @. Checked where expectedPlatformUserId is; with both, both must match.",
+          "vitreumField": "StartInstagramConnection: expectedUsername"
         },
         {
           "field": "{32}.welcome",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "true shows a Zernio welcome screen with your brand before the platform login; false skips it even when the workspace shows it by default. Defaults to the workspace setting."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "true shows a Zernio welcome screen with your brand before the platform login; false skips it even when the workspace shows it by default. Defaults to the workspace setting.",
+          "vitreumField": "StartInstagramConnection: welcome"
         },
         {
           "field": "{32}.brandName",
@@ -8359,9 +8383,10 @@
             "maxLength": 60,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The brand the welcome screen shows, instead of the one saved in the workspace settings. 1 to 60 characters, trimmed. 400 when the connection opens without the welcome screen."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "The brand the welcome screen shows, instead of the one saved in the workspace settings. 1 to 60 characters, trimmed. 400 when the connection opens without the welcome screen.",
+          "vitreumField": "StartInstagramConnection: brandName"
         },
         {
           "field": "{32}.primaryColor",
@@ -8369,9 +8394,10 @@
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The main colour of the welcome screen, as #RRGGBB, instead of the saved one; a primaryColor inside welcomeTheme wins over it. 400 when the connection opens without the welcome screen."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "The main colour of the welcome screen, as #RRGGBB, instead of the saved one; a primaryColor inside welcomeTheme wins over it. 400 when the connection opens without the welcome screen.",
+          "vitreumField": "StartInstagramConnection: primaryColor"
         },
         {
           "field": "{32}.logoUrl",
@@ -8380,18 +8406,20 @@
             "pattern": "^https:\\/\\/",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "An https URL of the logo the welcome screen shows, instead of the saved one. 400 when the connection opens without the welcome screen."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "An https URL of the logo the welcome screen shows, instead of the saved one. 400 when the connection opens without the welcome screen.",
+          "vitreumField": "StartInstagramConnection: logoUrl"
         },
         {
           "field": "{32}.welcomeTheme",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The copy, colours, font and links of the welcome screen, over the saved theme field by field. Write the copy fields in the language of the account owner; they accept the placeholders {brand} and {platform}. successHeading, successBody, errorHeading and errorBody have no effect here: they belong to the Zernio result screen, and this login ends on your redirectUrl. 400 when the connection opens without the welcome screen."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "The copy, colours, font and links of the welcome screen, over the saved theme field by field. Write the copy fields in the language of the account owner; they accept the placeholders {brand} and {platform}. successHeading, successBody, errorHeading and errorBody have no effect here: they belong to the Zernio result screen, and this login ends on your redirectUrl. 400 when the connection opens without the welcome screen.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme"
         },
         {
           "field": "{32}.welcomeTheme.heading",
@@ -8400,8 +8428,9 @@
             "maxLength": 120,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.heading"
         },
         {
           "field": "{32}.welcomeTheme.trustLine",
@@ -8410,8 +8439,9 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.trustLine"
         },
         {
           "field": "{32}.welcomeTheme.consentLine",
@@ -8420,8 +8450,9 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.consentLine"
         },
         {
           "field": "{32}.welcomeTheme.statusLine",
@@ -8430,8 +8461,9 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.statusLine"
         },
         {
           "field": "{32}.welcomeTheme.buttonLabel",
@@ -8440,8 +8472,9 @@
             "maxLength": 30,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.buttonLabel"
         },
         {
           "field": "{32}.welcomeTheme.successHeading",
@@ -8450,8 +8483,9 @@
             "maxLength": 120,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Provider documents this theme copy as ineffective for redirect-based connections. Vitreum always supplies its server callback and renders its own verified result; sending these fields cannot change this flow.",
+          "vitreumField": "InstagramCallbackPage status/selection/verified binding result"
         },
         {
           "field": "{32}.welcomeTheme.successBody",
@@ -8460,8 +8494,9 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Provider documents this theme copy as ineffective for redirect-based connections. Vitreum always supplies its server callback and renders its own verified result; sending these fields cannot change this flow.",
+          "vitreumField": "InstagramCallbackPage status/selection/verified binding result"
         },
         {
           "field": "{32}.welcomeTheme.errorHeading",
@@ -8470,8 +8505,9 @@
             "maxLength": 120,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Provider documents this theme copy as ineffective for redirect-based connections. Vitreum always supplies its server callback and renders its own verified result; sending these fields cannot change this flow.",
+          "vitreumField": "InstagramCallbackPage status/selection/verified binding result"
         },
         {
           "field": "{32}.welcomeTheme.errorBody",
@@ -8480,8 +8516,9 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "Provider documents this theme copy as ineffective for redirect-based connections. Vitreum always supplies its server callback and renders its own verified result; sending these fields cannot change this flow.",
+          "vitreumField": "InstagramCallbackPage status/selection/verified binding result"
         },
         {
           "field": "{32}.welcomeTheme.primaryColor",
@@ -8489,8 +8526,9 @@
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.primaryColor"
         },
         {
           "field": "{32}.welcomeTheme.accentColor",
@@ -8498,8 +8536,9 @@
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.accentColor"
         },
         {
           "field": "{32}.welcomeTheme.pageColor",
@@ -8507,8 +8546,9 @@
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.pageColor"
         },
         {
           "field": "{32}.welcomeTheme.cardColor",
@@ -8516,8 +8556,9 @@
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.cardColor"
         },
         {
           "field": "{32}.welcomeTheme.textColor",
@@ -8525,8 +8566,9 @@
             "type": "string",
             "pattern": "^#[0-9a-fA-F]{6}$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.textColor"
         },
         {
           "field": "{32}.welcomeTheme.cornerRadius",
@@ -8535,8 +8577,9 @@
             "minimum": 0,
             "maximum": 24
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.cornerRadius"
         },
         {
           "field": "{32}.welcomeTheme.font",
@@ -8548,8 +8591,9 @@
               "mono"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.font"
         },
         {
           "field": "{32}.welcomeTheme.bannerStyle",
@@ -8562,8 +8606,9 @@
               "halftone"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.bannerStyle"
         },
         {
           "field": "{32}.welcomeTheme.trustLineIcon",
@@ -8579,8 +8624,9 @@
               "none"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.trustLineIcon"
         },
         {
           "field": "{32}.welcomeTheme.consentLineIcon",
@@ -8596,8 +8642,9 @@
               "none"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.consentLineIcon"
         },
         {
           "field": "{32}.welcomeTheme.hide",
@@ -8605,8 +8652,9 @@
             "type": "array",
             "maxItems": 6
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.hide"
         },
         {
           "field": "{32}.welcomeTheme.hide[]",
@@ -8621,8 +8669,9 @@
               "errorBody"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.hide[]"
         },
         {
           "field": "{32}.welcomeTheme.termsUrl",
@@ -8631,8 +8680,9 @@
             "pattern": "^https:\\/\\/",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.termsUrl"
         },
         {
           "field": "{32}.welcomeTheme.privacyUrl",
@@ -8641,8 +8691,9 @@
             "pattern": "^https:\\/\\/",
             "maxLength": 2048
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "StartInstagramConnection: welcomeTheme.privacyUrl"
         },
         {
           "field": "{32}.loginMethod",
@@ -8653,18 +8704,20 @@
               "facebook_login"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Instagram only: facebook_login opens the Facebook login and ends awaiting_selection with the Instagram professional accounts linked to its Pages, to complete with the ones picked. Defaults to instagram_login. An account connected through Facebook Login reconnects with facebook_login."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "Instagram only: facebook_login opens the Facebook login and ends awaiting_selection with the Instagram professional accounts linked to its Pages, to complete with the ones picked. Defaults to instagram_login. An account connected through Facebook Login reconnects with facebook_login.",
+          "vitreumField": "StartInstagramConnection: loginMethod"
         },
         {
           "field": "{32}.forceReauth",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Instagram Login only: true makes Instagram ask for a username and password instead of continuing as the account already signed in on the browser, to connect a second account. Defaults to false."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "providerDescription": "Instagram Login only: true makes Instagram ask for a username and password instead of continuing as the account already signed in on the browser, to connect a second account. Defaults to false.",
+          "vitreumField": "StartInstagramConnection: forceReauth"
         }
       ]
     },
@@ -8675,34 +8728,38 @@
       "path": "/connections/{connectionId}/code",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Official managed Instagram connection lifecycle is consumable through the existing authenticated connection service and callback. Profile ownership is checked before provider writes; final binding reuses health, expected identity and cross-tenant safeguards. This does not start Advanced Second Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createConnectionCode"
+        "operationId": "createConnectionCode",
+        "reviewedOpenApiVersion": "2.20261214.190819"
       },
       "requestSha256": "0f801f5b0474c6a25dda6867497a8429697e40861d7f54021b5849c9ce42a716",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
-        },
-        {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioInstagramConnectionSessions.cs",
           "entryPoint": null
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionController → IInstagramConnectionService → tenant-owned IInstagramProviderConnectionPort",
+      "productReachability": "Official Connect → InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
+      "tests": [
+        "InstagramConnectionFlowTests.SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity",
+        "ZernioRestV2GatewayTests.ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect",
+        "ZernioRestV2GatewayTests.ConnectionSelectionPreservesPartialDiagnosticsMetadataAndUsesStableIdempotency",
+        "ZernioRestV2GatewayTests.ConnectionScopeIsCheckedBeforeWritesAndCodeIsConfinedToRequestBody",
+        "InstagramConnectionSession.test.tsx provider selection, separate bind and code confidentiality"
+      ],
       "payload": [
         {
           "field": "path.connectionId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "SubmitInstagramConnectionCode: path.connectionId"
         },
         {
           "field": "code",
@@ -8711,9 +8768,10 @@
             "maxLength": 4096,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The authorization code the platform added to the redirect of authUrl, for a login you intercept yourself (a native app or a web view)."
+          "status": "implemented",
+          "reason": "Body-only opaque OAuth value (1–4096 chars); never saved in a receipt, URL, log or idempotency key. Existing expected-platform identity is independently checked before binding.",
+          "providerDescription": "The authorization code the platform added to the redirect of authUrl, for a login you intercept yourself (a native app or a web view).",
+          "vitreumField": "InstagramConnectionCode.Code"
         },
         {
           "field": "state",
@@ -8722,9 +8780,10 @@
             "maxLength": 4096,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The state the platform returned on that same redirect, unchanged (on X it carries the PKCE verifier)."
+          "status": "implemented",
+          "reason": "Body-only opaque OAuth value (1–4096 chars); never saved in a receipt, URL, log or idempotency key. Existing expected-platform identity is independently checked before binding.",
+          "providerDescription": "The state the platform returned on that same redirect, unchanged (on X it carries the PKCE verifier).",
+          "vitreumField": "InstagramConnectionCode.State"
         }
       ]
     },
@@ -14695,30 +14754,38 @@
       "path": "/connections/{connectionId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Vitreum has the official connection or disconnect flow. Full equivalence to the customer-relevant parts of this request is pending field and account-restriction verification.",
+      "status": "implemented",
+      "reason": "Official managed Instagram connection lifecycle is consumable through the existing authenticated connection service and callback. Profile ownership is checked before provider writes; final binding reuses health, expected identity and cross-tenant safeguards. This does not start Advanced Second Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getConnection"
+        "operationId": "getConnection",
+        "reviewedOpenApiVersion": "2.20261214.190819"
       },
       "requestSha256": "9c4a0aeed46da6009591c987e5680eed62d706adad178a187b3c2fc70dd4f17e",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioInstagramConnectionSessions.cs",
           "entryPoint": null
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionController → IInstagramConnectionService → tenant-owned IInstagramProviderConnectionPort",
+      "productReachability": "Official Connect → InstagramCallbackPage/InstagramConnectionSession: inspect progress, choose provider option, exchange intercepted code in body, confirm verified binding; typed frontend options API for managed OAuth configuration.",
+      "tests": [
+        "InstagramConnectionFlowTests.SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity",
+        "ZernioRestV2GatewayTests.ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect",
+        "ZernioRestV2GatewayTests.ConnectionSelectionPreservesPartialDiagnosticsMetadataAndUsesStableIdempotency",
+        "ZernioRestV2GatewayTests.ConnectionScopeIsCheckedBeforeWritesAndCodeIsConfinedToRequestBody",
+        "InstagramConnectionSession.test.tsx provider selection, separate bind and code confidentiality"
+      ],
       "payload": [
         {
           "field": "path.connectionId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
+          "vitreumField": "ReadInstagramConnection: path.connectionId"
         }
       ]
     },

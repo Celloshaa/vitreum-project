@@ -1,5 +1,15 @@
 # HANDOFF_CURRENT — Vitreum
 
+## Current continuation checkpoint — 2026-12-14 — official connection sessions
+
+- Source: `1efcd524e153be93ac322abcd03c90a2e5888774`; same `dev`, existing task IDs, inherited dirty policy/planner state preserved.
+- Newly verified: `createConnection`, `getConnection`, `completeConnection`, `createConnectionCode`; existing service/port, typed options and callback selection, tenant-scoped provider preflight, existing verified identity binding. Separate from Advanced Second Login.
+- Customer matrix: **83 implemented / 47 missing / 32 deferred**. Operator dispositions remain open.
+- Focused backend **49374874648** green (tests + generated OpenAPI equality). Reuse frontend **49373885646** on `dc9fb775abc47ffc5e6d71370c0b36ef7749b09c`; later source changes were backend fixtures only.
+- Both tasks remain `in_progress`. No full verification, canonical artifact or deployment for this checkpoint. Organic inbound, real mobile `vitreum_1` acceptance and approved off-host restore remain open. Preserve accepted FloeBrowser projection.
+- Continue remaining useful capabilities immediately; bounded families are internal checkpoints.
+
+
 Date: 2026-12-13
 Branch: `dev`
 Status: **P1-02.12 ACCEPTED — P1-02.11 DEPLOYED / CURRENT / MOBILE TOUCH FIXED; TEMP PSIPHON US ACTIVE**
