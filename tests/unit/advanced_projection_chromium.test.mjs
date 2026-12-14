@@ -88,7 +88,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     <h1>Source website</h1>
     <input id="password" type="password" aria-label="Password" autocomplete="off">
     <button id="eye" onclick="password.type=password.type==='password'?'text':'password'; password.dispatchEvent(new Event('input',{bubbles:true}))">Eye</button>
-    <button onclick="history.forward()">Continue to next page</button>
+    <button id="site-continue" onclick="history.forward()">Continue to next page</button>
     <a id="next-page" href="/next">Next page</a>
     <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0"></iframe>`);
   });
@@ -193,7 +193,8 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   assert.equal(receivedDOM, true);
 
   async function tap(locator) {
-    const box = await eventually(() => locator.boundingBox({ timeout: 500 }), "Projected touch target did not settle");
+    const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
+      `Projected touch target did not settle: ${locator}`, 15);
     await viewer.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   }
 
@@ -236,7 +237,13 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await source.waitForURL(url => url.pathname === "/", { timeout: 8000, waitUntil: "commit" });
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
   t.diagnostic(`Source restored through site history (${navigationType ?? "unknown navigation type"})`);
-  await tap(dom.getByRole("button", { name: "Continue to next page" }));
+  const continueButton = dom.locator("#site-continue");
+  await continueButton.waitFor({ timeout: 8000 });
+  await eventually(async () => activeControllers.has(targetInfo.targetId),
+    "Original source controller did not resume after site history", 40);
+  console.info("The restored document exposes the site's continue button");
+  await tap(continueButton);
+  await source.waitForURL(url => url.pathname === "/next", { timeout: 8000, waitUntil: "commit" });
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/next");
   t.diagnostic("Source and projection completed site-driven forward navigation");
