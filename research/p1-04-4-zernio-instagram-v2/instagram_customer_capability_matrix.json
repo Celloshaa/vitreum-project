@@ -3,8 +3,8 @@
   "baseline": "210857828288a008acd5ccd86205359ab7f2e940",
   "provider": {
     "url": "https://zernio.com/openapi-v2.json",
-    "version": "2.20261213.181644",
-    "sha256": "819557ac1bb91197953134f811c14e33d56f5ac380195b4edd2fe716550d93fa"
+    "version": "2.20261214.90613",
+    "sha256": "264faa337989708ac3e621b677075da149b1678254687c2e5b1a8c45747bc43d"
   },
   "inventorySources": [
     "instagram_v2_operation_manifest.json",
@@ -8818,8 +8818,8 @@
       "path": "/accounts/{accountId}/external-posts/syncs",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customers can sync their latest posts or find a specific Instagram post by URL or platform ID. The accepted job ID is retained in the existing command ledger, and the customer can inspect the completed result.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createExternalPostsSync"
@@ -8831,17 +8831,22 @@
           "entryPoint": "SyncExternalPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramExternalPostsController.Sync via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Posts published outside Vitreum → /api/admin/instagram/external-posts/syncs",
+      "tests": [
+        "SocialTransportTests.ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The connected tenant account supplies the provider identifier.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "header.idempotency-key",
@@ -8850,8 +8855,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The existing command executor derives the provider idempotency key and rejects changed intent.",
+          "vitreumField": "InstagramExternalPostsSyncRequest.RequestId"
         },
         {
           "field": "url",
@@ -8859,8 +8865,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The Admin action accepts a post or reel link on Instagram and forwards the canonical HTTPS URL.",
+          "vitreumField": "SyncExternalPosts.Url"
         },
         {
           "field": "postId",
@@ -8868,8 +8875,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The Admin action accepts an Instagram platform post identifier, as an alternative to the link.",
+          "vitreumField": "SyncExternalPosts.PostId"
         }
       ]
     },
@@ -13428,6 +13436,57 @@
     },
     {
       "area": "Ads",
+      "operationId": "getAdAccountPartnershipContent",
+      "method": "GET",
+      "path": "/ad-accounts/{adAccountId}/partnership-ads/content",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "Requires a separate Meta ads account connection with a linked Instagram account in a business portfolio and instagram_branded_content_ads_brand permission. The operation validates a creator post for boosting. The typed Vitreum ads-account ownership and consumer path remain open.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "getAdAccountPartnershipContent",
+        "reviewedOpenApiVersion": "2.20261214.90613",
+        "operationSummary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta"
+      },
+      "requestSha256": "3a4d7b04f199a2b4fd93971229600e1a1a47856f6a68d1a4df07a9ddcfde3bb3",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.adAccountId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The Zernio ad account id.",
+          "providerDescription": "The Zernio ad account id."
+        },
+        {
+          "field": "query.connectionId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+        },
+        {
+          "field": "query.postUrl",
+          "schema": {
+            "type": "string",
+            "format": "uri"
+          },
+          "status": "missing_must_implement",
+          "reason": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost.",
+          "providerDescription": "The permalink of the creator's Instagram post, as partnershipPostUrl takes it on a boost."
+        }
+      ]
+    },
+    {
+      "area": "Ads",
       "operationId": "getAdMedia",
       "method": "GET",
       "path": "/ads/{adId}/media",
@@ -14689,7 +14748,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "The customer can inspect their own external-post sync jobs through the current bound account. Other Instagram job families still require typed customer paths and ownership checks.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getJob"
@@ -14698,12 +14757,16 @@
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
-          "entryPoint": "Job"
+          "entryPoint": "ExternalPostsSyncStatus"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramExternalPostsController.Status via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Posts published outside Vitreum → /api/admin/instagram/external-posts/syncs/{jobId}",
+      "tests": [
+        "SocialTransportTests.ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.jobId",
@@ -14711,8 +14774,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The tenant, connected provider account and operation must match a successful command receipt before the provider job is read.",
+          "vitreumField": "ExternalPostsSyncStatus.JobId"
         }
       ]
     },
@@ -18027,8 +18091,8 @@
       "path": "/accounts/{accountId}/external-posts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Customers can browse stored Instagram posts, media, identifiers and totals from the bound account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listExternalPosts"
@@ -18040,17 +18104,22 @@
           "entryPoint": "ExternalPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramExternalPostsController.List via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Posts published outside Vitreum → /api/admin/instagram/external-posts",
+      "tests": [
+        "SocialTransportTests.ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The connected tenant account supplies the provider identifier.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.limit",
@@ -18058,9 +18127,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "The Admin endpoint validates 1 through 100 rows.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18068,17 +18138,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "The provider continuation is carried unchanged.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Requests total counts on the first page, preserving the provider's precision indicator.",
+          "vitreumField": "ExternalPosts.IncludeTotal"
         }
       ]
     },

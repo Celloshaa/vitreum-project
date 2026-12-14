@@ -237,6 +237,40 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
     }
 
     [Fact]
+    public async Task ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateConnectedAccountAsync(ct);
+        var other = await CreateConnectedAccountAsync(ct);
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+        var executor = GetRequiredService<SocialCommandExecutor>();
+        var plane = GetRequiredService<IInstagramOperatingPlane>();
+        var jobId = Guid.NewGuid().ToString("N");
+        using (currentTenant.Change(owner.TenantId))
+        {
+            await executor.ExecuteAsync(owner.TenantId, "external-sync", owner.AccountId, new SyncExternalPosts(),
+                _ => new(jobId, "succeeded"), ct);
+        }
+        using (currentTenant.Change(other.TenantId))
+        {
+            var foreignTenant = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                plane.ReadAsync(new ExternalPostsSyncStatus(jobId), cancellationToken: ct));
+            Assert.Equal("instagram_external_sync_not_found", foreignTenant.Code);
+
+            await executor.ExecuteAsync(other.TenantId, "older-account", owner.AccountId, new SyncExternalPosts(),
+                _ => new("job-for-previous-account", "succeeded"), ct);
+            await executor.ExecuteAsync(other.TenantId, "wrong-operation", other.AccountId, new RetryPost("post"),
+                _ => new("publishing-job", "succeeded"), ct);
+            foreach (var id in new[] { "job-for-previous-account", "publishing-job" })
+            {
+                var foreignJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                    plane.ReadAsync(new ExternalPostsSyncStatus(id), cancellationToken: ct));
+                Assert.Equal("instagram_external_sync_not_found", foreignJob.Code);
+            }
+        }
+    }
+
+    [Fact]
     public async Task CommittedReceiptNotifiesAndDispatchesWithIngressCorrelation()
     {
         var ct = TestContext.Current.CancellationToken;

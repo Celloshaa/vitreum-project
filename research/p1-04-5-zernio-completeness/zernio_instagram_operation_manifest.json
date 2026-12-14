@@ -1918,6 +1918,16 @@
       "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
     },
     {
+      "operationId": "getAdAccountPartnershipContent",
+      "method": "GET",
+      "path": "/ad-accounts/{adAccountId}/partnership-ads/content",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta",
+      "exclusionReason": "This is an Instagram partnership ad capability. Typed product implementation awaits the separately scoped Meta ads binding. The customer capability matrix tracks it as missing."
+    },
+    {
       "operationId": "getAd",
       "method": "GET",
       "path": "/ads/{adId}",

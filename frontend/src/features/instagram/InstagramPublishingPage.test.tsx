@@ -29,11 +29,22 @@ const readAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({
 }));
 const changeAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const createAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const externalPosts = vi.hoisted(() => ({
+  list: vi.fn().mockResolvedValue({ items: [{ id: "external-1", caption: "Published on Instagram", platformPostId: "123" }], total: 1 }),
+  sync: vi.fn().mockResolvedValue({ state: "succeeded", jobId: "external-sync-1" }),
+  job: vi.fn().mockResolvedValue({ state: "succeeded", found: true, postsFound: 1, postsSynced: 1 })
+}));
 const automationRuns = vi.hoisted(() => vi.fn().mockResolvedValue({
   items: [{ id: "run-1", commenter: "instagram_user", status: "completed", outcome: "sent" }]
 }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
+
+vi.mock("@/api/instagramExternalPosts", () => ({
+  listInstagramExternalPosts: externalPosts.list,
+  syncInstagramExternalPosts: externalPosts.sync,
+  getInstagramExternalSync: externalPosts.job
+}));
 
 vi.mock("@/api/instagramAutomations", () => ({
   listInstagramAutomations: listAutomations,
@@ -66,6 +77,23 @@ vi.mock("@/api/instagramCollaborations", () => ({
 }));
 
 afterEach(cleanup);
+
+it("lists external Instagram posts and reads the job for an explicitly requested single-post sync", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  const disclosure = (await screen.findByText("Posts published outside Vitreum")).closest("details");
+  if (!disclosure) throw new Error("Missing external posts disclosure");
+  disclosure.open = true;
+  fireEvent(disclosure, new Event("toggle"));
+  expect(await screen.findByText("Instagram post ID 123")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Sync target"), { target: { value: "link" } });
+  fireEvent.change(screen.getByLabelText("Instagram post link"), { target: { value: "instagram.com/p/example/" } });
+  fireEvent.click(screen.getByRole("button", { name: "Sync Instagram posts" }));
+  expect(await screen.findByText("Posts synced 1")).toBeInTheDocument();
+  expect(externalPosts.sync).toHaveBeenLastCalledWith({ requestId: expect.any(String), url: "instagram.com/p/example/" });
+  expect(externalPosts.job).toHaveBeenLastCalledWith("external-sync-1");
+});
 
 it("creates a paused keyword automation for a published Instagram post", async () => {
   render(

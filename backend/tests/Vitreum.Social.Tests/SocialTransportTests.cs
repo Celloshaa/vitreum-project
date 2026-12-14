@@ -269,6 +269,33 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState()
+    {
+        var handler = new Handler
+        {
+            Respond = request => new(request.Method == HttpMethod.Post ? HttpStatusCode.Accepted : HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"id":"job-1","type":"external_posts_sync","status":"succeeded","progress":{"done":1,"total":1},
+                     "result":{"found":true,"synced":{"postsFound":1,"postsSynced":1,"skipped":false},
+                               "post":{"platformPostId":"123","platformPostUrl":"https://www.instagram.com/p/example/"}},"errors":[]}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var write = adapter.Execute("mine", "profile", new SyncExternalPosts("123"), "stable");
+        Assert.EndsWith("/accounts/mine/external-posts/syncs", handler.Path);
+        Assert.Equal("stable", handler.Key);
+        Assert.Equal("job-1", write.ResourceId);
+        Assert.Null(write.Result);
+
+        var read = adapter.Read("mine", "profile", new ExternalPostsSyncStatus("job-1"), new()).RequirePayload<InstagramProviderJob>();
+        Assert.Equal("/v2/jobs/job-1", new Uri(Assert.IsType<string>(handler.Path)).AbsolutePath);
+        Assert.True(read.Option2?.Result?.Found);
+        Assert.Equal("123", read.Option2?.Result?.Post?.PlatformPostId);
+    }
+
+    [Fact]
     public void MediaInspectionPostsTheUrlAndProjectsTheProviderDecision()
     {
         var handler = new Handler

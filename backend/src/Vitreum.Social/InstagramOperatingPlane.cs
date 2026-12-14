@@ -19,8 +19,22 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
     public async Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default)
     {
         page ??= new(); page.Validate(); var account = await AccountAsync(cancellationToken);
+        if (request is ExternalPostsSyncStatus sync)
+            await RequireBoundSyncJobAsync(account, sync.JobId, cancellationToken);
         using var scope = SocialProviderCallContext.Enter(TenantId);
         return provider.Read(account.ProviderAccountId, account.ProviderProfileId, request, page);
+    }
+
+    private async Task RequireBoundSyncJobAsync(InstagramAccountBinding account, string jobId, CancellationToken cancellationToken)
+    {
+        using var uow = units.Begin(isTransactional: false);
+        var db = await contexts.GetDbContextAsync();
+        var owned = await db.OutboundCommands.AnyAsync(command => command.TenantId == account.TenantId &&
+            command.ProviderAccountId == account.ProviderAccountId && command.Operation == nameof(SyncExternalPosts) &&
+            command.State == "succeeded" && command.ResourceId == jobId, cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
+        if (!owned)
+            throw new SocialProviderException("instagram_external_sync_not_found");
     }
     public async Task<InstagramWriteResult> ExecuteAsync(string commandIdentity, InstagramCommand command, CancellationToken cancellationToken = default)
     {

@@ -180,6 +180,13 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
+        if (command is SyncExternalPosts)
+        {
+            var job = projection.RequirePayload<InstagramProviderExternalPostsSyncJob>();
+            if (string.IsNullOrWhiteSpace(job.Id) || job.Type != "external_posts_sync")
+                throw new SocialProviderException("instagram_external_sync_unconfirmed");
+            return new(job.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
         if (command is CreateKeywordCommentAutomation)
         {
             var automation = projection.RequirePayload<InstagramProviderAutomation>();
@@ -216,6 +223,7 @@ internal sealed partial class ZernioOperatingPort
         Post c => ($"/posts/{Escape(c.PostId)}", "getPost"),
         Posts c => ($"/posts", "listPosts"),
         ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
+        ExternalPostsSyncStatus c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         PublishingQueues => (QueuePath(profileId), "listQueues"),
         PublishingQueueDetails c => (QueuePath(profileId, c.QueueId), "getQueue"),
         PublishingQueueSlots c => ($"{QueuePath(profileId, c.QueueId)}/slots", "listQueueSlots"),
@@ -273,6 +281,8 @@ internal sealed partial class ZernioOperatingPort
         if (request is Insights i) { query["fromDate"] = i.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = i.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is PostWindows windows) query["status"] = windows.Status;
+        if (request is ExternalPosts { IncludeTotal: true } && page.Cursor is null)
+            query["include"] = "total";
         if (request is CommentAutomations automations)
         {
             if (string.IsNullOrWhiteSpace(profileId) || automations.Search is { Length: < 2 or > 100 })
@@ -336,6 +346,13 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is ExternalPosts &&
+                projected.RequirePayload<InstagramProviderListExternalPostsResponse>().Data.Any(post => post.Platform != "instagram"))
+                throw Refused("instagram_external_post_scope_mismatch");
+            if (request is ExternalPostsSyncStatus sync &&
+                (projected.RequirePayload<InstagramProviderJob>().Option2 is not { } job || job.Id != sync.JobId ||
+                 job.Type != "external_posts_sync"))
+                throw Refused("instagram_external_sync_not_found");
             if (request is CommentAutomation detail)
             {
                 var item = projected.RequirePayload<InstagramProviderAutomation>();
