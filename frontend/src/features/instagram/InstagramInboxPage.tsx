@@ -11,6 +11,7 @@ import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramMessageOptions, readMessageOptions } from "./InstagramMessageOptions";
 import { InstagramAttachment, InstagramMessageReaction } from "./InstagramMessageControls";
+import { InstagramMessagingSettingsPanel } from "./InstagramMessagingSettings";
 
 const inboxKey = ["admin", "instagram", "inbox"] as const;
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
@@ -181,6 +182,7 @@ export default function InstagramInboxPage() {
 
   return <ProductShell instagramConnected={connected}>
     <h1 className="mb-4 text-3xl font-semibold">Instagram inbox</h1>
+    {connected && <div className="mb-4"><InstagramMessagingSettingsPanel /></div>}
     {connected ? <div className="grid gap-4 md:grid-cols-2">
       <SurfaceCard>
         <SurfaceCard.Header><SurfaceCard.Title>Conversations</SurfaceCard.Title></SurfaceCard.Header>

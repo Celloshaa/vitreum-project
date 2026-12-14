@@ -227,8 +227,13 @@ internal sealed partial class ZernioOperatingPort
     {
         if (settings.ClearMenu && settings.Menu is not null ||
             settings.ClearIceBreakers && settings.IceBreakers is not null ||
-            settings.Menu is { Count: 0 } ||
-            settings.IceBreakers is { Count: < 1 or > 4 })
+            settings.Menu is { } entries && (entries.Count == 0 ||
+                entries.Any(entry => entry is null || string.IsNullOrWhiteSpace(entry.Locale) ||
+                    entry.Buttons is not { Count: >= 1 and <= 20 } || entry.Buttons.Any(button => !ValidMenuButton(button))) ||
+                entries.Select(entry => entry.Locale).Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Count) ||
+            settings.IceBreakers is { } iceBreakers && (iceBreakers.Count is < 1 or > 4 ||
+                iceBreakers.Any(item => item is null || string.IsNullOrWhiteSpace(item.Question) || item.Question.Length > 80 ||
+                    string.IsNullOrWhiteSpace(item.Payload) || item.Payload.Length > 1000)))
             throw Refused("instagram_invalid_messaging_profile");
 
         var patch = new Dictionary<string, object?>();
@@ -254,6 +259,17 @@ internal sealed partial class ZernioOperatingPort
             patch["iceBreakers"] = new[] { new { locale = "default", questions } };
         return patch;
     }
+
+    private static bool ValidMenuButton(InstagramMenuButton? button) =>
+        button is not null && !string.IsNullOrWhiteSpace(button.Title) && button.Title.Length <= 30 && (button.Type switch
+        {
+            InstagramMessageButtonType.Link => button.Payload is null &&
+                Uri.TryCreate(button.Url, UriKind.Absolute, out var url) && url.Scheme is "https" or "http" && url.UserInfo.Length == 0 &&
+                (button.WebviewHeight is null || Enum.IsDefined(button.WebviewHeight.Value)),
+            InstagramMessageButtonType.Postback => button.Url is null && button.WebviewHeight is null &&
+                !string.IsNullOrWhiteSpace(button.Payload) && button.Payload.Length <= 1000,
+            _ => false
+        });
 
     private static void ValidateInteractive(InstagramInteractiveMessage? interactive)
     {

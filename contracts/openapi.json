@@ -986,6 +986,71 @@
         }
       }
     },
+    "/api/admin/instagram/messaging-profile": {
+      "get": {
+        "tags": [
+          "InstagramMessagingProfile"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMessagingSettings"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMessagingSettings"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMessagingSettings"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "InstagramMessagingProfile"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramMessagingSettingsChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/posts": {
       "get": {
         "tags": [
@@ -1961,6 +2026,56 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramMessagingSettings": {
+        "type": "object",
+        "properties": {
+          "menu": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramPersistentMenu"
+            },
+            "nullable": true
+          },
+          "iceBreakers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramIceBreaker"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramMessagingSettingsChange": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "menu": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramPersistentMenu"
+            },
+            "nullable": true
+          },
+          "iceBreakers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramIceBreaker"
+            },
+            "nullable": true
+          },
+          "clearMenu": {
+            "type": "boolean"
+          },
+          "clearIceBreakers": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramPostCollaborator": {
         "type": "object",
         "properties": {
@@ -2239,6 +2354,20 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.InstagramIceBreaker": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "nullable": true
+          },
+          "payload": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.InstagramInteractiveMessage": {
         "type": "object",
         "properties": {
@@ -2318,6 +2447,30 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.InstagramMenuButton": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramMessageButtonType"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "payload": {
+            "type": "string",
+            "nullable": true
+          },
+          "webviewHeight": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramWebviewHeight"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.InstagramMessageButton": {
         "type": "object",
         "properties": {
@@ -2390,6 +2543,27 @@
             "nullable": true
           },
           "humanAgent": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramPersistentMenu": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "nullable": true
+          },
+          "buttons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramMenuButton"
+            },
+            "nullable": true
+          },
+          "composerInputDisabled": {
             "type": "boolean",
             "nullable": true
           }
@@ -2714,6 +2888,15 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.InstagramWebviewHeight": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
       "Vitreum.Social.SocialInboundEventReceipt": {
         "type": "object",
         "properties": {
@@ -2917,6 +3100,9 @@
     },
     {
       "name": "InstagramInbox"
+    },
+    {
+      "name": "InstagramMessagingProfile"
     },
     {
       "name": "InstagramPublishing"

@@ -7585,7 +7585,9 @@
       ],
       "adminReachability": "InstagramCommentsController.Change via AdminInstagramOperations",
       "productReachability": "InstagramComments, on the Instagram publishing page",
-      "tests": [],
+      "tests": [
+        "InstagramCapabilityMappingTests.CommentSubtypesStayDistinct"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -7595,7 +7597,8 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
+          "vitreumField": "InstagramCommentChange.RequestId via SocialCommandExecutor"
         },
         {
           "field": "accountId",
@@ -7603,7 +7606,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
+          "vitreumField": "Bound Instagram account"
         },
         {
           "field": "postId",
@@ -7614,7 +7618,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "A Zernio post id or the post id on the platform."
+          "providerDescription": "A Zernio post id or the post id on the platform.",
+          "vitreumField": "Comment.PostId"
         },
         {
           "field": "text",
@@ -7623,7 +7628,8 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
+          "vitreumField": "Comment.Text"
         },
         {
           "field": "attachmentUrl",
@@ -7686,7 +7692,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path."
+          "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path.",
+          "vitreumField": "PrivateReply.CommentId"
         },
         {
           "field": "header.idempotency-key",
@@ -7696,7 +7703,8 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
+          "vitreumField": "InstagramCommentChange.RequestId via SocialCommandExecutor"
         },
         {
           "field": "text",
@@ -7953,7 +7961,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path."
+          "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path.",
+          "vitreumField": "ReplyComment.CommentId"
         },
         {
           "field": "query.since",
@@ -7977,7 +7986,8 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
+          "vitreumField": "InstagramCommentChange.RequestId via SocialCommandExecutor"
         },
         {
           "field": "text",
@@ -7986,7 +7996,8 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
+          "vitreumField": "ReplyComment.Text"
         },
         {
           "field": "attachmentUrl",
@@ -8741,7 +8752,8 @@
           },
           "status": "implemented",
           "reason": "The adapter verifies the conversation against the bound Instagram account and uses the canonical provider ID.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "MarkRead.ConversationId"
         }
       ]
     },
@@ -9187,7 +9199,8 @@
           },
           "status": "implemented",
           "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "React.ConversationId"
         },
         {
           "field": "path.messageId",
@@ -9198,7 +9211,8 @@
           },
           "status": "implemented",
           "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
-          "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id."
+          "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
+          "vitreumField": "React.MessageId"
         },
         {
           "field": "emoji",
@@ -9209,7 +9223,8 @@
           },
           "status": "implemented",
           "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
-          "providerDescription": "Reactions work on Telegram, WhatsApp, Slack, Instagram, Facebook and iMessage."
+          "providerDescription": "Reactions work on Telegram, WhatsApp, Slack, Instagram, Facebook and iMessage.",
+          "vitreumField": "React.Emoji"
         }
       ]
     },
@@ -12115,7 +12130,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path."
+          "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path.",
+          "vitreumField": "DeleteComment.CommentId"
         },
         {
           "field": "query.since",
@@ -12329,7 +12345,8 @@
           },
           "status": "implemented",
           "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "RemoveReaction.ConversationId"
         },
         {
           "field": "path.messageId",
@@ -12340,7 +12357,8 @@
           },
           "status": "implemented",
           "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
-          "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id."
+          "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
+          "vitreumField": "RemoveReaction.MessageId"
         }
       ]
     },
@@ -14583,7 +14601,8 @@
           },
           "status": "implemented",
           "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "Attachment.ConversationId"
         },
         {
           "field": "path.messageId",
@@ -14594,7 +14613,8 @@
           },
           "status": "implemented",
           "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
-          "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id."
+          "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
+          "vitreumField": "Attachment.MessageId"
         },
         {
           "field": "path.index",
@@ -14605,7 +14625,8 @@
           },
           "status": "implemented",
           "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
-          "providerDescription": "The position of the attachment in the message attachments, from 0."
+          "providerDescription": "The position of the attachment in the message attachments, from 0.",
+          "vitreumField": "Attachment.Index"
         }
       ]
     },
@@ -14616,8 +14637,8 @@
       "path": "/accounts/{accountId}/messaging-profile",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The bound Instagram inbox can load, set and clear persistent menus and default-locale conversation starters.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMessagingProfile"
@@ -14629,17 +14650,20 @@
           "entryPoint": "MessagingProfile"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMessagingProfileController via AdminInstagramOperations",
+      "productReachability": "InstagramMessagingSettingsPanel in the bound Instagram inbox",
+      "tests": [
+        "InstagramMessagingSettings.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The provider route uses the connected tenant Instagram account from IInstagramOperatingPlane.",
+          "vitreumField": "Bound Instagram account"
         }
       ]
     },
@@ -17228,7 +17252,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17238,7 +17263,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.profileId",
@@ -17246,7 +17272,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
+          "vitreumField": "Bound Instagram account (narrower accountId filter)"
         },
         {
           "field": "query.accountId",
@@ -17254,7 +17281,8 @@
             "type": "string"
           },
           "status": "implemented",
-          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope."
+          "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
+          "vitreumField": "Bound Instagram account"
         },
         {
           "field": "query.platform",
@@ -18129,7 +18157,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18139,7 +18168,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.accountId",
@@ -18148,7 +18178,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "With postId, for a post. Not with adId."
+          "providerDescription": "With postId, for a post. Not with adId.",
+          "vitreumField": "Bound Instagram account"
         },
         {
           "field": "query.postId",
@@ -18159,7 +18190,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "A Zernio post id or the post id on the platform. Needs accountId."
+          "providerDescription": "A Zernio post id or the post id on the platform. Needs accountId.",
+          "vitreumField": "Comments.PostId"
         },
         {
           "field": "query.adId",
@@ -23161,7 +23193,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path."
+          "providerDescription": "The id a comment listing answers: `{accountId}:{platformPostId}:{platformCommentId}` (each part URL-encoded; the middle part is the post id on the platform, not the Zernio post id; a Meta ad comment carries the Page or Instagram account that reads it and the post of the ad on it), or `{adId}:tiktok:{commentId}` for a TikTok ad comment. URL-encode the whole id again in the path.",
+          "vitreumField": "ModerateComment.CommentId"
         },
         {
           "field": "query.since",
@@ -23184,7 +23217,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
-          "providerDescription": "Facebook, Instagram, Threads, X and TikTok."
+          "providerDescription": "Facebook, Instagram, Threads, X and TikTok.",
+          "vitreumField": "ModerateComment.Hidden"
         },
         {
           "field": "liked",
@@ -23193,7 +23227,8 @@
           },
           "status": "implemented",
           "reason": "InstagramComments exposes like and unlike when canLike is reported. The provider restricts eligibility to Facebook Login and its limited Meta release.",
-          "providerDescription": "Facebook, Instagram, X, Bluesky, LinkedIn and TikTok."
+          "providerDescription": "Facebook, Instagram, X, Bluesky, LinkedIn and TikTok.",
+          "vitreumField": "ModerateComment.Liked"
         },
         {
           "field": "reactionType",
@@ -23346,7 +23381,8 @@
           },
           "status": "implemented",
           "reason": "The adapter verifies the conversation against the bound Instagram account and uses the canonical provider ID.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "SetConversationStatus.ConversationId"
         },
         {
           "field": "status",
@@ -23359,7 +23395,8 @@
           },
           "status": "implemented",
           "reason": "Archive and reopen map explicitly to archived and active.",
-          "providerDescription": "Gmail and Outlook threads are archived or reopened in the mailbox first, so a provider refusal leaves the conversation unchanged. To mark a conversation read, use POST /conversations/{conversationId}/reads."
+          "providerDescription": "Gmail and Outlook threads are archived or reopened in the mailbox first, so a provider refusal leaves the conversation unchanged. To mark a conversation read, use POST /conversations/{conversationId}/reads.",
+          "vitreumField": "SetConversationStatus.Status"
         }
       ]
     },
@@ -23501,8 +23538,8 @@
       "path": "/accounts/{accountId}/messaging-profile",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The bound Instagram inbox can load, set and clear persistent menus and default-locale conversation starters.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateMessagingProfile"
@@ -23514,9 +23551,10 @@
           "entryPoint": null
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
+      "adminReachability": "InstagramMessagingProfileController via AdminInstagramOperations",
+      "productReachability": "InstagramMessagingSettingsPanel in the bound Instagram inbox",
       "tests": [
+        "InstagramMessagingSettings.test.tsx",
         "InstagramCapabilityMappingTests.MessagingProfileDistinguishesKeepingClearingAndSettingAField"
       ],
       "payload": [
@@ -23525,14 +23563,15 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The provider route uses the connected tenant Instagram account from IInstagramOperatingPlane.",
+          "vitreumField": "Bound Instagram account"
         },
         {
           "field": "menu",
           "schema": {},
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "providerDescription": "Facebook and Instagram: the persistent menu, one entry per locale. null deletes it.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
@@ -23543,7 +23582,7 @@
             "minItems": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23556,7 +23595,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23566,7 +23605,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "providerDescription": "A Meta locale such as es_ES, or 'default' for every other language.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
@@ -23576,7 +23615,7 @@
             "type": "boolean"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23587,7 +23626,7 @@
             "minItems": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23600,7 +23639,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23613,7 +23652,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23624,7 +23663,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23635,7 +23674,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23645,7 +23684,7 @@
             "format": "uri"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23659,7 +23698,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23668,7 +23707,7 @@
             "type": "null"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The inbox can set or clear all menu entries with per-locale buttons, permitted webview heights and composer behavior.",
           "vitreumField": "UpdateMessagingProfileSettings.Menu/ClearMenu"
         },
         {
@@ -23767,7 +23806,7 @@
           "field": "iceBreakers",
           "schema": {},
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "providerDescription": "Facebook and Instagram: up to 4 questions per locale. Instagram takes one entry, locale 'default'. null deletes them.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
@@ -23778,7 +23817,7 @@
             "minItems": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
@@ -23791,7 +23830,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
@@ -23801,7 +23840,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "providerDescription": "A Meta locale such as es_ES, or 'default' for every other language.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
@@ -23813,7 +23852,7 @@
             "minItems": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
@@ -23826,7 +23865,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
@@ -23837,7 +23876,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
@@ -23848,7 +23887,7 @@
             "minLength": 1
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {
@@ -23857,7 +23896,7 @@
             "type": "null"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The provider contract permits only the default Instagram ice breaker locale. The inbox validates up to four questions and writes or clears that locale.",
           "vitreumField": "UpdateMessagingProfileSettings.IceBreakers/ClearIceBreakers"
         },
         {

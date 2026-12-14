@@ -256,6 +256,14 @@ public sealed class InstagramCapabilityMappingTests
         Assert.Equal("default", body.GetProperty("iceBreakers")[0].GetProperty("locale").GetString());
         Assert.Equal("hours", body.GetProperty("iceBreakers")[0].GetProperty("questions")[0].GetProperty("payload").GetString());
         Assert.False(body.TryGetProperty("greeting", out _));
+        var link = new InstagramMenuButton(InstagramMessageButtonType.Link, "View hours",
+            "https://example.test/hours", WebviewHeight: InstagramWebviewHeight.Compact);
+        var menu = new UpdateMessagingProfileSettings(Menu: [new("default", [link], true), new("es_ES", [link])]);
+        var mappedMenu = JsonSerializer.SerializeToElement(
+            ZernioOperatingPort.Map("bound", "profile", menu).Body, ZernioV2Client.JsonOptions);
+        Assert.True(mappedMenu.GetProperty("menu")[0].GetProperty("composerInputDisabled").GetBoolean());
+        Assert.Equal("es_ES", mappedMenu.GetProperty("menu")[1].GetProperty("locale").GetString());
+        Assert.Equal("compact", mappedMenu.GetProperty("menu")[1].GetProperty("buttons")[0].GetProperty("webviewHeightRatio").GetString());
     }
 
     [Fact]
