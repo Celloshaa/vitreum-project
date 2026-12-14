@@ -67,10 +67,14 @@ public sealed record CommentedPosts(long? MinimumComments = null, DateTimeOffset
 public sealed record Comments(string PostId, string? ParentCommentId = null) : InstagramRead;
 public sealed record Mentions(bool OldestFirst = false) : InstagramRead;
 public sealed record MentionsSyncStatus(string JobId) : InstagramRead;
-public sealed record CommentAutomations(string? Search = null) : InstagramRead;
+public enum InstagramAutomationKind { Comment, Event, Scheduled, Sequence, Workflow }
+public sealed record CommentAutomations(string? Search = null, InstagramAutomationKind Kind = InstagramAutomationKind.Comment) : InstagramRead;
 public sealed record CommentAutomation(string AutomationId, bool IncludeKeywordMisses = false) : InstagramRead;
 public enum InstagramAutomationRunStatus { Live, Paused, Completed, Exited, Failed }
-public sealed record CommentAutomationRuns(string AutomationId, InstagramAutomationRunStatus? Status = null) : InstagramRead;
+public sealed record CommentAutomationRuns(string AutomationId, InstagramAutomationRunStatus? Status = null,
+    DateTimeOffset? Since = null, bool IncludeChecks = false) : InstagramRead;
+public sealed record AutomationRun(string AutomationId, string RunId) : InstagramRead;
+public sealed record AutomationRunEvents(string AutomationId, string RunId, int Limit = 500) : InstagramRead;
 public enum InstagramMetricArea { Accounts, Posts, Insights, Inbox }
 public enum InstagramMetricPeriod { Total, Day, Week, Month }
 public enum InstagramAccountMetricGroup { Account, Platform, None }

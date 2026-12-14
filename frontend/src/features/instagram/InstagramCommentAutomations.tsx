@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   changeInstagramAutomation, createInstagramKeywordAutomation, listInstagramAutomationRuns, listInstagramAutomations,
-  readInstagramAutomation, type InstagramAutomationAction, type InstagramAutomationRunStatus, type InstagramKeywordAutomationRequest
+  readInstagramAutomation, type InstagramAutomationKind, type InstagramAutomationAction, type InstagramAutomationRunStatus, type InstagramKeywordAutomationRequest
 } from "@/api/instagramAutomations";
+import { InstagramAutomationRunInspector } from "./InstagramAutomationRunInspector";
 import { ActionButton } from "@/shared/ActionButton";
 
 const queryKey = ["admin", "instagram", "comment-automations"] as const;
@@ -19,16 +20,21 @@ export function InstagramCommentAutomations({ fieldClass, posts }: { fieldClass:
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState<string>();
   const [cursor, setCursor] = useState<string>();
+  const [kind, setKind] = useState<InstagramAutomationKind>(0);
   const [selected, setSelected] = useState<string>();
   const list = useQuery({
-    queryKey: [...queryKey, cursor, search],
-    queryFn: () => listInstagramAutomations(cursor, search),
+    queryKey: [...queryKey, cursor, search, kind],
+    queryFn: () => listInstagramAutomations(cursor, search, kind),
     enabled: open
   });
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer">Comment automations</summary>
     <div className="space-y-2">
       <CreateKeywordAutomation fieldClass={fieldClass} posts={posts} />
+      <label>Automation kind <select className={fieldClass} value={kind} onChange={event => {
+        setKind(Number(event.target.value) as InstagramAutomationKind); setCursor(undefined); setSelected(undefined);
+      }}>{["Comment", "Event", "Scheduled", "Sequence", "Workflow"].map((label, value) =>
+        <option key={label} value={value}>{label}</option>)}</select></label>
       <form className="flex flex-wrap items-end gap-2" onSubmit={event => {
         event.preventDefault();
         const value = String(new FormData(event.currentTarget).get("search") ?? "").trim();
@@ -162,9 +168,10 @@ function AutomationRuns({ id, fieldClass }: { id: string; fieldClass: string }) 
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState<string>();
   const [status, setStatus] = useState<InstagramAutomationRunStatus>();
+  const [filters, setFilters] = useState<{ since?: string; checks?: boolean }>();
   const runs = useQuery({
-    queryKey: [...queryKey, "runs", id, cursor, status],
-    queryFn: () => listInstagramAutomationRuns(id, cursor, status),
+    queryKey: [...queryKey, "runs", id, cursor, status, filters],
+    queryFn: () => filters ? listInstagramAutomationRuns(id, cursor, status, filters) : listInstagramAutomationRuns(id, cursor, status),
     enabled: open
   });
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
@@ -176,6 +183,17 @@ function AutomationRuns({ id, fieldClass }: { id: string; fieldClass: string }) 
       <option value="">All runs</option>
       {runStatuses.map((label, value) => <option key={label} value={value}>{label}</option>)}
     </select></label>
+    <form onSubmit={event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const since = String(form.get("since") ?? "");
+      setCursor(undefined);
+      setFilters({ ...(since ? { since: new Date(since).toISOString() } : {}), checks: form.has("checks") });
+    }}>
+      <label>Runs since <input type="datetime-local" name="since" className={fieldClass} /></label>
+      <label><input type="checkbox" name="checks" /> Include no-op checks</label>
+      <ActionButton type="submit" quiet>Apply run filters</ActionButton>
+    </form>
     {runs.isFetching && <p role="status">Loading runs…</p>}
     {runs.isError && <p role="alert">{runs.error.message}</p>}
     {runs.data?.items?.length === 0 && <p>No automation runs on this page.</p>}
@@ -183,6 +201,7 @@ function AutomationRuns({ id, fieldClass }: { id: string; fieldClass: string }) 
       {runs.data?.items?.map(run => <li key={run.id}>
         {run.commenter && <strong>{run.commenter} </strong>}
         {run.status}{run.outcome && ` · ${run.outcome}`}{run.exitReason && ` · ${run.exitReason}`}
+        {run.id && <InstagramAutomationRunInspector automationId={id} runId={run.id} />}
         {run.startedAt && <><span> · </span><time dateTime={run.startedAt}>{new Date(run.startedAt).toLocaleString()}</time></>}
       </li>)}
     </ul>

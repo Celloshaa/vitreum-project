@@ -18,11 +18,12 @@ public sealed record InstagramKeywordAutomationRequest(Guid RequestId, string? P
 
 [ApiController]
 [Route("api/admin/instagram/automations")]
-public sealed class InstagramAutomationsController(VitreumRequestSession sessions, AdminInstagramOperations operations) : AbpControllerBase
+public sealed partial class InstagramAutomationsController(VitreumRequestSession sessions, AdminInstagramOperations operations) : AbpControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<SocialPage<InstagramCommentAutomationSummary>>> List([FromQuery] string? cursor,
-        [FromQuery] string? search, [FromQuery] int limit = 25, CancellationToken cancellationToken = default)
+        [FromQuery] string? search, [FromQuery] int limit = 25,
+        [FromQuery] InstagramAutomationKind? kind = null, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = "no-store";
         var principal = await sessions.ResolveAsync(Request, cancellationToken);
@@ -30,11 +31,11 @@ public sealed class InstagramAutomationsController(VitreumRequestSession session
             return Unauthorized();
         if (CrossSite())
             return StatusCode(403);
-        if (cursor?.Length > 4096 || search?.Length is < 2 or > 100 || limit is < 1 or > 100)
+        if (cursor?.Length > 4096 || search?.Length is < 2 or > 100 || limit is < 1 or > 100 || (kind.HasValue && !Enum.IsDefined(kind.Value)))
             return BadRequest();
         try
         {
-            var result = await operations.ReadAsync(principal.Value.TenantId, new CommentAutomations(search), new(cursor, limit), cancellationToken);
+            var result = await operations.ReadAsync(principal.Value.TenantId, new CommentAutomations(search, kind ?? InstagramAutomationKind.Comment), new(cursor, limit), cancellationToken);
             var page = result.RequirePayload<InstagramProviderListAutomationsResponse>();
             return new SocialPage<InstagramCommentAutomationSummary>(
                 page.Data.Select(row => new InstagramCommentAutomationSummary(row.Id, row.Name, row.Status)).ToArray(),
@@ -104,7 +105,8 @@ public sealed class InstagramAutomationsController(VitreumRequestSession session
 
     [HttpGet("{automationId}/runs")]
     public async Task<ActionResult<SocialPage<InstagramCommentAutomationRun>>> Runs(string automationId, [FromQuery] string? cursor,
-        [FromQuery] InstagramAutomationRunStatus? status, [FromQuery] int limit = 25, CancellationToken cancellationToken = default)
+        [FromQuery] InstagramAutomationRunStatus? status, [FromQuery] int limit = 25,
+        [FromQuery] DateTimeOffset? since = null, [FromQuery] bool checks = false, CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = "no-store";
         var principal = await sessions.ResolveAsync(Request, cancellationToken);
@@ -117,7 +119,7 @@ public sealed class InstagramAutomationsController(VitreumRequestSession session
             return BadRequest();
         try
         {
-            var result = await operations.ReadAsync(principal.Value.TenantId, new CommentAutomationRuns(automationId, status),
+            var result = await operations.ReadAsync(principal.Value.TenantId, new CommentAutomationRuns(automationId, status, since, checks),
                 new(cursor, limit), cancellationToken);
             var page = result.RequirePayload<InstagramProviderListAutomationRunsResponse>();
             return new SocialPage<InstagramCommentAutomationRun>(page.Data.Select(row => new InstagramCommentAutomationRun(

@@ -179,6 +179,67 @@ public sealed class SocialTransportTests
         Assert.Contains("cursor=more", handler.Path);
     }
 
+    [Theory]
+    [InlineData("workflow", "{\"type\":\"inbound_message\",\"accountId\":\"mine\"}", true)]
+    [InlineData("workflow", "{\"accountId\":\"other\"}", false)]
+    [InlineData("sequence", "{\"type\":\"enrollment\",\"accountId\":\"mine\",\"profileId\":\"profile\"}", true)]
+    [InlineData("event", "{\"type\":\"post.published\",\"profileId\":\"profile\",\"accountIds\":[\"mine\"]}", true)]
+    [InlineData("event", "{\"profileId\":\"profile\",\"accountIds\":[\"mine\",\"other\"]}", false)]
+    [InlineData("event", "{\"profileId\":\"other\",\"accountIds\":[\"mine\"]}", false)]
+    [InlineData("ad_rule", "{\"accountId\":\"mine\",\"profileId\":\"profile\"}", false)]
+    public void AutomationReadsRespectKindSpecificSingleAccountOwnership(string kind, string trigger, bool owned)
+    {
+        var payload = Automation("target", "mine", "profile");
+        var prefix = payload[..payload.IndexOf("\"trigger\"", StringComparison.Ordinal)];
+        payload = prefix.Replace("\"kind\":\"comment\"", "\"kind\":\"" + kind + "\"", StringComparison.Ordinal) + "\"trigger\":" + trigger + "}";
+        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        if (owned)
+            Assert.Equal("target", adapter.Read("mine", "profile", new CommentAutomation("target"))
+                .RequirePayload<InstagramProviderAutomation>().Id);
+        else
+            Assert.Equal("instagram_automation_not_found", Assert.Throws<SocialProviderException>(() =>
+                adapter.Read("mine", "profile", new CommentAutomation("target"))).Code);
+        Assert.Equal(1, handler.Calls);
+    }
+
+    [Theory]
+    [InlineData("run", "target", "workflow", true)]
+    [InlineData("other", "target", "workflow", false)]
+    [InlineData("run", "other", "workflow", false)]
+    [InlineData("run", "target", "comment", false)]
+    public void WorkflowEventsRequireExactRunAndParentBeforeReadingEvents(string runId, string parentId, string kind, bool matches)
+    {
+        var handler = new Handler
+        {
+            Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(
+                request.RequestUri!.AbsolutePath.EndsWith("/events", StringComparison.Ordinal)
+                ? "{\"data\":[{\"action\":\"node_executed\",\"sourceHandle\":\"yes\",\"durationMs\":12}]}"
+                : request.RequestUri.AbsolutePath.EndsWith("/runs/run", StringComparison.Ordinal)
+                    ? $$"""
+                    {"id":"{{runId}}","automationId":"{{parentId}}","kind":"{{kind}}","status":"completed",
+                    "subject":null,"startedAt":"2026-12-01T00:00:00Z","endedAt":null,"exitReason":null,"error":null,
+                    "steps":{"done":1,"currentNodeId":null},"trace":null}
+                    """
+                    : Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"workflow\"", StringComparison.Ordinal)) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        if (matches)
+        {
+            var events = adapter.Read("mine", "profile", new AutomationRunEvents("target", "run", 123))
+                .RequirePayload<InstagramProviderListAutomationRunEventsResponse>();
+            Assert.Equal("yes", Assert.Single(events.Data).SourceHandle);
+            Assert.Contains("limit=123", handler.Path);
+            Assert.Equal(3, handler.Calls);
+        }
+        else
+        {
+            Assert.Equal("instagram_automation_run_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+                adapter.Read("mine", "profile", new AutomationRunEvents("target", "run"))).Code);
+            Assert.Equal(2, handler.Calls);
+        }
+    }
+
     private static string Automation(string id, string accountId, string profileId) => $$"""
         {"id":"{{id}}","kind":"comment","name":"Shop","status":"active","version":"v1",
         "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",
