@@ -319,6 +319,16 @@ internal sealed partial class ZernioOperatingPort
         var mapped = MapRead(accountId, profileId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
         if ((request is Posts or Conversations) && !string.IsNullOrEmpty(profileId)) query["profileId"] = profileId;
+        if (request is Posts publishingPosts)
+        {
+            if (!publishingPosts.Valid())
+                throw Refused("instagram_post_filter_invalid");
+            query["status"] = publishingPosts.Status is InstagramPostStatus.PendingApproval ? "pending_approval" :
+                publishingPosts.Status?.ToString().ToLowerInvariant();
+            query["fromDate"] = publishingPosts.From?.ToString("O");
+            query["toDate"] = publishingPosts.To?.ToString("O");
+            query["sort"] = publishingPosts.OldestFirst ? "scheduled-asc" : "scheduled-desc";
+        }
         if (request is AccountHealth health) { query["profileId"] = profileId; query["status"] = health.Status; query["include"] = health.IncludeSummary ? "summary" : null; }
         if (request is AccountStories stories)
         {
@@ -420,6 +430,11 @@ internal sealed partial class ZernioOperatingPort
                 OwnedConversationId(response, accountId);
             if (request is Post)
                 RequireOwnedPost(response, accountId);
+            if (request is Posts && response.ValueKind == JsonValueKind.Object &&
+                response.TryGetProperty("data", out var returnedPosts) &&
+                returnedPosts.ValueKind == JsonValueKind.Array)
+                foreach (var item in returnedPosts.EnumerateArray())
+                    RequireOwnedPost(item, accountId);
             if (request is BoundAccountHealth or CheckAccountHealth)
             {
                 var account = ResponseResource(response);

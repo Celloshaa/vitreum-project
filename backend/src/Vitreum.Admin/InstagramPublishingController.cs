@@ -56,17 +56,22 @@ public sealed class InstagramPublishingController(
     public async Task<ActionResult<SocialPage<InstagramResource>>> List(
         [FromQuery] string? cursor,
         [FromQuery] int size = 25,
+        [FromQuery] InstagramPostStatus? status = null,
+        [FromQuery] DateTimeOffset? from = null,
+        [FromQuery] DateTimeOffset? to = null,
+        [FromQuery] bool oldestFirst = false,
         CancellationToken cancellationToken = default)
     {
         Response.Headers.CacheControl = "no-store";
         var principal = await sessions.ResolveAsync(Request, cancellationToken);
         if (principal is null)
             return Unauthorized();
-        if (size is < 1 or > 100 || cursor?.Length > 4096)
+        var posts = new Posts(status, from, to, oldestFirst);
+        if (size is < 1 or > 100 || cursor?.Length > 4096 || !posts.Valid())
             return BadRequest();
         try
         {
-            return await operations.ListPostsAsync(principal.Value.TenantId, new(cursor, size), cancellationToken);
+            return await operations.ListPostsAsync(principal.Value.TenantId, posts, new(cursor, size), cancellationToken);
         }
         catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
         {

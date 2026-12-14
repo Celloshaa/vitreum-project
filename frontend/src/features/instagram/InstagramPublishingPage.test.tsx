@@ -21,6 +21,9 @@ const startMediaPreparation = vi.hoisted(() => vi.fn().mockResolvedValue({ state
 const readMediaPreparation = vi.hoisted(() => vi.fn().mockResolvedValue({
   status: "succeeded", done: 1, total: 1, changed: true, mediaType: "image", url: "https://example.test/prepared.jpg"
 }));
+const listPosts = vi.hoisted(() => vi.fn().mockResolvedValue({
+  items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published" }]
+}));
 const createMediaUpload = vi.hoisted(() => vi.fn().mockResolvedValue({
   id: "upload_1", uploadUrl: "https://uploads.example.test/direct/1",
   url: "https://media.example.test/photo.jpg", expiresIn: 3600
@@ -97,7 +100,7 @@ vi.mock("@/api/instagramAutomations", () => ({
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
-  listInstagramPosts: async () => ({ items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published" }] }),
+  listInstagramPosts: listPosts,
   publishInstagramPost: publish,
   researchInstagramHashtag: researchHashtag,
   listInstagramReelSounds: listSounds,
@@ -126,7 +129,22 @@ vi.mock("@/api/instagramCollaborations", () => ({
 afterEach(() => {
   cleanup();
   publish.mockClear();
+  listPosts.mockClear();
   vi.restoreAllMocks();
+});
+
+it("filters publishing history within the requested scheduled date window", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Filter posts" }));
+  expect(screen.getByText("Choose a date range of up to 31 days to filter by status.")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("From (UTC)"), { target: { value: "2026-12-01" } });
+  fireEvent.change(screen.getByLabelText("Through (UTC)"), { target: { value: "2026-12-07" } });
+  fireEvent.change(screen.getByLabelText("Scheduled order"), { target: { value: "oldest" } });
+  fireEvent.click(screen.getByRole("button", { name: "Filter posts" }));
+  await waitFor(() => expect(listPosts).toHaveBeenLastCalledWith(undefined, {
+    status: 1, from: "2026-12-01T00:00:00Z", to: "2026-12-07T23:59:59.999Z", oldestFirst: true
+  }));
 });
 
 it("previews the next slot and queues an Instagram post without copying a scheduled time", async () => {

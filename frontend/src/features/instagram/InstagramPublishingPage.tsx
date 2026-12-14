@@ -6,6 +6,7 @@ import {
   getInstagramReelSound,
   instagramPublishingKey,
   listInstagramPosts,
+  type InstagramPostFilters,
   listInstagramReelSounds,
   publishInstagramPost,
   readDailyInstagramUsage,
@@ -221,16 +222,40 @@ export default function InstagramPublishingPage() {
   const [composerVersion, setComposerVersion] = useState(0);
   const [mediaText, setMediaText] = useState("");
   const [cursor, setCursor] = useState<string>();
+  const [postFilters, setPostFilters] = useState<InstagramPostFilters>({});
+  const [filterError, setFilterError] = useState<string>();
   const [feedback, setFeedback] = useState<string>();
   const [attempt, setAttempt] = useState<{ intent: string; requestId: string }>();
   const client = useQueryClient();
   const posts = useQuery({
-    queryKey: [...instagramPublishingKey, cursor],
-    queryFn: () => listInstagramPosts(cursor),
+    queryKey: [...instagramPublishingKey, postFilters, cursor],
+    queryFn: () => listInstagramPosts(cursor, postFilters),
     enabled: connected
   });
   const nextCursor = posts.data?.nextCursor;
   const publish = useMutation({ mutationFn: publishInstagramPost });
+
+  function filterPosts(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const statusValue = String(fields.get("status"));
+    const fromDate = String(fields.get("from"));
+    const toDate = String(fields.get("to"));
+    const from = fromDate ? `${fromDate}T00:00:00Z` : undefined;
+    const to = toDate ? `${toDate}T23:59:59.999Z` : undefined;
+    if (from && to && Date.parse(from) > Date.parse(to)) {
+      setFilterError("Choose an end date on or after the start date.");
+      return;
+    }
+    if (statusValue && (!from || !to || Date.parse(to) - Date.parse(from) > 31 * 86400000)) {
+      setFilterError("Choose a date range of up to 31 days to filter by status.");
+      return;
+    }
+    setFilterError(undefined);
+    setCursor(undefined);
+    setPostFilters({ from, to, oldestFirst: fields.get("order") === "oldest",
+      status: statusValue ? Number(statusValue) as InstagramPostFilters["status"] : undefined });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -487,6 +512,22 @@ export default function InstagramPublishingPage() {
               <SurfaceCard.Title>Instagram posts</SurfaceCard.Title>
             </SurfaceCard.Header>
             <SurfaceCard.Content className="space-y-4">
+              <form className="flex flex-wrap items-end gap-3" onSubmit={filterPosts}>
+                <label>Status<select className={fieldClass} name="status">
+                  <option value="">All statuses</option>
+                  <option value="0">Draft</option><option value="1">Pending approval</option>
+                  <option value="2">Scheduled</option><option value="3">Publishing</option>
+                  <option value="4">Published</option><option value="5">Partial</option>
+                  <option value="6">Failed</option><option value="7">Cancelled</option>
+                </select></label>
+                <label>From (UTC)<input className={fieldClass} name="from" type="date" /></label>
+                <label>Through (UTC)<input className={fieldClass} name="to" type="date" /></label>
+                <label>Scheduled order<select className={fieldClass} name="order">
+                  <option value="newest">Latest first</option><option value="oldest">Earliest first</option>
+                </select></label>
+                <ActionButton type="submit" quiet>Filter posts</ActionButton>
+              </form>
+              {filterError && <p role="alert">{filterError}</p>}
               {posts.isPending ? <p role="status">Loading posts…</p> : null}
               {posts.isError ? <p role="alert">Posts could not be loaded.</p> : null}
               {posts.data?.items?.length === 0 ? <p>No posts on this page.</p> : null}

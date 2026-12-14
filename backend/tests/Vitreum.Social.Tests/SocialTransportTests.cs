@@ -556,6 +556,36 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void PublishingHistoryPreservesScopedFiltersAndRefusesForeignPosts()
+    {
+        const string empty = """{"data":[],"pagination":{"nextCursor":"next","hasMore":true}}""";
+        const string foreign = """{"data":[{"platforms":[{"platform":"instagram","accountId":"other"}]}]}""";
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent(empty) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var from = DateTimeOffset.Parse("2026-12-01T00:00:00Z");
+        var filters = new Posts(InstagramPostStatus.PendingApproval, from, from.AddDays(7), OldestFirst: true);
+        var result = adapter.Read("mine", "profile", filters, new("previous", 25))
+            .RequirePayload<InstagramProviderListPostsResponse>();
+        Assert.Equal("next", result.Pagination.NextCursor);
+        Assert.Contains("accountId=mine", handler.Path);
+        Assert.Contains("profileId=profile", handler.Path);
+        Assert.Contains("platform=instagram", handler.Path);
+        Assert.Contains("cursor=previous", handler.Path);
+        Assert.Contains("status=pending_approval", handler.Path);
+        Assert.Contains("fromDate=2026-12-01", handler.Path);
+        Assert.Contains("toDate=2026-12-08", handler.Path);
+        Assert.Contains("sort=scheduled-asc", handler.Path);
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(foreign) };
+        Assert.Equal("instagram_post_not_found", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("mine", "profile", filters, new())).Code);
+        Assert.Equal("instagram_post_filter_invalid", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("mine", "profile", filters with { To = from.AddDays(32) }, new())).Code);
+    }
+
+    [Fact]
     public void InstagramMediaPreparationUsesTheStoryTargetAndReadsOnlyMatchingInstagramJobs()
     {
         const string pending = """

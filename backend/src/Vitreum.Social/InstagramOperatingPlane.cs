@@ -54,9 +54,9 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
     }
     public Task<InstagramWriteResult> PublishAsync(string commandIdentity, InstagramPost post, CancellationToken cancellationToken = default) =>
         ExecuteAsync(commandIdentity, new CreatePost(post), cancellationToken);
-    public async Task<SocialPage<InstagramResource>> ListPostsAsync(SocialPageRequest page, CancellationToken cancellationToken = default)
+    public async Task<SocialPage<InstagramResource>> ListPostsAsync(Posts request, SocialPageRequest page, CancellationToken cancellationToken = default)
     {
-        var result = await ReadAsync(new Posts(), page, cancellationToken);
+        var result = await ReadAsync(request, page, cancellationToken);
         var response = result.RequirePayload<InstagramProviderListPostsResponse>();
         return new(
             response.Data

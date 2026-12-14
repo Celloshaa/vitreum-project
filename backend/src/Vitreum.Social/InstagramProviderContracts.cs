@@ -119,7 +119,7 @@ public interface IInstagramOperatingPlane
     Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default);
     Task<InstagramWriteResult> ExecuteAsync(string commandIdentity, InstagramCommand command, CancellationToken cancellationToken = default);
     Task<InstagramWriteResult> ResolveCommandAsync(string commandIdentity, string resourceId, CancellationToken cancellationToken = default);
-    Task<SocialPage<InstagramResource>> ListPostsAsync(SocialPageRequest page, CancellationToken cancellationToken = default);
+    Task<SocialPage<InstagramResource>> ListPostsAsync(Posts request, SocialPageRequest page, CancellationToken cancellationToken = default);
     Task<InstagramWriteResult> PublishAsync(string commandIdentity, InstagramPost post, CancellationToken cancellationToken = default);
 }
 internal interface IInstagramProviderOperatingPort

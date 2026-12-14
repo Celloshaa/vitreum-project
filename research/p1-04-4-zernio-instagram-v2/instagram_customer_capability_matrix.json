@@ -3,8 +3,8 @@
   "baseline": "210857828288a008acd5ccd86205359ab7f2e940",
   "provider": {
     "url": "https://zernio.com/openapi-v2.json",
-    "version": "2.20261214.94315",
-    "sha256": "e75e92e0e61315d79ffe5d656d04141b3b8c2dd361e8026571b68b7b0d60df32"
+    "version": "2.20261214.132846",
+    "sha256": "674068f5806e1b425afccab6ea7d4bdbaa398badc10c1f33b313225798e8ac3d"
   },
   "inventorySources": [
     "instagram_v2_operation_manifest.json",
@@ -1197,10 +1197,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountBoost",
-        "reviewedOpenApiVersion": "2.20261214.122010",
+        "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Boost an existing post as an ad in an ad account"
       },
-      "requestSha256": "44d5213446a88e1d83274e25e1f5a0a8f3ee86cebab33f26125f0338083486be",
+      "requestSha256": "14951bb9d19e5cddbbc0274220501570c6035e0792eff56ed2fb016ba7f9bf66",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -1213,7 +1213,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
-          "providerDescription": "The Zernio ad account id."
+          "providerDescription": "The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
         },
         {
           "field": "query.connectionId",
@@ -1222,7 +1222,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         },
         {
           "field": "query.stage",
@@ -2771,10 +2771,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountCreative",
-        "reviewedOpenApiVersion": "2.20261214.122010",
+        "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation"
       },
-      "requestSha256": "42a8a6c5e6f25309fe11bd36e3ced3bbf5e17ec4e1bf64dc48aebc4e05d67779",
+      "requestSha256": "c1bdbe4e8be6660c9d084f192fe21f0151a794e6d3036dc1d3352b8226714aca",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -2787,7 +2787,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
-          "providerDescription": "The Zernio ad account id."
+          "providerDescription": "The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
         },
         {
           "field": "query.connectionId",
@@ -2796,7 +2796,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         },
         {
           "field": "query.stage",
@@ -3050,10 +3050,11 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountMessagingAd",
-        "reviewedOpenApiVersion": "2.20261214.122010",
-        "operationSummary": "Create a click-to-message or click-to-call ad in a Meta ad account"
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Create a click-to-message or click-to-call ad in a Meta ad account",
+        "contractDelta": "Provider adds pixel conversion fields only for WhatsApp-only destinations. Instagram remains eligible for conversation optimization."
       },
-      "requestSha256": "0bccbf780979f532e836b4f3a3e4427c10aa954a7adea3b9322b54048297827b",
+      "requestSha256": "73f62f8c662d9f6b5946613cb483bdc9495db8136eb87c8678b384f325935aeb",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -3066,7 +3067,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
-          "providerDescription": "The Zernio ad account id."
+          "providerDescription": "The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
         },
         {
           "field": "query.connectionId",
@@ -3075,7 +3076,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         },
         {
           "field": "query.stage",
@@ -3126,18 +3127,6 @@
           "reason": "No verified customer-to-provider field mapping in this inventory."
         },
         {
-          "field": "optimizationGoal",
-          "schema": {
-            "type": "string",
-            "enum": [
-              "CONVERSATIONS",
-              "LEAD_GENERATION"
-            ]
-          },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
-        },
-        {
           "field": "phoneNumber",
           "schema": {
             "type": "string",
@@ -3154,6 +3143,51 @@
           },
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "optimizationGoal",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "CONVERSATIONS",
+              "LEAD_GENERATION",
+              "OFFSITE_CONVERSIONS"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "What the new ad set optimizes for: CONVERSATIONS (default), LEAD_GENERATION (leads, under objective OUTCOME_LEADS) or OFFSITE_CONVERSIONS (a website conversion that pixelId records as conversionEvent, under objective OUTCOME_SALES). LEAD_GENERATION and OFFSITE_CONVERSIONS need destinations [\"whatsapp\"] alone. Refused with adSetId, whose ad set already owns its goal."
+        },
+        {
+          "field": "pixelId",
+          "schema": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "status": "not_instagram",
+          "reason": "Zernio explicitly requires a WhatsApp-only destination for OFFSITE_CONVERSIONS.",
+          "providerDescription": "The Meta pixel (dataset) that records the conversion. Required with optimizationGoal OFFSITE_CONVERSIONS, refused otherwise."
+        },
+        {
+          "field": "conversionEvent",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "PURCHASE",
+              "INITIATED_CHECKOUT",
+              "ADD_TO_CART",
+              "ADD_PAYMENT_INFO",
+              "ADD_TO_WISHLIST",
+              "COMPLETE_REGISTRATION",
+              "START_TRIAL",
+              "SUBSCRIBE",
+              "CONTENT_VIEW",
+              "SEARCH"
+            ]
+          },
+          "status": "not_instagram",
+          "reason": "Zernio explicitly requires a WhatsApp-only destination for OFFSITE_CONVERSIONS.",
+          "providerDescription": "The standard pixel event the ad set optimizes for. Required with optimizationGoal OFFSITE_CONVERSIONS, refused otherwise."
         },
         {
           "field": "tracking",
@@ -7182,37 +7216,6 @@
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "providerDescription": "The Instagram account the ad runs as (the creative's instagram_user_id), on create and with adSetId alike. Omitted, it is the Instagram account linked to the Page. Given, it is never swapped: one the ad account cannot use fails with insufficient_permissions on instagramAccountId. List the usable ones with GET /ad-accounts/{adAccountId}/instagram-identities."
-        },
-        {
-          "field": "conversionEvent",
-          "schema": {
-            "type": "string",
-            "enum": [
-              "PURCHASE",
-              "INITIATED_CHECKOUT",
-              "ADD_TO_CART",
-              "ADD_PAYMENT_INFO",
-              "ADD_TO_WISHLIST",
-              "COMPLETE_REGISTRATION",
-              "START_TRIAL",
-              "SUBSCRIBE",
-              "CONTENT_VIEW",
-              "SEARCH"
-            ]
-          },
-          "status": "missing_must_implement",
-          "reason": "Customer-selectable optimization event for OFFSITE_CONVERSIONS is present in the current provider contract but not yet bound through the typed Vitreum messaging-ad capability.",
-          "providerDescription": "The standard pixel event the ad set optimizes for. Required with optimizationGoal OFFSITE_CONVERSIONS, refused otherwise."
-        },
-        {
-          "field": "pixelId",
-          "schema": {
-            "type": "string",
-            "pattern": "^\\d+$"
-          },
-          "status": "missing_must_implement",
-          "reason": "Customer Meta pixel/dataset selection for OFFSITE_CONVERSIONS is present in the current provider contract but not yet bound through the typed Vitreum messaging-ad capability.",
-          "providerDescription": "The Meta pixel (dataset) that records the conversion. Required with optimizationGoal OFFSITE_CONVERSIONS, refused otherwise."
         }
       ]
     },
@@ -7228,10 +7231,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountPreview",
-        "reviewedOpenApiVersion": "2.20261214.122010",
+        "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative"
       },
-      "requestSha256": "feb68830bd2740ffbe6d188abe25d2cf83ecb764161f3bbfae38dbc41240f447",
+      "requestSha256": "cddcdfe19a2eb6749fbfc7851e8e48c805a36f6cd463abf7a00fb3c8c722f4d0",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -7244,7 +7247,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
-          "providerDescription": "The Zernio ad account id."
+          "providerDescription": "The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
         },
         {
           "field": "query.connectionId",
@@ -7253,7 +7256,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         },
         {
           "field": "formats",
@@ -8131,9 +8134,12 @@
       "reason": "Vitreum has the official connection or disconnect flow. Full equivalence to the customer-relevant parts of this request is pending field and account-restriction verification.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createConnection"
+        "operationId": "createConnection",
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Connect an account",
+        "contractDelta": "Provider revised redirect documentation and non-Instagram variants. The documented Instagram login and reconnect flow remains subject to field-level parity review."
       },
-      "requestSha256": "653693c5753f8ef306c59b72582d6a9a467db6c65e81045c1ef48a22c6b09650",
+      "requestSha256": "c3fc8a936a422b0a08e7ad9d43d78bef462570a3f59ae8bbec9a14492b2c9db0",
       "adapterMappings": [
         {
           "file": "ZernioGateway.cs",
@@ -8190,7 +8196,7 @@
           },
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Where the user lands after the platform login, with `connected`, `accountId` and `username`, or `error` and `error_message`, added to it."
+          "providerDescription": "Where the user lands after the platform login, with `connectionId` and `connected`, `accountId` and `username`, or `error` and `error_message`, added to it. A hosted WhatsApp signup adds no `connectionId`."
         },
         {
           "field": "{32}.scopes",
@@ -9812,9 +9818,12 @@
       "reason": "A product path exists. Open payload rows include cloud drive asset references and other cross-cutting features. Remaining options need product and live acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createPost"
+        "operationId": "createPost",
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Create a post",
+        "contractDelta": "Provider adds optional caption polls on feed, carousel and Reel for Instagram accounts connected through Facebook Login."
       },
-      "requestSha256": "74adc632e826ef8d8dd7fcccdccd4dba2c9718dd7d1b8de3072a49402adb4352",
+      "requestSha256": "9c98502df20206590712dc10695334081b2c52280a378d84fdba568586259058",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -9911,7 +9920,7 @@
           },
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created, so publishing never reads the drive. Send with accountId instead of url."
+          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url."
         },
         {
           "field": "mediaItems[].accountId",
@@ -10417,8 +10426,7 @@
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "Attaches a catalog track to a Reel. A single video only, and the account must be connected through Facebook Login. If the track is gone at publish time the post fails.",
-          "vitreumField": "InstagramPost.Options.CatalogAudio",
-          "productReachability": "Instagram Publishing → Instagram Reel audio catalog and volume controls"
+          "vitreumField": "InstagramPost.Options.CatalogAudio"
         },
         {
           "field": "platforms[].platformOptions.audioConfiguration.audioId",
@@ -10429,8 +10437,7 @@
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "Audio ID from the Instagram audio catalog of the account.",
-          "vitreumField": "InstagramPost.Options.CatalogAudio",
-          "productReachability": "Instagram Publishing → Instagram Reel audio catalog and volume controls"
+          "vitreumField": "InstagramPost.Options.CatalogAudio"
         },
         {
           "field": "platforms[].platformOptions.audioConfiguration.audioVolume",
@@ -10442,8 +10449,7 @@
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "Volume of the attached track, 0 to 100. Defaults to 100.",
-          "vitreumField": "InstagramPost.Options.CatalogAudio",
-          "productReachability": "Instagram Publishing → Instagram Reel audio catalog and volume controls"
+          "vitreumField": "InstagramPost.Options.CatalogAudio"
         },
         {
           "field": "platforms[].platformOptions.audioConfiguration.videoVolume",
@@ -10455,8 +10461,7 @@
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "Volume of the video's own sound, 0 to 100. Defaults to 100.",
-          "vitreumField": "InstagramPost.Options.CatalogAudio",
-          "productReachability": "Instagram Publishing → Instagram Reel audio catalog and volume controls"
+          "vitreumField": "InstagramPost.Options.CatalogAudio"
         },
         {
           "field": "platforms[].platformOptions.muteAudio",
@@ -10553,6 +10558,47 @@
           "vitreumField": "InstagramPost.Options.LocationId"
         },
         {
+          "field": "platforms[].platformOptions.poll",
+          "schema": {
+            "type": "object",
+            "required": [
+              "options"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.options",
+          "schema": {
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one)."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.options[]",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.extendedDuration",
+          "schema": {
+            "type": "boolean"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "Set true to keep the poll open longer than the default."
+        },
+        {
           "field": "scheduledFor",
           "schema": {
             "type": "string",
@@ -10588,8 +10634,7 @@
           },
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.RequiresApproval",
-          "productReachability": "Instagram Publishing → Schedule after approval"
+          "vitreumField": "InstagramPost.Options.RequiresApproval"
         },
         {
           "field": "timezone",
@@ -11719,10 +11764,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createTrackingDestination",
-        "reviewedOpenApiVersion": "2.20261214.10925",
+        "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Create a conversion destination on a Google Ads or LinkedIn ad account, or get or create the Meta dataset of a WhatsApp account, Facebook Page or Instagram account (200 with created false when it already had one, and always for a Page or Instagram account)"
       },
-      "requestSha256": "407f504131c47c543eed8f9ec5deed0a1f40b4f4110634f44cd914a41ed8b86d",
+      "requestSha256": "986e4990ced953ac621b734484f7ac960de33058d830ff02c18552ccb1557365",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -11757,7 +11802,7 @@
           },
           "status": "not_instagram",
           "reason": "Only Google Ads and LinkedIn can create these conversion destinations. Meta or Instagram returns platform_not_supported.",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         },
         {
           "field": "accountId",
@@ -13529,10 +13574,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountHealth",
-        "reviewedOpenApiVersion": "2.20261214.122010",
+        "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp"
       },
-      "requestSha256": "1b48651d03c7e63390619ebf0fbd46a9349cba43396cc017fd44640d3358b2d8",
+      "requestSha256": "a901409f250707345cef393c5c19fbfbe74367c2c4046a0c388f2521fbc301dc",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13545,7 +13590,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
-          "providerDescription": "The Zernio ad account id."
+          "providerDescription": "The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
         },
         {
           "field": "query.connectionId",
@@ -13554,7 +13599,124 @@
           },
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
+        }
+      ]
+    },
+    {
+      "area": "Metrics",
+      "operationId": "getAdAccountMetrics",
+      "method": "GET",
+      "path": "/metrics/ad-accounts",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "The provider supports daily delivery and attribution totals through a Meta ads connection linked to Instagram. A tenant-bound ads account selector and typed reporting path remain open.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "getAdAccountMetrics",
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Read the uploaded results summed across ad accounts over a range, and the daily delivery of one ad account"
+      },
+      "requestSha256": "2b478e18a562c4852de3a666a59411fce98a33b5ecb992451820c104ca7491ff",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "query.fromDate",
+          "schema": {
+            "type": "string",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "format": "date"
+          },
+          "status": "missing_must_implement",
+          "reason": "First day, inclusive.",
+          "providerDescription": "First day, inclusive."
+        },
+        {
+          "field": "query.toDate",
+          "schema": {
+            "type": "string",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "format": "date"
+          },
+          "status": "missing_must_implement",
+          "reason": "Last day, inclusive. The range is at most 366 days.",
+          "providerDescription": "Last day, inclusive. The range is at most 366 days."
+        },
+        {
+          "field": "query.adAccountId",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "Comma-separated Zernio ad account ids, up to 100. Defaults to every ad account the key sees. With granularity=day, exactly one.",
+          "providerDescription": "Comma-separated Zernio ad account ids, up to 100. Defaults to every ad account the key sees. With granularity=day, exactly one."
+        },
+        {
+          "field": "query.granularity",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "total",
+              "day"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "day adds daily, the delivery metrics of every ad of one ad account per day and currency. Defaults to total.",
+          "providerDescription": "day adds daily, the delivery metrics of every ad of one ad account per day and currency. Defaults to total."
+        },
+        {
+          "field": "query.goal",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "With granularity=day: comma-separated ad goals; only ads with one of them count in daily.",
+          "providerDescription": "With granularity=day: comma-separated ad goals; only ads with one of them count in daily."
+        },
+        {
+          "field": "query.compare",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "previous"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "With granularity=day: previous adds previousDaily for the range of the same length that ends the day before fromDate.",
+          "providerDescription": "With granularity=day: previous adds previousDaily for the range of the same length that ends the day before fromDate."
+        },
+        {
+          "field": "query.model",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "last_click",
+              "first_touch",
+              "last_non_direct",
+              "linear",
+              "position_based",
+              "time_decay",
+              "w_shaped"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "The attribution model the uploaded results are counted under. Defaults to last_click.",
+          "providerDescription": "The attribution model the uploaded results are counted under. Defaults to last_click."
+        },
+        {
+          "field": "query.connectionId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account.",
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         }
       ]
     },
@@ -13570,10 +13732,11 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountPartnershipContent",
-        "reviewedOpenApiVersion": "2.20261214.122010",
-        "operationSummary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta"
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta",
+        "contractDelta": "Provider adds Instagram brand account selection when the bound Meta Page has no linked Instagram account."
       },
-      "requestSha256": "ed80f1434816822963bf3d99a1e0f364d4c4423e29c910f1bcdef52ead11addb",
+      "requestSha256": "a93ee205242af1ef21f95cacb85d856a49f018bd9c158ede18c0fe5d921746dd",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13586,7 +13749,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
-          "providerDescription": "The Zernio ad account id."
+          "providerDescription": "The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
         },
         {
           "field": "query.connectionId",
@@ -13595,7 +13758,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         },
         {
           "field": "query.postUrl",
@@ -13615,7 +13778,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The current provider contract lets the customer disambiguate the Instagram account used for partnership-content reads, but Vitreum has not yet exposed this query binding.",
-          "providerDescription": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account."
+          "providerDescription": "The brand's Instagram account the read acts as, one of the Instagram accounts linked to the ad account. Read only when the connection's Facebook Page has no Instagram account: then, omitted, the ad account's one linked Instagram account is used, and with several linked the read answers 422 instagram_business_account_unresolved listing them. An account not linked to the ad account answers the same 422."
         }
       ]
     },
@@ -15301,9 +15464,12 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getPostMetrics"
+        "operationId": "getPostMetrics",
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Read the stored metrics of posts by id, one post day by day, or a list of posts by account or profile",
+        "contractDelta": "Provider adds post-tag and sync-status filters, and documents additional metric/include values."
       },
-      "requestSha256": "1e302870e3b82b0ba65d26697c3acb468e30286c4142047ff40652434df36178",
+      "requestSha256": "72570be89c6efb7b3a3413d8ea20541210d93e1d07da09d481355f3c74167d6c",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -15451,6 +15617,15 @@
           "providerDescription": "Lists only. Defaults to all."
         },
         {
+          "field": "query.tags",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The current provider contract exposes this customer query filter, but Vitreum has not yet bound it through the typed customer metrics request.",
+          "providerDescription": "Lists only. Comma-separated tags, up to 20: only posts created through Zernio that carry every listed tag, matched exactly and case-sensitively. Up to 200 published posts can match in the date range; more answers 400 asking to narrow fromDate and toDate."
+        },
+        {
           "field": "query.sort",
           "schema": {
             "type": "string",
@@ -15479,7 +15654,7 @@
           },
           "status": "missing_must_implement",
           "reason": "now (no rows, the starting cursor) or the previous pagination.nextCursor: one row per post whose metrics changed since, oldest first, across every account the key reads. Narrow with profileId and platform. Changes are kept 7 days; cursors older than 6 days are refused.",
-          "providerDescription": "now (no rows, the starting cursor) or the previous pagination.nextCursor: one row per post whose metrics changed since, oldest first, across every account the key reads. Narrow with profileId and platform. Changes are kept 7 days; cursors older than 6 days are refused."
+          "providerDescription": "now (no rows, the starting cursor) or the previous pagination.nextCursor: one row each time a post was synced since, oldest first, across every account the key reads, even when its numbers did not move. A post synced twice comes twice: keep the latest row. Narrow with profileId and platform. nextCursor is never null here: store the last one even when hasMore is false. Changes are kept 7 days; cursors older than 6 days are refused."
         },
         {
           "field": "query.limit",
@@ -15502,13 +15677,56 @@
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
         },
         {
-          "field": "query.tags",
+          "field": "query.syncStatus",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "synced"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "Lists only, without groupBy. synced: only the posts with stored metrics, in the rows and in include=total, sorted by sort (published-desc by default) and paged by position. Without it a list also holds the posts not synced yet.",
+          "providerDescription": "Lists only, without groupBy. synced: only the posts with stored metrics, in the rows and in include=total, sorted by sort (published-desc by default) and paged by position. Without it a list also holds the posts not synced yet."
+        }
+      ]
+    },
+    {
+      "area": "Posts",
+      "operationId": "getPostPoll",
+      "method": "GET",
+      "path": "/posts/{postId}/poll",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "missing_must_implement",
+      "reason": "The provider can read original caption poll results on a published Instagram feed post, carousel or Reel. It requires Facebook Login and an account-specific read if multiple Instagram destinations exist. The product read remains open.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "getPostPoll",
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Get the poll results of a published Instagram post"
+      },
+      "requestSha256": "594efb0f12d88c4753ad71cbbaf9f7125511381026ba6e13df6be040dbb27447",
+      "adapterMappings": [],
+      "adminReachability": null,
+      "productReachability": null,
+      "tests": [],
+      "payload": [
+        {
+          "field": "path.postId",
           "schema": {
             "type": "string"
           },
           "status": "missing_must_implement",
-          "reason": "The current provider contract exposes this customer query filter, but Vitreum has not yet bound it through the typed customer metrics request.",
-          "providerDescription": "Lists only. Comma-separated tags, up to 20: only posts created through Zernio that carry every listed tag, matched exactly and case-sensitively. Up to 200 published posts can match in the date range; more answers 400 asking to narrow fromDate and toDate."
+          "reason": "See the operation classification and bound identifier rules."
+        },
+        {
+          "field": "query.accountId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "The Instagram account whose copy to read, when the post went to more than one.",
+          "providerDescription": "The Instagram account whose copy to read, when the post went to more than one."
         }
       ]
     },
@@ -16584,9 +16802,12 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listAccounts"
+        "operationId": "listAccounts",
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "List accounts",
+        "contractDelta": "Provider adds multi-platform, account category and hidden-account filters. The product continues to use the exact Instagram binding."
       },
-      "requestSha256": "3133a7faef0a371f30def9abb31403c7578f9ab3357813608e0ccaf2d952f34d",
+      "requestSha256": "0862facb8aa2ef3773dd248557540eb2309dc3e3a2f90b0789f4f0e608aad10b",
       "adapterMappings": [
         {
           "file": "ZernioGateway.cs",
@@ -16640,6 +16861,16 @@
           "reason": "See the operation classification and bound identifier rules."
         },
         {
+          "field": "query.platforms",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "Comma-separated platforms, up to 50, listed together.",
+          "providerDescription": "Comma-separated platforms, up to 50, listed together."
+        },
+        {
           "field": "query.status",
           "schema": {
             "type": "string",
@@ -16651,7 +16882,34 @@
           },
           "status": "missing_must_implement",
           "reason": "Only with profileId. `disconnected`: accounts that must be reconnected. `parked`: accounts the owner parked.",
-          "providerDescription": "Only with profileId. `disconnected`: accounts that must be reconnected. `parked`: accounts the owner parked."
+          "providerDescription": "Only with profileId. As v1 `status`: `disconnected` lists the inactive accounts and those whose token expired where expiry counts. An active account flagged `needsReconnection` stays under `connected`, or `parked` when the owner parked it."
+        },
+        {
+          "field": "query.category",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "social",
+              "ads",
+              "communication",
+              "blogs",
+              "crm",
+              "analytics",
+              "workspace"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "Only accounts of this kind. `ads`: ad platforms. `communication`: WhatsApp, Telegram, Discord, Slack, iMessage, LINE and WeChat. `blogs`: Shopify, WordPress, Wix, Webflow and hosted blogs. `crm`: HubSpot, Salesforce and HighLevel. `analytics`: analytics, payment and conversion destinations. `workspace`: Google, Microsoft and IMAP mailboxes. `social`: every other platform.",
+          "providerDescription": "Only accounts of this kind. `ads`: ad platforms. `communication`: WhatsApp, Telegram, Discord, Slack, iMessage, LINE and WeChat. `blogs`: Shopify, WordPress, Wix, Webflow and hosted blogs. `crm`: HubSpot, Salesforce and HighLevel. `analytics`: analytics, payment and conversion destinations. `workspace`: Google, Microsoft and IMAP mailboxes. `social`: every other platform."
+        },
+        {
+          "field": "query.excludeHidden",
+          "schema": {
+            "type": "boolean"
+          },
+          "status": "missing_must_implement",
+          "reason": "Leave out the accounts the dashboard does not show as connections: posting accounts with `isEnabled: false` (ads accounts always stay) and the internal `sms` and `phone` accounts behind each phone number.",
+          "providerDescription": "Leave out the accounts the dashboard does not show as connections: posting accounts with `isEnabled: false` (ads accounts always stay) and the internal `sms` and `phone` accounts behind each phone number."
         },
         {
           "field": "query.includeOverLimit",
@@ -17183,10 +17441,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountInstagramIdentities",
-        "reviewedOpenApiVersion": "2.20261214.122010",
+        "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer"
       },
-      "requestSha256": "1b48651d03c7e63390619ebf0fbd46a9349cba43396cc017fd44640d3358b2d8",
+      "requestSha256": "a901409f250707345cef393c5c19fbfbe74367c2c4046a0c388f2521fbc301dc",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -17199,7 +17457,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
-          "providerDescription": "The Zernio ad account id."
+          "providerDescription": "The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
         },
         {
           "field": "query.connectionId",
@@ -17208,7 +17466,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         }
       ]
     },
@@ -18898,7 +19156,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "The product lists the bound account with cursor pagination. Other provider filters remain open.",
+      "reason": "Status and scheduled date filters retain the tenant account and profile scope, preserve cursors, and refuse a response containing a post outside the exact binding. Provider metadata and additional include fields remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPosts"
@@ -18910,9 +19168,12 @@
           "entryPoint": "Posts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": "GET /api/admin/instagram/posts; connected Instagram publishing page.",
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.List → AdminInstagramOperations.ListPostsAsync",
+      "productReachability": "Instagram Publishing → Instagram posts → Filter posts",
+      "tests": [
+        "SocialTransportTests.PublishingHistoryPreservesScopedFiltersAndRefusesForeignPosts",
+        "InstagramPublishingPage.test.tsx filters publishing history within the requested scheduled date window"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -18951,25 +19212,28 @@
               "cancelled"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "With accountId or profileId, also send fromDate and toDate at most 31 days apart.",
-          "providerDescription": "With accountId or profileId, also send fromDate and toDate at most 31 days apart."
+          "status": "implemented",
+          "reason": "Zernio requires both dates for a bound status query and limits the window to 31 days.",
+          "providerDescription": "With accountId or profileId, also send fromDate and toDate at most 31 days apart.",
+          "vitreumField": "Posts.Status"
         },
         {
           "field": "query.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The existing tenant binding supplies the provider profile.",
+          "vitreumField": "InstagramAccountBinding.ProviderProfileId"
         },
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The existing tenant binding supplies the exact provider account.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.fromDate",
@@ -18978,8 +19242,9 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The lower bound is serialized as an ISO timestamp. The product uses the start of the selected UTC day.",
+          "vitreumField": "Posts.From"
         },
         {
           "field": "query.toDate",
@@ -18988,8 +19253,9 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The upper bound is serialized as an ISO timestamp. The product includes the selected UTC day.",
+          "vitreumField": "Posts.To"
         },
         {
           "field": "query.externalId",
@@ -18998,8 +19264,8 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Takes status, platform, fromDate and toDate with the scheduled sorts, and no accountId or profileId.",
+          "status": "provider_restricted",
+          "reason": "Provider explicitly forbids accountId and profileId with externalId search. The team-wide provider lookup is outside customer scope.",
           "providerDescription": "Takes status, platform, fromDate and toDate with the scheduled sorts, and no accountId or profileId."
         },
         {
@@ -19008,9 +19274,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated platforms. A post matches when one of its platforms is listed. Takes accountId, profileId or externalId.",
-          "providerDescription": "Comma-separated platforms. A post matches when one of its platforms is listed. Takes accountId, profileId or externalId."
+          "status": "implemented",
+          "reason": "The command always derives the Instagram platform from its typed operating path.",
+          "providerDescription": "Comma-separated platforms. A post matches when one of its platforms is listed. Takes accountId, profileId or externalId.",
+          "vitreumField": "ZernioOperatingCapabilities.Read"
         },
         {
           "field": "query.sort",
@@ -19023,9 +19290,10 @@
               "created-asc"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "created-desc and created-asc list every post of the team and take no other filter. Filters use the scheduled sorts.",
-          "providerDescription": "created-desc and created-asc list every post of the team and take no other filter. Filters use the scheduled sorts."
+          "status": "implemented",
+          "reason": "Scheduled sorts preserve account scope. Provider creation sorts prohibit any filter and list the entire team.",
+          "providerDescription": "created-desc and created-asc list every post of the team and take no other filter. Filters use the scheduled sorts.",
+          "vitreumField": "Posts.OldestFirst"
         },
         {
           "field": "query.include",
@@ -24647,9 +24915,12 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "updatePost"
+        "operationId": "updatePost",
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Update a post",
+        "contractDelta": "Provider adds caption polls before publication and Google Drive or OneDrive file references to the update schema."
       },
-      "requestSha256": "06644722e4bcd3214d95adbd3063e269660bce78eba798fcafd82f27571c1ef3",
+      "requestSha256": "516b8808eca27256881dcb647cb83135cfc1befee7d4fca4b1d99e23946cd613",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -24701,13 +24972,11 @@
         {
           "field": "mediaItems[]",
           "schema": {
-            "type": "object",
-            "required": [
-              "url"
-            ]
+            "type": "object"
           },
           "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "Media by public url, or a connected drive file by fileId and accountId."
         },
         {
           "field": "mediaItems[].type",
@@ -24732,7 +25001,28 @@
           },
           "status": "implemented",
           "reason": "Mapped to the provider by the existing operating adapter.",
+          "providerDescription": "Public URL of the media. Send url, or fileId with accountId.",
           "vitreumField": "InstagramPost.Media.Url"
+        },
+        {
+          "field": "mediaItems[].fileId",
+          "schema": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url."
+        },
+        {
+          "field": "mediaItems[].accountId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "The connected Google or Microsoft account that holds fileId, connected with the files area."
         },
         {
           "field": "mediaItems[].filename",
@@ -25358,6 +25648,47 @@
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "ID of a Facebook Page with location data, to tag the post with that location. Not on Stories.",
           "vitreumField": "InstagramPost.Options.LocationId"
+        },
+        {
+          "field": "platforms[].platformOptions.poll",
+          "schema": {
+            "type": "object",
+            "required": [
+              "options"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.options",
+          "schema": {
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one)."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.options[]",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.extendedDuration",
+          "schema": {
+            "type": "boolean"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "Set true to keep the poll open longer than the default."
         },
         {
           "field": "scheduledFor",
@@ -26153,10 +26484,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateAdAccountCampaign",
-        "reviewedOpenApiVersion": "2.20261214.122010",
+        "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks"
       },
-      "requestSha256": "0bb49c5e9fa5c34000a7c6ef4d1c1bad85a5af9a8e83da71b41938a4234abba0",
+      "requestSha256": "198fbc93dc3bb6193fe3d6dc42130a973cbb4b1e31307a1965b9ccd541ef9872",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -26169,7 +26500,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The Zernio ad account id.",
-          "providerDescription": "The Zernio ad account id."
+          "providerDescription": "The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
         },
         {
           "field": "query.connectionId",
@@ -26178,7 +26509,7 @@
           },
           "status": "missing_must_implement",
           "reason": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted).",
-          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted)."
+          "providerDescription": "The ads connection to act through, only needed when several connections on the key's profiles reach the ad account (the 409 ambiguous_account lists them in accepted). A Facebook or Instagram account id, as v1 took in accountId, picks the Meta ads connection on that account's profile, preferring the one linked to that account; several others there answer 409 ambiguous_account."
         },
         {
           "field": "name",
@@ -26691,9 +27022,12 @@
       "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "validatePost"
+        "operationId": "validatePost",
+        "reviewedOpenApiVersion": "2.20261214.132846",
+        "operationSummary": "Check a post for each of its destinations without creating it",
+        "contractDelta": "Provider adds Instagram caption-poll validation for feed, carousel and Reel with Facebook Login."
       },
-      "requestSha256": "14a167554aa84815c57eafcfe8caf980405a8f5f26b1196717c84c5d253f9541",
+      "requestSha256": "a42777606d2a7694f52fbf31986a0a33d9aa2e0b480eaf1b4e6304f947971d9b",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -26775,7 +27109,7 @@
           },
           "status": "missing_must_implement",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created, so publishing never reads the drive. Send with accountId instead of url."
+          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url."
         },
         {
           "field": "mediaItems[].accountId",
@@ -27411,6 +27745,47 @@
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "ID of a Facebook Page with location data, to tag the post with that location. Not on Stories.",
           "vitreumField": "InstagramPost.Options.LocationId"
+        },
+        {
+          "field": "platforms[].platformOptions.poll",
+          "schema": {
+            "type": "object",
+            "required": [
+              "options"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.options",
+          "schema": {
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 2
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one)."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.options[]",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory."
+        },
+        {
+          "field": "platforms[].platformOptions.poll.extendedDuration",
+          "schema": {
+            "type": "boolean"
+          },
+          "status": "missing_must_implement",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "providerDescription": "Set true to keep the poll open longer than the default."
         },
         {
           "field": "scheduledFor",

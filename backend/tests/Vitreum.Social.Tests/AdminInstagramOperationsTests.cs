@@ -586,7 +586,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
             return Task.FromResult(Write);
         }
 
-        public Task<SocialPage<InstagramResource>> ListPostsAsync(SocialPageRequest page, CancellationToken cancellationToken) =>
+        public Task<SocialPage<InstagramResource>> ListPostsAsync(Posts request, SocialPageRequest page, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         private void VerifyScope(CancellationToken cancellationToken)

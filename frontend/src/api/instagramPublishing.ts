@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { components } from "./generated/schema";
+import type { components, paths } from "./generated/schema";
 import { requireData } from "./requireData";
 
 export type InstagramPublishRequest = components["schemas"]["Vitreum.Admin.InstagramPublishRequest"];
@@ -12,9 +12,11 @@ export type InstagramMediaUploadResult = components["schemas"]["Vitreum.Admin.In
 
 export const instagramPublishingKey = ["admin", "instagram", "posts"] as const;
 
-export function listInstagramPosts(cursor?: string) {
+export type InstagramPostFilters = Omit<NonNullable<paths["/api/admin/instagram/posts"]["get"]["parameters"]["query"]>, "cursor" | "size">;
+
+export function listInstagramPosts(cursor?: string, filters: InstagramPostFilters = {}) {
   return requireData(
-    api.GET("/api/admin/instagram/posts", { params: { query: cursor === undefined ? {} : { cursor } } }),
+    api.GET("/api/admin/instagram/posts", { params: { query: { ...filters, cursor } } }),
     "The server did not return Instagram posts."
   );
 }

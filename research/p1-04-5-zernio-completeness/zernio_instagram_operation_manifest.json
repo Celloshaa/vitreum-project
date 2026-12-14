@@ -1654,6 +1654,17 @@
       "pagination": "none",
       "runtimeRole": "core",
       "summary": "Update a queue"
+    },
+    {
+      "area": "publishing",
+      "operationId": "getPostPoll",
+      "method": "GET",
+      "path": "/posts/{postId}/poll",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Get the poll results of a published Instagram post"
     }
   ],
   "excludedOperations": [
@@ -2266,6 +2277,16 @@
       ],
       "summary": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row",
       "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
+    },
+    {
+      "operationId": "getAdAccountMetrics",
+      "method": "GET",
+      "path": "/metrics/ad-accounts",
+      "tags": [
+        "Metrics"
+      ],
+      "summary": "Read the uploaded results summed across ad accounts over a range, and the daily delivery of one ad account",
+      "exclusionReason": "This reads a Meta ads account rather than an Instagram Social account. The customer and Owner capability matrix tracks the tenant-scoped Ads integration as open."
     }
   ]
 }

@@ -29,7 +29,14 @@ public sealed record CollaborationInvites() : InstagramRead;
 public sealed record PostCollaborators(string PlatformPostId) : InstagramRead;
 public sealed record HashtagPosts(string Hashtag) : InstagramRead;
 public sealed record Post(string PostId) : InstagramRead;
-public sealed record Posts() : InstagramRead;
+public enum InstagramPostStatus { Draft, PendingApproval, Scheduled, Publishing, Published, Partial, Failed, Cancelled }
+public sealed record Posts(InstagramPostStatus? Status = null, DateTimeOffset? From = null, DateTimeOffset? To = null,
+    bool OldestFirst = false) : InstagramRead
+{
+    public bool Valid() => (Status is null || Enum.IsDefined(Status.Value)) &&
+        !(From is { } from && To is { } to && from > to) &&
+        (Status is null || (From is { } start && To is { } end && end - start <= TimeSpan.FromDays(31)));
+}
 public sealed record ExternalPosts(bool IncludeTotal = false) : InstagramRead;
 public sealed record ExternalPostsSyncStatus(string JobId) : InstagramRead;
 public sealed record PublishingQueues() : InstagramRead;

@@ -52,10 +52,11 @@ public sealed class AdminInstagramOperations(
 
     public async Task<SocialPage<InstagramResource>> ListPostsAsync(
         Guid tenantId,
+        Posts request,
         SocialPageRequest page,
         CancellationToken cancellationToken = default)
     {
         using var tenantScope = currentTenant.Change(tenantId);
-        return await instagram.ListPostsAsync(page, cancellationToken);
+        return await instagram.ListPostsAsync(request, page, cancellationToken);
     }
 }

@@ -5354,6 +5354,14 @@ public sealed class InstagramProviderAccountHealth : InstagramProviderObject
     [JsonRequired]
     public string? TokenExpiresAt { get; init; }
 
+    [JsonPropertyName("tokenExpiresIn")]
+    [JsonRequired]
+    public string? TokenExpiresIn { get; init; }
+
+    [JsonPropertyName("tokenNeedsRefresh")]
+    [JsonRequired]
+    public bool TokenNeedsRefresh { get; init; }
+
     [JsonPropertyName("issues")]
     [JsonRequired]
     public List<string> Issues { get; init; } = default!;
@@ -9984,6 +9992,73 @@ public sealed class InstagramProviderConnectionError : InstagramProviderObject
 
 }
 
+public sealed class InstagramProviderConnectionOptionMetadata : InstagramProviderObject
+{
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
+    [JsonPropertyName("category")]
+    public string? Category { get; init; }
+
+    [JsonPropertyName("followers")]
+    public decimal? Followers { get; init; }
+
+    [JsonPropertyName("tasks")]
+    public List<string>? Tasks { get; init; }
+
+    [JsonPropertyName("instagramAccountId")]
+    public string? InstagramAccountId { get; init; }
+
+    [JsonPropertyName("accountId")]
+    public string? AccountId { get; init; }
+
+    [JsonPropertyName("googleAccountId")]
+    public string? GoogleAccountId { get; init; }
+
+    [JsonPropertyName("googleAccountName")]
+    public string? GoogleAccountName { get; init; }
+
+    [JsonPropertyName("storeCode")]
+    public string? StoreCode { get; init; }
+
+    [JsonPropertyName("websiteUrl")]
+    public string? WebsiteUrl { get; init; }
+
+    [JsonPropertyName("industry")]
+    public string? Industry { get; init; }
+
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
+    [JsonPropertyName("url")]
+    public string? Url { get; init; }
+
+    [JsonPropertyName("wabaId")]
+    public string? WabaId { get; init; }
+
+    [JsonPropertyName("wabaName")]
+    public string? WabaName { get; init; }
+
+    [JsonPropertyName("qualityRating")]
+    public string? QualityRating { get; init; }
+
+    [JsonPropertyName("nameStatus")]
+    public string? NameStatus { get; init; }
+
+    [JsonPropertyName("messagingLimitTier")]
+    public string? MessagingLimitTier { get; init; }
+
+    [JsonPropertyName("status")]
+    public string? Status { get; init; }
+
+    [JsonPropertyName("codeVerificationStatus")]
+    public string? CodeVerificationStatus { get; init; }
+
+    [JsonPropertyName("platformType")]
+    public string? PlatformType { get; init; }
+
+}
+
 public sealed class InstagramProviderConnectionOptionsItem : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -10001,6 +10076,14 @@ public sealed class InstagramProviderConnectionOptionsItem : InstagramProviderOb
     [JsonPropertyName("detail")]
     [JsonRequired]
     public string? Detail { get; init; }
+
+    [JsonPropertyName("pictureUrl")]
+    [JsonRequired]
+    public string? PictureUrl { get; init; }
+
+    [JsonPropertyName("metadata")]
+    [JsonRequired]
+    public InstagramProviderConnectionOptionMetadata Metadata { get; init; } = default!;
 
 }
 
@@ -15573,6 +15656,9 @@ public sealed class InstagramProviderInstagramPlatformOptions : InstagramProvide
     [JsonPropertyName("locationId")]
     public string? LocationId { get; init; }
 
+    [JsonPropertyName("poll")]
+    public InstagramProviderInstagramPlatformOptionsPoll? Poll { get; init; }
+
 }
 
 public sealed class InstagramProviderInstagramPlatformOptionsAudioConfiguration : InstagramProviderObject
@@ -15642,8 +15728,14 @@ public sealed class InstagramProviderInstagramPlatformOptionsOutput : InstagramP
     [JsonPropertyName("locationId")]
     public string? LocationId { get; init; }
 
+    [JsonPropertyName("poll")]
+    public InstagramProviderInstagramPlatformOptionsOutputPoll? Poll { get; init; }
+
     [JsonPropertyName("droppedCollaborators")]
     public List<InstagramProviderInstagramPlatformOptionsOutputDroppedCollaboratorsItem>? DroppedCollaborators { get; init; }
+
+    [JsonPropertyName("pollNotAttached")]
+    public bool? PollNotAttached { get; init; }
 
 }
 
@@ -15670,6 +15762,17 @@ public sealed class InstagramProviderInstagramPlatformOptionsOutputDroppedCollab
     [JsonPropertyName("reason")]
     [JsonRequired]
     public string Reason { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderInstagramPlatformOptionsOutputPoll : InstagramProviderObject
+{
+    [JsonPropertyName("options")]
+    [JsonRequired]
+    public List<string> Options { get; init; } = default!;
+
+    [JsonPropertyName("extendedDuration")]
+    public bool? ExtendedDuration { get; init; }
 
 }
 
@@ -15711,6 +15814,17 @@ public sealed class InstagramProviderInstagramPlatformOptionsOutputUserTagsItem 
 
     [JsonPropertyName("mediaIndex")]
     public long? MediaIndex { get; init; }
+
+}
+
+public sealed class InstagramProviderInstagramPlatformOptionsPoll : InstagramProviderObject
+{
+    [JsonPropertyName("options")]
+    [JsonRequired]
+    public List<string> Options { get; init; } = default!;
+
+    [JsonPropertyName("extendedDuration")]
+    public bool? ExtendedDuration { get; init; }
 
 }
 
@@ -19888,6 +20002,58 @@ public sealed class InstagramProviderPostMetricSlot : InstagramProviderObject
     [JsonPropertyName("metrics")]
     [JsonRequired]
     public Dictionary<string, decimal?> Metrics { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderPostPoll : InstagramProviderObject
+{
+    [JsonPropertyName("postId")]
+    [JsonRequired]
+    public string PostId { get; init; } = default!;
+
+    [JsonPropertyName("platform")]
+    [JsonRequired]
+    public string Platform { get; init; } = default!;
+
+    [JsonPropertyName("accountId")]
+    [JsonRequired]
+    public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("platformPostId")]
+    [JsonRequired]
+    public string PlatformPostId { get; init; } = default!;
+
+    [JsonPropertyName("poll")]
+    [JsonRequired]
+    public InstagramProviderPostPollPoll? Poll { get; init; }
+
+}
+
+public sealed class InstagramProviderPostPollPoll : InstagramProviderObject
+{
+    [JsonPropertyName("options")]
+    [JsonRequired]
+    public List<InstagramProviderPostPollPollOptionsItem> Options { get; init; } = default!;
+
+    [JsonPropertyName("totalVotes")]
+    [JsonRequired]
+    public long TotalVotes { get; init; }
+
+    [JsonPropertyName("expiresAt")]
+    [JsonRequired]
+    public string? ExpiresAt { get; init; }
+
+}
+
+public sealed class InstagramProviderPostPollPollOptionsItem : InstagramProviderObject
+{
+    [JsonPropertyName("text")]
+    [JsonRequired]
+    public string Text { get; init; } = default!;
+
+    [JsonPropertyName("votesPercentage")]
+    [JsonRequired]
+    public decimal VotesPercentage { get; init; }
 
 }
 
@@ -30498,6 +30664,7 @@ internal static class InstagramProviderResponseRegistry
             ["getOAuthApp"] = new(typeof(InstagramProviderOAuthApp), typeof(InstagramProviderOAuthApp)),
             ["getPost"] = new(typeof(InstagramProviderPost), typeof(InstagramProviderPost)),
             ["getPostMetrics"] = new(typeof(InstagramProviderGetPostMetricsResponse), typeof(InstagramProviderGetPostMetricsItemUnion)),
+            ["getPostPoll"] = new(typeof(InstagramProviderPostPoll), typeof(InstagramProviderPostPoll)),
             ["getPostWindow"] = new(typeof(InstagramProviderPostWindow), typeof(InstagramProviderPostWindow)),
             ["getProfile"] = new(typeof(InstagramProviderProfile), typeof(InstagramProviderProfile)),
             ["getProfileLookup"] = new(typeof(InstagramProviderProfileLookup), typeof(InstagramProviderProfileLookup)),
