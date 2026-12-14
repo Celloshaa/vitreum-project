@@ -7,18 +7,42 @@ import InstagramInboxPage from "./InstagramInboxPage";
 const send = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const react = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const refresh = vi.hoisted(() => vi.fn().mockResolvedValue({ url: "https://example.test/attachment" }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
 vi.mock("@/api/instagramInbox", () => ({
   listInstagramInbox: vi.fn().mockResolvedValue({ items: [{ id: "thread", participantUsername: "visitor" }] }),
-  listInstagramMessages: vi.fn().mockResolvedValue({ items: [{ id: "message", direction: "incoming", text: "Hello" }] }),
+  listInstagramMessages: vi.fn().mockResolvedValue({ items: [
+    { id: "message", direction: "incoming", text: "Hello", attachments: [{ name: "photo" }] }
+  ] }),
   sendInstagramMessage: send,
   removeInstagramInboxCopy: remove,
-  changeInstagramConversation: change
+  changeInstagramConversation: change,
+  reactToInstagramMessage: react,
+  refreshInstagramAttachment: refresh
 }));
 
 afterEach(cleanup);
+
+it("refreshes media on demand and applies a reaction to the selected message", async () => {
+  const view = render(<QueryClientProvider client={new QueryClient()}>
+    <MemoryRouter><InstagramInboxPage /></MemoryRouter>
+  </QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
+  expect(refresh).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole("button", { name: "Load photo" }));
+  expect(await screen.findByRole("link", { name: "Open photo" })).toHaveAttribute("href", "https://example.test/attachment");
+  expect(refresh).toHaveBeenCalledWith("thread", "message", 0);
+  fireEvent.click(view.getByText("Message reactions"));
+  fireEvent.change(view.getByLabelText("Emoji"), { target: { value: "👍" } });
+  fireEvent.click(view.getByRole("button", { name: "Add reaction" }));
+  expect(await view.findByText("Reaction updated.")).toBeInTheDocument();
+  expect(react).toHaveBeenCalledWith("thread", {
+    requestId: expect.any(String), messageId: "message", remove: false, emoji: "👍"
+  });
+});
 
 it("marks a viewed conversation read and archives it through explicit customer actions", async () => {
   render(

@@ -22,7 +22,7 @@ function CommentThread({ postId }: { postId: string }) {
     queryKey: [...commentKey, "thread", postId, parent?.id, cursor],
     queryFn: () => listInstagramComments({ postId, ...(parent ? { parentCommentId: parent.id } : {}), ...(cursor ? { cursor } : {}) })
   });
-  const change = useMutation({ mutationFn: changeInstagramComment });
+  const change = useMutation({ mutationFn: (command: InstagramCommentChange) => changeInstagramComment(command) });
 
   function choose(action: Choice) {
     setChoice(action);

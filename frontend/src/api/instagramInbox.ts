@@ -4,6 +4,7 @@ import { requireData } from "./requireData";
 
 export type InstagramInboxSend = components["schemas"]["Vitreum.Admin.InstagramInboxSend"];
 export type InstagramInboxConversationAction = components["schemas"]["Vitreum.Admin.InstagramInboxConversationAction"];
+export type InstagramInboxReactionChange = components["schemas"]["Vitreum.Admin.InstagramInboxReactionChange"];
 
 export function listInstagramInbox(cursor: string | undefined, unread: boolean, archived: boolean) {
   return requireData(api.GET("/api/admin/instagram/inbox/conversations", {
@@ -27,6 +28,18 @@ export function changeInstagramConversation(conversationId: string, action: Inst
   return requireData(api.POST("/api/admin/instagram/inbox/conversations/{conversationId}/actions", {
     params: { path: { conversationId } }, body: { requestId, action }
   }), "The provider has yet to confirm the conversation change.");
+}
+
+export function reactToInstagramMessage(conversationId: string, body: InstagramInboxReactionChange) {
+  return requireData(api.POST("/api/admin/instagram/inbox/conversations/{conversationId}/reactions", {
+    params: { path: { conversationId } }, body
+  }), "Instagram has yet to confirm the reaction.");
+}
+
+export function refreshInstagramAttachment(conversationId: string, messageId: string, index: number) {
+  return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/attachment", {
+    params: { path: { conversationId }, query: { messageId, index } }
+  }), "This Instagram attachment could not be opened.");
 }
 
 export function removeInstagramInboxCopy(conversationId: string, requestId: string) {

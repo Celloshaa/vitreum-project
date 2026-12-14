@@ -9160,8 +9160,8 @@
       "path": "/conversations/{conversationId}/messages/{messageId}/reactions",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The inbox acts on the selected message only after the provider adapter verifies conversation ownership.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMessageReaction"
@@ -9173,17 +9173,20 @@
           "entryPoint": "React"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.ReactToMessage via AdminInstagramOperations",
+      "productReachability": "InstagramMessageControls, in the bound Instagram inbox",
+      "tests": [
+        "InstagramInboxPage.test.tsx",
+        "AdminInstagramOperationsTests.InboxCustomerActionsUseSeparateIdempotentCommands"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "status": "implemented",
+          "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
         },
         {
@@ -9193,8 +9196,8 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
+          "status": "implemented",
+          "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
           "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id."
         },
         {
@@ -9204,8 +9207,8 @@
             "maxLength": 64,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "implemented",
+          "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
           "providerDescription": "Reactions work on Telegram, WhatsApp, Slack, Instagram, Facebook and iMessage."
         }
       ]
@@ -12252,9 +12255,9 @@
       "method": "DELETE",
       "path": "/conversations/{conversationId}/messages/{messageId}",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "not_instagram",
+      "reason": "The current v2 deleteMessage description explicitly says Instagram answers 400 platform_api_error. Delete conversation removes the provider inbox copy separately.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteMessage"
@@ -12275,8 +12278,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "status": "not_instagram",
+          "reason": "The current v2 deleteMessage description explicitly says Instagram answers 400 platform_api_error. Delete conversation removes the provider inbox copy separately.",
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
         },
         {
@@ -12286,8 +12289,8 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
+          "status": "not_instagram",
+          "reason": "The current v2 deleteMessage description explicitly says Instagram answers 400 platform_api_error. Delete conversation removes the provider inbox copy separately.",
           "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id."
         }
       ]
@@ -12299,8 +12302,8 @@
       "path": "/conversations/{conversationId}/messages/{messageId}/reactions",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The inbox acts on the selected message only after the provider adapter verifies conversation ownership.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteMessageReaction"
@@ -12312,17 +12315,20 @@
           "entryPoint": "RemoveReaction"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.ReactToMessage via AdminInstagramOperations",
+      "productReachability": "InstagramMessageControls, in the bound Instagram inbox",
+      "tests": [
+        "InstagramInboxPage.test.tsx",
+        "AdminInstagramOperationsTests.InboxCustomerActionsUseSeparateIdempotentCommands"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "status": "implemented",
+          "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
         },
         {
@@ -12332,8 +12338,8 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
+          "status": "implemented",
+          "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
           "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id."
         }
       ]
@@ -14551,8 +14557,8 @@
       "path": "/conversations/{conversationId}/messages/{messageId}/attachments/{index}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The inbox acts on the selected message only after the provider adapter verifies conversation ownership.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMessageAttachment"
@@ -14564,17 +14570,19 @@
           "entryPoint": "Attachment"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.AttachmentLink via AdminInstagramOperations",
+      "productReachability": "InstagramMessageControls, in the bound Instagram inbox",
+      "tests": [
+        "InstagramInboxPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "status": "implemented",
+          "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
         },
         {
@@ -14584,8 +14592,8 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
+          "status": "implemented",
+          "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
           "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id."
         },
         {
@@ -14595,8 +14603,8 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
-          "status": "missing_must_implement",
-          "reason": "The position of the attachment in the message attachments, from 0.",
+          "status": "implemented",
+          "reason": "Selected conversation and message identifiers and the action input are carried to the typed operating request.",
           "providerDescription": "The position of the attachment in the message attachments, from 0."
         }
       ]
@@ -23361,9 +23369,9 @@
       "method": "PATCH",
       "path": "/conversations/{conversationId}/messages/{messageId}",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "not_instagram",
+      "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateMessage"
@@ -23384,8 +23392,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported.",
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
         },
         {
@@ -23395,8 +23403,8 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported.",
           "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id."
         },
         {
@@ -23404,8 +23412,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported.",
           "providerDescription": "Telegram and iMessage. iMessage edits only the text, within 15 minutes of sending (409 edit_window_expired after that)."
         },
         {
@@ -23417,8 +23425,8 @@
               "keyboard"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported.",
           "providerDescription": "Telegram only: the inline keyboard under the message."
         },
         {
@@ -23427,24 +23435,24 @@
             "type": "string",
             "const": "inline_keyboard"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported."
         },
         {
           "field": "replyMarkup.keyboard",
           "schema": {
             "type": "array"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported."
         },
         {
           "field": "replyMarkup.keyboard[]",
           "schema": {
             "type": "array"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported."
         },
         {
           "field": "replyMarkup.keyboard[][]",
@@ -23454,8 +23462,8 @@
               "text"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported."
         },
         {
           "field": "replyMarkup.keyboard[][].text",
@@ -23463,8 +23471,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported."
         },
         {
           "field": "replyMarkup.keyboard[][].callbackData",
@@ -23472,8 +23480,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported."
         },
         {
           "field": "replyMarkup.keyboard[][].url",
@@ -23481,8 +23489,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "The current v2 updateMessage description limits editing to Telegram and iMessage and says other platforms answer 400 platform_not_supported."
         }
       ]
     },

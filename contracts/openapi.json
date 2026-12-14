@@ -836,6 +836,108 @@
         }
       }
     },
+    "/api/admin/instagram/inbox/conversations/{conversationId}/reactions": {
+      "post": {
+        "tags": [
+          "InstagramInbox"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxReactionChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/inbox/conversations/{conversationId}/attachment": {
+      "get": {
+        "tags": [
+          "InstagramInbox"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxMediaLink"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxMediaLink"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxMediaLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/inbox/conversations/{conversationId}/remove-provider-copy": {
       "post": {
         "tags": [
@@ -1690,6 +1792,19 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramInboxMediaLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "refreshed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramInboxMessage": {
         "type": "object",
         "properties": {
@@ -1726,6 +1841,28 @@
             "items": {
               "$ref": "#/components/schemas/Vitreum.Admin.InstagramInboxAttachment"
             },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramInboxReactionChange": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "messageId": {
+            "type": "string",
+            "nullable": true
+          },
+          "emoji": {
+            "type": "string",
+            "nullable": true
+          },
+          "remove": {
+            "type": "boolean",
             "nullable": true
           }
         },
@@ -2771,6 +2908,9 @@
     },
     {
       "name": "InstagramCollaborations"
+    },
+    {
+      "name": "InstagramComments"
     },
     {
       "name": "InstagramConnection"

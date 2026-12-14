@@ -10,6 +10,7 @@ import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramMessageOptions, readMessageOptions } from "./InstagramMessageOptions";
+import { InstagramAttachment, InstagramMessageReaction } from "./InstagramMessageControls";
 
 const inboxKey = ["admin", "instagram", "inbox"] as const;
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
@@ -116,10 +117,11 @@ function InstagramConversation({ id, archived, onClose }: {
             message.contentNotRetained ? "Message content is unavailable." : message.text}</p>
           {message.attachments?.map((attachment, index) => {
             const label = attachment.name || attachment.type || "Attachment";
-            return attachment.url && /^https:\/\//i.test(attachment.url)
-              ? <a className="block underline" key={index} target="_blank" rel="noreferrer" href={attachment.url}>{label}</a>
+            return message.id
+              ? <InstagramAttachment key={index} conversationId={id} messageId={message.id} index={index} label={label} />
               : <p key={index}>{label}</p>;
           })}
+          {message.id && !message.deleted && <InstagramMessageReaction conversationId={id} messageId={message.id} />}
         </li>)}
       </ul>
       {nextCursor && <ActionButton type="button" quiet onClick={() => setCursor(nextCursor)}>Earlier messages</ActionButton>}
@@ -132,6 +134,7 @@ function InstagramConversation({ id, archived, onClose }: {
           <label className="block"><span>Attachment name</span><input name="attachmentName" className={fieldClass} /></label>
           <label className="block"><span>Media type</span><select name="attachmentType" className={fieldClass}>
             <option value="image">Image</option><option value="video">Video</option><option value="audio">Audio</option>
+            <option value="file">PDF file</option>
           </select></label>
         </details>
         <InstagramMessageOptions />

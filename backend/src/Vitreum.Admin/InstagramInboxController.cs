@@ -15,6 +15,8 @@ public sealed record InstagramInboxSend(Guid RequestId, string? Text, string? At
 public sealed record InstagramInboxReceipt(string State, long? DeletedMessages = null);
 public sealed record InstagramInboxConversationChange(Guid RequestId, InstagramInboxConversationAction? Action);
 public enum InstagramInboxConversationAction { MarkRead, Archive, Reopen }
+public sealed record InstagramInboxReactionChange(Guid RequestId, string? MessageId, string? Emoji, bool? Remove);
+public sealed record InstagramInboxMediaLink(string Url, bool Refreshed);
 
 [ApiController]
 [Route("api/admin/instagram/inbox")]
@@ -145,6 +147,63 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
         }
     }
 
+    [HttpPost("conversations/{conversationId}/reactions")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramInboxReceipt>> ReactToMessage(string conversationId,
+        [FromBody] InstagramInboxReactionChange change, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        var emoji = change.Emoji?.Trim();
+        if (!ValidConversation(conversationId) || !ValidMessage(change.MessageId) || change.RequestId == Guid.Empty ||
+            change.Remove is null || (change.Remove.Value ? emoji is not null : emoji is not { Length: >= 1 and <= 64 }))
+            return BadRequest();
+        InstagramCommand command = change.Remove.Value
+            ? new RemoveReaction(conversationId, change.MessageId!)
+            : new React(conversationId, change.MessageId!, emoji!);
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.inbox.reaction:{change.RequestId:N}", command, cancellationToken);
+            return new InstagramInboxReceipt(result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    [HttpGet("conversations/{conversationId}/attachment")]
+    public async Task<ActionResult<InstagramInboxMediaLink>> AttachmentLink(string conversationId, [FromQuery] string? messageId,
+        [FromQuery] int? index, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidConversation(conversationId) || !ValidMessage(messageId) || index is null or < 0)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new Attachment(conversationId, messageId!, index.Value),
+                cancellationToken: cancellationToken);
+            if (result.Payload is not InstagramProviderMessageAttachment media ||
+                !Uri.TryCreate(media.Url, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps || url.UserInfo.Length != 0)
+                return StatusCode(503);
+            return new InstagramInboxMediaLink(media.Url, media.Refreshed);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
     [HttpPost("conversations/{conversationId}/remove-provider-copy")]
     [Consumes("application/json")]
     public async Task<ActionResult<InstagramInboxReceipt>> RemoveProviderCopy(string conversationId, [FromBody] InstagramInboxRemoval removal,
@@ -178,10 +237,13 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
     private static bool ValidConversation(string id) =>
         id.Length is >= 1 and <= 256 && id.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-' or '.');
 
+    private static bool ValidMessage(string? id) =>
+        id is { Length: >= 1 and <= 512 } && id.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-' or '.' or ':' or '+' or '/' or '=');
+
     private static int ProviderStatus(SocialProviderException error) => error.Code switch
     {
         "command_intent_conflict" or "instagram_connection_required" or "reconnect_required" => 409,
-        "instagram_conversation_not_found" or "resource_not_found" => 404,
+        "instagram_conversation_not_found" or "resource_not_found" or "message_not_found" or "attachment_not_found" => 404,
         "instagram_inbox_scope_mismatch" => 503,
         "insufficient_permissions" => 403,
         "rate_limited" => 429,

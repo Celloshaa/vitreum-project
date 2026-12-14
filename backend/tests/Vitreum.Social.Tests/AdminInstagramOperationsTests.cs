@@ -264,6 +264,12 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.Equal(new MarkRead("thread_42"), probe.Command);
         Assert.Equal($"admin.customer.inbox.change:{read.RequestId:N}", probe.CommandIdentity);
 
+        var reaction = new InstagramInboxReactionChange(Guid.NewGuid(), "message_1", "👍", false);
+        Assert.Equal("confirmed", (await controller.ReactToMessage("thread_42", reaction, ct)).Value?.State);
+        Assert.Equal(new React("thread_42", "message_1", "👍"), probe.Command);
+        Assert.Equal($"admin.customer.inbox.reaction:{reaction.RequestId:N}", probe.CommandIdentity);
+        Assert.IsType<BadRequestResult>((await controller.ReactToMessage("thread_42", reaction with { Remove = true }, ct)).Result);
+
         var result = await controller.RemoveProviderCopy("thread_42", removal with { Confirmed = true }, ct);
         Assert.Equal("confirmed", result.Value?.State);
         Assert.Equal(new DeleteInboxCopy("thread_42"), probe.Command);

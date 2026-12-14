@@ -113,6 +113,8 @@ internal sealed partial class ZernioOperatingPort
                 DeleteInboxCopy delete => delete with { ConversationId = ownedId },
                 MarkRead read => read with { ConversationId = ownedId },
                 SetConversationStatus status => status with { ConversationId = ownedId },
+                React reaction => reaction with { ConversationId = ownedId },
+                RemoveReaction reaction => reaction with { ConversationId = ownedId },
                 _ => command
             };
         }
@@ -238,7 +240,9 @@ internal sealed partial class ZernioOperatingPort
             {
                 var conversation = client.Send<JsonElement>(HttpMethod.Get,
                     $"/conversations/{Escape(conversationId)}", "getConversation");
-                OwnedConversationId(conversation, accountId);
+                var ownedId = OwnedConversationId(conversation, accountId);
+                if (request is Attachment attachment && attachment.ConversationId != ownedId)
+                    path = $"/conversations/{Escape(ownedId)}/messages/{Escape(attachment.MessageId)}/attachments/{Escape(attachment.Index)}";
             }
             var response = client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation);
             if (request is Conversation)
