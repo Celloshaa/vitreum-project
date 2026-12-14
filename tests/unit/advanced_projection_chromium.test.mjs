@@ -25,13 +25,21 @@ async function listen(t, handler, port = 0) {
   return server.address().port;
 }
 
-async function eventually(fn, label, attempts = 90) {
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    const result = await fn().catch(() => undefined);
-    if (result) return result;
-    await delay(100);
+async function eventually(fn, label, timeoutMs = 9000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      const result = await fn();
+      if (result) return result;
+    } catch (error) {
+      lastError = error;
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    await delay(Math.min(100, remaining));
   }
-  throw new Error(label);
+  throw new Error(label, lastError === undefined ? undefined : { cause: lastError });
 }
 
 async function stopChild(child) {
@@ -112,7 +120,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   let portFile;
   try {
     portFile = await eventually(() => readFile(join(profile, "DevToolsActivePort"), "utf8"),
-      "Chromium did not publish its debugging port", 180);
+      "Chromium did not publish its debugging port", 18000);
   } catch (error) {
     t.diagnostic(`Fixture Chromium exit status: ${sourceProcess.exitCode}; stderr: ${chromeStderr}`);
     throw error;
@@ -194,7 +202,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
 
   async function tap(locator) {
     const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
-      `Projected touch target did not settle: ${locator}`, 15);
+      `Projected touch target did not settle: ${locator}`, 9000);
     await viewer.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   }
 
@@ -220,7 +228,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   let revealError;
   try {
     await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) === probeValue,
-      "Viewer-local typed value did not follow the source eye toggle", 40);
+      "Viewer-local typed value did not follow the source eye toggle", 9000);
   } catch (error) {
     revealError = error;
     console.info(`Password focus received: ${sourceHasInputFocus}; typing actions: ${typedActions}; projected length after reveal: ${(await projectedPassword.inputValue({ timeout: 1000 })).length}`);
@@ -240,7 +248,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   const continueButton = dom.locator("#site-continue");
   await continueButton.waitFor({ timeout: 8000 });
   await eventually(async () => activeControllers.has(targetInfo.targetId),
-    "Original source controller did not resume after site history", 40);
+    "Original source controller did not resume after site history", 4000);
   const continueBox = await continueButton.boundingBox({ timeout: 5000 });
   assert.ok(continueBox, "The restored document exposes a visible continue button");
   const continueTap = viewer.touchscreen.tap(
@@ -271,7 +279,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     eventually(async () => {
       const viewport = await sourceViewport();
       return viewport?.height < beforeResize.height ? viewport : undefined;
-    }, "Source viewport did not resize with the viewer", 40),
+    }, "Source viewport did not resize with the viewer", 4000),
     delay(7000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled during viewer resize")),
   ]);
   const { width, screenWidth, coarsePointer } = mobileViewport;
@@ -283,13 +291,16 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await modal.waitFor({ timeout: 8000 });
   await tap(modal.getByRole("button", { name: "Close site modal" }));
   await modal.waitFor({ state: "hidden", timeout: 8000 });
+  t.diagnostic("Live modal completed");
 
   const sameOriginFrame = dom.frameLocator('iframe[title="Same origin"]');
   await tap(sameOriginFrame.locator("#embedded-text"));
   await viewer.waitForFunction(() => document.activeElement?.type === "text", {}, { timeout: 8000 });
+  t.diagnostic("Same-origin projected input focused");
   await viewer.keyboard.type("Same-origin input");
   await eventually(async () => (await source.frameLocator('iframe[title="Same origin"]')
     .locator("#embedded-text").inputValue({ timeout: 1000 })) === "Same-origin input", "Source frame did not receive normal text input");
+  t.diagnostic("Same-origin source input synchronized");
 
   t.diagnostic("Live modal, viewport resize and same-origin input completed");
 
@@ -351,7 +362,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   }
   await swipe(dom.locator("#nested"));
   await eventually(() => source.evaluate(() => document.querySelector("#nested").scrollTop > 30),
-    "Touch swipe did not scroll the source nested container", 40);
+    "Touch swipe did not scroll the source nested container", 4000);
   assert.equal(await source.locator("#nested").getAttribute("data-native-touch"), "true");
   await swipe(dom.getByText("Page scrolling", { exact: true }));
   await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
