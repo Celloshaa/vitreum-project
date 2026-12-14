@@ -5,6 +5,9 @@ import { requireData } from "./requireData";
 export type InstagramPublishRequest = components["schemas"]["Vitreum.Admin.InstagramPublishRequest"];
 export type InstagramReelSound = components["schemas"]["Vitreum.Admin.InstagramReelSound"];
 export type InstagramMediaUploadLinkView = components["schemas"]["Vitreum.Admin.InstagramMediaUploadLinkView"];
+export type InstagramMediaUploadRequest = components["schemas"]["Vitreum.Admin.InstagramMediaUploadRequest"];
+export type InstagramMediaUploadTicket = components["schemas"]["Vitreum.Admin.InstagramMediaUploadTicket"];
+export type InstagramMediaUploadResult = components["schemas"]["Vitreum.Admin.InstagramMediaUploadResult"];
 
 export const instagramPublishingKey = ["admin", "instagram", "posts"] as const;
 
@@ -51,6 +54,18 @@ export function checkInstagramMedia(url: string) {
   return requireData(api.POST("/api/admin/instagram/posts/media/validate", {
     body: { url }
   }), "The media check could not be completed.");
+}
+
+export function createInstagramMediaUpload(request: InstagramMediaUploadRequest) {
+  return requireData(api.POST("/api/admin/instagram/posts/media/uploads", {
+    body: request
+  }), "The media upload could not be started.");
+}
+
+export function completeInstagramMediaUpload(uploadId: string, requestId: string) {
+  return requireData(api.POST("/api/admin/instagram/posts/media/uploads/complete", {
+    body: { requestId, uploadId }
+  }), "The media upload could not be completed.");
 }
 
 export function createInstagramMediaUploadLink(requestId: string) {

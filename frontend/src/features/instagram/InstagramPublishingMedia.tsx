@@ -1,7 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 
 import {
   checkInstagramMedia,
+  completeInstagramMediaUpload,
+  createInstagramMediaUpload,
   createInstagramMediaUploadLink,
   getInstagramMediaUploadLink,
   type InstagramPublishRequest
@@ -49,6 +52,61 @@ function CheckMedia({ url, index }: { url: string; index: number }) {
         result.withinInstagramLimit === false ? "Exceeds Instagram size limit" : undefined
       ].filter(Boolean).join(" · ")
       : error}</p>}
+  </div>;
+}
+
+const directMediaUploadTypes = [
+  "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif",
+  "video/mp4", "video/mpeg", "video/quicktime", "video/avi", "video/x-msvideo", "video/webm", "video/x-m4v",
+  "application/pdf", "audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg", "audio/wav", "audio/webm",
+  "audio/x-m4a", "application/x-subrip", "text/vtt"
+] as const;
+const directMediaUploadTypeSet = new Set<string>(directMediaUploadTypes);
+const directMediaUploadMaxBytes = 5368709120;
+
+export function InstagramDirectMediaUpload({ onFiles }: { onFiles: (urls: string[]) => void }) {
+  const [file, setFile] = useState<File>();
+  const upload = useMutation({
+    mutationFn: async () => {
+      if (!file) throw new Error("Choose a file to upload.");
+      const contentType = file.type.trim().toLowerCase();
+      if (!directMediaUploadTypeSet.has(contentType)) throw new Error("This file type is not supported.");
+      if (file.size > directMediaUploadMaxBytes) throw new Error("The file is larger than the 5 GB upload limit.");
+
+      const ticket = await createInstagramMediaUpload({
+        requestId: crypto.randomUUID(),
+        filename: file.name,
+        contentType,
+        size: file.size
+      });
+      const response = await fetch(ticket.uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": contentType },
+        body: file
+      });
+      if (!response.ok) throw new Error("The file upload failed.");
+      return completeInstagramMediaUpload(ticket.id, crypto.randomUUID());
+    },
+    onSuccess: result => onFiles([result.url])
+  });
+
+  return <div className="space-y-2 rounded-xl border border-white/15 p-3">
+    <div>
+      <p className="font-medium">Upload a file directly</p>
+      <p className="text-sm opacity-80">The file is sent directly to the temporary provider upload URL, then added to this post.</p>
+    </div>
+    <input
+      aria-label="Media file to upload"
+      type="file"
+      accept={directMediaUploadTypes.join(",")}
+      disabled={upload.isPending}
+      onChange={event => setFile(event.currentTarget.files?.[0])}
+    />
+    <ActionButton type="button" quiet disabled={!file || upload.isPending} onClick={() => upload.mutate()}>
+      Upload selected file
+    </ActionButton>
+    {upload.isError && <p role="alert">{upload.error.message}</p>}
+    {upload.isSuccess && <p role="status">Upload complete.</p>}
   </div>;
 }
 

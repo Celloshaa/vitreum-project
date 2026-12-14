@@ -29,7 +29,7 @@ import { InstagramExternalPosts } from "./InstagramExternalPosts";
 import { InstagramPublishedMedia } from "./InstagramPublishedMedia";
 import { InstagramComments } from "./InstagramComments";
 import { InstagramPublishingTags, readPublishingTags } from "./InstagramPublishingTags";
-import { InstagramMediaUploadLink, InstagramPublishMediaDetails, readPublishingMedia, splitPublishingUrls } from "./InstagramPublishingMedia";
+import { InstagramDirectMediaUpload, InstagramMediaUploadLink, InstagramPublishMediaDetails, readPublishingMedia, splitPublishingUrls } from "./InstagramPublishingMedia";
 
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
 
@@ -370,6 +370,8 @@ export default function InstagramPublishingPage() {
                   <span>Public HTTPS media URLs, one per line</span>
                   <textarea className={fieldClass} name="media" value={mediaText} onChange={(event) => setMediaText(event.target.value)} required rows={2} />
                 </label>
+                <InstagramDirectMediaUpload onFiles={(urls) => setMediaText(current =>
+                  Array.from(new Set([...splitPublishingUrls(current), ...urls])).join("\n"))} />
                 <InstagramMediaUploadLink onFiles={(urls) => setMediaText(current =>
                   Array.from(new Set([...splitPublishingUrls(current), ...urls])).join("\n"))} />
                 <InstagramPublishMediaDetails urls={splitPublishingUrls(mediaText)} fieldClass={fieldClass} />

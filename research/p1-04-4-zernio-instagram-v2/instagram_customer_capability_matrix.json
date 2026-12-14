@@ -283,8 +283,8 @@
       "path": "/media/uploads/{uploadId}/complete",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Vitreum completes the provider upload through the same authenticated publishing surface after the browser has PUT the raw bytes to the signed upload URL, then adds the provider public URL to the existing post media field.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "completeMediaUpload"
@@ -296,9 +296,12 @@
           "entryPoint": "CompleteUpload"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.CompleteMediaUpload -> AdminInstagramOperations.ExecuteAsync -> CompleteUpload",
+      "productReachability": "InstagramPublishingMedia.InstagramDirectMediaUpload -> completeInstagramMediaUpload -> InstagramPublishingPage.mediaText",
+      "tests": [
+        "AdminInstagramOperationsTests.DirectMediaUploadCreateAndCompleteUseTheBoundPublishingPlane",
+        "InstagramPublishingPage.test.tsx: uploads a local file directly and adds the completed public URL to the composer"
+      ],
       "payload": [
         {
           "field": "path.uploadId",
@@ -306,8 +309,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The authenticated completion route binds the opaque provider upload identifier directly into the typed CompleteUpload request.",
+          "vitreumField": "InstagramMediaUploadCompleteRequest.UploadId -> CompleteUpload.UploadId"
         }
       ]
     },
@@ -9090,8 +9094,8 @@
       "path": "/media/uploads",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Vitreum now exposes the complete customer direct-file workflow through the existing Instagram publishing composer: create a typed upload ticket, PUT the raw file directly to the provider-signed HTTPS URL, then complete the upload and reuse the public media URL.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaUpload"
@@ -9103,9 +9107,12 @@
           "entryPoint": "BeginUpload"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.CreateMediaUpload -> AdminInstagramOperations.ExecuteAsync -> BeginUpload",
+      "productReachability": "InstagramPublishingMedia.InstagramDirectMediaUpload -> createInstagramMediaUpload -> browser PUT uploadUrl -> completeInstagramMediaUpload -> InstagramPublishingPage.mediaText",
+      "tests": [
+        "AdminInstagramOperationsTests.DirectMediaUploadCreateAndCompleteUseTheBoundPublishingPlane",
+        "InstagramPublishingPage.test.tsx: uploads a local file directly and adds the completed public URL to the composer"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -9114,8 +9121,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "The customer request UUID is bound into the existing Social command identity and emitted as the provider Idempotency-Key; callers never supply a raw provider header.",
+          "vitreumField": "InstagramMediaUploadRequest.RequestId -> commandIdentity -> Idempotency-Key"
         },
         {
           "field": "filename",
@@ -9123,8 +9131,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The authenticated publishing route binds the customer file name into the typed BeginUpload request.",
+          "vitreumField": "InstagramMediaUploadRequest.Filename -> BeginUpload.Filename"
         },
         {
           "field": "contentType",
@@ -9155,8 +9164,9 @@
               "text/vtt"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The authenticated publishing route validates the provider MIME allow-list and binds the normalized content type into BeginUpload.",
+          "vitreumField": "InstagramMediaUploadRequest.ContentType -> BeginUpload.ContentType"
         },
         {
           "field": "size",
@@ -9165,8 +9175,9 @@
             "minimum": 0,
             "maximum": 5368709120
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The authenticated publishing route preserves the optional byte length and validates the provider 0..5 GB bound.",
+          "vitreumField": "InstagramMediaUploadRequest.Size -> BeginUpload.Size"
         }
       ]
     },

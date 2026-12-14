@@ -13,6 +13,10 @@ public sealed record InstagramMediaUploadLinkRequest(Guid RequestId);
 public sealed record InstagramMediaUploadLinkFile(string Type, string Url, string Filename, decimal Size, string MimeType);
 public sealed record InstagramMediaUploadLinkView(string Id, string UploadUrl, string Status, DateTimeOffset ExpiresAt,
     DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt, IReadOnlyList<InstagramMediaUploadLinkFile> Files);
+public sealed record InstagramMediaUploadRequest(Guid RequestId, string? Filename, string? ContentType, decimal? Size);
+public sealed record InstagramMediaUploadTicket(string Id, string UploadUrl, string Url, decimal ExpiresIn);
+public sealed record InstagramMediaUploadCompleteRequest(Guid RequestId, string? UploadId);
+public sealed record InstagramMediaUploadResult(string Id, string Url, string Status);
 public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post);
 public sealed record InstagramPublishReceipt(string State);
 public sealed record InstagramPostRecyclingRequest(Guid RequestId, InstagramPostRecycling? Settings, bool Stop = false);
@@ -35,6 +39,15 @@ public sealed class InstagramPublishingController(
     VitreumRequestSession sessions,
     AdminInstagramOperations operations) : AbpControllerBase
 {
+    private const decimal MaxMediaUploadBytes = 5368709120m;
+    private static readonly HashSet<string> AllowedMediaUploadContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif",
+        "video/mp4", "video/mpeg", "video/quicktime", "video/avi", "video/x-msvideo", "video/webm", "video/x-m4v",
+        "application/pdf", "audio/mpeg", "audio/mp4", "audio/aac", "audio/ogg", "audio/wav", "audio/webm",
+        "audio/x-m4a", "application/x-subrip", "text/vtt"
+    };
+
     [HttpGet]
     public async Task<ActionResult<SocialPage<InstagramResource>>> List(
         [FromQuery] string? cursor,
@@ -146,6 +159,97 @@ public sealed class InstagramPublishingController(
         catch (SocialProviderException error) when (error.Code == "rate_limited")
         {
             return StatusCode(429);
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpPost("media/uploads")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramMediaUploadTicket>> CreateMediaUpload(
+        [FromBody] InstagramMediaUploadRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+
+        var filename = request.Filename?.Trim();
+        var contentType = request.ContentType?.Trim().ToLowerInvariant();
+        if (request.RequestId == Guid.Empty || string.IsNullOrWhiteSpace(filename) ||
+            contentType is null || !AllowedMediaUploadContentTypes.Contains(contentType) ||
+            request.Size is < 0 or > MaxMediaUploadBytes)
+            return BadRequest();
+
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.media-upload:{request.RequestId:N}",
+                new BeginUpload(filename, contentType, request.Size), cancellationToken);
+            if (result.Result?.Payload is not InstagramProviderMediaUpload upload ||
+                string.IsNullOrWhiteSpace(upload.Id) || !ValidHttpsUrl(upload.UploadUrl) ||
+                !ValidHttpsUrl(upload.Url) || upload.ExpiresIn < 0)
+                return StatusCode(503);
+            return new InstagramMediaUploadTicket(upload.Id, upload.UploadUrl, upload.Url, upload.ExpiresIn);
+        }
+        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "rate_limited")
+        {
+            return StatusCode(429);
+        }
+        catch (SocialProviderException error) when (error.Details?.RefusedBeforeExecution == true)
+        {
+            return BadRequest();
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpPost("media/uploads/complete")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramMediaUploadResult>> CompleteMediaUpload(
+        [FromBody] InstagramMediaUploadCompleteRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty || !ValidOpaqueProviderIdentifier(request.UploadId))
+            return BadRequest();
+
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.media-upload-complete:{request.RequestId:N}",
+                new CompleteUpload(request.UploadId!), cancellationToken);
+            if (result.Result?.Payload is not InstagramProviderCompletedMediaUpload completed ||
+                string.IsNullOrWhiteSpace(completed.Id) || string.IsNullOrWhiteSpace(completed.Status) ||
+                !ValidHttpsUrl(completed.Url))
+                return StatusCode(503);
+            return new InstagramMediaUploadResult(completed.Id, completed.Url, completed.Status);
+        }
+        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "rate_limited")
+        {
+            return StatusCode(429);
+        }
+        catch (SocialProviderException error) when (error.Details?.RefusedBeforeExecution == true)
+        {
+            return BadRequest();
         }
         catch (SocialProviderException)
         {
@@ -524,6 +628,9 @@ public sealed class InstagramPublishingController(
         return new InstagramMediaUploadLinkView(link.Id, link.UploadUrl, link.Status.Value, expiresAt,
             createdAt, completedAt, files);
     }
+
+    private static bool ValidOpaqueProviderIdentifier(string? value) =>
+        value is { Length: >= 1 and <= 4096 } && value == value.Trim() && value.All(ch => !char.IsControl(ch));
 
     private static bool ValidProviderIdentifier(string value) =>
         value.Length is >= 1 and <= 200 && value.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-');
