@@ -20,6 +20,7 @@ public sealed record WebhookSubscription(string? ExpectedPlatformUserId = null) 
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
 public sealed record MediaPreparationStatus(string JobId) : InstagramRead;
 public sealed record ValidateMedia(string Url) : InstagramRead;
+public sealed record ValidatePost(InstagramPost Post) : InstagramRead;
 public sealed record PublishingLimits() : InstagramRead;
 public sealed record DailyUsage(DateOnly? Date = null) : InstagramRead;
 public enum InstagramSoundKind { Music, OriginalSound }
@@ -96,7 +97,6 @@ public sealed record SetPostCommentSettings(string PostId, bool Enabled) : Insta
 public sealed record BeginUpload(string Filename, string ContentType, long? Size = null) : InstagramCommand;
 public sealed record CompleteUpload(string UploadId) : InstagramCommand;
 public sealed record PrepareMedia(string Url, InstagramPostKind Kind = InstagramPostKind.Feed) : InstagramCommand;
-public sealed record ValidatePost(InstagramPost Post) : InstagramCommand;
 public sealed record CreatePost(InstagramPost Post) : InstagramCommand;
 public sealed record UpdatePost(string PostId, InstagramPost Post) : InstagramCommand;
 public sealed record ReviewPost(string PostId, bool Approve, string? Comment = null) : InstagramCommand;

@@ -27043,7 +27043,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "The existing publishing composer now validates its exact request through the tenant-bound read-only provider operation. Provider report includes validation issues and measured caption length. Unmapped publishing fields remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePost",
@@ -27058,9 +27058,12 @@
           "entryPoint": "ValidatePost"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.Validate → AdminInstagramOperations.ReadAsync",
+      "productReachability": "Instagram Publishing → Publish to Instagram → Validate post",
+      "tests": [
+        "SocialTransportTests.PublishingValidationInspectsTheBoundPayloadWithoutCreatingAPost",
+        "InstagramPublishingPage.test.tsx reports validation issues from the current composer without publishing"
+      ],
       "payload": [
         {
           "field": "content",
@@ -27778,9 +27781,10 @@
               "options"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing."
+          "status": "implemented",
+          "reason": "The validation operation sends the same poll body as publishing and requires the same caption and choices. Zernio checks Facebook Login eligibility.",
+          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing.",
+          "vitreumField": "InstagramPublishingOptions.Poll"
         },
         {
           "field": "platforms[].platformOptions.poll.options",
@@ -27789,9 +27793,10 @@
             "maxItems": 4,
             "minItems": 2
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one)."
+          "status": "implemented",
+          "reason": "The validation operation sends the same poll body as publishing and requires the same caption and choices. Zernio checks Facebook Login eligibility.",
+          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one).",
+          "vitreumField": "InstagramPublishingOptions.Poll.Options"
         },
         {
           "field": "platforms[].platformOptions.poll.options[]",
@@ -27799,17 +27804,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The validation operation sends the same poll body as publishing and requires the same caption and choices. Zernio checks Facebook Login eligibility.",
+          "vitreumField": "InstagramPublishingOptions.Poll.Options"
         },
         {
           "field": "platforms[].platformOptions.poll.extendedDuration",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Set true to keep the poll open longer than the default."
+          "status": "implemented",
+          "reason": "The validation operation sends the same poll body as publishing and requires the same caption and choices. Zernio checks Facebook Login eligibility.",
+          "providerDescription": "Set true to keep the poll open longer than the default.",
+          "vitreumField": "InstagramPublishingOptions.Poll.ExtendedDuration"
         },
         {
           "field": "scheduledFor",

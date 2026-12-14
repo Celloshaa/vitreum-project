@@ -27,6 +27,10 @@ const listPosts = vi.hoisted(() => vi.fn().mockResolvedValue({
 const readCaptionPoll = vi.hoisted(() => vi.fn().mockResolvedValue({
   poll: { totalVotes: 4, choices: [{ text: "First choice", voteShare: 0.75 }] }
 }));
+const validatePost = vi.hoisted(() => vi.fn().mockResolvedValue({
+  valid: false, characters: 44, characterLimit: 2200,
+  issues: [{ severity: "error", message: "Media could not be published." }]
+}));
 const createMediaUpload = vi.hoisted(() => vi.fn().mockResolvedValue({
   id: "upload_1", uploadUrl: "https://uploads.example.test/direct/1",
   url: "https://media.example.test/photo.jpg", expiresIn: 3600
@@ -105,6 +109,7 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
   listInstagramPosts: listPosts,
   publishInstagramPost: publish,
+  validateInstagramPost: validatePost,
   researchInstagramHashtag: researchHashtag,
   listInstagramReelSounds: listSounds,
   getInstagramReelSound: refreshSound,
@@ -310,6 +315,19 @@ it("applies prepared Story media to the existing publishing form", async () => {
   await waitFor(() => expect(publish.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
     post: expect.objectContaining({ kind: 2, media: [{ url: "https://example.test/prepared.jpg", contentType: "image/jpeg" }] })
   })));
+});
+
+it("reports validation issues from the current composer without publishing", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.change(await screen.findByLabelText("Public HTTPS media URLs, one per line"), {
+    target: { value: "https://example.test/photo.jpg" }
+  });
+  fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Check this" } });
+  fireEvent.click(screen.getByRole("button", { name: "Validate post" }));
+  expect(await screen.findByText("error Media could not be published.")).toBeInTheDocument();
+  expect(screen.getByText("Caption length 44 of 2200")).toBeInTheDocument();
+  expect(validatePost.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ text: "Check this" }));
+  expect(publish).not.toHaveBeenCalled();
 });
 
 it("publishes a caption poll and reads vote shares for a published post", async () => {

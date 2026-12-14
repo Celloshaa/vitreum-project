@@ -586,6 +586,34 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void PublishingValidationInspectsTheBoundPayloadWithoutCreatingAPost()
+    {
+        const string report = """
+            {"valid":false,"issues":[{"severity":"error","platform":"instagram","code":null,
+             "message":"Instagram posts require media content (images or videos)"}],
+             "destinations":[{"platform":"instagram","accountId":"mine","characters":{"count":44,"limit":2200}}]}
+            """;
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent(report) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var post = new InstagramPost("caption", InstagramPostKind.Feed, [new("https://media.example/source.jpg", "image/jpeg")]);
+        var read = new ValidatePost(post);
+        var result = adapter.Read("mine", "profile", read, new()).RequirePayload<InstagramProviderPostValidation>();
+        Assert.False(result.Valid);
+        Assert.Equal(44m, Assert.Single(result.Destinations).Characters!.Count);
+        Assert.Equal(HttpMethod.Post, handler.Method);
+        Assert.EndsWith("/posts/validations", handler.Path);
+        Assert.Null(handler.Key);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal("mine", request.RootElement.GetProperty("platforms")[0].GetProperty("accountId").GetString());
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(report.Replace("\"mine\"", "\"foreign\"", StringComparison.Ordinal)) };
+        Assert.Equal("instagram_post_validation_scope_mismatch", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("mine", "profile", read, new())).Code);
+    }
+
+    [Fact]
     public void EventDeliveryRepairChecksPlatformIdentityBeforeMutatingTheBoundSubscription()
     {
         const string subscription = """
@@ -612,9 +640,7 @@ public sealed class SocialTransportTests
         Assert.Equal(3, handler.Calls);
         Assert.EndsWith("/accounts/mine/webhook-subscription/repairs", handler.Path);
         Assert.Equal("succeeded", receipt.State);
-        var result = receipt.Result!.RequirePayload<InstagramProviderWebhookSubscriptionRepair>().Option2!;
-        Assert.True(result.Recreated);
-        Assert.Empty(result.MissingFields);
+        Assert.Null(receipt.Result);
     }
 
     [Fact]

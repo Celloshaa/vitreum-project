@@ -13,6 +13,7 @@ import {
   readInstagramPublishingQuota,
   researchInstagramHashtag,
   reviewInstagramPost,
+  validateInstagramPost,
   type InstagramPublishRequest,
   type InstagramReelSound
 } from "@/api/instagramPublishing";
@@ -234,6 +235,7 @@ export default function InstagramPublishingPage() {
   });
   const nextCursor = posts.data?.nextCursor;
   const publish = useMutation({ mutationFn: publishInstagramPost });
+  const validation = useMutation({ mutationFn: validateInstagramPost });
 
   function filterPosts(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -333,6 +335,13 @@ export default function InstagramPublishingPage() {
       ...(scheduled ? { scheduledFor: new Date(schedule).toISOString() } : {}),
       ...(Object.keys(options).length ? { options } : {})
     };
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    if (submitter?.getAttribute("value") === "validate") {
+      setFeedback(undefined);
+      validation.mutate(post);
+      return;
+    }
+    validation.reset();
     const intent = JSON.stringify(post);
     const requestId = attempt?.intent === intent ? attempt.requestId : crypto.randomUUID();
     setAttempt({ intent, requestId });
@@ -509,10 +518,22 @@ export default function InstagramPublishingPage() {
                   </label>
                 </div>
                 {mode === "queue" && <InstagramPublishingQueuePicker username={status.data?.username} fieldClass={fieldClass} />}
-                <ActionButton type="submit" disabled={publish.isPending}>
+                <ActionButton type="submit" disabled={publish.isPending || validation.isPending}>
                   {publish.isPending ? "Submitting…" : "Submit post"}
                 </ActionButton>
+                <ActionButton type="submit" value="validate" quiet disabled={publish.isPending || validation.isPending}>
+                  {validation.isPending ? "Validating…" : "Validate post"}
+                </ActionButton>
                 {feedback ? <p role="status">{feedback}</p> : null}
+                {validation.isError && <p role="alert">{validation.error.message}</p>}
+                {validation.data && <div role="status">
+                  <p>{validation.data.valid ? "Instagram found no validation errors." : "Instagram found validation errors."}</p>
+                  {validation.data.characters != null && validation.data.characterLimit != null &&
+                    <p>Caption length {validation.data.characters} of {validation.data.characterLimit}</p>}
+                  {validation.data.issues?.length ? <ul>
+                    {validation.data.issues.map((issue, index) => <li key={index}>{issue.severity} {issue.message}</li>)}
+                  </ul> : null}
+                </div>}
               </form>
               <div className="mt-4"><InstagramPublishingLimits /></div>
               <div className="mt-4"><InstagramPublishingQueueSettings username={status.data?.username} fieldClass={fieldClass} /></div>

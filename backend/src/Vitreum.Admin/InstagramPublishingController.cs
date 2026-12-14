@@ -31,6 +31,8 @@ public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, lo
 public sealed record InstagramCaptionPollChoice(string Text, decimal VoteShare);
 public sealed record InstagramCaptionPollResults(long TotalVotes, string? ExpiresAt, IReadOnlyList<InstagramCaptionPollChoice> Choices);
 public sealed record InstagramPostPollView(InstagramCaptionPollResults? Poll);
+public sealed record InstagramPublishingIssue(string Severity, string? Code, string Message);
+public sealed record InstagramPublishingValidation(bool Valid, decimal? Characters, decimal? CharacterLimit, IReadOnlyList<InstagramPublishingIssue> Issues);
 public sealed record InstagramPublishingQuota(bool CanPostMore, decimal Used, decimal Limit, decimal WindowSeconds);
 public sealed record InstagramHashtagPost(string Id, string? Caption, string? MediaType, string? MediaProductType,
     string? MediaUrl, string? ThumbnailUrl, string? Permalink, string? Timestamp, decimal? LikeCount, decimal? CommentsCount);
@@ -116,6 +118,45 @@ public sealed class InstagramPublishingController(
             return Conflict();
         }
         catch (SocialProviderException error) when (error.Details?.RefusedBeforeExecution == true)
+        {
+            return BadRequest();
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpPost("validations")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramPublishingValidation>> Validate(
+        [FromBody] InstagramPost post, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (!ValidPost(post))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new ValidatePost(post), cancellationToken: cancellationToken);
+            var validation = result.RequirePayload<InstagramProviderPostValidation>();
+            var count = validation.Destinations.Single().Characters;
+            return new InstagramPublishingValidation(validation.Valid, count?.Count, count?.Limit,
+                validation.Issues.Select(issue => new InstagramPublishingIssue(issue.Severity.Value, issue.Code, issue.Message)).ToArray());
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "provider_rate_limited")
+        {
+            return StatusCode(429);
+        }
+        catch (SocialProviderException error) when (error.Details?.RefusedBeforeExecution == true && error.Code != "instagram_post_validation_scope_mismatch")
         {
             return BadRequest();
         }

@@ -14,7 +14,6 @@ internal sealed partial class ZernioOperatingPort
         BeginUpload c => (new HttpMethod("POST"), $"/media/uploads", "createMediaUpload", new { filename = c.Filename, contentType = c.ContentType, size = c.Size }),
         CompleteUpload c => (new HttpMethod("POST"), $"/media/uploads/{Escape(c.UploadId)}/complete", "completeMediaUpload", null),
         PrepareMedia c => (new HttpMethod("POST"), $"/media/preparations", "createMediaPreparation", new { url = c.Url, target = c.Kind == InstagramPostKind.Story ? "instagram_story" : "instagram" }),
-        ValidatePost c => (new HttpMethod("POST"), $"/posts/validations", "validatePost", PostBody(accountId, profileId, c.Post)),
         CreatePost c => (new HttpMethod("POST"), $"/posts", "createPost", PostBody(accountId, profileId, c.Post)),
         UpdatePost c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}", "updatePost", UpdateBody(accountId, profileId, c.Post)),
         ReviewPost c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/reviews", "createPostReview",
@@ -195,10 +194,13 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
-        if (command is RepairWebhookSubscription repairRequest &&
-            (projection.RequirePayload<InstagramProviderWebhookSubscriptionRepair>().Option2 is not { Resubscribed: true } repaired ||
-             repaired.Platform != "instagram" || repaired.InstagramUserId != repairRequest.ExpectedPlatformUserId))
-            throw new SocialProviderException("instagram_webhook_repair_unconfirmed");
+        if (command is RepairWebhookSubscription repairRequest)
+        {
+            if (projection.RequirePayload<InstagramProviderWebhookSubscriptionRepair>().Option2 is not { Resubscribed: true } repaired ||
+                repaired.Platform != "instagram" || repaired.InstagramUserId != repairRequest.ExpectedPlatformUserId)
+                throw new SocialProviderException("instagram_webhook_repair_unconfirmed");
+            return new(null, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
         if (command is SyncExternalPosts)
         {
             var job = projection.RequirePayload<InstagramProviderExternalPostsSyncJob>();
@@ -276,6 +278,7 @@ internal sealed partial class ZernioOperatingPort
         PostCollaborators c => ($"/accounts/{Escape(accountId)}/posts/{Escape(c.PlatformPostId)}/collaborators", "listPostCollaborators"),
         HashtagPosts c => ($"/accounts/{Escape(accountId)}/hashtags/{Escape(c.Hashtag)}", "getHashtag"),
         Post c => ($"/posts/{Escape(c.PostId)}", "getPost"),
+        ValidatePost => ("/posts/validations", "validatePost"),
         PostPoll c => ($"/posts/{Escape(c.PostId)}/poll", "getPostPoll"),
         Posts c => ($"/posts", "listPosts"),
         ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
@@ -430,10 +433,11 @@ internal sealed partial class ZernioOperatingPort
                 if (request is Attachment attachment && attachment.ConversationId != ownedId)
                     path = $"/conversations/{Escape(ownedId)}/messages/{Escape(attachment.MessageId)}/attachments/{Escape(attachment.Index)}";
             }
-            // These provider POST endpoints inspect media and credentials without changing Instagram state.
+            // These provider POST endpoints inspect a request or account without changing Instagram state.
             var response = request switch
             {
                 ValidateMedia media => client.Send<JsonElement>(HttpMethod.Post, path, mapped.Operation, new { url = media.Url }),
+                ValidatePost post => client.Send<JsonElement>(HttpMethod.Post, path, mapped.Operation, PostBody(accountId, profileId, post.Post)),
                 CheckAccountHealth => client.Send<JsonElement>(HttpMethod.Post, path, mapped.Operation),
                 _ => client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation)
             };
@@ -460,6 +464,13 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is ValidatePost)
+            {
+                var validation = projected.RequirePayload<InstagramProviderPostValidation>();
+                if (validation.Destinations is not [{ Platform: "instagram", AccountId: var destination }] ||
+                    destination != accountId || validation.Issues.Any(issue => issue.Platform != "instagram"))
+                    throw Refused("instagram_post_validation_scope_mismatch");
+            }
             if (request is PostPoll pollRead)
             {
                 var poll = projected.RequirePayload<InstagramProviderPostPoll>();

@@ -36,6 +36,11 @@ export function publishInstagramPost(request: InstagramPublishRequest) {
   );
 }
 
+export function validateInstagramPost(post: NonNullable<InstagramPublishRequest["post"]>) {
+  return requireData(api.POST("/api/admin/instagram/posts/validations", { body: post }),
+    "Instagram could not validate this post.");
+}
+
 export function reviewInstagramPost(postId: string, requestId: string, approve: boolean, comment: string) {
   return requireData(api.POST("/api/admin/instagram/posts/{postId}/review", {
     params: { path: { postId } },
