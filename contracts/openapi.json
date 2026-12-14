@@ -1716,6 +1716,95 @@
         }
       }
     },
+    "/api/admin/instagram/metrics/insights": {
+      "get": {
+        "tags": [
+          "InstagramMetrics"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "platformPostId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "metrics",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramInsightPeriod"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramInsightGroup"
+            }
+          },
+          {
+            "name": "breakdown",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeframe",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramInsightTimeframe"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInsightReport"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInsightReport"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramInsightReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/published-media/posts": {
       "get": {
         "tags": [
@@ -4095,6 +4184,121 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramInsightReport": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramInsightRow"
+            },
+            "nullable": true
+          },
+          "from": {
+            "type": "string",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "nullable": true
+          },
+          "period": {
+            "type": "string",
+            "nullable": true
+          },
+          "group": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeframe": {
+            "type": "string",
+            "nullable": true
+          },
+          "unavailable": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramUnavailableInsight"
+            },
+            "nullable": true
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramInsightUnit"
+            },
+            "nullable": true
+          },
+          "cached": {
+            "type": "boolean"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "staleSince": {
+            "type": "string",
+            "nullable": true
+          },
+          "dataDelay": {
+            "type": "string",
+            "nullable": true
+          },
+          "provisionalSince": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastSyncedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "syncPending": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramInsightRow": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "nullable": true
+          },
+          "breakdown": {
+            "type": "string",
+            "nullable": true
+          },
+          "dimension": {
+            "type": "string",
+            "nullable": true
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramMetricValue"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramInsightUnit": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "nullable": true
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramKeywordAutomationRequest": {
         "type": "object",
         "properties": {
@@ -4952,6 +5156,20 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramUnavailableInsight": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Host.SystemStatusResponse": {
         "type": "object",
         "properties": {
@@ -5108,6 +5326,33 @@
         "additionalProperties": false
       },
       "Vitreum.Social.InstagramInboxDirection": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Vitreum.Social.InstagramInsightGroup": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Vitreum.Social.InstagramInsightPeriod": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Vitreum.Social.InstagramInsightTimeframe": {
         "enum": [
           0,
           1

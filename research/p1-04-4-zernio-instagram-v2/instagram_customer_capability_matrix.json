@@ -14661,8 +14661,8 @@
       "path": "/metrics/insights",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Live account and post/Story insights are available with Instagram-supported breakdowns and numeric metrics. Google-only Search Console pagination and keyword Search Console/Business grouping, and YouTube retention, are outside this bound Instagram operation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getInsightsMetrics"
@@ -14674,18 +14674,22 @@
           "entryPoint": "Insights"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMetricsController.LiveInsights → AdminInstagramOperations → Insights",
+      "productReachability": "Dashboard → Instagram analytics → Live insights",
+      "tests": [
+        "SocialTransportTests.LiveInstagramInsightsPassTypedBreakdownAndRejectResponsesForAnotherAccount",
+        "DashboardPage.test.tsx requests and shows live Instagram audience segments"
+      ],
       "payload": [
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "One account id.",
-          "providerDescription": "One account id."
+          "providerDescription": "One account id.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.metrics",
@@ -14693,9 +14697,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Comma-separated metric names. Defaults to the platform's default metrics.",
-          "providerDescription": "Comma-separated metric names. Defaults to the platform's default metrics."
+          "providerDescription": "Comma-separated metric names. Defaults to the platform's default metrics.",
+          "vitreumField": "Insights.Metrics"
         },
         {
           "field": "query.platformPostId",
@@ -14704,9 +14709,10 @@
             "maxLength": 200,
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "One post of the account, by its platform id: answers the post's live insights instead of the account's. Facebook post earnings, YouTube video days, Instagram story insights (the story media id) and LinkedIn post analytics (urn:li:share or urn:li:ugcPost). A dashboard that refreshes post numbers reads GET /v2/metrics/posts instead: the stored snapshots, with no platform call.",
-          "providerDescription": "One post of the account, by its platform id: answers the post's live insights instead of the account's. Facebook post earnings, YouTube video days, Instagram story insights (the story media id) and LinkedIn post analytics (urn:li:share or urn:li:ugcPost). A dashboard that refreshes post numbers reads GET /v2/metrics/posts instead: the stored snapshots, with no platform call."
+          "providerDescription": "One post of the account, by its platform id: answers the post's live insights instead of the account's. Facebook post earnings, YouTube video days, Instagram story insights (the story media id) and LinkedIn post analytics (urn:li:share or urn:li:ugcPost). A dashboard that refreshes post numbers reads GET /v2/metrics/posts instead: the stored snapshots, with no platform call.",
+          "vitreumField": "Insights.PlatformPostId"
         },
         {
           "field": "query.granularity",
@@ -14717,9 +14723,10 @@
               "day"
             ]
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Defaults to total; groupBy=hour answers per day.",
-          "providerDescription": "Defaults to total; groupBy=hour answers per day."
+          "providerDescription": "Defaults to total; groupBy=hour answers per day.",
+          "vitreumField": "Insights.Period"
         },
         {
           "field": "query.groupBy",
@@ -14727,9 +14734,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "demographic: one row per audience segment (age, gender, country...). hour: Instagram followers online, one row per day and hour of the last 30 days. keyword: Google Business search keywords, one row per keyword for the months of the window. retention: one YouTube video (platformPostId), one row per point of its audience retention curve, over its lifetime unless fromDate and toDate are sent. mediaProductType, followType, contactButtonType: Instagram account totals split by content type (POST, REELS, STORY, AD, FEATURE...), by follower and non-follower, or by profile contact button, one row per value, with granularity=total. query, page, country, device: Google Search Console, combined with commas, one row per combination.",
-          "providerDescription": "demographic: one row per audience segment (age, gender, country...). hour: Instagram followers online, one row per day and hour of the last 30 days. keyword: Google Business search keywords, one row per keyword for the months of the window. retention: one YouTube video (platformPostId), one row per point of its audience retention curve, over its lifetime unless fromDate and toDate are sent. mediaProductType, followType, contactButtonType: Instagram account totals split by content type (POST, REELS, STORY, AD, FEATURE...), by follower and non-follower, or by profile contact button, one row per value, with granularity=total. query, page, country, device: Google Search Console, combined with commas, one row per combination."
+          "providerDescription": "demographic: one row per audience segment (age, gender, country...). hour: Instagram followers online, one row per day and hour of the last 30 days. keyword: Google Business search keywords, one row per keyword for the months of the window. retention: one YouTube video (platformPostId), one row per point of its audience retention curve, over its lifetime unless fromDate and toDate are sent. mediaProductType, followType, contactButtonType: Instagram account totals split by content type (POST, REELS, STORY, AD, FEATURE...), by follower and non-follower, or by profile contact button, one row per value, with granularity=total. query, page, country, device: Google Search Console, combined with commas, one row per combination.",
+          "vitreumField": "Insights.Group"
         },
         {
           "field": "query.breakdown",
@@ -14737,9 +14745,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "With groupBy=demographic: comma-separated segments. Defaults to the platform's default segments.",
-          "providerDescription": "With groupBy=demographic: comma-separated segments. Defaults to the platform's default segments."
+          "providerDescription": "With groupBy=demographic: comma-separated segments. Defaults to the platform's default segments.",
+          "vitreumField": "Insights.Breakdown"
         },
         {
           "field": "query.timeframe",
@@ -14750,9 +14759,10 @@
               "this_month"
             ]
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Instagram demographics only. Defaults to this_month.",
-          "providerDescription": "Instagram demographics only. Defaults to this_month."
+          "providerDescription": "Instagram demographics only. Defaults to this_month.",
+          "vitreumField": "Insights.Timeframe"
         },
         {
           "field": "query.cursor",
@@ -14760,8 +14770,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "With groupBy=keyword or a Search Console account: pagination.nextCursor of the previous page, sent with the same query.",
+          "status": "not_instagram",
+          "reason": "Provider v2 specifies pagination for Google Business keywords and Search Console, and row limits for Search Console.",
           "providerDescription": "With groupBy=keyword or a Search Console account: pagination.nextCursor of the previous page, sent with the same query."
         },
         {
@@ -14771,8 +14781,8 @@
             "minimum": 1,
             "maximum": 25000
           },
-          "status": "missing_must_implement",
-          "reason": "Search Console accounts: rows per page. Defaults to 1,000.",
+          "status": "not_instagram",
+          "reason": "Provider v2 specifies pagination for Google Business keywords and Search Console, and row limits for Search Console.",
           "providerDescription": "Search Console accounts: rows per page. Defaults to 1,000."
         },
         {
@@ -14782,9 +14792,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "First day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window).",
-          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window)."
+          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window).",
+          "vitreumField": "Insights.From"
         },
         {
           "field": "query.toDate",
@@ -14793,9 +14804,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Last day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window). Each platform caps the window, and a longer one answers 422 naming the cap.",
-          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window). Each platform caps the window, and a longer one answers 422 naming the cap."
+          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window). Each platform caps the window, and a longer one answers 422 naming the cap.",
+          "vitreumField": "Insights.To"
         }
       ]
     },

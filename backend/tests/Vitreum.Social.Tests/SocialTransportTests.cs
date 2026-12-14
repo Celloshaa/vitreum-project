@@ -450,6 +450,39 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void LiveInstagramInsightsPassTypedBreakdownAndRejectResponsesForAnotherAccount()
+    {
+        const string payload = """
+            {"data":[{"date":"2026-12-10","breakdown":"age","dimension":"25-34","dimensionId":null,"metrics":{"followers":10}}],
+             "pagination":{"nextCursor":null,"hasMore":false},
+             "meta":{"entity":"insights","accountId":"mine","platformPostId":null,"platform":"instagram","granularity":"total",
+                    "groupBy":"demographic","timeframe":"this_week","fromDate":"2026-12-01","toDate":"2026-12-10",
+                    "unavailableMetrics":[],"units":{"followers":{"unit":"count","currency":null}},"dataDelay":null,
+                    "provisionalSince":null,"stale":false,"cached":false,"staleSince":null}}
+            """;
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var query = new Insights(Metrics: ["followers"], Group: InstagramInsightGroup.Demographic, Breakdown: ["age", "country"],
+            Timeframe: InstagramInsightTimeframe.ThisWeek);
+        Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", query with { PlatformPostId = "post" }, new()));
+        Assert.Equal(0, handler.Calls);
+        var report = adapter.Read("mine", "profile", query, new()).RequirePayload<InstagramProviderGetInsightsMetricsResponse>();
+        Assert.Equal(10m, Assert.Single(report.Data).Metrics["followers"]);
+        Assert.Contains("accountId=mine", handler.Path);
+        Assert.Contains("groupBy=demographic", handler.Path);
+        Assert.Contains("breakdown=age%2Ccountry", handler.Path);
+        Assert.Contains("timeframe=this_week", handler.Path);
+        Assert.DoesNotContain("limit=", handler.Path);
+
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) };
+        var foreign = Assert.Throws<SocialProviderException>(() => adapter.Read("theirs", "profile", query, new()));
+        Assert.Equal("instagram_metrics_scope_mismatch", foreign.Code);
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

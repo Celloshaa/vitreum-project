@@ -60,11 +60,16 @@ public enum InstagramMetricArea { Accounts, Posts, Insights, Inbox }
 public enum InstagramMetricPeriod { Total, Day, Week, Month }
 public enum InstagramAccountMetricGroup { Account, Platform, None }
 public enum InstagramMetricAttribution { Publish, Received }
+public enum InstagramInsightPeriod { Total, Day }
+public enum InstagramInsightGroup { Demographic, Hour, MediaProductType, FollowType, ContactButtonType }
+public enum InstagramInsightTimeframe { ThisWeek, ThisMonth }
 public sealed record MetricCatalog(InstagramMetricArea? Area = null) : InstagramRead;
 public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null, IReadOnlyList<string>? Metrics = null,
     InstagramMetricPeriod? Period = null, InstagramAccountMetricGroup? Group = null, InstagramMetricAttribution? Attribution = null) : InstagramRead;
 public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null) : InstagramRead;
-public sealed record Insights(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
+public sealed record Insights(DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null,
+    IReadOnlyList<string>? Metrics = null, InstagramInsightPeriod? Period = null, InstagramInsightGroup? Group = null,
+    IReadOnlyList<string>? Breakdown = null, InstagramInsightTimeframe? Timeframe = null) : InstagramRead;
 public sealed record InboxMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
 public sealed record PostWindow(string WindowId) : InstagramRead;
 public sealed record PostWindows(string? Status = null) : InstagramRead;

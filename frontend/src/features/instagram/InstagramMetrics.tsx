@@ -5,6 +5,7 @@ import {
   getInstagramAccountMetrics, getInstagramMetricCatalog, type InstagramAccountMetricQuery, type InstagramMetricArea
 } from "@/api/instagramMetrics";
 import { ActionButton } from "@/shared/ActionButton";
+import { InstagramInsights } from "./InstagramInsights";
 
 const areas = ["Account", "Posts", "Live insights", "Inbox"] as const;
 const periods = ["Total", "Day", "Week", "Month"] as const;
@@ -48,6 +49,7 @@ function MetricReports({ username }: { username: string | null | undefined }) {
         </div>)}
       </dl>
     </details> : null}
+    {area === 2 && <InstagramInsights username={username} metrics={definition?.metrics ?? []} fieldClass={fieldClass} />}
     {area === 0 && <>
       <form className="grid gap-2 sm:grid-cols-2" onSubmit={event => {
         event.preventDefault();

@@ -325,7 +325,8 @@ internal sealed partial class ZernioOperatingPort
         if (request is AccountMetrics accountMetrics)
             ApplyAccountMetricFilters(accountMetrics, query);
         if (request is PostMetrics p) { query["postId"] = p.PostId; query["fromDate"] = p.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = p.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
-        if (request is Insights i) { query["fromDate"] = i.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = i.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
+        if (request is Insights insights)
+            ApplyInsightFilters(insights, query);
         if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is PostWindows windows) query["status"] = windows.Status;
         if (request is ExternalPosts { IncludeTotal: true } && page.Cursor is null)
@@ -421,6 +422,12 @@ internal sealed partial class ZernioOperatingPort
                     row.AccountId is not null && row.AccountId != accountId || row.ProfileId is not null && row.ProfileId != profileId ||
                     row.Platform is not null && row.Platform != "instagram"))
                 throw Refused("instagram_metrics_scope_mismatch");
+            if (request is Insights requestedInsights)
+            {
+                var meta = projected.RequirePayload<InstagramProviderGetInsightsMetricsResponse>().Meta;
+                if (meta.AccountId != accountId || meta.Platform != "instagram" || meta.PlatformPostId != requestedInsights.PlatformPostId)
+                    throw Refused("instagram_metrics_scope_mismatch");
+            }
             if (request is ExternalPosts &&
                 projected.RequirePayload<InstagramProviderListExternalPostsResponse>().Data.Any(post => post.Platform != "instagram"))
                 throw Refused("instagram_external_post_scope_mismatch");
@@ -592,9 +599,7 @@ internal sealed partial class ZernioOperatingPort
             (request.Period is { } period && !Enum.IsDefined(period)) ||
             (request.Group is { } group && !Enum.IsDefined(group)) ||
             (request.Attribution is { } attribution && !Enum.IsDefined(attribution)) ||
-            request.Metrics is { Count: > 64 } ||
-            request.Metrics?.Any(name => string.IsNullOrEmpty(name) || name.Length > 64 ||
-                name.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch != '_')) == true)
+            !ValidMetricNames(request.Metrics))
             throw Refused("instagram_metric_invalid_query");
 
         // Account and profile are mutually exclusive. The platform option only applies to profile scope.
@@ -606,6 +611,49 @@ internal sealed partial class ZernioOperatingPort
         query["groupBy"] = request.Group?.ToString().ToLowerInvariant();
         query["attribution"] = request.Attribution?.ToString().ToLowerInvariant();
     }
+
+    private static void ApplyInsightFilters(Insights request, Dictionary<string, string?> query)
+    {
+        if ((request.From is { } from && request.To is { } to && from > to) ||
+            (request.Period is { } period && !Enum.IsDefined(period)) ||
+            request.PlatformPostId is { Length: 0 or > 200 } ||
+            (request.PlatformPostId is not null && request.Group.HasValue) ||
+            ((request.Breakdown is { Count: > 0 } || request.Timeframe.HasValue) && request.Group != InstagramInsightGroup.Demographic) ||
+            (request.Timeframe is { } timeframe && !Enum.IsDefined(timeframe)) ||
+            (request.Period == InstagramInsightPeriod.Day &&
+             request.Group is InstagramInsightGroup.MediaProductType or InstagramInsightGroup.FollowType or InstagramInsightGroup.ContactButtonType) ||
+            !ValidMetricNames(request.Metrics) || !ValidMetricNames(request.Breakdown))
+            throw Refused("instagram_metric_invalid_query");
+
+        query.Remove("limit");
+        query.Remove("cursor");
+        query["platformPostId"] = request.PlatformPostId;
+        query["fromDate"] = request.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        query["toDate"] = request.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        query["metrics"] = request.Metrics is { Count: > 0 } ? string.Join(',', request.Metrics.Distinct(StringComparer.Ordinal)) : null;
+        query["granularity"] = request.Period?.ToString().ToLowerInvariant();
+        query["groupBy"] = request.Group switch
+        {
+            null => null,
+            InstagramInsightGroup.Demographic => "demographic",
+            InstagramInsightGroup.Hour => "hour",
+            InstagramInsightGroup.MediaProductType => "mediaProductType",
+            InstagramInsightGroup.FollowType => "followType",
+            InstagramInsightGroup.ContactButtonType => "contactButtonType",
+            _ => throw Refused("instagram_metric_invalid_query")
+        };
+        query["breakdown"] = request.Breakdown is { Count: > 0 } ? string.Join(',', request.Breakdown.Distinct(StringComparer.Ordinal)) : null;
+        query["timeframe"] = request.Timeframe switch
+        {
+            InstagramInsightTimeframe.ThisWeek => "this_week",
+            InstagramInsightTimeframe.ThisMonth => "this_month",
+            _ => null
+        };
+    }
+
+    private static bool ValidMetricNames(IReadOnlyList<string>? names) =>
+        names is null || names.Count <= 64 && names.All(name => !string.IsNullOrEmpty(name) && name.Length <= 64 &&
+            name.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '_'));
 
     private static InstagramProviderResult ProjectResponse(string operationId, JsonElement response)
     {

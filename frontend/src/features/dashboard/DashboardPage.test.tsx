@@ -21,6 +21,9 @@ const metrics = vi.hoisted(() => ({
   catalog: vi.fn().mockResolvedValue([{ area: "accounts", metrics: [{ name: "likes", description: "Likes on posts", unit: "count" }] }]),
   account: vi.fn().mockResolvedValue({
     from: "2026-12-01", to: "2026-12-10", items: [{ date: "2026-12-01", values: [{ name: "likes", value: 9 }] }]
+  }),
+  insights: vi.fn().mockResolvedValue({
+    items: [{ breakdown: "age", dimension: "25-34", values: [{ name: "followers", value: 10 }] }]
   })
 }));
 const stories = vi.hoisted(() => vi.fn().mockResolvedValue([
@@ -35,7 +38,8 @@ vi.mock("@/api/instagramAccountHealth", () => ({
 
 vi.mock("@/api/instagramMetrics", () => ({
   getInstagramMetricCatalog: metrics.catalog,
-  getInstagramAccountMetrics: metrics.account
+  getInstagramAccountMetrics: metrics.account,
+  getInstagramInsights: metrics.insights
 }));
 vi.mock("@/api/instagramStories", () => ({ getInstagramStories: stories }));
 
@@ -137,6 +141,21 @@ describe("DashboardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Load Instagram media" }));
     expect(await screen.findByText("24")).toBeInTheDocument();
     expect(stories).toHaveBeenLastCalledWith({ feed: 0, includeExpired: true, retainedLimit: 250 });
+  });
+
+  it("requests and shows live Instagram audience segments", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const analytics = screen.getByText("Instagram analytics").closest("details");
+    if (!analytics) throw new Error("Missing Instagram analytics disclosure");
+    analytics.open = true;
+    fireEvent(analytics, new Event("toggle"));
+    fireEvent.change(screen.getByLabelText("Metric area"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Live insights breakdown"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Audience segments"), { target: { value: "age,country" } });
+    fireEvent.change(screen.getByLabelText("Demographic timeframe"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load live insights" }));
+    expect(await screen.findByText("age · 25-34")).toBeInTheDocument();
+    expect(metrics.insights).toHaveBeenLastCalledWith({ period: 0, group: 0, breakdown: "age,country", timeframe: 0 });
   });
 
   it("turns provider capacity failures into a business-facing connection message", () => {

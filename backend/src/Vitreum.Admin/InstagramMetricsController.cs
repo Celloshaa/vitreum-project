@@ -16,6 +16,13 @@ public sealed record InstagramMetricValue(string Name, decimal? Value);
 public sealed record InstagramAccountMetricRow(string Date, string? Username, IReadOnlyList<InstagramMetricValue> Values);
 public sealed record InstagramAccountMetricPage(IReadOnlyList<InstagramAccountMetricRow> Items, string? NextCursor,
     DateOnly From, DateOnly To, string Period, string Attribution, bool Stale, string? StaleSince);
+public sealed record InstagramInsightRow(string? Date, string? Breakdown, string? Dimension, IReadOnlyList<InstagramMetricValue> Values);
+public sealed record InstagramUnavailableInsight(string Metric, string Reason);
+public sealed record InstagramInsightUnit(string Metric, string Unit, string? Currency);
+public sealed record InstagramInsightReport(IReadOnlyList<InstagramInsightRow> Items, string? From, string? To,
+    string Period, string Group, string? Timeframe, IReadOnlyList<InstagramUnavailableInsight> Unavailable,
+    IReadOnlyList<InstagramInsightUnit> Units, bool Cached, bool Stale, string? StaleSince, string? DataDelay,
+    string? ProvisionalSince, string? LastSyncedAt, bool SyncPending);
 
 [ApiController]
 [Route("api/admin/instagram/metrics")]
@@ -72,7 +79,7 @@ public sealed class InstagramMetricsController(VitreumRequestSession sessions, A
             return BadRequest();
         try
         {
-            var names = metrics?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var names = MetricNames(metrics);
             var result = await operations.ReadAsync(principal.Value.TenantId, new AccountMetrics(from, to, names, period, group, attribution),
                 new(cursor, limit), cancellationToken);
             var page = result.RequirePayload<InstagramProviderGetAccountMetricsResponse>();
@@ -92,11 +99,49 @@ public sealed class InstagramMetricsController(VitreumRequestSession sessions, A
         }
     }
 
+    [HttpGet("insights")]
+    public async Task<ActionResult<InstagramInsightReport>> LiveInsights([FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
+        [FromQuery] string? platformPostId, [FromQuery] string? metrics, [FromQuery] InstagramInsightPeriod? period,
+        [FromQuery] InstagramInsightGroup? group, [FromQuery] string? breakdown, [FromQuery] InstagramInsightTimeframe? timeframe,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (metrics is { Length: > 4096 } || breakdown is { Length: > 4096 })
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new Insights(from, to, platformPostId?.Trim(), MetricNames(metrics), period, group, MetricNames(breakdown), timeframe),
+                cancellationToken: cancellationToken);
+            var page = result.RequirePayload<InstagramProviderGetInsightsMetricsResponse>();
+            var meta = page.Meta;
+            return new InstagramInsightReport(page.Data.Select(row => new InstagramInsightRow(
+                row.Date, row.Breakdown, row.Dimension,
+                row.Metrics.Select(metric => new InstagramMetricValue(metric.Key, metric.Value)).ToArray())).ToArray(),
+                meta.FromDate, meta.ToDate, meta.Granularity.Value, meta.GroupBy, meta.Timeframe?.Value,
+                meta.UnavailableMetrics.Select(item => new InstagramUnavailableInsight(item.Metric, item.Reason)).ToArray(),
+                meta.Units.Select(unit => new InstagramInsightUnit(unit.Key, unit.Value.Unit, unit.Value.Currency)).ToArray(),
+                meta.Cached, meta.Stale, meta.StaleSince, meta.DataDelay, meta.ProvisionalSince, meta.LastSyncedAt, meta.SyncPending == true);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
+    private static string[]? MetricNames(string? value) =>
+        value?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     private bool CrossSite() => Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site";
 
     private static int ProviderStatus(string code) => code switch
     {
-        "instagram_metric_invalid_query" or "invalid_request" => 400,
+        "instagram_metric_invalid_query" or "invalid_request" or "invalid_field_value" => 400,
         "instagram_connection_required" or "reconnect_required" => 409,
         "insufficient_permissions" or "analytics_access_required" => 403,
         "rate_limited" => 429,
