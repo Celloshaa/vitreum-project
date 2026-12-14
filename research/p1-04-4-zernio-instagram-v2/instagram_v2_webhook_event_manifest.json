@@ -954,6 +954,16 @@
       "providerPayload": "#/components/schemas/WebhookPayloadConversationControlChanged"
     },
     {
+      "event": "conversation.referred",
+      "area": "conversation",
+      "classification": "v2_only_requires_review",
+      "reason": "The Zernio v2 ConversationReferredWebhook records the first ad, post or link that brought someone to a Facebook, Instagram or WhatsApp conversation. V1 cannot subscribe to this name. V2 ingestion and tenant-scoped Instagram projection remain open.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "Zernio stored the first ad, post or link that brought someone to a Facebook, Instagram or WhatsApp conversation",
+      "providerPayload": "#/components/schemas/ConversationReferredWebhook"
+    },
+    {
       "event": "conversation.started",
       "area": "conversation",
       "classification": "typed",

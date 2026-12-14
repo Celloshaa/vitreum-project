@@ -9721,9 +9721,9 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPost",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "reviewedOpenApiVersion": "2.20261214.110610"
       },
-      "requestSha256": "ab3fa10098e692ed2b609ba5365f220a8d40f817ae33c27df61f2a18e9a2639f",
+      "requestSha256": "cef94c4e2fa919d5d587b43cf9a03797b60e5fbf2f8d7f9be6cc75d1d639b75c",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -11917,10 +11917,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhook",
-        "reviewedOpenApiVersion": "2.20261214.104001",
+        "reviewedOpenApiVersion": "2.20261214.110610",
         "operationSummary": "Create a webhook"
       },
-      "requestSha256": "80b0709836286ececdbae852ee51ff60ffc04dba6e6b1cb62bb55c646c1f3cf2",
+      "requestSha256": "6a1ad179a9b751eb594ff7bd69bcf22ecde283436e5b1a609be4af2e08eb1a36",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -19368,9 +19368,10 @@
       "reason": "The bound conversation composer supports text, attachments, interactive buttons, quick replies, generic carousels and human-agent replies. The Instagram-scoped request acceptance path and shared-schema applicability review remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "sendMessage"
+        "operationId": "sendMessage",
+        "reviewedOpenApiVersion": "2.20261214.110610"
       },
-      "requestSha256": "e72a7e80f909bbcc0dc36e0376856b6da38dbab7f7c19bc4fed433198fd8ea65",
+      "requestSha256": "49a02dd36b5279910f8176655683ab3204186ce1e7b0b67d4b62b119225de340",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -24280,9 +24281,9 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePost",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "reviewedOpenApiVersion": "2.20261214.110610"
       },
-      "requestSha256": "2966c5eedeccb8e418f5bf0a6ca20f78a5f6163e794037cf5f5a33395b0f3223",
+      "requestSha256": "ef40f6f11e1bd9a4a8fdb32be098749b4b4be456bfae9ebdfc320089c7604776",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -25712,10 +25713,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWebhook",
-        "reviewedOpenApiVersion": "2.20261214.104001",
+        "reviewedOpenApiVersion": "2.20261214.110610",
         "operationSummary": "Update a webhook"
       },
-      "requestSha256": "342d2ec85bdf3cac7e3f99d5c40028d9de34da9b87ddb35615e05877cf8e96ef",
+      "requestSha256": "6fbae6a4927af9edc3fdf26ff123c4a3a951969e476d8bb9802ba752e6e24c2b",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -26305,9 +26306,9 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePost",
-        "reviewedOpenApiVersion": "2.20261214.103443"
+        "reviewedOpenApiVersion": "2.20261214.110610"
       },
-      "requestSha256": "d426757bc09fa3ee02704ffbed024020800195592e81752478f9763b2be80437",
+      "requestSha256": "732a58dc533a52309361f7bbb4b44c7cb514fd4f86448a34a7116cb1767a3587",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",

@@ -1160,6 +1160,24 @@ public readonly record struct InstagramProviderConversationDetailStatusValue(str
     public static readonly InstagramProviderConversationDetailStatusValue Archived = new("archived");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderConversationReferralOutputKindValue>))]
+public readonly record struct InstagramProviderConversationReferralOutputKindValue(string Value) : IInstagramProviderOpenValue<InstagramProviderConversationReferralOutputKindValue>
+{
+    public static InstagramProviderConversationReferralOutputKindValue From(string value) => new(value);
+    public static readonly InstagramProviderConversationReferralOutputKindValue Ad = new("ad");
+    public static readonly InstagramProviderConversationReferralOutputKindValue Link = new("link");
+    public static readonly InstagramProviderConversationReferralOutputKindValue Post = new("post");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderConversationReferralOutputPlatformValue>))]
+public readonly record struct InstagramProviderConversationReferralOutputPlatformValue(string Value) : IInstagramProviderOpenValue<InstagramProviderConversationReferralOutputPlatformValue>
+{
+    public static InstagramProviderConversationReferralOutputPlatformValue From(string value) => new(value);
+    public static readonly InstagramProviderConversationReferralOutputPlatformValue Facebook = new("facebook");
+    public static readonly InstagramProviderConversationReferralOutputPlatformValue Instagram = new("instagram");
+    public static readonly InstagramProviderConversationReferralOutputPlatformValue Whatsapp = new("whatsapp");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderConversationStatusValue>))]
 public readonly record struct InstagramProviderConversationStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderConversationStatusValue>
 {
@@ -2352,6 +2370,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeStaged = new("ad_change.staged");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeConfirmed = new("ad_change.confirmed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeFailed = new("ad_change.failed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversationReferred = new("conversation.referred");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
 }
 
@@ -4333,6 +4352,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeStaged = new("ad_change.staged");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeConfirmed = new("ad_change.confirmed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeFailed = new("ad_change.failed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversationReferred = new("conversation.referred");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
 }
 
@@ -9357,6 +9377,9 @@ public sealed class InstagramProviderConversation : InstagramProviderObject
     [JsonPropertyName("adAttribution")]
     public JsonElement? AdAttribution { get; init; }
 
+    [JsonPropertyName("referral")]
+    public InstagramProviderConversationReferralOutput? Referral { get; init; }
+
 }
 
 public sealed class InstagramProviderConversationDetail : InstagramProviderObject
@@ -9429,6 +9452,10 @@ public sealed class InstagramProviderConversationDetail : InstagramProviderObjec
     [JsonRequired]
     public JsonElement? AdAttribution { get; init; }
 
+    [JsonPropertyName("referral")]
+    [JsonRequired]
+    public InstagramProviderConversationReferralOutput? Referral { get; init; }
+
 }
 
 public sealed class InstagramProviderConversationDetailParticipantsItem : InstagramProviderObject
@@ -9496,6 +9523,46 @@ public sealed class InstagramProviderConversationParticipantMatch : InstagramPro
     [JsonPropertyName("emailSubject")]
     [JsonRequired]
     public string? EmailSubject { get; init; }
+
+}
+
+public sealed class InstagramProviderConversationReferralOutput : InstagramProviderObject
+{
+    [JsonPropertyName("platform")]
+    [JsonRequired]
+    public InstagramProviderConversationReferralOutputPlatformValue Platform { get; init; }
+
+    [JsonPropertyName("kind")]
+    [JsonRequired]
+    public InstagramProviderConversationReferralOutputKindValue Kind { get; init; }
+
+    [JsonPropertyName("adId")]
+    [JsonRequired]
+    public string? AdId { get; init; }
+
+    [JsonPropertyName("ref")]
+    [JsonRequired]
+    public string? Ref { get; init; }
+
+    [JsonPropertyName("source")]
+    [JsonRequired]
+    public string? Source { get; init; }
+
+    [JsonPropertyName("sourceUrl")]
+    [JsonRequired]
+    public string? SourceUrl { get; init; }
+
+    [JsonPropertyName("headline")]
+    [JsonRequired]
+    public string? Headline { get; init; }
+
+    [JsonPropertyName("clickId")]
+    [JsonRequired]
+    public string? ClickId { get; init; }
+
+    [JsonPropertyName("capturedAt")]
+    [JsonRequired]
+    public string CapturedAt { get; init; } = default!;
 
 }
 
@@ -22962,7 +23029,7 @@ public sealed class InstagramProviderUpdatePostRequest : InstagramProviderObject
     public string? Title { get; init; }
 
     [JsonPropertyName("mediaItems")]
-    public List<InstagramProviderMediaItem>? MediaItems { get; init; }
+    public List<InstagramProviderPostMediaItemInput>? MediaItems { get; init; }
 
     [JsonPropertyName("platforms")]
     public List<InstagramProviderUpdatePostRequestPlatformsItemUnion>? Platforms { get; init; }
