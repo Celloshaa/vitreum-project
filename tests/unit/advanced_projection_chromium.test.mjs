@@ -121,6 +121,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   console.info("Fixture Chromium published a debugging port");
   browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`, { timeout: 10000 });
   const source = browser.contexts()[0].pages()[0];
+  source.setDefaultTimeout(10000);
   await source.goto(`http://127.0.0.1:${sitePort}`);
   const sourceCdp = await source.context().newCDPSession(source);
   const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
@@ -157,6 +158,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   viewerBrowser = await chromium.launch({ executablePath, timeout: 10000 });
   const context = await viewerBrowser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await context.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
+  context.setDefaultTimeout(10000);
   const viewer = await context.newPage();
   const probeValue = "fixture-only-password";
   let leaked = false;
@@ -237,6 +239,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await tap(dom.getByRole("button", { name: "Continue to next page" }));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/next");
+  t.diagnostic("Source and projection completed site-driven forward navigation");
 
   const beforeResize = await source.evaluate(() => window.innerHeight);
   await viewer.setViewportSize({ width: 390, height: 520 });
@@ -259,6 +262,8 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await eventually(async () => (await source.frameLocator('iframe[title="Same origin"]')
     .locator("#embedded-text").inputValue({ timeout: 1000 })) === "Same-origin input", "Source frame did not receive normal text input");
 
+  t.diagnostic("Live modal, viewport resize and same-origin input completed");
+
   // The caret is controlled through the projected input, using the source's native editing.
   await viewer.keyboard.press("Home");
   await viewer.keyboard.type("Edited: ");
@@ -267,23 +272,27 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await eventually(async () => (await sourceInput.inputValue({ timeout: 1000 })) === editedText,
     "Projected keyboard editing did not use the source caret");
 
+  t.diagnostic("Source received caret-relative editing");
   const savedSelection = dom.getByRole("button", { name: "Selection saved", pressed: true });
   await tap(dom.locator("#state"));
   await savedSelection.waitFor({ timeout: 8000 });
   const requestsBeforeRefresh = nextPageRequests;
   activeControllers.clear();
-  await viewer.reload();
+  await viewer.reload({ waitUntil: "domcontentloaded" });
+  t.diagnostic("Viewer document reloaded");
   await savedSelection.waitFor({ timeout: 8000 });
   assert.equal(nextPageRequests, requestsBeforeRefresh);
   assert.equal(await sourceInput.inputValue(), editedText);
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Viewer refresh did not reacquire the original source controller");
 
+  t.diagnostic("Viewer reconnected with source form and site DOM state intact");
   const [popup] = await Promise.all([
     source.waitForEvent("popup", { timeout: 8000 }),
     tap(dom.locator("#popup-open")),
   ]);
   await dom.getByRole("heading", { name: "Site popup" }).waitFor({ timeout: 8000 });
+  t.diagnostic("Site popup was projected automatically");
   const popupCdp = await popup.context().newCDPSession(popup);
   const { targetInfo: popupTarget } = await popupCdp.send("Target.getTargetInfo");
   await popupCdp.detach();
