@@ -10264,7 +10264,8 @@
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "Attaches a catalog track to a Reel. A single video only, and the account must be connected through Facebook Login. If the track is gone at publish time the post fails.",
-          "vitreumField": "InstagramPost.Options.CatalogAudio"
+          "vitreumField": "InstagramPost.Options.CatalogAudio",
+          "productReachability": "Instagram Publishing → Instagram Reel audio catalog and volume controls"
         },
         {
           "field": "platforms[].platformOptions.audioConfiguration.audioId",
@@ -10275,7 +10276,8 @@
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "Audio ID from the Instagram audio catalog of the account.",
-          "vitreumField": "InstagramPost.Options.CatalogAudio"
+          "vitreumField": "InstagramPost.Options.CatalogAudio",
+          "productReachability": "Instagram Publishing → Instagram Reel audio catalog and volume controls"
         },
         {
           "field": "platforms[].platformOptions.audioConfiguration.audioVolume",
@@ -10287,7 +10289,8 @@
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "Volume of the attached track, 0 to 100. Defaults to 100.",
-          "vitreumField": "InstagramPost.Options.CatalogAudio"
+          "vitreumField": "InstagramPost.Options.CatalogAudio",
+          "productReachability": "Instagram Publishing → Instagram Reel audio catalog and volume controls"
         },
         {
           "field": "platforms[].platformOptions.audioConfiguration.videoVolume",
@@ -10299,7 +10302,8 @@
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
           "providerDescription": "Volume of the video's own sound, 0 to 100. Defaults to 100.",
-          "vitreumField": "InstagramPost.Options.CatalogAudio"
+          "vitreumField": "InstagramPost.Options.CatalogAudio",
+          "productReachability": "Instagram Publishing → Instagram Reel audio catalog and volume controls"
         },
         {
           "field": "platforms[].platformOptions.muteAudio",
@@ -10431,7 +10435,8 @@
           },
           "status": "implemented",
           "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
-          "vitreumField": "InstagramPost.Options.RequiresApproval"
+          "vitreumField": "InstagramPost.Options.RequiresApproval",
+          "productReachability": "Instagram Publishing → Schedule after approval"
         },
         {
           "field": "timezone",
@@ -11079,8 +11084,8 @@
       "path": "/posts/{postId}/reviews",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "A customer can submit scheduled posts for review and explicitly approve publishing or return the post to draft with a comment. The adapter verifies bound Instagram post ownership.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostReview"
@@ -11092,17 +11097,21 @@
           "entryPoint": "ReviewPost"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.Review via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Review scheduled post → POST /api/admin/instagram/posts/{postId}/review",
+      "tests": [
+        "AdminInstagramOperationsTests.PublishingReviewRequiresAnExplicitDecisionAndUsesTheBoundCommandIdentity",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "ReviewPost.PostId"
         },
         {
           "field": "decision",
@@ -11113,8 +11122,9 @@
               "reject"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramPostReviewDecision.Approve → ReviewPost.Approve"
         },
         {
           "field": "comment",
@@ -11122,8 +11132,9 @@
             "type": "string",
             "maxLength": 2000
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramPostReviewDecision.Comment → ReviewPost.Comment"
         }
       ]
     },

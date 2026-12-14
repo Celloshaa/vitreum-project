@@ -59,12 +59,34 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   const embeddedPort = await listen(t, (request, response) => html(response,
     request.url === "/next" ? '<button id="next" onclick="this.textContent=\'Activated\'">Frame action</button>' :
       '<a id="frame-link" href="/next">Frame navigation</a>'));
-  const sitePort = await listen(t, (request, response) => html(response, request.url === "/next" ? "<h1>Next page</h1>" : `
+  const sitePort = await listen(t, (request, response) => {
+    if (request.url === "/embedded") {
+      html(response, '<label>Embedded text <input id="embedded-text"></label>');
+      return;
+    }
+    if (request.url === "/popup") {
+      html(response, '<title>Site popup</title><h1>Site popup</h1><button onclick="window.close()">Close from site</button>');
+      return;
+    }
+    if (request.url === "/next") {
+      html(response, `<title>Site controls</title><h1>Next page</h1>
+        <button id="modal-open" onclick="modal.showModal()">Open site modal</button>
+        <button id="popup-open" onclick="window.open('/popup')">Open site popup</button>
+        <dialog id="modal"><button onclick="modal.close()">Close site modal</button></dialog>
+        <iframe title="Same origin" src="/embedded" style="display:block;border:0;height:50px"></iframe>
+        <div id="nested" style="height:140px;overflow-y:auto;border:1px solid">
+          <div style="height:800px">Nested scrolling</div>
+        </div><div style="height:1000px">Page scrolling</div>`);
+      return;
+    }
+    html(response, `
+    <title>Source website</title>
     <h1>Source website</h1>
     <input id="password" type="password" aria-label="Password" autocomplete="off">
     <button id="eye" onclick="password.type=password.type==='password'?'text':'password'; password.dispatchEvent(new Event('input',{bubbles:true}))">Eye</button>
     <a id="next-page" href="/next">Next page</a>
-    <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0"></iframe>`));
+    <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0"></iframe>`);
+  });
 
   const profile = await mkdtemp(join(tmpdir(), "vitreum-projection-chrome-"));
   const sourceProcess = spawn(executablePath, ["--headless", "--no-sandbox", "--disable-dev-shm-usage",
@@ -222,5 +244,45 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     width: innerWidth, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches,
   }));
   assert.deepEqual(mobileViewport, { width: 390, screenWidth: 390, coarsePointer: true });
+
+  await tap(dom.locator("#modal-open"));
+  const modal = dom.locator("dialog[open]");
+  await modal.waitFor({ timeout: 8000 });
+  await tap(modal.getByRole("button", { name: "Close site modal" }));
+  await modal.waitFor({ state: "hidden", timeout: 8000 });
+
+  const sameOriginFrame = dom.frameLocator('iframe[title="Same origin"]');
+  await tap(sameOriginFrame.locator("#embedded-text"));
+  await viewer.waitForFunction(() => document.activeElement?.type === "text", {}, { timeout: 8000 });
+  await viewer.keyboard.type("Same-origin input");
+  await eventually(async () => (await source.frameLocator('iframe[title="Same origin"]')
+    .locator("#embedded-text").inputValue({ timeout: 1000 })) === "Same-origin input", "Source frame did not receive normal text input");
+
+  await tap(dom.locator("#popup-open"));
+  await dom.getByRole("heading", { name: "Site popup" }).waitFor({ timeout: 8000 });
+  await viewer.getByRole("button", { name: "Site controls" }).click();
+  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  await viewer.getByRole("button", { name: "Site popup" }).click();
+  await tap(dom.getByRole("button", { name: "Close from site" }));
+  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+
+  const viewerCdp = await context.newCDPSession(viewer);
+  async function swipe(locator) {
+    const box = await locator.boundingBox();
+    assert.ok(box);
+    const x = box.x + box.width / 2;
+    const y = Math.min(465, box.y + box.height - 5);
+    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let distance = 15; distance <= 105; distance += 15) {
+      await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
+      await delay(16);
+    }
+    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+  await swipe(dom.locator("#nested"));
+  await source.waitForFunction(() => document.querySelector("#nested").scrollTop > 30, {}, { timeout: 8000 });
+  await swipe(dom.getByText("Page scrolling", { exact: true }));
+  await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
+
   if (revealError) throw revealError;
 });

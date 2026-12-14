@@ -11,6 +11,7 @@ import {
   readDailyInstagramUsage,
   readInstagramPublishingQuota,
   researchInstagramHashtag,
+  reviewInstagramPost,
   type InstagramPublishRequest,
   type InstagramReelSound
 } from "@/api/instagramPublishing";
@@ -158,6 +159,44 @@ function InstagramHashtagResearch() {
   );
 }
 
+function InstagramPostReview({ postId }: { postId: string }) {
+  const client = useQueryClient();
+  const [submitted, setSubmitted] = useState<{ requestId: string; approve: boolean; comment: string }>();
+  const review = useMutation({
+    mutationFn: ({ requestId, approve, comment }: NonNullable<typeof submitted>) =>
+      reviewInstagramPost(postId, requestId, approve, comment),
+    onSuccess: async (result) => {
+      if (result.state === "succeeded" || result.state === "reconciled") {
+        await client.invalidateQueries({ queryKey: instagramPublishingKey });
+      }
+    }
+  });
+  return <details>
+    <summary className="cursor-pointer">Review scheduled post</summary>
+    <form className="space-y-2" onSubmit={event => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      const approve = fields.get("decision") === "approve";
+      const comment = String(fields.get("comment") ?? "").trim();
+      const choice = submitted?.approve === approve && submitted.comment === comment
+        ? submitted : { requestId: crypto.randomUUID(), approve, comment };
+      setSubmitted(choice);
+      review.mutate(choice);
+    }}>
+      <label className="block"><span>Decision</span><select name="decision" className={fieldClass} required defaultValue="">
+        <option value="">Choose a decision</option>
+        <option value="approve">Approve publishing</option>
+        <option value="reject">Return to draft</option>
+      </select></label>
+      <label className="block"><span>Review comment</span><textarea name="comment" maxLength={2000} className={fieldClass} rows={2} /></label>
+      <ActionButton type="submit" disabled={review.isPending}>Submit review decision</ActionButton>
+      {review.isError && <p role="alert">{review.error.message}</p>}
+      {review.isSuccess && <p role="status">{["succeeded", "reconciled"].includes(review.data.state ?? "")
+        ? "Review submitted." : "Instagram has yet to confirm the review."}</p>}
+    </form>
+  </details>;
+}
+
 export default function InstagramPublishingPage() {
   const session = useSession();
   const status = useInstagramStatus(Boolean(session.data?.authenticated));
@@ -190,12 +229,14 @@ export default function InstagramPublishingPage() {
     }));
     const schedule = String(fields.get("scheduledFor") ?? "");
     const mode = fields.get("mode");
-    if (mode === "schedule" && !schedule) {
+    const scheduled = mode === "schedule" || mode === "review";
+    if (scheduled && !schedule) {
       setFeedback("Choose when the post should publish.");
       return;
     }
     const options: NonNullable<NonNullable<InstagramPublishRequest["post"]>["options"]> = {
       ...(mode === "draft" ? { isDraft: true } : {}),
+      ...(mode === "review" ? { requiresApproval: true } : {}),
       ...(firstComment ? { firstComment } : {}),
       ...(coverImageUrl ? { coverImageUrl } : {}),
       ...(locationId ? { locationId } : {}),
@@ -215,7 +256,7 @@ export default function InstagramPublishingPage() {
       text: String(fields.get("text") ?? ""),
       kind: postKind(kind),
       media,
-      ...(mode === "schedule" ? { scheduledFor: new Date(schedule).toISOString() } : {}),
+      ...(scheduled ? { scheduledFor: new Date(schedule).toISOString() } : {}),
       ...(Object.keys(options).length ? { options } : {})
     };
     const intent = JSON.stringify(post);
@@ -225,7 +266,7 @@ export default function InstagramPublishingPage() {
     try {
       const result = await publish.mutateAsync({ requestId, post });
       if (result.state === "succeeded" || result.state === "reconciled") {
-        setFeedback(mode === "draft" ? "Draft saved." : "Publishing request received.");
+        setFeedback(mode === "draft" ? "Draft saved." : mode === "review" ? "Post submitted for review." : "Publishing request received.");
         form.reset();
         setKind("feed");
         setAttempt(undefined);
@@ -347,6 +388,7 @@ export default function InstagramPublishingPage() {
                       <option value="draft">Save draft</option>
                       <option value="now">Publish now</option>
                       <option value="schedule">Schedule</option>
+                      <option value="review">Schedule after approval</option>
                     </select>
                   </label>
                   <label className="space-y-1">
@@ -377,6 +419,7 @@ export default function InstagramPublishingPage() {
                   <li className="rounded-xl border border-white/15 p-3" key={post.id}>
                     <p>{post.text || "Media post"}</p>
                     <p className="text-sm text-foreground/65">{post.status}</p>
+                    {post.id && post.status === "pending_approval" && <InstagramPostReview postId={post.id} />}
                   </li>
                 ))}
               </ul>

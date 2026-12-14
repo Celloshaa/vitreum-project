@@ -139,124 +139,6 @@
         }
       }
     },
-    "/api/social/instagram/status": {
-      "get": {
-        "tags": [
-          "InstagramConnection"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/instagram/connect": {
-      "post": {
-        "tags": [
-          "InstagramConnection"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/instagram/complete": {
-      "post": {
-        "tags": [
-          "InstagramConnection"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectCompletion"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectCompletion"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectCompletion"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/instagram/disconnect": {
-      "post": {
-        "tags": [
-          "InstagramConnection"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          }
-        }
-      }
-    },
     "/api/admin/instagram/collaborations/invites": {
       "get": {
         "tags": [
@@ -326,8 +208,7 @@
                 "$ref": "#/components/schemas/Vitreum.Admin.InstagramCollaborationDecision"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -448,6 +329,124 @@
         }
       }
     },
+    "/api/social/instagram/status": {
+      "get": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/instagram/connect": {
+      "post": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/instagram/complete": {
+      "post": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectCompletion"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectCompletion"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectCompletion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/instagram/disconnect": {
+      "post": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/admin/instagram/posts": {
       "get": {
         "tags": [
@@ -563,6 +562,54 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostUsage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/posts/{postId}/review": {
+      "post": {
+        "tags": [
+          "InstagramPublishing"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostReviewDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
                 }
               }
             }
@@ -1062,6 +1109,24 @@
             "nullable": true
           },
           "inviteStatus": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPostReviewDecision": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "approve": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "comment": {
             "type": "string",
             "nullable": true
           }
@@ -1782,6 +1847,9 @@
     },
     {
       "name": "GoogleAuth"
+    },
+    {
+      "name": "InstagramCollaborations"
     },
     {
       "name": "InstagramConnection"

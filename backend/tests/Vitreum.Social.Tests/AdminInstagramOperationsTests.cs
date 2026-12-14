@@ -204,6 +204,28 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task PublishingReviewRequiresAnExplicitDecisionAndUsesTheBoundCommandIdentity()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        var decision = new InstagramPostReviewDecision(Guid.NewGuid(), null, "Confirm timing");
+        Assert.IsType<BadRequestResult>((await controller.Review("post_123", decision, ct)).Result);
+        Assert.Null(probe.Command);
+        Assert.Equal("confirmed", (await controller.Review("post_123", decision with { Approve = false }, ct)).Value?.State);
+        Assert.Equal(new ReviewPost("post_123", false, "Confirm timing"), probe.Command);
+        Assert.Equal($"admin.customer.post-review:{decision.RequestId:N}", probe.CommandIdentity);
+    }
+
+    [Fact]
     public async Task PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota()
     {
         var ct = TestContext.Current.CancellationToken;

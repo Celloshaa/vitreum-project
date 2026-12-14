@@ -16,6 +16,7 @@ const reelSound = vi.hoisted(() => ({ audioId: "123", title: "Catalog track" }))
 const listSounds = vi.hoisted(() => vi.fn().mockResolvedValue([reelSound]));
 const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, artist: "An artist" }));
 const respondToInvite = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 
 vi.mock("@/api/queries", () => ({
   useSession: () => ({ isPending: false, data: { authenticated: true } }),
@@ -25,11 +26,12 @@ vi.mock("@/api/queries", () => ({
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
   ...await importOriginal<typeof import("@/api/instagramPublishing")>(),
-  listInstagramPosts: async () => ({ items: [] }),
+  listInstagramPosts: async () => ({ items: [{ id: "post_123", status: "pending_approval" }] }),
   publishInstagramPost: publish,
   researchInstagramHashtag: researchHashtag,
   listInstagramReelSounds: listSounds,
-  getInstagramReelSound: refreshSound
+  getInstagramReelSound: refreshSound,
+  reviewInstagramPost: reviewPost
 }));
 
 vi.mock("@/api/instagramCollaborations", () => ({
@@ -42,6 +44,18 @@ vi.mock("@/api/instagramCollaborations", () => ({
 }));
 
 afterEach(cleanup);
+
+it("reviews a pending Instagram post through the publishing API", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByText("Review scheduled post"));
+  fireEvent.change(screen.getByLabelText("Decision"), { target: { value: "reject" } });
+  fireEvent.change(screen.getByLabelText("Review comment"), { target: { value: "Confirm timing" } });
+  fireEvent.click(screen.getByRole("button", { name: "Submit review decision" }));
+  expect(await screen.findByText("Review submitted.")).toBeInTheDocument();
+  expect(reviewPost).toHaveBeenCalledWith("post_123", expect.any(String), false, "Confirm timing");
+});
 
 it("shows bound collaboration invites and posts and submits the customer's confirmed decision", async () => {
   render(

@@ -1,5 +1,5 @@
 import { DOMBrowserView } from "@floegence/floebrowser/viewer";
-import type { ClientMessage, DisconnectReason, ProjectionConnection, ServerMessage } from "@floegence/floebrowser/protocol";
+import type { ClientMessage, DisconnectReason, ProjectionConnection, ServerMessage, TabState } from "@floegence/floebrowser/protocol";
 import "@floegence/floebrowser/viewer.css";
 import "./advanced_projection_viewer.css";
 
@@ -92,9 +92,29 @@ const socketURL = new URL(`${basePath}/socket`, window.location.origin);
 socketURL.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 
 const connection = new SocketProjectionConnection(socketURL.toString());
-const view = new DOMBrowserView(root, connection);
+const tabs = document.querySelector<HTMLElement>("#browser-tabs");
+const view = new DOMBrowserView(root, connection, { onTabs: renderTabs });
 
 view.setViewportMode("responsive");
+
+function renderTabs(state: TabState) {
+  if (!tabs) return;
+  tabs.hidden = state.tabs.length < 2;
+  const activeElement = document.activeElement;
+  const focusedTab = activeElement instanceof HTMLButtonElement && tabs.contains(activeElement)
+    ? activeElement.dataset.tab : undefined;
+  const buttons = state.tabs.map((tab) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.tab = tab.id;
+    button.textContent = tab.title || "New tab";
+    button.setAttribute("aria-pressed", String(tab.id === state.active));
+    button.addEventListener("click", () => { void view.dispatch({ kind: "tab_select", tab: tab.id }); });
+    return button;
+  });
+  tabs.replaceChildren(...buttons);
+  if (!tabs.hidden && focusedTab) buttons.find(button => button.dataset.tab === focusedTab)?.focus();
+}
 
 for (const kind of ["back", "forward", "reload"] as const) {
   document.querySelector(`[data-action="${kind}"]`)?.addEventListener("click", () => {

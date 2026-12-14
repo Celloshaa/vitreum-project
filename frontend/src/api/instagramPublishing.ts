@@ -21,6 +21,13 @@ export function publishInstagramPost(request: InstagramPublishRequest) {
   );
 }
 
+export function reviewInstagramPost(postId: string, requestId: string, approve: boolean, comment: string) {
+  return requireData(api.POST("/api/admin/instagram/posts/{postId}/review", {
+    params: { path: { postId } },
+    body: { requestId, approve, ...(comment ? { comment } : {}) }
+  }), "The Instagram post review could not be confirmed.");
+}
+
 export function readDailyInstagramUsage(date: string) {
   return requireData(
     api.GET("/api/admin/instagram/posts/daily-usage", { params: { query: date ? { date } : {} } }),

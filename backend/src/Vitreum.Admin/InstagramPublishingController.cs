@@ -7,6 +7,7 @@ namespace Vitreum.Admin;
 
 public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post);
 public sealed record InstagramPublishReceipt(string State);
+public sealed record InstagramPostReviewDecision(Guid RequestId, bool? Approve, string? Comment);
 public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, long Remaining, DateTimeOffset ResetsAt);
 public sealed record InstagramPublishingQuota(bool CanPostMore, decimal Used, decimal Limit, decimal WindowSeconds);
 public sealed record InstagramHashtagPost(string Id, string? Caption, string? MediaType, string? MediaProductType,
@@ -106,6 +107,45 @@ public sealed class InstagramPublishingController(
         catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
         {
             return Conflict();
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpPost("{postId}/review")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramPublishReceipt>> Review(string postId,
+        [FromBody] InstagramPostReviewDecision decision, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (decision.RequestId == Guid.Empty || decision.Approve is not { } approve || decision.Comment?.Length > 2000 ||
+            postId.Length is < 1 or > 128 || postId.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('_' or '-')))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.post-review:{decision.RequestId:N}",
+                new ReviewPost(postId, approve, decision.Comment), cancellationToken);
+            return new InstagramPublishReceipt(result.State);
+        }
+        catch (SocialProviderException error) when (error.Code is "instagram_post_not_found" or "resource_not_found")
+        {
+            return NotFound();
+        }
+        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required" or "invalid_resource_state")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "rate_limited")
+        {
+            return StatusCode(429);
         }
         catch (SocialProviderException)
         {

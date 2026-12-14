@@ -4233,7 +4233,7 @@
       "path": "/posts/{postId}/reviews",
       "readWrite": "write",
       "providerScope": "publishing",
-      "runtimeRole": "optional",
+      "runtimeRole": "customer_product",
       "mediaOwnershipScope": "operation-specific post/account scope",
       "liveVsStored": "live Zernio v2 API contract; resource freshness remains endpoint-defined",
       "freshness": "provider response at request time; analytics/history freshness remains endpoint-defined",
@@ -4241,22 +4241,22 @@
       "requiredAccountType": "not explicitly enumerated by operation-level authority",
       "requiredScopes": [],
       "requiredPermissions": "not separately enumerated unless stated in providerRestriction/evidence",
-      "currentProductEligibilityUnderInstagramLogin": "role-dependent; not enabled as product-facing by this task",
-      "VitreumInterface": "none; reviewed provider catalog only",
+      "currentProductEligibilityUnderInstagramLogin": "Eligible bound Instagram posts in pending approval.",
+      "VitreumInterface": "InstagramPublishingController.Review → AdminInstagramOperations → IInstagramOperatingPlane → ReviewPost",
       "VitreumTypedRequestModel": "InstagramProviderCreatePostReviewRequest",
       "VitreumTypedModel": "InstagramProviderPost",
       "VitreumTypedItemModel": "InstagramProviderPost",
       "fullProjectionStatus": "complete_single_typed_projection_with_forward_compatible_unknowns",
-      "implementationStatus": "catalog_only_explicit_role",
-      "componentTestStatus": "authored; exact-SHA hosted result is recorded in Shrimp/GitHub rather than self-asserted in this provider matrix",
-      "liveTestStatus": "not executed in P1-04.5; component/docs proof is not live proof",
-      "providerRestriction": "",
+      "implementationStatus": "implemented_consumable",
+      "componentTestStatus": "AdminInstagramOperationsTests.PublishingReviewRequiresAnExplicitDecisionAndUsesTheBoundCommandIdentity",
+      "liveTestStatus": "Authorized live review acceptance remains pending.",
+      "providerRestriction": "Post must be pending approval.",
       "evidence": [
         "OpenAPI 2.20261212.171027 POST /posts/{postId}/reviews",
         "response schema SHA-256 744fcaed4d50590d12de90fb448896f2491bad77f509e06bee632c983c8a16c4",
         "request schema SHA-256 6d73c4cae53f28a6b0b7f676fe4dd9d6fdfedc5857c9aa158aaa3389c5fc2851"
       ],
-      "exclusionReason": "Optional provider capability: fully typed/evidenced but not promoted to a product-facing Vitreum interface in P1-04.5."
+      "exclusionReason": ""
     },
     {
       "capabilityName": "listTeamWebhookDeliveries",
