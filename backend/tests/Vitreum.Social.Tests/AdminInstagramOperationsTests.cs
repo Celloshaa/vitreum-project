@@ -133,7 +133,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.Equal("https://uploads.example.test/direct/1", ticket?.UploadUrl);
         Assert.Equal("https://media.example.test/photo.jpg", ticket?.Url);
         Assert.Equal(3600m, ticket?.ExpiresIn);
-        Assert.Equal(new BeginUpload("photo.jpg", "image/jpeg", 123m), probe.Command);
+        Assert.Equal(new BeginUpload("photo.jpg", "image/jpeg", 123L), probe.Command);
         Assert.Equal($"admin.customer.media-upload:{createId:N}", probe.CommandIdentity);
 
         var completeId = Guid.NewGuid();
