@@ -183,7 +183,8 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     });
   });
   assert.equal((await viewer.goto(origin + projectionPath)).status(), 200);
-  assert.equal(await viewer.locator("body > :not(script)").count(), 1);
+  assert.equal(await viewer.locator("#browser-actions, #browser-tabs").count(), 0);
+  assert.equal(await viewer.getByRole("button", { name: /^(Back|Forward|Refresh)$/ }).count(), 0);
   assert.equal(await viewer.locator("#projection canvas").count(), 0);
   const dom = viewer.frameLocator("#projection iframe").first();
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
