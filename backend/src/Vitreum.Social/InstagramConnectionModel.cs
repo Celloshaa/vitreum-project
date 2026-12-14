@@ -82,7 +82,7 @@ public sealed record InstagramConnectionStatus(string State, string? Username);
 
 public sealed record InstagramConnectionIdentity(string Username, string PlatformUserId);
 
-public sealed record InstagramConnectPreparation(string AuthorizationUrl);
+public sealed record InstagramConnectPreparation(string AuthorizationUrl, string? ConnectionId = null);
 
 public sealed record InstagramConnectCompletion(
     string ProviderProfileId,

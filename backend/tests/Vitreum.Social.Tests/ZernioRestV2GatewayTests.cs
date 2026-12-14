@@ -489,6 +489,81 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Empty(fixture.Handler.Requests);
     }
 
+    private static string ConnectionJson(string profile = "profile-1", string status = "awaiting_selection", string[]? accounts = null) =>
+        JsonSerializer.Serialize(new {
+            id = "conn-1", platform = "instagram", profileId = profile, status,
+            accountIds = accounts ?? [],
+            options = new[] { new { id = "option-1", name = "Instagram account", kind = "profile", detail = (string?)null,
+                pictureUrl = (string?)null, metadata = new { username = "vitreum_test", instagramAccountId = "ig-user", followers = 42, tasks = new[] { "MESSAGING" } } } },
+            error = status == "awaiting_selection" ? new { code = "options_truncated", message = "Choose an available account" } : null,
+            createdAt = "2026-12-14T00:00:00Z", expiresAt = "2026-12-14T03:00:00Z", authUrl = "https://zernio.com/connect/conn-1"
+        });
+
+    [Fact]
+    public void ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.OK, """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":null}}""");
+        f.Handler.Enqueue(HttpStatusCode.Created, ConnectionJson(status: "awaiting_authorization"));
+        var result = f.Gateway.StartInstagramConnection("profile-1", "https://vitreum.example/instagram/callback", null, "expected-user",
+            new(Login: InstagramConnectionLogin.Instagram, HostedSelection: false, ForceReauth: true, ExpectedUsername: "@vitreum_test",
+                Scopes: ["messaging", "messaging_read"], Welcome: true, BrandName: "Vitreum", PrimaryColor: "#123456",
+                LogoUrl: "https://vitreum.example/logo.svg", WelcomeTheme: new(Heading: "Connect Instagram", Font: "sans", CornerRadius: 12)));
+        Assert.Equal("conn-1", result.Id);
+        using var body = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.Equal("profile-1", body.RootElement.GetProperty("profileId").GetString());
+        Assert.Equal("expected-user", body.RootElement.GetProperty("expectedPlatformUserId").GetString());
+        Assert.True(body.RootElement.GetProperty("forceReauth").GetBoolean());
+        Assert.Equal("Connect Instagram", body.RootElement.GetProperty("welcomeTheme").GetProperty("heading").GetString());
+        Assert.False(body.RootElement.GetProperty("welcomeTheme").TryGetProperty("statusLine", out _));
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.StartInstagramConnection("profile-1", "https://vitreum.example/instagram/callback", null, null,
+            new(Scopes: ["calendar"])));
+    }
+
+    [Fact]
+    public void ConnectionSelectionPreservesPartialDiagnosticsMetadataAndUsesStableIdempotency()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.OK, ConnectionJson());
+        f.Handler.Enqueue(HttpStatusCode.OK, ConnectionJson(status: "connected", accounts: ["account-1"]));
+        var result = f.Gateway.SelectInstagramConnection("profile-1", "conn-1", ["option-1"]);
+        Assert.Equal("connected", result.Status);
+        Assert.Equal("account-1", Assert.Single(result.AccountIds));
+        var choice = Assert.Single(result.Options!);
+        Assert.Equal("ig-user", choice.InstagramAccountId);
+        Assert.Equal(42m, choice.Followers);
+        Assert.Equal("POST", f.Handler.Requests[1].Method.Method);
+        Assert.StartsWith("vitreum-connection:conn-1:", f.Handler.Requests[1].IdempotencyKey);
+        f.Handler.Enqueue(HttpStatusCode.OK, ConnectionJson());
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.SelectInstagramConnection("profile-1", "conn-1", ["not-offered"]));
+        Assert.Equal(3, f.Handler.Requests.Count);
+        f.Handler.Enqueue(HttpStatusCode.OK, ConnectionJson());
+        Assert.Equal("options_truncated", f.Gateway.ReadInstagramConnection("profile-1", "conn-1").ErrorCode);
+    }
+
+    [Fact]
+    public void ConnectionScopeIsCheckedBeforeWritesAndCodeIsConfinedToRequestBody()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.OK, ConnectionJson(profile: "another-tenant"));
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.SubmitInstagramConnectionCode("profile-1", "conn-1", "test-code", "test-state"));
+        Assert.Single(f.Handler.Requests);
+        f.Handler.Enqueue(HttpStatusCode.OK, ConnectionJson(status: "awaiting_authorization"));
+        f.Handler.Enqueue(HttpStatusCode.OK, ConnectionJson(status: "connected", accounts: ["account-1"]));
+        var result = f.Gateway.SubmitInstagramConnectionCode("profile-1", "conn-1", "test-code", "test-state");
+        Assert.Equal("connected", result.Status);
+        var request = f.Handler.Requests.Last();
+        Assert.EndsWith("/connections/conn-1/code", request.Url);
+        Assert.DoesNotContain("test-code", request.Url);
+        Assert.DoesNotContain("test-state", request.IdempotencyKey!);
+        using var body = JsonDocument.Parse(request.Body!);
+        Assert.Equal("test-code", body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("test-state", body.RootElement.GetProperty("state").GetString());
+        f.Handler.Enqueue(HttpStatusCode.OK, ConnectionJson(status: "connected", accounts: ["account-1"]));
+        f.Gateway.SubmitInstagramConnectionCode("profile-1", "conn-1", "test-code", "test-state");
+        Assert.Equal(4, f.Handler.Requests.Count); // read-only retry; no second code exchange
+    }
+
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
     {
         var configuration = BuildConfiguration(overrides);

@@ -64,6 +64,36 @@ internal sealed class FakeInstagramProvider : IInstagramProviderConnectionPort
 
     internal string? LastProfileIdempotencyKey { get; private set; }
 
+    internal Dictionary<string, InstagramConnectionSession> Sessions { get; } = [];
+    internal List<string> SessionWrites { get; } = [];
+    public InstagramConnectionSession StartInstagramConnection(string profileId, string redirectUrl, string? reconnectAccountId,
+        string? expectedPlatformUserId, InstagramConnectionOptions options)
+    {
+        var url = GetInstagramAuthorizationUrl(profileId, redirectUrl, reconnectAccountId, expectedPlatformUserId);
+        var session = new InstagramConnectionSession($"conn-{Guid.NewGuid():N}", profileId, "awaiting_authorization", url,
+            [], [], null, null, "2026-12-14T00:00:00Z", "2026-12-14T03:00:00Z");
+        Sessions[session.Id] = session;
+        return session;
+    }
+    public InstagramConnectionSession ReadInstagramConnection(string profileId, string connectionId)
+    {
+        var session = Sessions[connectionId];
+        if (session.ProfileId != profileId) throw new SocialProviderException("connection_scope_mismatch");
+        return session;
+    }
+    public InstagramConnectionSession SelectInstagramConnection(string profileId, string connectionId, IReadOnlyList<string> optionIds)
+    {
+        var session = ReadInstagramConnection(profileId, connectionId);
+        SessionWrites.Add(connectionId);
+        return session;
+    }
+    public InstagramConnectionSession SubmitInstagramConnectionCode(string profileId, string connectionId, string code, string state)
+    {
+        var session = ReadInstagramConnection(profileId, connectionId);
+        SessionWrites.Add(connectionId);
+        return session;
+    }
+
     public string CreateProfile(string name, string idempotencyKey)
     {
         if (CreateProfileFailureCode is not null)
@@ -109,6 +139,34 @@ public sealed class InstagramConnectionFlowTests : AbpIntegratedTest<SocialTestM
     protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
     {
         options.UseAutofac();
+    }
+
+    [Fact]
+    public async Task SessionWritesAreTenantScopedAndBindingRequiresProviderConfirmedHealthyIdentity()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(GetRequiredService<IInstagramProviderConnectionPort>());
+        var owner = await identity.CreateUserAsync(ct);
+        var other = await identity.CreateUserAsync(ct);
+        fake.ProfileIdToCreate = $"profile-owner-{Guid.NewGuid():N}";
+        var prepared = await connections.PrepareAsync(owner, ct);
+        var session = fake.Sessions[prepared.ConnectionId!];
+        fake.ProfileIdToCreate = $"profile-other-{Guid.NewGuid():N}";
+        await connections.PrepareAsync(other, ct);
+        await Assert.ThrowsAsync<BusinessException>(() => connections.SelectSessionAsync(other, session.Id, new(["option"]), ct));
+        await Assert.ThrowsAsync<BusinessException>(() => connections.SubmitSessionCodeAsync(other, session.Id, new("test-code", "test-state"), ct));
+        Assert.Empty(fake.SessionWrites);
+        await connections.GetSessionAsync(owner, session.Id, ct);
+        await connections.SelectSessionAsync(owner, session.Id, new(["option"]), ct);
+        await connections.SubmitSessionCodeAsync(owner, session.Id, new("test-code", "test-state"), ct);
+        Assert.Equal(2, fake.SessionWrites.Count);
+        await Assert.ThrowsAsync<BusinessException>(() => connections.BindSessionAsync(owner, session.Id, "account", ct));
+        fake.Sessions[session.Id] = session with { Status = "connected", AccountIds = ["account"] };
+        await Assert.ThrowsAsync<BusinessException>(() => connections.BindSessionAsync(owner, session.Id, "unlisted", ct));
+        fake.Accounts[(session.ProfileId, "account")] = new("account", "expected-user", "vitreum_test", true);
+        Assert.Equal("connected", (await connections.BindSessionAsync(owner, session.Id, "account", ct)).State);
     }
 
     [Fact]

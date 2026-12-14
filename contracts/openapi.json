@@ -1034,6 +1034,227 @@
         }
       }
     },
+    "/api/social/instagram/connect/options": {
+      "post": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionOptions"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectPreparation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/instagram/connections/{connectionId}": {
+      "get": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/instagram/connections/{connectionId}/selection": {
+      "post": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/instagram/connections/{connectionId}/code": {
+      "post": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionCode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionSession"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/instagram/connections/{connectionId}/bind": {
+      "post": {
+        "tags": [
+          "InstagramConnection"
+        ],
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionBindingSelection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/social/instagram/complete": {
       "post": {
         "tags": [
@@ -8681,6 +8902,88 @@
           "authorizationUrl": {
             "type": "string",
             "nullable": true
+          },
+          "connectionId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramConnectionBindingSelection": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramConnectionChoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "pictureUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "instagramAccountId": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "nullable": true
+          },
+          "followers": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramConnectionCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -8693,6 +8996,118 @@
         "type": "integer",
         "format": "int32"
       },
+      "Vitreum.Social.InstagramConnectionOptions": {
+        "type": "object",
+        "properties": {
+          "login": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionLogin"
+          },
+          "hostedSelection": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "forceReauth": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "expectedUsername": {
+            "type": "string",
+            "nullable": true
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "welcome": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "brandName": {
+            "type": "string",
+            "nullable": true
+          },
+          "primaryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "welcomeTheme": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionTheme"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramConnectionSelection": {
+        "type": "object",
+        "properties": {
+          "optionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramConnectionSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "profileId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "authUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramConnectionChoice"
+            },
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "errorMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.InstagramConnectionStatus": {
         "type": "object",
         "properties": {
@@ -8701,6 +9116,88 @@
             "nullable": true
           },
           "username": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramConnectionTheme": {
+        "type": "object",
+        "properties": {
+          "heading": {
+            "type": "string",
+            "nullable": true
+          },
+          "trustLine": {
+            "type": "string",
+            "nullable": true
+          },
+          "consentLine": {
+            "type": "string",
+            "nullable": true
+          },
+          "statusLine": {
+            "type": "string",
+            "nullable": true
+          },
+          "buttonLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "primaryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "accentColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pageColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "cardColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "textColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "cornerRadius": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "font": {
+            "type": "string",
+            "nullable": true
+          },
+          "bannerStyle": {
+            "type": "string",
+            "nullable": true
+          },
+          "trustLineIcon": {
+            "type": "string",
+            "nullable": true
+          },
+          "consentLineIcon": {
+            "type": "string",
+            "nullable": true
+          },
+          "hide": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "termsUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "privacyUrl": {
             "type": "string",
             "nullable": true
           }

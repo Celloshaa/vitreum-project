@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
+import { InstagramConnectionSession } from "./InstagramConnectionSession";
+
 import { AppError } from "@/api/errors";
 import { useCompleteInstagramConnect, useSession } from "@/api/queries";
 
@@ -21,6 +23,15 @@ export default function InstagramCallbackPage() {
   const navigate = useNavigate();
   const started = useRef(false);
 
+  // Capture callback state only in this component, then remove it from viewer history.
+  const callback = useRef(new URLSearchParams(params));
+  const connectionId = firstPresent(callback.current, ["connectionId"]);
+  const code = firstPresent(callback.current, ["code"]);
+  const state = firstPresent(callback.current, ["state"]);
+  useEffect(() => {
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, []);
+
   const providerProfileId = firstPresent(params, ["providerProfileId", "profileId"]);
   const providerAccountId = firstPresent(params, ["providerAccountId", "accountId"]);
   const providerError = firstPresent(params, ["error", "error_description"]);
@@ -29,6 +40,7 @@ export default function InstagramCallbackPage() {
     if (
       started.current ||
       !session.data?.authenticated ||
+      connectionId ||
       providerError ||
       !providerProfileId ||
       !providerAccountId
@@ -40,13 +52,13 @@ export default function InstagramCallbackPage() {
     void complete
       .mutateAsync({ providerProfileId, providerAccountId })
       .then(() => navigate("/dashboard", { replace: true }));
-  }, [complete, navigate, providerAccountId, providerError, providerProfileId, session.data?.authenticated]);
+  }, [complete, connectionId, navigate, providerAccountId, providerError, providerProfileId, session.data?.authenticated]);
 
   if (!session.isPending && !session.data?.authenticated) {
     return <Navigate replace to="/" />;
   }
 
-  const invalid = !providerError && (!providerProfileId || !providerAccountId);
+  const invalid = !connectionId && !providerError && (!providerProfileId || !providerAccountId);
   const error = complete.error;
   const message = providerError
     ? "Instagram did not complete the connection. Please try again."
@@ -73,7 +85,9 @@ export default function InstagramCallbackPage() {
           </div>
         </SurfaceCard.Header>
         <SurfaceCard.Content>
-          {message ? (
+          {connectionId && !message && session.data?.authenticated ? (
+            <InstagramConnectionSession connectionId={connectionId} code={code} state={state} />
+          ) : message ? (
             <p className="text-sm text-danger" role="alert">{message}</p>
           ) : (
             <p className="text-sm text-foreground/65">Checking the connected account…</p>

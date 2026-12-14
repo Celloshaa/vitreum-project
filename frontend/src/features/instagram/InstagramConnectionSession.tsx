@@ -1,0 +1,52 @@
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { bindInstagramConnection, getInstagramConnection, selectInstagramConnection, submitInstagramConnectionCode } from "@/api/instagram";
+import type { components } from "@/api/generated/schema";
+
+type Connection = components["schemas"]["Vitreum.Social.InstagramConnectionSession"];
+
+export function InstagramConnectionSession({ connectionId, code, state }: { connectionId: string; code: string | null; state: string | null }) {
+  const navigate = useNavigate();
+  const started = useRef(false);
+  const [connection, setConnection] = useState<Connection>();
+  const [busy, setBusy] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const request = code && state ? submitInstagramConnectionCode(connectionId, code, state) : getInstagramConnection(connectionId);
+    void request.then(setConnection).catch(() => setFailed(true)).finally(() => setBusy(false));
+  }, [code, connectionId, state]);
+
+  async function select(optionId: string) {
+    setBusy(true); setFailed(false);
+    try { setConnection(await selectInstagramConnection(connectionId, [optionId])); }
+    catch { setFailed(true); }
+    finally { setBusy(false); }
+  }
+  async function bind(accountId: string) {
+    setBusy(true); setFailed(false);
+    try { await bindInstagramConnection(connectionId, accountId); navigate("/dashboard", { replace: true }); }
+    catch { setFailed(true); setBusy(false); }
+  }
+  return <div className="space-y-3" aria-busy={busy}>
+    {failed && <p role="alert">We couldn’t verify the account. Please try again from your dashboard.</p>}
+    {busy && <p>Checking the connection…</p>}
+    {connection?.status === "awaiting_selection" && <>
+      <p>Choose the Instagram account to connect.</p>
+      {connection.options?.map(option => <button key={option.id} type="button" disabled={busy || !option.id}
+        onClick={() => void select(option.id!)} className="block rounded-lg border px-4 py-2">
+        {option.username ?? option.name}
+      </button>)}
+      {connection.errorCode === "options_truncated" && <p>Only the accounts returned by Instagram are available in this selection.</p>}
+    </>}
+    {connection?.status === "connected" && <>
+      <p>Confirm the account for this workspace.</p>
+      {connection.accountIds?.map(accountId => <button key={accountId} type="button" disabled={busy}
+        onClick={() => void bind(accountId)} className="block rounded-lg border px-4 py-2">Connect {accountId}</button>)}
+    </>}
+    {connection && !["awaiting_selection", "connected"].includes(connection.status ?? "") &&
+      <p>{connection.status === "awaiting_authorization" ? "Complete the Instagram authorization before continuing." : "This connection did not complete. Please start again from your dashboard."}</p>}
+  </div>;
+}

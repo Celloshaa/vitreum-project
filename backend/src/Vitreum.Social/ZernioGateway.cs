@@ -5,6 +5,11 @@ namespace Vitreum.Social;
 
 internal interface IZernioGateway
 {
+    InstagramConnectionSession StartInstagramConnection(string profileId, string redirectUrl, string? reconnectAccountId,
+        string? expectedPlatformUserId, InstagramConnectionOptions options);
+    InstagramConnectionSession ReadInstagramConnection(string profileId, string connectionId);
+    InstagramConnectionSession SelectInstagramConnection(string profileId, string connectionId, IReadOnlyList<string> optionIds);
+    InstagramConnectionSession SubmitInstagramConnectionCode(string profileId, string connectionId, string code, string state);
     string CreateProfile(string name, string idempotencyKey);
 
     string GetInstagramAuthorizationUrl(
@@ -61,7 +66,7 @@ internal sealed class ZernioGatewayException : Exception
     internal string? OperationId { get; }
 }
 
-internal sealed class ZernioRestV2Gateway : IZernioGateway, IZernioConnectionAdministration
+internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConnectionAdministration
 {
     private static readonly string[] InstagramScopes =
     [
@@ -104,43 +109,9 @@ internal sealed class ZernioRestV2Gateway : IZernioGateway, IZernioConnectionAdm
         string? reconnectAccountId,
         string? expectedPlatformUserId)
     {
-        EnsureConfiguredConnectionExperience();
-
-        var body = Compact(new Dictionary<string, object?>
-        {
-            ["platform"] = "instagram",
-            ["profileId"] = profileId,
-            ["redirectUrl"] = redirectUrl,
-            ["reconnectAccountId"] = reconnectAccountId,
-            ["expectedPlatformUserId"] = expectedPlatformUserId,
-            ["scopes"] = InstagramScopes,
-            ["loginMethod"] = _contract.InstagramLoginMethod
-        });
-
-        var connection = _client.Send<ZernioConnectionDto>(
-            HttpMethod.Post,
-            "/connections",
-            "createConnection",
-            body);
-
-        if (string.IsNullOrWhiteSpace(connection.AuthUrl))
-        {
-            throw new ZernioGatewayException(
-                "provider_contract",
-                providerCode: "missing_auth_url");
-        }
-
-        if (_contract.ConnectDomainHost is { } expectedHost &&
-            (!Uri.TryCreate(connection.AuthUrl, UriKind.Absolute, out var authUri) ||
-             !string.Equals(authUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
-             !string.Equals(authUri.Host, expectedHost, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new ZernioGatewayException(
-                "provider_contract",
-                providerCode: "connect_domain_auth_url_mismatch");
-        }
-
-        return connection.AuthUrl;
+        // See StartInstagramConnection for the canonical createConnection contract and scope checks.
+        return StartInstagramConnection(profileId, redirectUrl, reconnectAccountId, expectedPlatformUserId, new()).AuthUrl
+            ?? throw new ZernioGatewayException("provider_contract", providerCode: "missing_auth_url");
     }
 
     public InstagramConnectedAccount? GetInstagramAccount(string profileId, string accountId)

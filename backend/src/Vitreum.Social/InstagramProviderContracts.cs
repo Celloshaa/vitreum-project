@@ -5,6 +5,11 @@ namespace Vitreum.Social;
 
 internal interface IInstagramProviderConnectionPort
 {
+    InstagramConnectionSession StartInstagramConnection(string profileId, string redirectUrl, string? reconnectAccountId,
+        string? expectedPlatformUserId, InstagramConnectionOptions options);
+    InstagramConnectionSession ReadInstagramConnection(string profileId, string connectionId);
+    InstagramConnectionSession SelectInstagramConnection(string profileId, string connectionId, IReadOnlyList<string> optionIds);
+    InstagramConnectionSession SubmitInstagramConnectionCode(string profileId, string connectionId, string code, string state);
     string CreateProfile(string name, string idempotencyKey);
     string GetInstagramAuthorizationUrl(string profileId, string redirectUrl, string? reconnectAccountId, string? expectedPlatformUserId);
     InstagramConnectedAccount? GetInstagramAccount(string profileId, string accountId);

@@ -27,6 +27,12 @@ public interface IInstagramConnectionService
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default);
 
+    Task<InstagramConnectPreparation> PrepareAsync(VitreumPrincipal principal, InstagramConnectionOptions options, CancellationToken cancellationToken = default);
+    Task<InstagramConnectionSession> GetSessionAsync(VitreumPrincipal principal, string connectionId, CancellationToken cancellationToken = default);
+    Task<InstagramConnectionSession> SelectSessionAsync(VitreumPrincipal principal, string connectionId, InstagramConnectionSelection selection, CancellationToken cancellationToken = default);
+    Task<InstagramConnectionSession> SubmitSessionCodeAsync(VitreumPrincipal principal, string connectionId, InstagramConnectionCode code, CancellationToken cancellationToken = default);
+    Task<InstagramConnectionStatus> BindSessionAsync(VitreumPrincipal principal, string connectionId, string accountId, CancellationToken cancellationToken = default);
+
     Task<InstagramConnectionStatus> CompleteAsync(
         VitreumPrincipal principal,
         string providerProfileId,
@@ -45,7 +51,7 @@ public interface IInstagramConnectionService
         CancellationToken cancellationToken = default);
 }
 
-internal sealed class InstagramConnectionService : IInstagramConnectionService
+internal sealed partial class InstagramConnectionService : IInstagramConnectionService
 {
     private readonly IDbContextProvider<VitreumSocialDbContext> _dbContextProvider;
     private readonly IDataFilter<IMultiTenant> _tenantFilter;
@@ -164,8 +170,11 @@ internal sealed class InstagramConnectionService : IInstagramConnectionService
             : null;
     }
 
+    public Task<InstagramConnectPreparation> PrepareAsync(VitreumPrincipal principal, CancellationToken cancellationToken = default) =>
+        PrepareAsync(principal, new InstagramConnectionOptions(), cancellationToken);
+
     public async Task<InstagramConnectPreparation> PrepareAsync(
-        VitreumPrincipal principal,
+        VitreumPrincipal principal, InstagramConnectionOptions options,
         CancellationToken cancellationToken = default)
     {
         InstagramConnectAttempt? attempt;
@@ -234,14 +243,14 @@ internal sealed class InstagramConnectionService : IInstagramConnectionService
             }
         }
 
-        var authorizationUrl = CallProvider(principal.TenantId, () =>
-            _provider.GetInstagramAuthorizationUrl(
+        var connection = CallProvider(principal.TenantId, () =>
+            _provider.StartInstagramConnection(
                 attempt.ProviderProfileId,
                 _environment.CallbackUrl,
                 attempt.ExpectedProviderAccountId,
-                attempt.ExpectedPlatformUserId));
+                attempt.ExpectedPlatformUserId, options));
 
-        return new InstagramConnectPreparation(authorizationUrl);
+        return new InstagramConnectPreparation(connection.AuthUrl!, connection.Id);
     }
 
     public async Task<InstagramConnectionStatus> CompleteAsync(
