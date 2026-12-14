@@ -61,7 +61,7 @@ function CreateKeywordAutomation({ fieldClass, posts }: { fieldClass: string; po
   const client = useQueryClient();
   const [submitted, setSubmitted] = useState<{ intent: string; requestId: string }>();
   const create = useMutation({
-    mutationFn: createInstagramKeywordAutomation,
+    mutationFn: (request: InstagramKeywordAutomationRequest) => createInstagramKeywordAutomation(request),
     onSuccess: async (result) => {
       if (result.state === "succeeded" || result.state === "reconciled") {
         setSubmitted(undefined);
