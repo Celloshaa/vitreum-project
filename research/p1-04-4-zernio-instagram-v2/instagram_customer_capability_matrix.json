@@ -8783,30 +8783,37 @@
       "path": "/connections/invites",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Typed official connection invitations are consumable in the authenticated Admin/product path. Tenant profile and Instagram identity are checked; mutation identity is handled by the existing operating-plane ledger. Links are returned with no-store and are not stored in command receipts. This is separate from Advanced Second Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "createConnectionInvite"
+        "operationId": "createConnectionInvite",
+        "reviewedOpenApiVersion": "2.20261214.174954"
       },
       "requestSha256": "c8442c9511fe818af5f375efd20867a9a0c9ca7621aff33a36eb651501688c75",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CreateConnectionInvitation"
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionsController.CreateInvitation → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → connection details → Official connection invitations: create, inspect, cursor-page and revoke.",
+      "tests": [
+        "SocialTransportTests.InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation",
+        "AdminInstagramOperationsTests.InvitationsUseAuthenticatedTenantAndStableCommandIdentity",
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "InstagramInvitations.test.tsx creates, inspects, paginates and revokes official invitations without starting Second Login"
+      ],
       "payload": [
         {
           "field": "profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Server-owned profile; no caller profile override.",
+          "vitreumField": "Tenant binding ProviderProfileId"
         },
         {
           "field": "platform",
@@ -8826,17 +8833,19 @@
               "googlebusiness"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Only the Instagram social connection is exposed.",
+          "vitreumField": "Fixed instagram"
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "An account of the platform on the profile, to reconnect it instead of adding one."
+          "status": "implemented",
+          "reason": "Reconnect is limited to the currently bound Instagram account; new invitations omit accountId.",
+          "providerDescription": "An account of the platform on the profile, to reconnect it instead of adding one.",
+          "vitreumField": "CreateConnectionInvitation.Reconnect → bound ProviderAccountId; otherwise omitted"
         },
         {
           "field": "loginMethod",
@@ -8847,9 +8856,10 @@
               "facebook_login"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Instagram only: the login the invited person goes through."
+          "status": "implemented",
+          "reason": "Both provider-supported Instagram login methods are available; Facebook Login requires a linked Page.",
+          "providerDescription": "Instagram only: the login the invited person goes through.",
+          "vitreumField": "InstagramConnectionLogin → instagram_login/facebook_login"
         },
         {
           "field": "expiresInDays",
@@ -8858,10 +8868,19 @@
             "minimum": 1,
             "maximum": 30
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Validated 1–30 days, default 7.",
+          "vitreumField": "CreateConnectionInvitation.ExpiresInDays"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49364483256,
+        "backendSha": "e18d790acc1c2857398d1d546871c445391e1e13",
+        "frontendRun": 49364126144,
+        "frontendSha": "f6f6c13068152fde453293bbdad551d040374b6e",
+        "reuseReason": "After frontend green only backend JSON Consumes attributes changed; public contract and frontend are unchanged. No live invitation creation, live Zernio drift or final acceptance is claimed.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "Conversations",
@@ -12578,32 +12597,47 @@
       "path": "/connections/invites/{inviteId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Typed official connection invitations are consumable in the authenticated Admin/product path. Tenant profile and Instagram identity are checked; mutation identity is handled by the existing operating-plane ledger. Links are returned with no-store and are not stored in command receipts. This is separate from Advanced Second Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "deleteConnectionInvite"
+        "operationId": "deleteConnectionInvite",
+        "reviewedOpenApiVersion": "2.20261214.174954"
       },
       "requestSha256": "4c9fae886e56e4e34ab159a7d21e60a2f19d8b691976e0660e98f52fc3e99bff",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "RevokeConnectionInvitation"
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionsController.RevokeInvitation → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → connection details → Official connection invitations: create, inspect, cursor-page and revoke.",
+      "tests": [
+        "SocialTransportTests.InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation",
+        "AdminInstagramOperationsTests.InvitationsUseAuthenticatedTenantAndStableCommandIdentity",
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "InstagramInvitations.test.tsx creates, inspects, paginates and revokes official invitations without starting Second Login"
+      ],
       "payload": [
         {
           "field": "path.inviteId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Exact ID plus tenant profile/platform verified before returning link or revoking; used invitations fail closed.",
+          "vitreumField": "ConnectionInvitation.InvitationId / RevokeConnectionInvitation.InvitationId"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49364483256,
+        "backendSha": "e18d790acc1c2857398d1d546871c445391e1e13",
+        "frontendRun": 49364126144,
+        "frontendSha": "f6f6c13068152fde453293bbdad551d040374b6e",
+        "reuseReason": "After frontend green only backend JSON Consumes attributes changed; public contract and frontend are unchanged. No live invitation creation, live Zernio drift or final acceptance is claimed.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "inbox",
@@ -14719,32 +14753,47 @@
       "path": "/connections/invites/{inviteId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Typed official connection invitations are consumable in the authenticated Admin/product path. Tenant profile and Instagram identity are checked; mutation identity is handled by the existing operating-plane ledger. Links are returned with no-store and are not stored in command receipts. This is separate from Advanced Second Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getConnectionInvite"
+        "operationId": "getConnectionInvite",
+        "reviewedOpenApiVersion": "2.20261214.174954"
       },
       "requestSha256": "4c9fae886e56e4e34ab159a7d21e60a2f19d8b691976e0660e98f52fc3e99bff",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "ConnectionInvitation"
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionsController.InvitationDetails → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → connection details → Official connection invitations: create, inspect, cursor-page and revoke.",
+      "tests": [
+        "SocialTransportTests.InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation",
+        "AdminInstagramOperationsTests.InvitationsUseAuthenticatedTenantAndStableCommandIdentity",
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "InstagramInvitations.test.tsx creates, inspects, paginates and revokes official invitations without starting Second Login"
+      ],
       "payload": [
         {
           "field": "path.inviteId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Exact ID plus tenant profile/platform verified before returning link or revoking; used invitations fail closed.",
+          "vitreumField": "ConnectionInvitation.InvitationId / RevokeConnectionInvitation.InvitationId"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49364483256,
+        "backendSha": "e18d790acc1c2857398d1d546871c445391e1e13",
+        "frontendRun": 49364126144,
+        "frontendSha": "f6f6c13068152fde453293bbdad551d040374b6e",
+        "reuseReason": "After frontend green only backend JSON Consumes attributes changed; public contract and frontend are unchanged. No live invitation creation, live Zernio drift or final acceptance is claimed.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "connection",
@@ -18687,22 +18736,28 @@
       "path": "/connections/invites",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Typed official connection invitations are consumable in the authenticated Admin/product path. Tenant profile and Instagram identity are checked; mutation identity is handled by the existing operating-plane ledger. Links are returned with no-store and are not stored in command receipts. This is separate from Advanced Second Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "listConnectionInvites"
+        "operationId": "listConnectionInvites",
+        "reviewedOpenApiVersion": "2.20261214.174954"
       },
       "requestSha256": "daaa6efbb734b479c2da578a4827b0d9ef78b57cb465ec4b1aa3bbc255e0a5d3",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "ConnectionInvitations"
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramConnectionsController.Invitations → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram account health → connection details → Official connection invitations: create, inspect, cursor-page and revoke.",
+      "tests": [
+        "SocialTransportTests.InvitationsBindProfileAndReconnectAccountAndRejectForeignMutation",
+        "AdminInstagramOperationsTests.InvitationsUseAuthenticatedTenantAndStableCommandIdentity",
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "InstagramInvitations.test.tsx creates, inspects, paginates and revokes official invitations without starting Second Login"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -18710,9 +18765,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "Validated 1–100, default 50.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18720,19 +18776,29 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "Opaque next cursor retained, including empty Instagram-filtered pages.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Always profile-filtered; cross-profile rows refused.",
+          "vitreumField": "Tenant binding ProviderProfileId"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49364483256,
+        "backendSha": "e18d790acc1c2857398d1d546871c445391e1e13",
+        "frontendRun": 49364126144,
+        "frontendSha": "f6f6c13068152fde453293bbdad551d040374b6e",
+        "reuseReason": "After frontend green only backend JSON Consumes attributes changed; public contract and frontend are unchanged. No live invitation creation, live Zernio drift or final acceptance is claimed.",
+        "providerOpenApiVersion": "2.20261214.174954"
+      }
     },
     {
       "area": "Conversations",
