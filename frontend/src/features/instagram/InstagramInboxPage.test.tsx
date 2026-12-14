@@ -56,7 +56,7 @@ it("marks a viewed conversation read and archives it through explicit customer a
   );
   fireEvent.click(await screen.findByText("Search Instagram inbox"));
   fireEvent.change(screen.getByLabelText("Search terms"), { target: { value: "found" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   fireEvent.click(await screen.findByRole("button", { name: "@found-visitor" }));
   expect(search).toHaveBeenCalledWith({ query: "found" });
   expect(change).not.toHaveBeenCalled();

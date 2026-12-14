@@ -56,7 +56,7 @@ public sealed class SocialTransportTests
             {
                 Content = new StringContent("""
                     {"data":[{"id":"message","conversationId":"thread","accountId":"other","platform":"instagram",
-                    "direction":"incoming","message":"private","createdAt":"2026-12-13T00:00:00Z"}],
+                    "direction":"incoming","message":"private","senderName":null,"createdAt":"2026-12-13T00:00:00Z"}],
                     "pagination":{"nextCursor":null,"hasMore":false},
                     "meta":{"accountsSearched":1,"accountsSkipped":[],"contentNotRetained":false}}
                     """)

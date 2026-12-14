@@ -126,6 +126,9 @@ it("submits Reel publishing options through the existing Instagram product API",
     target: { value: "https://example.com/reel.mp4" }
   });
   fireEvent.change(screen.getByLabelText("Media format"), { target: { value: "video/mp4" } });
+  fireEvent.click(screen.getByText("Individual media settings"));
+  fireEvent.change(screen.getByLabelText("Video duration in seconds"), { target: { value: "30" } });
+  fireEvent.change(screen.getByLabelText("File name"), { target: { value: "my-reel.mp4" } });
   fireEvent.change(screen.getByLabelText("When to publish"), { target: { value: "now" } });
   fireEvent.change(screen.getByLabelText("Trial Reel"), { target: { value: "manual" } });
   fireEvent.change(screen.getByLabelText("Reel cover image (public HTTPS JPEG or PNG URL)"), {
@@ -140,7 +143,8 @@ it("submits Reel publishing options through the existing Instagram product API",
   await waitFor(() => expect(publish.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
     post: expect.objectContaining({
       kind: 3,
-      media: [{ url: "https://example.com/reel.mp4", contentType: "video/mp4" }],
+      media: [{ url: "https://example.com/reel.mp4", contentType: "video/mp4",
+        details: { filename: "my-reel.mp4", duration: 30 } }],
       options: {
         trialGraduation: 0,
         firstComment: "More about this Reel",

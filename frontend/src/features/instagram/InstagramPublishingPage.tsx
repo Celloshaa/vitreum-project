@@ -22,6 +22,7 @@ import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramCollaborations } from "./InstagramCollaborations";
 import { InstagramComments } from "./InstagramComments";
 import { InstagramPublishingTags, readPublishingTags } from "./InstagramPublishingTags";
+import { InstagramPublishMediaDetails, readPublishingMedia, splitPublishingUrls } from "./InstagramPublishingMedia";
 
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
 
@@ -210,6 +211,7 @@ export default function InstagramPublishingPage() {
   const [kind, setKind] = useState("feed");
   const [reelSound, setReelSound] = useState<InstagramReelSound>();
   const [composerVersion, setComposerVersion] = useState(0);
+  const [mediaText, setMediaText] = useState("");
   const [cursor, setCursor] = useState<string>();
   const [feedback, setFeedback] = useState<string>();
   const [attempt, setAttempt] = useState<{ intent: string; requestId: string }>();
@@ -234,10 +236,7 @@ export default function InstagramPublishingPage() {
     const sponsors = instagramHandles(fields.get("brandedContentSponsors"));
     const locationId = String(fields.get("locationId") ?? "").trim();
     const trial = fields.get("trialGraduation");
-    const media = String(fields.get("media") ?? "").split(/\s+/).filter(Boolean).map(url => ({
-      url,
-      contentType: String(fields.get("contentType") ?? "image/jpeg")
-    }));
+    const media = readPublishingMedia(fields);
     const schedule = String(fields.get("scheduledFor") ?? "");
     const mode = fields.get("mode");
     const scheduled = mode === "schedule" || mode === "review";
@@ -252,8 +251,13 @@ export default function InstagramPublishingPage() {
     }
     const tags = readPublishingTags(fields);
     const invalidSlide = [...(tags.userTags ?? []), ...(tags.productTags ?? [])].some(tag => (tag.mediaIndex ?? 0) >= media.length);
-    const requiresPosition = kind === "story" ? media[0]?.contentType.startsWith("video/") : media[0]?.contentType.startsWith("image/");
-    if (invalidSlide || requiresPosition && tags.userTags?.some(tag => tag.x == null || tag.y == null)) {
+    const invisibleUserTag = tags.userTags?.some(tag => {
+      const item = media[tag.mediaIndex ?? 0];
+      const image = item?.contentType?.startsWith("image/");
+      const requiresPosition = kind === "story" ? item != null && !image : image;
+      return requiresPosition && (tag.x == null || tag.y == null);
+    });
+    if (invalidSlide || invisibleUserTag) {
       setFeedback("Choose an existing media slide for every tag and enter both positions for people tagged in photos or video Stories.");
       return;
     }
@@ -300,6 +304,7 @@ export default function InstagramPublishingPage() {
         setKind("feed");
         setReelSound(undefined);
         setComposerVersion(version => version + 1);
+        setMediaText("");
         setAttempt(undefined);
         setCursor(undefined);
         await client.invalidateQueries({ queryKey: instagramPublishingKey });
@@ -353,8 +358,9 @@ export default function InstagramPublishingPage() {
                 </div>
                 <label className="block space-y-1">
                   <span>Public HTTPS media URLs, one per line</span>
-                  <textarea className={fieldClass} name="media" required rows={2} />
+                  <textarea className={fieldClass} name="media" value={mediaText} onChange={(event) => setMediaText(event.target.value)} required rows={2} />
                 </label>
+                <InstagramPublishMediaDetails urls={splitPublishingUrls(mediaText)} fieldClass={fieldClass} />
                 <details>
                   <summary className="cursor-pointer">Instagram post options</summary>
                   <div className="mt-3 space-y-3">
