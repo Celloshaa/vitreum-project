@@ -72,7 +72,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     if (request.url === "/next") {
       nextPageRequests++;
       html(response, `<title>Site controls</title><h1>Next page</h1>
-        <button onclick="history.back()">Return to start</button>
+        <button id="site-back" style="position:fixed;right:4px;bottom:4px;z-index:10" onclick="history.back()">Return to start</button>
         <button id="state" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true');this.textContent='Selection saved'">Save selection</button>
         <button id="modal-open" onclick="modal.showModal()">Open site modal</button>
         <button id="popup-open" onclick="window.open('/popup')">Open site popup</button>
@@ -195,7 +195,10 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   async function tap(locator) {
     const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
       `Projected touch target did not settle: ${locator}`, 15);
-    await viewer.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await Promise.race([
+      viewer.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2),
+      delay(5000, undefined, { ref: false }).then(() => assert.fail(`Viewer tap stalled: ${locator}`)),
+    ]);
   }
 
   const frame = dom.frameLocator('iframe[title="Embedded origin"]');
@@ -233,27 +236,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
 
   await tap(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  await tap(dom.getByRole("button", { name: "Return to start" }));
-  await source.waitForURL(url => url.pathname === "/", { timeout: 8000, waitUntil: "commit" });
-  await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
-  t.diagnostic(`Source restored through site history (${navigationType ?? "unknown navigation type"})`);
-  const continueButton = dom.locator("#site-continue");
-  await continueButton.waitFor({ timeout: 8000 });
-  await eventually(async () => activeControllers.has(targetInfo.targetId),
-    "Original source controller did not resume after site history", 40);
-  const continueBox = await continueButton.boundingBox({ timeout: 5000 });
-  assert.ok(continueBox, "The restored document exposes a visible continue button");
-  const continueTap = viewer.touchscreen.tap(
-    continueBox.x + continueBox.width / 2, continueBox.y + continueBox.height / 2);
-  const continueNavigation = dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  await Promise.race([
-    Promise.all([continueTap, continueNavigation]),
-    delay(10000, undefined, { ref: false }).then(() => assert.fail("Site forward tap or projection did not finish")),
-  ]);
-  assert.equal(new URL(source.url()).pathname, "/next");
-  t.diagnostic("Source and projection completed site-driven forward navigation");
-
-  // Read viewport state from Chromium directly after a document restore.
+  // Read the source viewport directly from Chromium.
   async function sourceViewport() {
     const { result } = await sourceCdp.send("Runtime.evaluate", {
       expression: '({ width: innerWidth, height: innerHeight, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches })',
@@ -263,7 +246,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   }
   const beforeResize = await Promise.race([
     sourceViewport(),
-    delay(5000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled after BFCache restore")),
+    delay(5000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled before viewer resize")),
   ]);
   assert.ok(beforeResize.height > 520);
   await viewer.setViewportSize({ width: 390, height: 520 });
@@ -281,8 +264,10 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await tap(dom.locator("#modal-open"));
   const modal = dom.locator("dialog[open]");
   await modal.waitFor({ timeout: 8000 });
+  console.info("The live site modal opened");
   await tap(modal.getByRole("button", { name: "Close site modal" }));
   await modal.waitFor({ state: "hidden", timeout: 8000 });
+  console.info("The live site modal closed");
 
   const sameOriginFrame = dom.frameLocator('iframe[title="Same origin"]');
   await tap(sameOriginFrame.locator("#embedded-text"));
@@ -356,6 +341,26 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await swipe(dom.getByText("Page scrolling", { exact: true }));
   await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
   t.diagnostic("Source Chromium received native touch and scrolled both the nested container and the page");
+
+  await tap(dom.locator("#site-back"));
+  await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
+  assert.equal(new URL(source.url()).pathname, "/");
+  t.diagnostic(`Source restored through site history (${navigationType ?? "unknown navigation type"})`);
+  const continueButton = dom.locator("#site-continue");
+  await continueButton.waitFor({ timeout: 8000 });
+  await eventually(async () => activeControllers.has(targetInfo.targetId),
+    "Original source controller did not resume after site history", 40);
+  const continueBox = await continueButton.boundingBox({ timeout: 5000 });
+  assert.ok(continueBox, "The restored document exposes a visible continue button");
+  const continueTap = viewer.touchscreen.tap(
+    continueBox.x + continueBox.width / 2, continueBox.y + continueBox.height / 2);
+  const continueNavigation = dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  await Promise.race([
+    Promise.all([continueTap, continueNavigation]),
+    delay(10000, undefined, { ref: false }).then(() => assert.fail("Site forward tap or projection did not finish")),
+  ]);
+  assert.equal(new URL(source.url()).pathname, "/next");
+  t.diagnostic("Source and projection completed site-driven forward navigation");
 
   if (revealError) throw revealError;
 });
