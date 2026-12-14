@@ -78,13 +78,14 @@ public enum InstagramInsightTimeframe { ThisWeek, ThisMonth }
 public sealed record MetricCatalog(InstagramMetricArea? Area = null) : InstagramRead;
 public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null, IReadOnlyList<string>? Metrics = null,
     InstagramMetricPeriod? Period = null, InstagramAccountMetricGroup? Group = null, InstagramMetricAttribution? Attribution = null) : InstagramRead;
-public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null) : InstagramRead;
+public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null) : InstagramRead;
 public sealed record Insights(DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null,
     IReadOnlyList<string>? Metrics = null, InstagramInsightPeriod? Period = null, InstagramInsightGroup? Group = null,
     IReadOnlyList<string>? Breakdown = null, InstagramInsightTimeframe? Timeframe = null) : InstagramRead;
 public sealed record InboxMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
 public sealed record PostWindow(string WindowId) : InstagramRead;
-public sealed record PostWindows(string? Status = null) : InstagramRead;
+public enum InstagramPostWindowStatus { Open, Completing, Completed, Cancelled }
+public sealed record PostWindows(InstagramPostWindowStatus? Status = null) : InstagramRead;
 public sealed record Job(string JobId) : InstagramRead;
 public sealed record RepairWebhookSubscription(string? ExpectedPlatformUserId = null) : InstagramCommand;
 public sealed record UpdateAccountSettings(string? DisplayName = null, string? Username = null) : InstagramCommand;
@@ -137,7 +138,8 @@ public sealed record LikePost(string PostId) : InstagramCommand;
 public sealed record UnlikePost(string PostId) : InstagramCommand;
 public sealed record SyncMentions() : InstagramCommand;
 public sealed record ReplyMention(string MentionId, string Text, string? Cursor = null, bool OldestFirst = false, int Limit = 50) : InstagramCommand;
-public sealed record CreatePostWindow(string? PostId = null, string? Url = null, int? TrackingDays = null, string RequestedBy = "api") : InstagramCommand;
+public sealed record CreatePostWindow(string? PostId = null, string? Url = null, int? TrackingDays = null,
+    string RequestedBy = "api", bool NativeId = false) : InstagramCommand;
 public sealed record DeletePostWindow(string WindowId) : InstagramCommand;
 public sealed record ActivateCommentAutomation(string AutomationId) : InstagramCommand;
 public sealed record PauseCommentAutomation(string AutomationId) : InstagramCommand;

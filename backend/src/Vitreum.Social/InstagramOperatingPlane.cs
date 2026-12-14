@@ -20,7 +20,7 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
     {
         page ??= new(); page.Validate(); var account = await AccountAsync(cancellationToken);
         if (request is ExternalPostsSyncStatus sync)
-            await RequireBoundJobAsync(account, sync.JobId, [nameof(SyncExternalPosts)], "instagram_external_sync_not_found", cancellationToken);
+            await RequireBoundJobAsync(account, sync.JobId, [nameof(SyncExternalPosts), nameof(CreatePostWindow)], "instagram_external_sync_not_found", cancellationToken);
         if (request is PublishingQueueJob queueJob)
             await RequireBoundJobAsync(account, queueJob.JobId,
                 [nameof(DeletePublishingQueueCommand), nameof(DeleteAllPublishingQueues), nameof(RescheduleQueuedPosts)],
@@ -42,7 +42,8 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
         var db = await contexts.GetDbContextAsync();
         var owned = await db.OutboundCommands.AnyAsync(command => command.TenantId == account.TenantId &&
             command.ProviderAccountId == account.ProviderAccountId && operations.Contains(command.Operation) &&
-            command.State == "succeeded" && command.ResourceId == jobId, cancellationToken);
+            (command.Operation == nameof(CreatePostWindow) ? command.State == "awaiting_post_sync" : command.State == "succeeded") &&
+            command.ResourceId == jobId, cancellationToken);
         await uow.CompleteAsync(cancellationToken);
         if (!owned)
             throw new SocialProviderException(errorCode);

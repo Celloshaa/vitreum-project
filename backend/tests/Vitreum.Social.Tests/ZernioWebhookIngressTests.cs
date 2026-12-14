@@ -304,6 +304,13 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
                 _ => new("job-for-other-tenant", "succeeded"), ct);
             await executor.ExecuteAsync(owner.TenantId, "preparation", owner.AccountId, new PrepareMedia("https://media.example/image.jpg"),
                 _ => new("foreign-preparation", "succeeded"), ct);
+            await executor.ExecuteAsync(owner.TenantId, "tracking-import", owner.AccountId, new CreatePostWindow(Url: "https://instagram.com/p/post"),
+                _ => new("foreign-tracking-import", "awaiting_post_sync"), ct);
+            await executor.ExecuteAsync(owner.TenantId, "tracking-window", owner.AccountId, new CreatePostWindow(Url: "https://instagram.com/p/other"),
+                _ => new("tracking-window-not-job", "succeeded"), ct);
+            var windowIsNotJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                plane.ReadAsync(new ExternalPostsSyncStatus("tracking-window-not-job"), cancellationToken: ct));
+            Assert.Equal("instagram_external_sync_not_found", windowIsNotJob.Code);
         }
         using (currentTenant.Change(other.TenantId))
         {
@@ -315,7 +322,7 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
                 _ => new("job-for-previous-account", "succeeded"), ct);
             await executor.ExecuteAsync(other.TenantId, "wrong-operation", other.AccountId, new RetryPost("post"),
                 _ => new("publishing-job", "succeeded"), ct);
-            foreach (var id in new[] { "job-for-previous-account", "publishing-job" })
+            foreach (var id in new[] { "job-for-previous-account", "publishing-job", "foreign-tracking-import" })
             {
                 var foreignJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
                     plane.ReadAsync(new ExternalPostsSyncStatus(id), cancellationToken: ct));

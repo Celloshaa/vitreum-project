@@ -586,6 +586,90 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob()
+    {
+        const string window = """
+            {"id":"window","postId":"external","accountId":"mine","platform":"instagram","platformPostId":"123",
+             "startsAt":"2026-12-01T00:00:00Z","endsAt":"2026-12-31T00:00:00Z","status":"open","finalReadAt":null,
+             "completionReason":null,"requestedBy":"vitreum","latest":null}
+            """;
+        const string job = """
+            {"id":"sync","type":"external_posts_sync","status":"queued","progress":{"done":0,"total":1},"result":null,"errors":[]}
+            """;
+        var handler = new Handler
+        {
+            Respond = request => new(request.Method == HttpMethod.Post ? HttpStatusCode.Accepted : HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.Method == HttpMethod.Post ? job : request.Method == HttpMethod.Delete
+                    ? window.Replace("\"open\"", "\"cancelled\"", StringComparison.Ordinal) : window)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Equal("instagram_tracking_window_not_found", Assert.Throws<SocialProviderException>(
+            () => adapter.Execute("other", "profile", new DeletePostWindow("window"), "invalid")).Code);
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        var cancel = adapter.Execute("mine", "profile", new DeletePostWindow("window"), "cancel-key");
+        Assert.Equal("succeeded", cancel.State);
+        Assert.Equal(HttpMethod.Delete, handler.Method);
+        var start = adapter.Execute("mine", "profile",
+            new CreatePostWindow(Url: "https://www.instagram.com/p/owned/", TrackingDays: 12, RequestedBy: "vitreum"), "open-key");
+        Assert.Equal("awaiting_post_sync", start.State);
+        Assert.Equal("sync", start.ResourceId);
+        Assert.Equal("open-key", handler.Key);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal("mine", request.RootElement.GetProperty("accountId").GetString());
+        Assert.Equal(12, request.RootElement.GetProperty("trackingDays").GetInt32());
+        handler.Respond = _ => new(HttpStatusCode.OK)
+        {
+            Content = new StringContent($$$"""{"data":[{{{window}}}],"pagination":{"nextCursor":"next","hasMore":true}}""")
+        };
+        var page = adapter.Read("mine", "profile", new PostWindows(InstagramPostWindowStatus.Open), new("prior", 10))
+            .RequirePayload<InstagramProviderListPostWindowsResponse>();
+        Assert.EndsWith("/metrics/post-windows?accountId=mine&limit=10&cursor=prior&status=open", handler.Path);
+        Assert.Equal("next", page.Pagination.NextCursor);
+        Assert.Equal("window", Assert.Single(page.Data).Id);
+        Assert.Equal("instagram_tracking_window_scope_mismatch", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("other", "profile", new PostWindows(), new())).Code);
+    }
+
+    [Theory]
+    [InlineData(true, "123", "platformPostId")]
+    [InlineData(false, "external", "postId")]
+    public void TrackingByIdVerifiesOwnershipBeforeSendingTheIdOnly(bool native, string postId, string query)
+    {
+        const string metrics = """
+            {"data":[{"postId":null,"externalPostId":"external","accountId":"mine","profileId":"profile","platform":"instagram",
+            "platformPostId":"123","platformPostUrl":null,"publishedAt":null,"lastSyncedAt":null,"syncStatus":"synced",
+            "syncError":null,"isOwner":true,"isAd":false,"metrics":{}}],
+            "pagination":{"nextCursor":null,"hasMore":false},
+            "meta":{"entity":"post","granularity":"total","fromDate":null,"toDate":null,"missingIds":[],"total":1,"stale":false,"staleSince":null}}
+            """;
+        const string window = """
+            {"id":"window","postId":"external","accountId":"mine","platform":"instagram","platformPostId":"123",
+             "startsAt":"2026-12-01T00:00:00Z","endsAt":"2026-12-31T00:00:00Z","status":"open","finalReadAt":null,
+             "completionReason":null,"requestedBy":"vitreum","latest":null}
+            """;
+        var handler = new Handler
+        {
+            Respond = request =>
+            {
+                if (request.Method == HttpMethod.Get)
+                    Assert.Contains($"{query}={postId}", request.RequestUri!.Query, StringComparison.Ordinal);
+                return new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get ? metrics : window) };
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Equal("instagram_tracking_post_not_found", Assert.Throws<SocialProviderException>(
+            () => adapter.Execute("other", "profile", new CreatePostWindow(PostId: postId, NativeId: native), "other")).Code);
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal("window", adapter.Execute("mine", "profile", new CreatePostWindow(PostId: postId, NativeId: native), "key").ResourceId);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal(postId, request.RootElement.GetProperty("postId").GetString());
+        Assert.False(request.RootElement.TryGetProperty("accountId", out _));
+    }
+
+    [Fact]
     public void LiveMentionUsesTheNativeKindAndRejectsADifferentMentionId()
     {
         const string payload = """{"id":"native-comment","text":"Mentioned you","likeCount":4,"media":{"id":"native-post"}}""";

@@ -2145,6 +2145,60 @@
         }
       }
     },
+    "/api/admin/instagram/profiles/lookup": {
+      "get": {
+        "tags": [
+          "InstagramProfiles"
+        ],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramProfileDiscovery"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramProfileDiscovery"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.InstagramProfileDiscovery"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/published-media/posts": {
       "get": {
         "tags": [
@@ -2232,60 +2286,6 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramPublishedMediaRow"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/instagram/profiles/lookup": {
-      "get": {
-        "tags": [
-          "InstagramProfiles"
-        ],
-        "parameters": [
-          {
-            "name": "username",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 12
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramProfileDiscovery"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramProfileDiscovery"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.InstagramProfileDiscovery"
                 }
               }
             }
@@ -3589,6 +3589,183 @@
                   "items": {
                     "$ref": "#/components/schemas/Vitreum.Admin.InstagramStoryItem"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/tracking": {
+      "get": {
+        "tags": [
+          "InstagramTracking"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramPostWindowStatus"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramTrackingWindow"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramTrackingWindow"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialPageOfVitreum.Admin.InstagramTrackingWindow"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "InstagramTracking"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/tracking/{windowId}": {
+      "get": {
+        "tags": [
+          "InstagramTracking"
+        ],
+        "parameters": [
+          {
+            "name": "windowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingWindow"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingWindow"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingWindow"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/tracking/{windowId}/cancellation": {
+      "post": {
+        "tags": [
+          "InstagramTracking"
+        ],
+        "parameters": [
+          {
+            "name": "windowId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingCancellation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingReceipt"
                 }
               }
             }
@@ -6402,6 +6579,117 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramTrackingCancellation": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramTrackingReceipt": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "windowId": {
+            "type": "string",
+            "nullable": true
+          },
+          "importJobId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramTrackingRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "postId": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "requestedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "nativeId": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramTrackingWindow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "postId": {
+            "type": "string",
+            "nullable": true
+          },
+          "platformPostId": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "startsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "finalReadAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "completionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "requestedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramMetricValue"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramUnavailableInsight": {
         "type": "object",
         "properties": {
@@ -6873,6 +7161,14 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.InstagramMentionKind": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
       "Vitreum.Social.InstagramMenuButton": {
         "type": "object",
         "properties": {
@@ -6896,14 +7192,6 @@
           }
         },
         "additionalProperties": false
-      },
-      "Vitreum.Social.InstagramMentionKind": {
-        "enum": [
-          0,
-          1
-        ],
-        "type": "integer",
-        "format": "int32"
       },
       "Vitreum.Social.InstagramMessageButton": {
         "type": "object",
@@ -7126,6 +7414,16 @@
           5,
           6,
           7
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Vitreum.Social.InstagramPostWindowStatus": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
         ],
         "type": "integer",
         "format": "int32"
@@ -7673,6 +7971,23 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.SocialPageOfVitreum.Admin.InstagramTrackingWindow": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramTrackingWindow"
+            },
+            "nullable": true
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.SocialPageOfVitreum.Social.InstagramResource": {
         "type": "object",
         "properties": {
@@ -7755,6 +8070,9 @@
       "name": "InstagramMetrics"
     },
     {
+      "name": "InstagramProfiles"
+    },
+    {
       "name": "InstagramPublishedMedia"
     },
     {
@@ -7765,6 +8083,9 @@
     },
     {
       "name": "InstagramStories"
+    },
+    {
+      "name": "InstagramTracking"
     },
     {
       "name": "SystemStatus"

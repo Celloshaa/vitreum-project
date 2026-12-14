@@ -111,7 +111,7 @@ public sealed class InstagramExternalPostsController(VitreumRequestSession sessi
     private static bool ValidId(string id) =>
         id.Length is >= 1 and <= 128 && id.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-');
 
-    private static string? InstagramPostLink(string value)
+    internal static string? InstagramPostLink(string value)
     {
         value = value.Trim();
         if (value.Length is 0 or > 4096)

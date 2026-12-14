@@ -58,7 +58,8 @@ internal sealed partial class ZernioOperatingPort
         UnlikePost c => (new HttpMethod("DELETE"), $"/accounts/{Escape(accountId)}/posts/{Escape(c.PostId)}/like", "unlikePost", null),
         SyncMentions => (HttpMethod.Post, "/mentions/syncs", "syncMentions", new { accountId }),
         ReplyMention c => (new HttpMethod("POST"), $"/mentions/{Escape(c.MentionId)}/replies", "createMentionReply", new { text = c.Text }),
-        CreatePostWindow c => (new HttpMethod("POST"), "/metrics/post-windows", "createPostWindow", new { postId = c.PostId, accountId, url = c.Url, trackingDays = c.TrackingDays, requestedBy = c.RequestedBy }),
+        CreatePostWindow c => (HttpMethod.Post, "/metrics/post-windows", "createPostWindow",
+            new { postId = c.PostId, accountId = c.Url is not null ? accountId : null, url = c.Url, trackingDays = c.TrackingDays, requestedBy = c.RequestedBy }),
         DeletePostWindow c => (new HttpMethod("DELETE"), $"/metrics/post-windows/{Escape(c.WindowId)}", "deletePostWindow", null),
         ActivateCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/activate", "activateAutomation", new { }),
         PauseCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/pause", "pauseAutomation", null),
@@ -184,6 +185,21 @@ internal sealed partial class ZernioOperatingPort
 
         if (command is RepairWebhookSubscription repair)
             Read(accountId, profileId, new WebhookSubscription(repair.ExpectedPlatformUserId), new());
+        if (command is DeletePostWindow deleteWindow)
+            Read(accountId, profileId, new PostWindow(deleteWindow.WindowId), new());
+        if (command is CreatePostWindow createWindow)
+        {
+            if ((createWindow.PostId is null) == (createWindow.Url is null) || createWindow.TrackingDays is < 1 or > 90)
+                throw Refused("instagram_tracking_window_invalid");
+            if (createWindow.PostId is { } trackingPostId)
+            {
+                var lookup = createWindow.NativeId ? new PostMetrics(PlatformPostId: trackingPostId) : new PostMetrics(PostId: trackingPostId);
+                var evidence = Read(accountId, profileId, lookup, new()).RequirePayload<InstagramProviderGetPostMetricsResponse>();
+                if (!evidence.Data.Any(row => row.Option1 is { IsOwner: true, Platform: "instagram" } candidate &&
+                    candidate.AccountId == accountId && (createWindow.NativeId ? candidate.PlatformPostId == trackingPostId : candidate.ExternalPostId == trackingPostId)))
+                    throw Refused("instagram_tracking_post_not_found");
+            }
+        }
         var mapped = Map(accountId, profileId, command);
         if (mapped.Body is not null && command is CreatePost)
         {
@@ -194,6 +210,23 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
+        if (command is CreatePostWindow)
+        {
+            var tracking = projection.RequirePayload<InstagramProviderCreatePostWindowResponseUnion>();
+            if (tracking.Option1 is { Platform: "instagram" } window && window.AccountId == accountId && !string.IsNullOrWhiteSpace(window.Id))
+                return new(window.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+            if (tracking.Option2 is { Type: "external_posts_sync" } sync && !string.IsNullOrWhiteSpace(sync.Id))
+                return new(sync.Id, "awaiting_post_sync", RequestId: SocialProviderCallContext.RequestId);
+            throw new SocialProviderException("instagram_tracking_window_unconfirmed");
+        }
+        if (command is DeletePostWindow completedWindow)
+        {
+            var window = projection.RequirePayload<InstagramProviderPostWindow>();
+            if (window.Id != completedWindow.WindowId || window.AccountId != accountId || window.Platform != "instagram" ||
+                window.Status.Value is not ("cancelled" or "completing" or "completed"))
+                throw new SocialProviderException("instagram_tracking_window_unconfirmed");
+            return new(window.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
         if (command is RepairWebhookSubscription repairRequest)
         {
             if (projection.RequirePayload<InstagramProviderWebhookSubscriptionRepair>().Option2 is not { Resubscribed: true } repaired ||
@@ -397,11 +430,22 @@ internal sealed partial class ZernioOperatingPort
         }
         if (request is AccountMetrics accountMetrics)
             ApplyAccountMetricFilters(accountMetrics, query);
-        if (request is PostMetrics p) { query["postId"] = p.PostId; query["fromDate"] = p.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = p.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
+        if (request is PostMetrics p)
+        {
+            query["postId"] = p.PostId;
+            query["platformPostId"] = p.PlatformPostId;
+            query["fromDate"] = p.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            query["toDate"] = p.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        }
         if (request is Insights insights)
             ApplyInsightFilters(insights, query);
         if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
-        if (request is PostWindows windows) query["status"] = windows.Status;
+        if (request is PostWindows { Status: { } windowStatus })
+        {
+            if (!Enum.IsDefined(windowStatus))
+                throw Refused("instagram_tracking_status_invalid");
+            query["status"] = windowStatus.ToString().ToLowerInvariant();
+        }
         if (request is ExternalPosts { IncludeTotal: true } && page.Cursor is null)
             query["include"] = "total";
         if (request is CommentAutomations automations)
@@ -473,6 +517,15 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is PostWindow windowRead)
+            {
+                var window = projected.RequirePayload<InstagramProviderPostWindow>();
+                if (window.Id != windowRead.WindowId || window.AccountId != accountId || window.Platform != "instagram")
+                    throw Refused("instagram_tracking_window_not_found");
+            }
+            if (request is PostWindows && projected.RequirePayload<InstagramProviderListPostWindowsResponse>().Data.Any(
+                    window => window.AccountId != accountId || window.Platform != "instagram"))
+                throw Refused("instagram_tracking_window_scope_mismatch");
             if (request is AccountMention liveMention)
             {
                 var match = projected.RequirePayload<InstagramProviderGetAccountMentionResponse>();

@@ -11375,8 +11375,8 @@
       "path": "/metrics/post-windows",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Opens tracking for a verified native or stored post ID, or requests a bounded account-specific import for an Instagram post link.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostWindow"
@@ -11388,9 +11388,13 @@
           "entryPoint": "CreatePostWindow"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramTrackingController.Open → AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram metrics → Posts → Post tracking",
+      "tests": [
+        "SocialTransportTests.TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob",
+        "SocialTransportTests.TrackingByIdVerifiesOwnershipBeforeSendingTheIdOnly",
+        "DashboardPage.test.tsx starts post tracking by Instagram link"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -11399,8 +11403,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Derived from tenant and client request identity. Intent changes require a new key.",
+          "vitreumField": "SocialOutboundCommand.IdempotencyKey"
         },
         {
           "field": "postId",
@@ -11408,17 +11413,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The id of a stored external post, or the platform id of the post."
+          "status": "implemented",
+          "reason": "Requires an exact current owned Instagram post via the matching native or external metrics selector. The provider create body receives the ID alone.",
+          "providerDescription": "The id of a stored external post, or the platform id of the post.",
+          "vitreumField": "CreatePostWindow.PostId, NativeId"
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Included only for URL-based tracking. The provider otherwise accepts a post ID alone.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "url",
@@ -11426,9 +11433,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The public link of a post published by accountId. Short links are followed."
+          "status": "implemented",
+          "reason": "Normalized public Instagram post or reel link. The operating plane supplies the connected account.",
+          "providerDescription": "The public link of a post published by accountId. Short links are followed.",
+          "vitreumField": "CreatePostWindow.Url"
         },
         {
           "field": "trackingDays",
@@ -11437,8 +11445,9 @@
             "minimum": 1,
             "maximum": 90
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Optional integer 1–90. A missing value uses the provider default.",
+          "vitreumField": "CreatePostWindow.TrackingDays"
         },
         {
           "field": "requestedBy",
@@ -11446,8 +11455,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "A trimmed customer label with a Vitreum default.",
+          "vitreumField": "CreatePostWindow.RequestedBy"
         }
       ]
     },
@@ -12789,8 +12799,8 @@
       "path": "/metrics/post-windows/{windowId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Confirms ownership before cancellation and confirms the terminal or completing state in the response.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePostWindow"
@@ -12802,17 +12812,20 @@
           "entryPoint": "DeletePostWindow"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramTrackingController.Cancel → AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram metrics → Posts → Post tracking",
+      "tests": [
+        "SocialTransportTests.TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob"
+      ],
       "payload": [
         {
           "field": "path.windowId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Verified against current tenant-account window data before the provider write.",
+          "vitreumField": "DeletePostWindow.WindowId"
         }
       ]
     },
@@ -15076,7 +15089,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Queue delete, delete all, reshuffle, external-post sync and media preparation enforce operation and bound-account ownership. Other customer job types remain open.",
+      "reason": "Queue delete, delete all, reshuffle, external-post sync, post tracking imports and media preparation enforce command type and bound-account ownership. Other customer job types remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getJob"
@@ -15092,8 +15105,8 @@
           "entryPoint": "MediaPreparationStatus"
         }
       ],
-      "adminReachability": "InstagramPublishingQueuesController.Status → AdminInstagramOperations; InstagramPublishingController.ReadMediaPreparation → AdminInstagramOperations",
-      "productReachability": "Publishing → Manage publishing queues; Publishing → Individual media settings",
+      "adminReachability": "InstagramPublishingQueuesController.Status → AdminInstagramOperations; InstagramPublishingController.ReadMediaPreparation → AdminInstagramOperations; InstagramExternalPostsController.Status for tracking import jobs",
+      "productReachability": "Publishing → Manage publishing queues; Publishing → Individual media settings; Dashboard → Instagram metrics → Posts → Post tracking",
       "tests": [
         "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
@@ -15766,8 +15779,8 @@
       "path": "/metrics/post-windows/{windowId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Reads an exact tracking window and latest or final metrics for the connected Instagram account.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPostWindow"
@@ -15779,17 +15792,20 @@
           "entryPoint": "PostWindow"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramTrackingController.Get → AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram metrics → Posts → Post tracking",
+      "tests": [
+        "SocialTransportTests.TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob"
+      ],
       "payload": [
         {
           "field": "path.windowId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Requires an exact, bound Instagram window before returning metrics.",
+          "vitreumField": "PostWindow.WindowId"
         }
       ]
     },
@@ -19125,8 +19141,8 @@
       "path": "/metrics/post-windows",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Lists account-owned tracking windows by status, rejecting an out-of-scope result.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostWindows"
@@ -19138,9 +19154,11 @@
           "entryPoint": "PostWindows"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramTrackingController.List → AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram metrics → Posts → Post tracking",
+      "tests": [
+        "SocialTransportTests.TrackingWindowsScopeReadsAndCancellationAndReturnTheImportJob"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -19148,9 +19166,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "Bounds the request to 1–100 tracking windows.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -19158,17 +19177,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "Passes the provider cursor with the same status and bound account.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Derived from the connected account. Customers cannot supply a provider account ID.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.status",
@@ -19181,8 +19202,9 @@
               "cancelled"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Maps the four window states to the documented provider values.",
+          "vitreumField": "PostWindows.Status"
         }
       ]
     },

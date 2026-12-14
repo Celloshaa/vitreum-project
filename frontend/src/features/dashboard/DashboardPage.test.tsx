@@ -35,6 +35,12 @@ const lookupProfile = vi.hoisted(() => vi.fn().mockResolvedValue({
   profile: { username: "creator", name: "Creator", followersCount: 100 },
   media: [{ id: "media", caption: "Carousel preview" }], nextCursor: "older"
 }));
+const tracking = vi.hoisted(() => ({
+  list: vi.fn().mockResolvedValue({ items: [] }),
+  open: vi.fn().mockResolvedValue({ state: "succeeded", windowId: "window" }),
+  get: vi.fn(),
+  cancel: vi.fn()
+}));
 
 vi.mock("@/api/instagramAccountHealth", () => ({
   getInstagramAccountHealth: health.stored,
@@ -51,6 +57,10 @@ vi.mock("@/api/instagramMetrics", () => ({
 }));
 vi.mock("@/api/instagramStories", () => ({ getInstagramStories: stories }));
 vi.mock("@/api/instagramProfiles", () => ({ lookupInstagramProfile: lookupProfile }));
+vi.mock("@/api/instagramTracking", () => ({
+  listInstagramTracking: tracking.list, openInstagramTracking: tracking.open,
+  getInstagramTracking: tracking.get, cancelInstagramTracking: tracking.cancel
+}));
 
 const hooks = {
   session: vi.fn(),
@@ -153,6 +163,22 @@ describe("DashboardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Older profile media" }));
     await screen.findByRole("button", { name: "Newest profile media" });
     expect(lookupProfile).toHaveBeenLastCalledWith("@creator", "older");
+  });
+
+  it("opens post tracking for an Instagram link with the requested duration", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const analytics = screen.getByText("Instagram analytics").closest("details");
+    if (!analytics) throw new Error("Missing Instagram analytics disclosure");
+    analytics.open = true;
+    fireEvent(analytics, new Event("toggle"));
+    fireEvent.change(await screen.findByLabelText("Metric area"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Post link"), { target: { value: "https://www.instagram.com/p/owned/" } });
+    fireEvent.change(screen.getByLabelText("Tracking days"), { target: { value: "12" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start tracking" }));
+    expect(await screen.findByText("Tracking window opened.")).toBeInTheDocument();
+    expect(tracking.open).toHaveBeenLastCalledWith({
+      url: "https://www.instagram.com/p/owned/", days: 12, requestId: expect.any(String)
+    }, expect.anything());
   });
 
   it("requests bound Instagram account analytics with the selected date and grouping", async () => {
