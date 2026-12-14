@@ -177,12 +177,12 @@ public sealed class InstagramPublishingQueuesController(VitreumRequestSession se
 
     private static InstagramPublishingQueueJobReport QueueJobReport(InstagramProviderJob job) => job switch
     {
-        { Option15: { } deleted } => new("delete", deleted.Status.Value, deleted.Progress.Done, deleted.Progress.Total,
+        { QueueDeleteJob: { } deleted } => new("delete", deleted.Status.Value, deleted.Progress.Done, deleted.Progress.Total,
             deleted.Result is null ? null : deleted.Result.Deleted ? 1 : 0, deleted.Result?.PostsUnqueued, null, null,
             deleted.Errors.Select(error => error.Code).ToArray()),
-        { Option16: { } deleted } => new("delete_all", deleted.Status.Value, deleted.Progress.Done, deleted.Progress.Total,
+        { QueueDeleteAllJob: { } deleted } => new("delete_all", deleted.Status.Value, deleted.Progress.Done, deleted.Progress.Total,
             deleted.Result?.QueuesDeleted, deleted.Result?.PostsUnqueued, null, null, deleted.Errors.Select(error => error.Code).ToArray()),
-        { Option24: { } rescheduled } => new("reschedule", rescheduled.Status.Value, rescheduled.Progress.Done, rescheduled.Progress.Total,
+        { QueueReshuffleJob: { } rescheduled } => new("reschedule", rescheduled.Status.Value, rescheduled.Progress.Done, rescheduled.Progress.Total,
             null, null, rescheduled.Result?.ReshuffledCount, rescheduled.Result?.SkippedDailyLimit,
             rescheduled.Errors.Select(error => error.Code).ToArray()),
         _ => throw new SocialProviderException("instagram_queue_job_not_found")

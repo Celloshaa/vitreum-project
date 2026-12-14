@@ -946,10 +946,10 @@ internal sealed partial class ZernioOperatingPort
             {
                 var matching = projected.RequirePayload<InstagramProviderJob>() switch
                 {
-                    { Option15: { Type: "queue_delete" } deleted } => deleted.Id == queueJob.JobId,
-                    { Option16: { Type: "queue_delete_all" } deleted } => deleted.Id == queueJob.JobId &&
+                    { QueueDeleteJob: { Type: "queue_delete" } deleted } => deleted.Id == queueJob.JobId,
+                    { QueueDeleteAllJob: { Type: "queue_delete_all" } deleted } => deleted.Id == queueJob.JobId &&
                         (deleted.Result is null || deleted.Result.ProfileId == profileId),
-                    { Option24: { Type: "queue_reshuffle" } reshuffled } => reshuffled.Id == queueJob.JobId,
+                    { QueueReshuffleJob: { Type: "queue_reshuffle" } reshuffled } => reshuffled.Id == queueJob.JobId,
                     _ => false
                 };
                 if (!matching)
@@ -977,11 +977,11 @@ internal sealed partial class ZernioOperatingPort
                     post => post.Platform.Value != "instagram" || post.Type.Value != "tagged"))
                 throw Refused("instagram_native_media_scope_mismatch");
             if (request is ExternalPostsSyncStatus sync &&
-                (projected.RequirePayload<InstagramProviderJob>().Option2 is not { } job || job.Id != sync.JobId ||
+                (projected.RequirePayload<InstagramProviderJob>().ExternalPostsSyncJob is not { } job || job.Id != sync.JobId ||
                  job.Type != "external_posts_sync"))
                 throw Refused("instagram_external_sync_not_found");
             if (request is MediaPreparationStatus mediaStatusRequest &&
-                (projected.RequirePayload<InstagramProviderJob>().Option3 is not { } preparation || preparation.Id != mediaStatusRequest.JobId ||
+                (projected.RequirePayload<InstagramProviderJob>().MediaPreparationJob is not { } preparation || preparation.Id != mediaStatusRequest.JobId ||
                  preparation.Type != "media_preparation" ||
                  preparation.Result is { } output && output.Target.Value is not ("instagram" or "instagram_story")))
                 throw Refused("instagram_media_preparation_not_found");
@@ -990,7 +990,7 @@ internal sealed partial class ZernioOperatingPort
                     item => item.AccountId != accountId || item.Platform.Value != "instagram"))
                 throw Refused("instagram_mention_scope_mismatch");
             if (request is MentionsSyncStatus mentionSync &&
-                (projected.RequirePayload<InstagramProviderJob>().Option43 is not { } mentionJob ||
+                (projected.RequirePayload<InstagramProviderJob>().MentionsSyncJob is not { } mentionJob ||
                  mentionJob.Id != mentionSync.JobId || mentionJob.Type != "mentions_sync" ||
                  (mentionJob.Result is not null && mentionJob.Result.AccountId != accountId)))
                 throw Refused("instagram_mention_sync_not_found");

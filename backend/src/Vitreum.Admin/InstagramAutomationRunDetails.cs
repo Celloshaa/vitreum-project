@@ -32,12 +32,12 @@ public sealed partial class InstagramAutomationsController
         {
             var result = await operations.ReadAsync(principal.Value.TenantId, new AutomationJob(jobId), cancellationToken: cancellationToken);
             var job = result.RequirePayload<InstagramProviderJob>();
-            if (job.Option9 is { } enrollment && enrollment.Id == jobId)
+            if (job.SequenceEnrollmentJob is { } enrollment && enrollment.Id == jobId)
                 return new InstagramAutomationJobDetail(enrollment.Id, enrollment.Type, enrollment.Status.Value,
                     enrollment.Progress.Done, enrollment.Progress.Total, enrollment.Result?.Enrolled,
                     enrollment.Errors.Select(error => new InstagramAutomationJobFailure(null, error.Code, error.Message))
                         .Concat(enrollment.Result?.Failed.Select(failed => new InstagramAutomationJobFailure(failed.Index, failed.Reason.Value, null)) ?? []).ToArray(), null);
-            if (job.Option50 is { } rewind && rewind.Id == jobId)
+            if (job.CommentAutomationRewindJob is { } rewind && rewind.Id == jobId)
                 return new InstagramAutomationJobDetail(rewind.Id, rewind.Type, rewind.Status.Value,
                     rewind.Progress.Done, rewind.Progress.Total, null,
                     rewind.Errors.Select(error => new InstagramAutomationJobFailure(null, error.Code, error.Message)).ToArray(),

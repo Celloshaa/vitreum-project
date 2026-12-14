@@ -259,7 +259,7 @@ public sealed class InstagramPublishingController(
         try
         {
             var result = await operations.ReadAsync(principal.Value.TenantId, new MediaPreparationStatus(jobId), cancellationToken: cancellationToken);
-            var job = result.RequirePayload<InstagramProviderJob>().Option3;
+            var job = result.RequirePayload<InstagramProviderJob>().MediaPreparationJob;
             if (job is null || job.Status.Value == "succeeded" && (job.Result is null || !ValidHttpsUrl(job.Result.Url)))
                 return StatusCode(503);
             var output = job.Status.Value == "succeeded" ? job.Result : null;

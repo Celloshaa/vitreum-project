@@ -31282,6 +31282,108 @@ public sealed class InstagramProviderJob : IInstagramProviderPayload
     public InstagramProviderManagedAdReviewRecheckJob? Option49 { get; private init; }
     public InstagramProviderCommentAutomationRewindJob? Option50 { get; private init; }
     public InstagramProviderLogExportJob? Option51 { get; private init; }
+    [JsonIgnore]
+    public InstagramProviderPublishJob? PublishJob => Option1;
+    [JsonIgnore]
+    public InstagramProviderExternalPostsSyncJob? ExternalPostsSyncJob => Option2;
+    [JsonIgnore]
+    public InstagramProviderMediaPreparationJob? MediaPreparationJob => Option3;
+    [JsonIgnore]
+    public InstagramProviderBroadcastSendJob? BroadcastSendJob => Option4;
+    [JsonIgnore]
+    public InstagramProviderCampaignResultsUploadJob? CampaignResultsUploadJob => Option5;
+    [JsonIgnore]
+    public InstagramProviderBroadcastRecipientImportJob? BroadcastRecipientImportJob => Option6;
+    [JsonIgnore]
+    public InstagramProviderContactImportJob? ContactImportJob => Option7;
+    [JsonIgnore]
+    public InstagramProviderCustomFieldDeleteJob? CustomFieldDeleteJob => Option8;
+    [JsonIgnore]
+    public InstagramProviderSequenceEnrollmentJob? SequenceEnrollmentJob => Option9;
+    [JsonIgnore]
+    public InstagramProviderAccountDisconnectJob? AccountDisconnectJob => Option10;
+    [JsonIgnore]
+    public InstagramProviderAccountProfileMoveJob? AccountProfileMoveJob => Option11;
+    [JsonIgnore]
+    public InstagramProviderProfileDeleteJob? ProfileDeleteJob => Option12;
+    [JsonIgnore]
+    public InstagramProviderPostEditJob? PostEditJob => Option13;
+    [JsonIgnore]
+    public InstagramProviderPostUnpublishJob? PostUnpublishJob => Option14;
+    [JsonIgnore]
+    public InstagramProviderQueueDeleteJob? QueueDeleteJob => Option15;
+    [JsonIgnore]
+    public InstagramProviderQueueDeleteAllJob? QueueDeleteAllJob => Option16;
+    [JsonIgnore]
+    public InstagramProviderAdCopyJob? AdCopyJob => Option17;
+    [JsonIgnore]
+    public InstagramProviderAdSetCopyJob? AdSetCopyJob => Option18;
+    [JsonIgnore]
+    public InstagramProviderCampaignCopyJob? CampaignCopyJob => Option19;
+    [JsonIgnore]
+    public InstagramProviderCampaignStatusChangeJob? CampaignStatusChangeJob => Option20;
+    [JsonIgnore]
+    public InstagramProviderAdChangeConfirmationsJob? AdChangeConfirmationsJob => Option21;
+    [JsonIgnore]
+    public InstagramProviderAdsSyncJob? AdsSyncJob => Option22;
+    [JsonIgnore]
+    public InstagramProviderPostBulkUploadJob? PostBulkUploadJob => Option23;
+    [JsonIgnore]
+    public InstagramProviderPostBulkDeleteJob? PostBulkDeleteJob => Option24;
+    [JsonIgnore]
+    public InstagramProviderQueueReshuffleJob? QueueReshuffleJob => Option25;
+    [JsonIgnore]
+    public InstagramProviderYouTubeVideoEditJob? YouTubeVideoEditJob => Option26;
+    [JsonIgnore]
+    public InstagramProviderProductStateChangeJob? ProductStateChangeJob => Option27;
+    [JsonIgnore]
+    public InstagramProviderProductTagsChangeJob? ProductTagsChangeJob => Option28;
+    [JsonIgnore]
+    public InstagramProviderCollectionProductsChangeJob? CollectionProductsChangeJob => Option29;
+    [JsonIgnore]
+    public InstagramProviderOrderEditJob? OrderEditJob => Option30;
+    [JsonIgnore]
+    public InstagramProviderOrderCancelJob? OrderCancelJob => Option31;
+    [JsonIgnore]
+    public InstagramProviderCatalogSyncRunJob? CatalogSyncRunJob => Option32;
+    [JsonIgnore]
+    public InstagramProviderMetricReportJob? MetricReportJob => Option33;
+    [JsonIgnore]
+    public InstagramProviderAdCreateJob? AdCreateJob => Option34;
+    [JsonIgnore]
+    public InstagramProviderAdBoostJob? AdBoostJob => Option35;
+    [JsonIgnore]
+    public InstagramProviderAdMessagingJob? AdMessagingJob => Option36;
+    [JsonIgnore]
+    public InstagramProviderAdVideoUploadJob? AdVideoUploadJob => Option37;
+    [JsonIgnore]
+    public InstagramProviderCreatorAdsLaunchJob? CreatorAdsLaunchJob => Option38;
+    [JsonIgnore]
+    public InstagramProviderTeamMemberRemovalJob? TeamMemberRemovalJob => Option39;
+    [JsonIgnore]
+    public InstagramProviderSupportRunJob? SupportRunJob => Option40;
+    [JsonIgnore]
+    public InstagramProviderConversionAuditScanJob? ConversionAuditScanJob => Option41;
+    [JsonIgnore]
+    public InstagramProviderAutomationApprovalJob? AutomationApprovalJob => Option42;
+    [JsonIgnore]
+    public InstagramProviderMentionsSyncJob? MentionsSyncJob => Option43;
+    [JsonIgnore]
+    public InstagramProviderConversionsSendJob? ConversionsSendJob => Option44;
+    [JsonIgnore]
+    public InstagramProviderNegativeKeywordsWriteJob? NegativeKeywordsWriteJob => Option45;
+    [JsonIgnore]
+    public InstagramProviderWonDealsBackfillJob? WonDealsBackfillJob => Option46;
+    [JsonIgnore]
+    public InstagramProviderPostBulkValidationJob? PostBulkValidationJob => Option47;
+    [JsonIgnore]
+    public InstagramProviderManagedAdAccountStopDeliveryJob? ManagedAdAccountStopDeliveryJob => Option48;
+    [JsonIgnore]
+    public InstagramProviderManagedAdReviewRecheckJob? ManagedAdReviewRecheckJob => Option49;
+    [JsonIgnore]
+    public InstagramProviderCommentAutomationRewindJob? CommentAutomationRewindJob => Option50;
+    [JsonIgnore]
+    public InstagramProviderLogExportJob? LogExportJob => Option51;
     public JsonElement? Unknown { get; private init; }
 
     internal static InstagramProviderJob FromOption1(InstagramProviderPublishJob value) => new() { Option1 = value };

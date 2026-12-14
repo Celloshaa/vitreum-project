@@ -56,7 +56,7 @@ public sealed class InstagramMentionsController(VitreumRequestSession sessions, 
         ForTenant(ValidId(jobId), async tenantId =>
         {
             var result = await operations.ReadAsync(tenantId, new MentionsSyncStatus(jobId), cancellationToken: cancellationToken);
-            var job = result.RequirePayload<InstagramProviderJob>().Option42 ?? throw new SocialProviderException("instagram_mention_sync_not_found");
+            var job = result.RequirePayload<InstagramProviderJob>().MentionsSyncJob ?? throw new SocialProviderException("instagram_mention_sync_not_found");
             return new InstagramMentionSyncReport(job.Status.Value, job.Progress.Done, job.Progress.Total,
                 job.Errors.Select(error => error.Code).ToArray());
         }, cancellationToken);

@@ -93,7 +93,7 @@ public sealed class InstagramExternalPostsController(VitreumRequestSession sessi
         try
         {
             var result = await operations.ReadAsync(principal.Value.TenantId, new ExternalPostsSyncStatus(jobId), cancellationToken: cancellationToken);
-            var job = result.RequirePayload<InstagramProviderJob>().Option2;
+            var job = result.RequirePayload<InstagramProviderJob>().ExternalPostsSyncJob;
             if (job is null)
                 return StatusCode(503);
             return new InstagramExternalPostsSyncReport(job.Status.Value, job.Progress.Done, job.Progress.Total,
