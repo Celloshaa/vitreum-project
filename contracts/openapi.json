@@ -1307,6 +1307,54 @@
         }
       }
     },
+    "/api/admin/instagram/posts/{postId}/actions": {
+      "post": {
+        "tags": [
+          "InstagramPublishing"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/posts/publishing-quota": {
       "get": {
         "tags": [
@@ -2251,6 +2299,30 @@
           },
           "clearIceBreakers": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPostAction": {
+        "enum": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
+      "Vitreum.Admin.InstagramPostActionRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostAction"
           }
         },
         "additionalProperties": false

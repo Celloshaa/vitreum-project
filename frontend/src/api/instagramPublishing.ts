@@ -37,6 +37,15 @@ export function changeInstagramPostRecycling(postId: string, request: InstagramP
   }), "The Instagram repost schedule could not be confirmed.");
 }
 
+export type InstagramPostAction = NonNullable<components["schemas"]["Vitreum.Admin.InstagramPostActionRequest"]["action"]>;
+
+export function changeInstagramPost(postId: string, action: InstagramPostAction, requestId: string) {
+  return requireData(api.POST("/api/admin/instagram/posts/{postId}/actions", {
+    params: { path: { postId } },
+    body: { action, requestId }
+  }), "The Instagram post action could not be confirmed.");
+}
+
 export function readDailyInstagramUsage(date: string) {
   return requireData(
     api.GET("/api/admin/instagram/posts/daily-usage", { params: { query: date ? { date } : {} } }),

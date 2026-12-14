@@ -11001,9 +11001,9 @@
       "method": "POST",
       "path": "/posts/{postId}/platform-deletions",
       "providerStatus": "current_openapi",
-      "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "customerUsable": false,
+      "status": "provider_restricted",
+      "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostPlatformDeletion"
@@ -11024,8 +11024,8 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "provider_restricted",
+          "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram."
         },
         {
           "field": "header.idempotency-key",
@@ -11034,8 +11034,8 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "provider_restricted",
+          "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram."
         },
         {
           "field": "platform",
@@ -11059,16 +11059,16 @@
               "slack"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "provider_restricted",
+          "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram."
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "provider_restricted",
+          "reason": "The operation description explicitly says Instagram returns HTTP 400 because Instagram does not let apps delete published posts. The shared request enum still includes instagram."
         }
       ]
     },
@@ -11079,8 +11079,8 @@
       "path": "/posts/{postId}/retries",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostRetry"
@@ -11092,17 +11092,22 @@
           "entryPoint": "RetryPost"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Manage post",
+      "tests": [
+        "PublishingPostActionsUseTheBoundOperatingPlane",
+        "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
+        "changes published Instagram comment settings through the post action"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "postId"
         },
         {
           "field": "platforms",
@@ -11110,8 +11115,9 @@
             "type": "array",
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "Bound Instagram destination"
         },
         {
           "field": "platforms[]",
@@ -11121,8 +11127,9 @@
               "platform"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "Bound Instagram destination"
         },
         {
           "field": "platforms[].platform",
@@ -11130,16 +11137,18 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "Constant instagram"
         },
         {
           "field": "platforms[].accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },
@@ -12495,8 +12504,8 @@
       "path": "/posts/{postId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The customer can remove an unpublished provider post or stop pending destinations. The provider preserves any already-published Instagram copy.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePost"
@@ -12508,17 +12517,22 @@
           "entryPoint": "DeletePost"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Manage post",
+      "tests": [
+        "PublishingPostActionsUseTheBoundOperatingPlane",
+        "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
+        "changes published Instagram comment settings through the post action"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The customer can remove an unpublished provider post or stop pending destinations. The provider preserves any already-published Instagram copy.",
+          "vitreumField": "postId"
         }
       ]
     },
@@ -15579,8 +15593,8 @@
       "path": "/posts/{postId}/hide",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Hide a post from Zernio without deleting it from any platform. A typed adapter already exists. The customer or operator path remains open.",
+      "status": "implemented",
+      "reason": "The customer can permanently hide a provider post record from publishing history. A hidden scheduled post retains its schedule.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "hidePost",
@@ -15594,17 +15608,22 @@
           "entryPoint": "HidePostFromPublishingHistory"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Manage post",
+      "tests": [
+        "PublishingPostActionsUseTheBoundOperatingPlane",
+        "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
+        "changes published Instagram comment settings through the post action"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The customer can permanently hide a provider post record from publishing history. A hidden scheduled post retains its schedule.",
+          "vitreumField": "postId"
         }
       ]
     },
@@ -25217,8 +25236,8 @@
       "path": "/posts/{postId}/comment-settings",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePostCommentSettings"
@@ -25230,17 +25249,22 @@
           "entryPoint": "SetPostCommentSettings"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ChangePost → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Manage post",
+      "tests": [
+        "PublishingPostActionsUseTheBoundOperatingPlane",
+        "RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount",
+        "changes published Instagram comment settings through the post action"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
+          "vitreumField": "postId"
         },
         {
           "field": "platform",
@@ -25248,24 +25272,27 @@
             "type": "string",
             "const": "instagram"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
+          "vitreumField": "Constant instagram"
         },
         {
           "field": "accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "enabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
+          "vitreumField": "InstagramPostAction.EnableComments / DisableComments"
         }
       ]
     },

@@ -20,6 +20,7 @@ import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramCollaborations } from "./InstagramCollaborations";
+import { InstagramPostActions } from "./InstagramPostActions";
 import { InstagramPostRecycling } from "./InstagramPostRecycling";
 import { InstagramComments } from "./InstagramComments";
 import { InstagramPublishingTags, readPublishingTags } from "./InstagramPublishingTags";
@@ -476,6 +477,7 @@ export default function InstagramPublishingPage() {
                   <li className="rounded-xl border border-white/15 p-3" key={post.id}>
                     <p>{post.text || "Media post"}</p>
                     <p className="text-sm text-foreground/65">{post.status}</p>
+                    {post.id && post.status && <InstagramPostActions postId={post.id} status={post.status} fieldClass={fieldClass} />}
                     {post.id && post.status === "pending_approval" && <InstagramPostReview postId={post.id} />}
                     {post.id && ["published", "draft", "scheduled", "failed", "partial", "cancelled"].includes(post.status ?? "") &&
                       <InstagramPostRecycling postId={post.id} fieldClass={fieldClass} />}

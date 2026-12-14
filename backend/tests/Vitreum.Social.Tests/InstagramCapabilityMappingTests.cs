@@ -196,6 +196,24 @@ public sealed class InstagramCapabilityMappingTests
     }
 
     [Fact]
+    public void RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount()
+    {
+        var retry = ZernioOperatingPort.Map("bound-account", "profile", new RetryPost("post"));
+        var comments = ZernioOperatingPort.Map("bound-account", "profile", new SetPostCommentSettings("post", false));
+        var target = JsonSerializer.SerializeToElement(retry.Body, ZernioV2Client.JsonOptions).GetProperty("platforms")[0];
+        var settings = JsonSerializer.SerializeToElement(comments.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal("createPostRetry", retry.Operation);
+        Assert.Equal("/posts/post/retries", retry.Path);
+        Assert.Equal("instagram", target.GetProperty("platform").GetString());
+        Assert.Equal("bound-account", target.GetProperty("accountId").GetString());
+        Assert.Equal("updatePostCommentSettings", comments.Operation);
+        Assert.Equal("/posts/post/comment-settings", comments.Path);
+        Assert.Equal("instagram", settings.GetProperty("platform").GetString());
+        Assert.Equal("bound-account", settings.GetProperty("accountId").GetString());
+        Assert.False(settings.GetProperty("enabled").GetBoolean());
+    }
+
+    [Fact]
     public void ReelPublishesTypedOptionsAndKeepsBoundDestination()
     {
         var post = new InstagramPost("caption", InstagramPostKind.Reel,

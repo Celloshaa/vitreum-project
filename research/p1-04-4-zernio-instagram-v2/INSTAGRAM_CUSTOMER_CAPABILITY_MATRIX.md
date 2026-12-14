@@ -12,13 +12,13 @@ The current provider contract confirms Facebook Login restrictions on sounds, co
 
 | Matrix status | Operations |
 | --- | ---: |
-| Implemented in source | 26 |
-| Missing customer or operator coverage | 134 |
+| Implemented in source | 30 |
+| Missing customer or operator coverage | 129 |
 | Operator scope, disposition open | 30 |
 | Other platforms | 17 |
-| Provider-restricted | 2 |
+| Provider-restricted | 3 |
 
-The customer paths include the publishing composer, hashtag and Reel audio discovery, collaboration invites, post review, organic comments, and the Instagram inbox. The inbox path covers conversation search, message search, interactive replies, download-link refresh, reactions, archive, reopen, read receipts, and messaging-profile settings. Organic comment moderation respects the provider’s per-comment affordances. Meta ad comments are still open.
+The customer paths include the publishing composer, hashtag and Reel audio discovery, collaboration invites, post review, organic comments, and the Instagram inbox. The inbox path covers conversation search, message search, interactive replies, download-link refresh, reactions, archive, reopen, read receipts, and messaging-profile settings. Organic comment moderation respects the provider’s per-comment affordances. The publishing history offers retry on the existing Instagram destination, permanent hide, removal of unpublished provider posts, and comment controls on published posts. The provider says removing a live Instagram post returns HTTP 400, even though its shared request enum includes Instagram. Meta ad comments are still open.
 
 The 65 legacy exclusions and 25 catalog-only rows were rechecked against v2 OpenAPI version `2.20261214.10925`. The JSON inventory records the current provider operation on each reviewed row. It keeps shared capabilities open when the provider supports an Instagram use, including branded-content permissions, paid Meta delivery, catalog sync, post import, and the Instagram automation lifecycle. The Google Ads and LinkedIn conversion-destination operation accepts only those ad platforms. Instagram repost scheduling now reaches the existing typed PATCH and DELETE mappings from Publishing, including interval, first eligible date, copy and date limits, and alternate captions.
 

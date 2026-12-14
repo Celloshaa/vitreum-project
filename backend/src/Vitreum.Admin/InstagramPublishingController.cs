@@ -8,6 +8,8 @@ namespace Vitreum.Admin;
 public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post);
 public sealed record InstagramPublishReceipt(string State);
 public sealed record InstagramPostRecyclingRequest(Guid RequestId, InstagramPostRecycling? Settings, bool Stop = false);
+public enum InstagramPostAction { Retry, HideFromHistory, DeleteUnpublished, EnableComments, DisableComments }
+public sealed record InstagramPostActionRequest(Guid RequestId, InstagramPostAction? Action);
 public sealed record InstagramPostReviewDecision(Guid RequestId, bool? Approve, string? Comment);
 public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, long Remaining, DateTimeOffset ResetsAt);
 public sealed record InstagramPublishingQuota(bool CanPostMore, decimal Used, decimal Limit, decimal WindowSeconds);
@@ -127,7 +129,7 @@ public sealed class InstagramPublishingController(
         if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
             return StatusCode(403);
         if (decision.RequestId == Guid.Empty || decision.Approve is not { } approve || decision.Comment?.Length > 2000 ||
-            postId.Length is < 1 or > 128 || postId.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('_' or '-')))
+            !ValidPostId(postId))
             return BadRequest();
         return await WritePostCommand(principal.Value.TenantId, $"admin.customer.post-review:{decision.RequestId:N}",
             new ReviewPost(postId, approve, decision.Comment), cancellationToken);
@@ -145,7 +147,7 @@ public sealed class InstagramPublishingController(
         if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
             return StatusCode(403);
         if (request.RequestId == Guid.Empty || request.Stop == (request.Settings is not null) ||
-            postId.Length is < 1 or > 128 || postId.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not ('_' or '-')))
+            !ValidPostId(postId))
             return BadRequest();
         if (request.Settings?.CaptionVariations?.Any(caption => string.IsNullOrWhiteSpace(caption) || caption.Length > 2200) == true)
             return BadRequest();
@@ -155,6 +157,38 @@ public sealed class InstagramPublishingController(
         return await WritePostCommand(principal.Value.TenantId, $"admin.customer.post-recycling:{request.RequestId:N}",
             command, cancellationToken);
     }
+
+    [HttpPost("{postId}/actions")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramPublishReceipt>> ChangePost(string postId,
+        [FromBody] InstagramPostActionRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty || !ValidPostId(postId))
+            return BadRequest();
+
+        InstagramCommand? command = request.Action switch
+        {
+            InstagramPostAction.Retry => new RetryPost(postId),
+            InstagramPostAction.HideFromHistory => new HidePostFromPublishingHistory(postId),
+            InstagramPostAction.DeleteUnpublished => new DeletePost(postId),
+            InstagramPostAction.EnableComments => new SetPostCommentSettings(postId, true),
+            InstagramPostAction.DisableComments => new SetPostCommentSettings(postId, false),
+            _ => null
+        };
+        if (command is null)
+            return BadRequest();
+        return await WritePostCommand(principal.Value.TenantId, $"admin.customer.post-action:{request.RequestId:N}",
+            command, cancellationToken);
+    }
+
+    private static bool ValidPostId(string postId) =>
+        postId.Length is >= 1 and <= 128 && postId.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '_' or '-');
 
     private async Task<ActionResult<InstagramPublishReceipt>> WritePostCommand(
         Guid tenantId, string commandIdentity, InstagramCommand command, CancellationToken cancellationToken)
@@ -168,7 +202,7 @@ public sealed class InstagramPublishingController(
         {
             return NotFound();
         }
-        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required" or "invalid_resource_state")
+        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required" or "invalid_resource_state" or "duplicate_content")
         {
             return Conflict();
         }

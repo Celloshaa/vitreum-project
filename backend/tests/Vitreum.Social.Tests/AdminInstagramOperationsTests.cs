@@ -253,6 +253,35 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.Equal($"admin.customer.post-recycling:{stop.RequestId:N}", probe.CommandIdentity);
     }
 
+    [Theory]
+    [InlineData(InstagramPostAction.Retry, typeof(RetryPost))]
+    [InlineData(InstagramPostAction.HideFromHistory, typeof(HidePostFromPublishingHistory))]
+    [InlineData(InstagramPostAction.DeleteUnpublished, typeof(DeletePost))]
+    [InlineData(InstagramPostAction.EnableComments, typeof(SetPostCommentSettings))]
+    [InlineData(InstagramPostAction.DisableComments, typeof(SetPostCommentSettings))]
+    public async Task PublishingPostActionsUseTheBoundOperatingPlane(InstagramPostAction action, Type commandType)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        var request = new InstagramPostActionRequest(Guid.NewGuid(), action);
+        Assert.IsType<BadRequestResult>((await controller.ChangePost("post_123", request with { Action = null }, ct)).Result);
+        Assert.Null(probe.Command);
+        Assert.Equal("confirmed", (await controller.ChangePost("post_123", request, ct)).Value?.State);
+        Assert.Equal(commandType, probe.Command?.GetType());
+        if (probe.Command is SetPostCommentSettings settings)
+            Assert.Equal(new SetPostCommentSettings("post_123", action == InstagramPostAction.EnableComments), settings);
+        Assert.Equal($"admin.customer.post-action:{request.RequestId:N}", probe.CommandIdentity);
+    }
+
     [Fact]
     public async Task InboxCustomerActionsUseSeparateIdempotentCommands()
     {
