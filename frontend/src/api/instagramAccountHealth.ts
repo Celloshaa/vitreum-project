@@ -24,3 +24,15 @@ export function repairInstagramEventDelivery(requestId: string) {
   return requireData(api.POST("/api/admin/instagram/account-health/event-delivery/repairs", { body: { requestId } }),
     "Instagram event delivery repair could not be confirmed.");
 }
+
+export function updateInstagramAccountSettings(requestId: string, displayName?: string, username?: string) {
+  return requireData(api.PATCH("/api/admin/instagram/account-health/settings", {
+    body: { requestId, displayName, username }
+  }), "Instagram connection labels could not be updated.");
+}
+
+export function getInstagramAccountContact(userId: string, refresh = false) {
+  return requireData(api.GET("/api/admin/instagram/account-health/contacts/{userId}", {
+    params: { path: { userId }, query: { refresh } }
+  }), "Instagram contact relationship could not be loaded.");
+}

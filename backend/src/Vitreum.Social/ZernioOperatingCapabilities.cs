@@ -5,6 +5,9 @@ internal sealed partial class ZernioOperatingPort
     internal static (HttpMethod Method, string Path, string Operation, object? Body) Map(string accountId, string profileId, InstagramCommand command) => command switch
     {
         RepairWebhookSubscription => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/webhook-subscription/repairs", "createWebhookSubscriptionRepair", null),
+        // Zernio: updateAccount — PATCH /accounts/{accountId}.
+        // Use: Updates this bound account's display-name/username overrides, not its Instagram profile; send at least one 1–255 character field.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=updateAccount
         UpdateAccountSettings c => (HttpMethod.Patch, $"/accounts/{Escape(accountId)}", "updateAccount",
             new { c.DisplayName, c.Username }),
         UpdateMessagingProfileSettings c => (HttpMethod.Patch, $"/accounts/{Escape(accountId)}/messaging-profile",
@@ -104,6 +107,11 @@ internal sealed partial class ZernioOperatingPort
 
     private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
+        if (command is UpdateAccountSettings settings &&
+            ((settings.DisplayName is null && settings.Username is null) ||
+             settings.DisplayName is { } display && (string.IsNullOrWhiteSpace(display) || display.Length > 255) ||
+             settings.Username is { } username && (string.IsNullOrWhiteSpace(username) || username.Length > 255)))
+            throw Refused("instagram_account_settings_invalid");
         var commentId = command switch
         {
             ReplyComment reply => reply.CommentId,
@@ -246,6 +254,13 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
+        if (command is UpdateAccountSettings)
+        {
+            var account = projection.RequirePayload<InstagramProviderAccount>();
+            if (account.Id != accountId || account.ProfileId != profileId || account.Platform != "instagram")
+                throw Refused("instagram_account_scope_mismatch");
+            return new(account.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
         if (command is BeginUpload)
         {
             var upload = projection.RequirePayload<InstagramProviderMediaUpload>();
@@ -377,6 +392,9 @@ internal sealed partial class ZernioOperatingPort
         CheckAccountHealth => ($"/accounts/{Escape(accountId)}/health-checks", "createAccountHealthCheck"),
         AccountPosts => ($"/accounts/{Escape(accountId)}/posts", "listAccountPosts"),
         AccountStories => ($"/accounts/{Escape(accountId)}/stories", "listAccountStories"),
+        // Zernio: getAccountRelationship — GET /accounts/{accountId}/relationships/{userId}.
+        // Use: Reads the bound account's message/comment author relationship; Meta needs prior DM consent and may return an unknown result.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getAccountRelationship
         AccountRelationship { UserId: { } userId } => ($"/accounts/{Escape(accountId)}/relationships/{Escape(userId)}", "getAccountRelationship"),
         AccountMention c => ($"/accounts/{Escape(accountId)}/mentions/{Escape(c.MentionId)}", "getAccountMention"),
         AccountMentions => ($"/accounts/{Escape(accountId)}/mentions", "listAccountMentions"),
@@ -449,7 +467,7 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_relationship_participant_unavailable");
                 request = relationshipRequest with { UserId = thread.ParticipantId, ConversationId = null };
             }
-            else if (string.IsNullOrWhiteSpace(relationshipRequest.UserId))
+            else if (relationshipRequest.UserId is not { Length: >= 1 and <= 30 } userId || !userId.All(char.IsAsciiDigit))
                 throw Refused("instagram_relationship_invalid_scope");
         }
         var mapped = MapRead(accountId, profileId, request);

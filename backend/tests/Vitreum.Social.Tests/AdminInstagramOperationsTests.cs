@@ -28,6 +28,45 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task AccountLabelsAndStandaloneContactsUseTheSessionBoundOperatingPlane()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramAccountHealthController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var request = new InstagramAccountSettingsRequest(Guid.NewGuid(), "Shop", "shop-label");
+        Assert.IsType<UnauthorizedResult>((await controller.UpdateSettings(request, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.UpdateSettings(request, ct)).Result).StatusCode);
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.Contact("123", true, ct)).Result).StatusCode);
+        Assert.Null(probe.Command);
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        Assert.IsType<BadRequestResult>((await controller.UpdateSettings(new(Guid.NewGuid()), ct)).Result);
+        Assert.IsType<BadRequestResult>((await controller.Contact("../other", false, ct)).Result);
+        await controller.UpdateSettings(request, ct);
+        Assert.Equal(new UpdateAccountSettings("Shop", "shop-label"), probe.Command);
+        Assert.Equal($"admin.customer.account-settings:{request.RequestId:N}", probe.CommandIdentity);
+        await controller.UpdateSettings(request, ct);
+        Assert.Equal($"admin.customer.account-settings:{request.RequestId:N}", probe.CommandIdentity);
+        using var payload = JsonDocument.Parse("""
+            {"userId":"123","accountId":"own","isFollower":null,"isFollowedByAccount":null,"followerCount":null,
+             "isVerified":null,"username":null,"name":null,"unavailableReason":"consent_required"}
+            """);
+        probe.Result = new("getAccountRelationship", InstagramProviderResponseRegistry.DeserializeResponse("getAccountRelationship", payload.RootElement));
+        var contact = (await controller.Contact("123", true, ct)).Value;
+        Assert.Equal(new AccountRelationship(UserId: "123", Refresh: true), probe.Read);
+        Assert.Null(contact!.IsFollower);
+        Assert.Equal("consent_required", contact.UnavailableReason);
+    }
+
+    [Fact]
     public async Task AdminUsesTenantBoundTypedOperationsAndPreservesCommandIdentity()
     {
         var cancellation = TestContext.Current.CancellationToken;

@@ -1133,6 +1133,56 @@ public sealed class SocialTransportTests
         adapter.Read("account",string.Empty,new Job("job/x"),new("opaque+/=",25));
         Assert.EndsWith("/jobs/job%2Fx",handler.Path);
     }
+    [Fact]
+    public void AccountOverridesRequireValidFieldsAndMatchingProviderConfirmation()
+    {
+        var payload = """{"id":"own","platform":"instagram","profileId":"profile","platformUserId":"1234567890","username":"shop","displayName":"Shop label","profilePicture":null,"profileUrl":"https://www.instagram.com/shop/","status":"connected","parkedAt":null,"platformStatus":"active","parentAccountId":null,"isActive":true,"needsReconnection":false,"tokenExpiresAt":"2026-12-11T10:00:00.000Z","isEnabled":true,"managedByZernio":false,"requestedScopeAreas":null,"oauthAppId":null,"rateLimitedUntil":null,"messagingRestriction":null,"xCapabilities":null,"xCapabilitiesAutoDisabled":null,"createdAt":"2026-10-01T09:00:00.000Z","updatedAt":"2026-12-03T16:42:10.000Z"}""";
+        var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        foreach (var command in new[] { new UpdateAccountSettings(), new UpdateAccountSettings(DisplayName: " "),
+                     new UpdateAccountSettings(Username: new string('x', 256)) })
+            Assert.Equal("instagram_account_settings_invalid",
+                Assert.Throws<SocialProviderException>(() => adapter.Execute("own", "profile", command, "key")).Code);
+        Assert.Equal(0, handler.Calls);
+        var saved = adapter.Execute("own", "profile", new UpdateAccountSettings("Shop label", "shop"), "stable-key");
+        Assert.Equal("own", saved.ResourceId);
+        Assert.Equal("succeeded", saved.State);
+        Assert.Null(saved.Result);
+        Assert.Equal(HttpMethod.Patch, handler.Method);
+        Assert.EndsWith("/accounts/own", handler.Path);
+        Assert.Equal("stable-key", handler.Key);
+        using var body = JsonDocument.Parse(handler.Body!);
+        Assert.Equal("Shop label", body.RootElement.GetProperty("displayName").GetString());
+        Assert.Equal("shop", body.RootElement.GetProperty("username").GetString());
+        Assert.Equal("instagram_account_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Execute("other", "profile", new UpdateAccountSettings("Shop"), "other-key")).Code);
+        Assert.Equal("instagram_account_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Execute("own", "other-profile", new UpdateAccountSettings("Shop"), "other-key")).Code);
+    }
+
+    [Fact]
+    public void CommentAuthorRelationshipPreservesUnknownConsentAndRejectsMismatchedAccounts()
+    {
+        const string payload = """
+            {"userId":"1312733120229708","accountId":"own","isFollower":null,"isFollowedByAccount":null,"followerCount":null,
+             "isVerified":null,"username":null,"name":null,"unavailableReason":"consent_required"}
+            """;
+        var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Equal("instagram_relationship_invalid_scope", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("own", "profile", new AccountRelationship(UserId: "../other"), new())).Code);
+        Assert.Equal(0, handler.Calls);
+        var query = new AccountRelationship(UserId: "1312733120229708", Refresh: true);
+        var result = adapter.Read("own", "profile", query, new()).RequirePayload<InstagramProviderAccountRelationship>();
+        Assert.Null(result.IsFollower);
+        Assert.Equal("consent_required", result.UnavailableReason);
+        Assert.EndsWith("/accounts/own/relationships/1312733120229708?refresh=true", handler.Path);
+        Assert.Equal("instagram_relationship_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("other", "profile", query, new())).Code);
+        Assert.Equal("instagram_relationship_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("own", "profile", query with { UserId = "999" }, new())).Code);
+    }
+
     private static ZernioV2Client Client(Handler handler, SocialRequestBudget budget) => new(new Factory(handler),ZernioV2Contract.FromConfiguration(
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["ZERNIO_API_KEY"] = "test" }).Build()),budget);
     private sealed class Factory(Handler handler) : IHttpClientFactory { public HttpClient CreateClient(string name) => new(handler,false); }

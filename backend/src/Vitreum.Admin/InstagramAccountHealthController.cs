@@ -22,6 +22,9 @@ public sealed record InstagramDeliverySubscription(bool AppSubscribed, IReadOnly
 public sealed record InstagramDeliveryRepairRequest(Guid RequestId);
 public sealed record InstagramDeliveryRepairReceipt(string State);
 
+public sealed record InstagramAccountSettingsRequest(Guid RequestId, string? DisplayName = null, string? Username = null);
+public sealed record InstagramAccountSettingsReceipt(string State);
+
 [ApiController]
 [Route("api/admin/instagram/account-health")]
 public sealed class InstagramAccountHealthController(VitreumRequestSession sessions, AdminInstagramOperations operations) : AbpControllerBase
@@ -117,6 +120,60 @@ public sealed class InstagramAccountHealthController(VitreumRequestSession sessi
             var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.event-delivery-repair:{request.RequestId:N}",
                 new RepairWebhookSubscription(), cancellationToken);
             return new InstagramDeliveryRepairReceipt(result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
+    [HttpPatch("settings")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramAccountSettingsReceipt>> UpdateSettings(
+        [FromBody] InstagramAccountSettingsRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty || (request.DisplayName is null && request.Username is null) ||
+            request.DisplayName is { } display && (string.IsNullOrWhiteSpace(display) || display.Length > 255) ||
+            request.Username is { } username && (string.IsNullOrWhiteSpace(username) || username.Length > 255))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.account-settings:{request.RequestId:N}",
+                new UpdateAccountSettings(request.DisplayName, request.Username), cancellationToken);
+            return new InstagramAccountSettingsReceipt(result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
+    [HttpGet("contacts/{userId}")]
+    public async Task<ActionResult<InstagramInboxContact>> Contact(string userId, [FromQuery] bool refresh = false,
+        CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (userId.Length is < 1 or > 30 || !userId.All(char.IsAsciiDigit))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new AccountRelationship(UserId: userId, Refresh: refresh), cancellationToken: cancellationToken);
+            var contact = result.RequirePayload<InstagramProviderAccountRelationship>();
+            return new InstagramInboxContact(contact.Username, contact.Name, contact.IsFollower, contact.IsFollowedByAccount,
+                contact.FollowerCount, contact.IsVerified, contact.UnavailableReason);
         }
         catch (SocialProviderException error)
         {
