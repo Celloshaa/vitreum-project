@@ -498,14 +498,16 @@ public sealed class ZernioRestV2GatewayTests
             options = new[] { new { id = "option-1", name = "Instagram account", kind = "profile", detail = (string?)null,
                 pictureUrl = (string?)null, metadata = new { username = "vitreum_test", instagramAccountId = "ig-user", followers = 42, tasks = ConnectionTasks } } },
             error = status == "awaiting_selection" ? new { code = "options_truncated", message = "Choose an available account" } : null,
-            createdAt = "2026-12-14T00:00:00Z", expiresAt = "2026-12-14T03:00:00Z", authUrl = "https://zernio.com/connect/conn-1"
+            createdAt = "2026-12-14T00:00:00Z", expiresAt = "2026-12-14T03:00:00Z", authUrl = "https://connect.vitreum.example/connect/conn-1"
         });
 
     [Fact]
     public void ConnectionOptionsReachProviderWithoutChangingServerOwnedProfileAndRedirect()
     {
-        var f = CreateFixture();
+        var f = CreateFixture(new Dictionary<string, string?> { ["ZERNIO_CONNECT_DOMAIN"] = "connect.vitreum.example" });
         f.Handler.Enqueue(HttpStatusCode.OK, """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":null}}""");
+        f.Handler.Enqueue(HttpStatusCode.OK,
+            """{"data":[{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"active","connectEnabled":true,"ownershipVerified":true,"records":[],"activatedAt":"2026-12-10T00:01:00Z","createdAt":"2026-12-10T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
         f.Handler.Enqueue(HttpStatusCode.Created, ConnectionJson(status: "awaiting_authorization"));
         var result = f.Gateway.StartInstagramConnection("profile-1", "https://vitreum.example/instagram/callback", null, "expected-user",
             new(Login: InstagramConnectionLogin.Instagram, HostedSelection: false, ForceReauth: true, ExpectedUsername: "@vitreum_test",
