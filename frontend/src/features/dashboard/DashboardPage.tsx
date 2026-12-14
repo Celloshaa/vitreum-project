@@ -20,6 +20,7 @@ import {
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
+import { SummaryStat as Stat } from "@/shared/SummaryStat";
 
 function connectionMessage(error: unknown) {
   if (error instanceof AppError && error.code === "social.provider_billing_required") {
@@ -71,16 +72,6 @@ function SectionUnavailable({ children }: { children: ReactNode }) {
   return (
     <div className="vitreum-inset rounded-2xl px-4 py-5 text-sm leading-6 text-foreground/60" role="status">
       {children}
-    </div>
-  );
-}
-
-function Stat({ label, value, detail }: { label: string; value: ReactNode; detail?: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs font-medium uppercase tracking-[0.14em] text-foreground/45">{label}</p>
-      <p className="mt-1 text-xl font-semibold tracking-tight">{value}</p>
-      {detail ? <p className="mt-1 text-xs leading-5 text-foreground/50">{detail}</p> : null}
     </div>
   );
 }
