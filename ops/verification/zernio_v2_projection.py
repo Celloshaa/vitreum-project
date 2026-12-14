@@ -399,12 +399,12 @@ class Generator:
         # Empty schemas are intentionally open/provider-defined. Preserve them as typed opaque evidence.
         if schema == {} or set(schema.keys()) <= {"description", "title", "default", "examples"}:
             self.raw_fallbacks.append({"path": source_path, "reason": "provider schema is unconstrained"})
-            return TypeRef("JsonElement", raw_fallback=True)
+            return TypeRef("JsonElement", value_type=True, raw_fallback=True)
 
         self.raw_fallbacks.append(
             {"path": source_path, "reason": f"unsupported schema shape {sorted(schema.keys())}"}
         )
-        return TypeRef("JsonElement", raw_fallback=True)
+        return TypeRef("JsonElement", value_type=True, raw_fallback=True)
 
     def resolve_object_properties(self, type_name: str, schema: dict[str, Any], source_path: str) -> None:
         properties = schema.get("properties") or {}
