@@ -1007,8 +1007,8 @@
       "method": "POST",
       "path": "/webhooks",
       "requestBodyType": "InstagramProviderCreateWebhookRequest",
-      "requestBodySchemaSha256": "2a136feb6c3a5a135963afecd71add83960beda1d92bcae6d3b820569318d0ea",
-      "requestBodySchemaClosureSha256": "5acf7a918adfb5ed68f3a0d7046cc500086dcbf6effe4035ba1f208cf45e5d54",
+      "requestBodySchemaSha256": "440f9f31a1b6c6495fbb8e5c8c8eb3efb059018558b9fa658d4aaf8b84111aa3",
+      "requestBodySchemaClosureSha256": "1354ef04c069c4a8d57966efa93c6719a6e42e7e9a4c8f304c5fe9dbd43721a3",
       "responseType": "InstagramProviderCreatedWebhook",
       "itemType": "InstagramProviderCreatedWebhook",
       "responseSchemaSha256": "12ce4dd0c01508ab7bd031c728cbf106896664f9f7575d742ed7b030c376e108",
@@ -2533,8 +2533,8 @@
       "method": "PATCH",
       "path": "/webhooks/{webhookId}",
       "requestBodyType": "InstagramProviderUpdateWebhookRequest",
-      "requestBodySchemaSha256": "4d09edd03ef794e9f3d4e0e9d18880db28c8ceef9546d479787760684a162317",
-      "requestBodySchemaClosureSha256": "a6bad2661e2b19cdde5b28d3f29f2d5399406187224efe3f7cef17f7b05e2cc6",
+      "requestBodySchemaSha256": "2a47bb27155a6e0a678886e7bc2b864401f8641998312f86cd3ade2618ffb7fd",
+      "requestBodySchemaClosureSha256": "e5c60ff8854530c40091dbca12e3ce3cd141fdf5bb8a0d630bc67ac92067340b",
       "responseType": "InstagramProviderWebhook",
       "itemType": "InstagramProviderWebhook",
       "responseSchemaSha256": "39b8237aa77c0f1f0646062b7d83bcbd933d56fe1108777c9bb0ca9b40506366",
@@ -44404,8 +44404,8 @@
       "vitreumProperty": "Events",
       "csharpType": "List<InstagramProviderCreateWebhookRequestEventsItemValue>",
       "required": true,
-      "schemaSha256": "110e39e6df2462ba574e36036d5f34bdf31857fcc858eb37fd64e7c55fd480a2",
-      "schemaClosureSha256": "3b0655326bf2d2255892a2bb31b85dfcef4ea559197d12cf1c2cab2c221cf354",
+      "schemaSha256": "6778ac50d7cc4a110338670e35e7c4d633cb923520ea314700ecf9da374ab5cf",
+      "schemaClosureSha256": "a1211e82da4cfc491f9e50d413a49f68735e349147b105d553627390785ae236",
       "rawFallback": false
     },
     {
@@ -49992,8 +49992,8 @@
       "vitreumProperty": "Events",
       "csharpType": "List<InstagramProviderUpdateWebhookRequestEventsItemValue>?",
       "required": false,
-      "schemaSha256": "110e39e6df2462ba574e36036d5f34bdf31857fcc858eb37fd64e7c55fd480a2",
-      "schemaClosureSha256": "3b0655326bf2d2255892a2bb31b85dfcef4ea559197d12cf1c2cab2c221cf354",
+      "schemaSha256": "6778ac50d7cc4a110338670e35e7c4d633cb923520ea314700ecf9da374ab5cf",
+      "schemaClosureSha256": "a1211e82da4cfc491f9e50d413a49f68735e349147b105d553627390785ae236",
       "rawFallback": false
     },
     {
@@ -50349,6 +50349,6 @@
       "rawFallback": false
     }
   ],
-  "generatedSourceSha256": "593743d9da71279195a4e2fbf3dd67cc80012fdb154b9471857d737c3934a99d",
-  "selectedSchemaAggregateSha256": "b8740756cf07011397caf681b97d173e944f7501d55d94d23b4e302175858890"
+  "generatedSourceSha256": "0b90461b6b6735fd54969a5fcfcd9551308394fecbcb7eb6c513e4f2cd48f9bb",
+  "selectedSchemaAggregateSha256": "19626222a43a410bcc20158b7468d3f7f5b0652d4995769152f87cb95e2b8c62"
 }

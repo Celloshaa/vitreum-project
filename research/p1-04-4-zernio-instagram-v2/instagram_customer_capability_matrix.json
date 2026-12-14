@@ -11917,10 +11917,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhook",
-        "reviewedOpenApiVersion": "2.20261214.110610",
+        "reviewedOpenApiVersion": "2.20261214.112013",
         "operationSummary": "Create a webhook"
       },
-      "requestSha256": "6a1ad179a9b751eb594ff7bd69bcf22ecde283436e5b1a609be4af2e08eb1a36",
+      "requestSha256": "1c764c240e4f9b50c12db27ef6fa7178a0486962a1a4954345fc99263c831db4",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -25713,10 +25713,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWebhook",
-        "reviewedOpenApiVersion": "2.20261214.110610",
+        "reviewedOpenApiVersion": "2.20261214.112013",
         "operationSummary": "Update a webhook"
       },
-      "requestSha256": "6fbae6a4927af9edc3fdf26ff123c4a3a951969e476d8bb9802ba752e6e24c2b",
+      "requestSha256": "db53c8f5af48d293e1e622cf456e415856cdacd95e8f8b00b31c59f5aa98ba70",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,

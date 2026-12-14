@@ -2372,6 +2372,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AdChangeFailed = new("ad_change.failed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversationReferred = new("conversation.referred");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ConversionDelivered = new("conversion.delivered");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderCreateWebhookTestRequestEventValue>))]
@@ -4354,6 +4355,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AdChangeFailed = new("ad_change.failed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversationReferred = new("conversation.referred");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversionDelivered = new("conversion.delivered");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderUpdatedConversationStatusValue>))]

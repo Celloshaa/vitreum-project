@@ -974,6 +974,16 @@
       "providerPayload": "#/components/schemas/WebhookPayloadConversationStarted"
     },
     {
+      "event": "conversion.delivered",
+      "area": "conversion",
+      "classification": "outside_instagram_binding",
+      "reason": "Conversion delivery lifecycle, not an Instagram interaction delivery.",
+      "v1Subscription": false,
+      "v2Subscription": true,
+      "providerSummary": "A destination took a conversion when it was sent",
+      "providerPayload": "#/components/schemas/ConversionDeliveredWebhook"
+    },
+    {
       "event": "conversion.delivery_failed",
       "area": "conversion",
       "classification": "outside_instagram_binding",
