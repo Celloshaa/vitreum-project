@@ -11,7 +11,7 @@ internal static class ZernioReadParameters
         "listConnectionDomains" => ["limit", "cursor"],
         "getConnectionDomain" => [],
         "getConnection" => [],
-        "listAccounts" => ["limit", "cursor", "profileId", "platform", "status", "includeOverLimit", "include"],
+        "listAccounts" => ["limit", "cursor", "profileId", "platform", "status", "search", "category", "excludeHidden", "includeOverLimit", "include"],
         "listAccountHealth" => ["limit", "cursor", "profileId", "platform", "status", "include"],
         "getAccount" => ["include"],
         "getAccountHealth" => [],

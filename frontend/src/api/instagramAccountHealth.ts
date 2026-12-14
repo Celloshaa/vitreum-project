@@ -36,3 +36,17 @@ export function getInstagramAccountContact(userId: string, refresh = false) {
     params: { path: { userId }, query: { refresh } }
   }), "Instagram contact relationship could not be loaded.");
 }
+
+export function getInstagramConnection() {
+  return requireData(api.GET("/api/admin/instagram/connections/current"), "Instagram connection details could not be loaded.");
+}
+export function listInstagramConnections(status: string, search: string, excludeHidden: boolean, includeOverLimit: boolean, cursor?: string) {
+  return requireData(api.GET("/api/admin/instagram/connections", { params: { query: {
+    ...(status ? { status } : {}), ...(search ? { search } : {}), excludeHidden, includeOverLimit, ...(cursor ? { cursor } : {}), limit: 50
+  } } }), "Instagram connections could not be loaded.");
+}
+export function listInstagramConnectionHealth(status: string, cursor?: string) {
+  return requireData(api.GET("/api/admin/instagram/connections/health", { params: { query: {
+    ...(status ? { status } : {}), includeSummary: true, ...(cursor ? { cursor } : {}), limit: 50
+  } } }), "Instagram connection health could not be loaded.");
+}

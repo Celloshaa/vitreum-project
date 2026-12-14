@@ -1183,6 +1183,58 @@ public sealed class SocialTransportTests
             adapter.Read("own", "profile", query with { UserId = "999" }, new())).Code);
     }
 
+    [Fact]
+    public void ConnectionReadsPreserveScopeFiltersAndProviderPagination()
+    {
+        var payload = """{"id":"own","platform":"instagram","profileId":"profile","platformUserId":"1234567890","username":"shop","displayName":"Shop label","profilePicture":null,"profileUrl":"https://www.instagram.com/shop/","status":"connected","parkedAt":null,"platformStatus":"active","parentAccountId":null,"isActive":true,"needsReconnection":false,"tokenExpiresAt":"2026-12-11T10:00:00.000Z","isEnabled":true,"managedByZernio":false,"requestedScopeAreas":null,"oauthAppId":null,"rateLimitedUntil":null,"messagingRestriction":null,"xCapabilities":null,"xCapabilitiesAutoDisabled":null,"createdAt":"2026-10-01T09:00:00.000Z","updatedAt":"2026-12-03T16:42:10.000Z"}""";
+        var response = payload;
+        var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(response) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var account = adapter.Read("own", "profile", new AccountConnection(), new()).RequirePayload<InstagramProviderAccount>();
+        Assert.Equal("shop", account.Username);
+        Assert.Contains("include=permissions%2CinboundActivity%2Cprofile", handler.Path);
+        Assert.DoesNotContain("limit=", handler.Path);
+        Assert.Equal("instagram_account_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("other", "profile", new AccountConnection(), new())).Code);
+        var query = new AccountConnections("parked", "shop", true, true);
+        response = "{\"data\":[" + payload + "],\"pagination\":{\"nextCursor\":\"next+/=\",\"hasMore\":true}}";
+        var page = adapter.Read("own", "profile", query, new("opaque+/=", 7)).RequirePayload<InstagramProviderListAccountsResponse>();
+        Assert.Equal("next+/=", page.Pagination.NextCursor);
+        Assert.True(page.Pagination.HasMore);
+        foreach (var filter in new[] { "profileId=profile", "platform=instagram", "status=parked", "search=shop", "category=social", "excludeHidden=true", "includeOverLimit=true", "limit=7", "cursor=opaque%2B%2F%3D" })
+            Assert.Contains(filter, handler.Path);
+        response = response.Replace("\"profileId\":\"profile\"", "\"profileId\":\"foreign\"");
+        Assert.Equal("instagram_account_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("own", "profile", query, new())).Code);
+        var calls = handler.Calls;
+        Assert.Throws<SocialProviderException>(() => adapter.Read("own", "profile", new AccountConnections("unknown"), new()));
+        Assert.Throws<SocialProviderException>(() => adapter.Read("own", "profile", new AccountConnections(Search: " "), new()));
+        Assert.Equal(calls, handler.Calls);
+    }
+
+    [Fact]
+    public void ProfileHealthKeepsEmptyFilteredPagesAndSummaryPrecision()
+    {
+        var response = """{"data":[],"pagination":{"nextCursor":"next","hasMore":true},"summary":{"total":1000,"healthy":900,"warning":90,"error":10,"needsReconnect":10,"precision":"atLeast"}}""";
+        var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(response) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var page = adapter.Read("own", "profile", new AccountHealth("error", true), new()).RequirePayload<InstagramProviderListAccountHealthResponse>();
+        Assert.Empty(page.Data);
+        Assert.Equal("next", page.Pagination.NextCursor);
+        Assert.Equal("atLeast", page.Summary!.Precision.Value);
+        Assert.Contains("include=summary", handler.Path);
+        adapter.Read("own", "profile", new AccountHealth("error", true), new("next"));
+        Assert.DoesNotContain("include=", handler.Path);
+        response = "{\"data\":[" + """{"id":"own","platform":"instagram","username":"shop","displayName":null,"profileId":"profile","ownerUserId":"owner","status":"healthy","needsReconnect":false,"canPost":true,"canFetchAnalytics":true,"analyticsSupported":true,"scopeAreas":null,"tokenValid":true,"tokenExpiresAt":null,"tokenExpiresIn":null,"tokenNeedsRefresh":false,"issues":[],"messagingRestriction":null,"publishingRestriction":null,"analyticsSync":null,"analyticsOff":null,"inboundActivity":null,"coexistenceHistorySync":null,"postingDelay":null,"disconnectReason":null,"disconnectionType":null,"unhealthySince":null,"providerError":null}""" + "],\"pagination\":{\"nextCursor\":null,\"hasMore\":false}}";
+        Assert.Single(adapter.Read("own", "profile", new AccountHealth(), new()).RequirePayload<InstagramProviderListAccountHealthResponse>().Data);
+        response = response.Replace("\"profileId\":\"profile\"", "\"profileId\":\"foreign\"");
+        Assert.Equal("instagram_account_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("own", "profile", new AccountHealth(), new())).Code);
+        var calls = handler.Calls;
+        Assert.Throws<SocialProviderException>(() => adapter.Read("own", "profile", new AccountHealth("unknown"), new()));
+        Assert.Equal(calls, handler.Calls);
+    }
+
     private static ZernioV2Client Client(Handler handler, SocialRequestBudget budget) => new(new Factory(handler),ZernioV2Contract.FromConfiguration(
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["ZERNIO_API_KEY"] = "test" }).Build()),budget);
     private sealed class Factory(Handler handler) : IHttpClientFactory { public HttpClient CreateClient(string name) => new(handler,false); }

@@ -28,6 +28,40 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task ConnectionReadsUseOnlyTheAuthenticatedTenantAndTypedQueries()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramConnectionsController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        Assert.IsType<UnauthorizedResult>((await controller.Current(ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.Current(ct)).Result).StatusCode);
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        Assert.IsType<BadRequestResult>((await controller.List(limit: 101, cancellationToken: ct)).Result);
+        Assert.IsType<BadRequestResult>((await controller.Health(status: "unknown", cancellationToken: ct)).Result);
+        Assert.Null(probe.Read);
+        probe.Result = new("getAccount", new InstagramProviderAccount { Id = "own", Username = "shop", Status = new("connected"), PlatformStatus = new("active"), Permissions = ["instagram_basic"] });
+        Assert.Equal("shop", (await controller.Current(ct)).Value!.Username);
+        Assert.Equal(new AccountConnection(), probe.Read);
+        probe.Result = new("listAccounts", new InstagramProviderListAccountsResponse { Data = [], Pagination = new() { NextCursor = "next", HasMore = true } });
+        Assert.Equal("next", (await controller.List("parked", "shop", true, true, "cursor", 7, ct)).Value!.NextCursor);
+        Assert.Equal(new AccountConnections("parked", "shop", true, true), probe.Read);
+        Assert.Equal(new SocialPageRequest("cursor", 7), probe.Page);
+        probe.Result = new("listAccountHealth", new InstagramProviderListAccountHealthResponse { Data = [], Pagination = new() { NextCursor = "next", HasMore = true }, Summary = new() { Total = 1000, Precision = new("atLeast") } });
+        var health = (await controller.Health("error", true, cancellationToken: ct)).Value!;
+        Assert.Equal("atLeast", health.Summary!.Precision);
+        Assert.Equal("next", health.NextCursor);
+        Assert.Equal(new AccountHealth("error", true), probe.Read);
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl);
+    }
+
+    [Fact]
     public async Task AccountLabelsAndStandaloneContactsUseTheSessionBoundOperatingPlane()
     {
         var ct = TestContext.Current.CancellationToken;

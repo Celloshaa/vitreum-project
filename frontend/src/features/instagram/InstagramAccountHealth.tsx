@@ -5,6 +5,7 @@ import {
   checkInstagramAccountHealth, getInstagramAccountCapabilities, getInstagramAccountHealth,
   getInstagramEventDelivery, repairInstagramEventDelivery
 } from "@/api/instagramAccountHealth";
+import { InstagramConnections } from "./InstagramConnections";
 import { InstagramAccountSettings } from "./InstagramAccountSettings";
 import { ActionButton } from "@/shared/ActionButton";
 
@@ -12,7 +13,7 @@ export function InstagramAccountHealth({ username }: { username: string | null |
   const [open, setOpen] = useState(false);
   return <details className="text-left" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer">Instagram account health</summary>
-    {open && <><AccountHealthDetails username={username} /><InstagramAccountSettings /></>}
+    {open && <><AccountHealthDetails username={username} /><InstagramAccountSettings /><InstagramConnections /></>}
   </details>;
 }
 

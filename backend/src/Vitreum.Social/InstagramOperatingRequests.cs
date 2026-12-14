@@ -3,6 +3,9 @@ using System.Text.Json.Serialization;
 namespace Vitreum.Social;
 public abstract record InstagramRead;
 public abstract record InstagramCommand;
+public sealed record AccountConnection() : InstagramRead;
+public sealed record AccountConnections(string? Status = null, string? Search = null,
+    bool ExcludeHidden = false, bool IncludeOverLimit = false) : InstagramRead;
 public sealed record AccountCapabilities() : InstagramRead;
 public sealed record AccountHealth(string? Status = null, bool IncludeSummary = false) : InstagramRead;
 public sealed record BoundAccountHealth() : InstagramRead;

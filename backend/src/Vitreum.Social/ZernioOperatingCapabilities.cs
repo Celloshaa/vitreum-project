@@ -386,7 +386,18 @@ internal sealed partial class ZernioOperatingPort
     }
     internal static (string Path, string Operation) MapRead(string accountId, string profileId, InstagramRead request) => request switch
     {
+        // Zernio: getAccount — GET /accounts/{accountId}.
+        // Use: Reads the connected Instagram account, permissions and inbound activity without reconnecting it; requires the tenant-owned binding.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getAccount
+        AccountConnection => ($"/accounts/{Escape(accountId)}", "getAccount"),
+        // Zernio: listAccounts — GET /accounts.
+        // Use: Lists Instagram connections in the tenant-owned provider profile, including parked/over-limit accounts when requested; cursor queries must stay unchanged.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listAccounts
+        AccountConnections => ("/accounts", "listAccounts"),
         AccountCapabilities => ($"/accounts/{Escape(accountId)}/capabilities", "getAccountCapabilities"),
+        // Zernio: listAccountHealth — GET /account-health.
+        // Use: Reads tenant-profile Instagram health and optional first-page summary; status filtering can leave empty pages with a next cursor.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listAccountHealth
         AccountHealth => ("/account-health", "listAccountHealth"),
         BoundAccountHealth => ($"/accounts/{Escape(accountId)}/health", "getAccountHealth"),
         CheckAccountHealth => ($"/accounts/{Escape(accountId)}/health-checks", "createAccountHealthCheck"),
@@ -483,7 +494,30 @@ internal sealed partial class ZernioOperatingPort
             query["toDate"] = publishingPosts.To?.ToString("O");
             query["sort"] = publishingPosts.OldestFirst ? "scheduled-asc" : "scheduled-desc";
         }
-        if (request is AccountHealth health) { query["profileId"] = profileId; query["status"] = health.Status; query["include"] = health.IncludeSummary ? "summary" : null; }
+        if ((request is AccountConnection or AccountConnections or AccountHealth) && string.IsNullOrWhiteSpace(profileId))
+            throw Refused("instagram_account_scope_mismatch");
+        if (request is AccountConnection or AccountConnections)
+            query["include"] = "permissions,inboundActivity,profile";
+        if (request is AccountConnections connections)
+        {
+            if (connections.Status is not (null or "connected" or "disconnected" or "parked") ||
+                connections.Search is { Length: < 1 or > 100 } || connections.Search is not null && string.IsNullOrWhiteSpace(connections.Search))
+                throw Refused("instagram_account_query_invalid");
+            query["profileId"] = profileId;
+            query["status"] = connections.Status;
+            query["search"] = connections.Search;
+            query["category"] = "social";
+            query["excludeHidden"] = connections.ExcludeHidden ? "true" : "false";
+            query["includeOverLimit"] = connections.IncludeOverLimit ? "true" : "false";
+        }
+        if (request is AccountHealth health)
+        {
+            if (health.Status is not (null or "healthy" or "warning" or "error"))
+                throw Refused("instagram_account_query_invalid");
+            query["profileId"] = profileId;
+            query["status"] = health.Status;
+            query["include"] = health.IncludeSummary && page.Cursor is null ? "summary" : null;
+        }
         if (request is AccountStories stories)
         {
             if (!Enum.IsDefined(stories.Feed) || stories.RetainedLimit is < 1 or > 500 ||
@@ -620,6 +654,20 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is AccountConnection)
+            {
+                var connection = projected.RequirePayload<InstagramProviderAccount>();
+                if (connection.Id != accountId || connection.ProfileId != profileId || connection.Platform != "instagram" ||
+                    connection.Profile is { } profile && profile.Id != profileId)
+                    throw Refused("instagram_account_scope_mismatch");
+            }
+            // Profiles are created per tenant by InstagramConnectionService. Never accept a team-wide or other-platform response.
+            if (request is AccountConnections && projected.RequirePayload<InstagramProviderListAccountsResponse>().Data.Any(
+                    account => account.ProfileId != profileId || account.Platform != "instagram" ||
+                        account.Profile is { } profile && profile.Id != profileId) ||
+                request is AccountHealth && projected.RequirePayload<InstagramProviderListAccountHealthResponse>().Data.Any(
+                    account => account.ProfileId != profileId || account.Platform != "instagram"))
+                throw Refused("instagram_account_scope_mismatch");
             if (request is MediaUploadLink link && projected.RequirePayload<InstagramProviderMediaUploadLink>().Id != link.UploadLinkId)
                 throw Refused("instagram_media_upload_not_found");
             if (request is PostMetrics postReport)
