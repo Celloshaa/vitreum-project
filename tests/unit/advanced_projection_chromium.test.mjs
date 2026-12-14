@@ -253,13 +253,30 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   assert.equal(new URL(source.url()).pathname, "/next");
   t.diagnostic("Source and projection completed site-driven forward navigation");
 
-  const beforeResize = await source.evaluate(() => window.innerHeight);
+  // Read viewport state from Chromium directly after a document restore.
+  async function sourceViewport() {
+    const { result } = await sourceCdp.send("Runtime.evaluate", {
+      expression: '({ width: innerWidth, height: innerHeight, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches })',
+      returnByValue: true,
+    });
+    return result.value;
+  }
+  const beforeResize = await Promise.race([
+    sourceViewport(),
+    delay(5000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled after BFCache restore")),
+  ]);
+  assert.ok(beforeResize.height > 520);
   await viewer.setViewportSize({ width: 390, height: 520 });
-  await source.waitForFunction(previous => innerHeight < previous, beforeResize, { timeout: 8000 });
-  const mobileViewport = await source.evaluate(() => ({
-    width: innerWidth, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches,
-  }));
-  assert.deepEqual(mobileViewport, { width: 390, screenWidth: 390, coarsePointer: true });
+  const mobileViewport = await Promise.race([
+    eventually(async () => {
+      const viewport = await sourceViewport();
+      return viewport?.height < beforeResize.height ? viewport : undefined;
+    }, "Source viewport did not resize with the viewer", 40),
+    delay(7000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled during viewer resize")),
+  ]);
+  const { width, screenWidth, coarsePointer } = mobileViewport;
+  assert.deepEqual({ width, screenWidth, coarsePointer }, { width: 390, screenWidth: 390, coarsePointer: true });
+  t.diagnostic("Source followed the projected mobile viewport resize");
 
   await tap(dom.locator("#modal-open"));
   const modal = dom.locator("dialog[open]");
