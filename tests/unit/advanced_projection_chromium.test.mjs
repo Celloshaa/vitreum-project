@@ -160,6 +160,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   let backReply;
   let sourceHasInputFocus = false;
   let typedActions = 0;
+  const controlledTabs = new Set();
   viewer.on("websocket", socket => {
     socket.on("framesent", ({ payload }) => {
       if (typeof payload !== "string") return;
@@ -173,6 +174,10 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
       leaked ||= payload.includes(probeValue);
       const message = JSON.parse(payload);
       if (message.type === "focus" && message.focus?.start !== null && message.focus?.start !== undefined) sourceHasInputFocus = true;
+      if (message.type === "control") {
+        if (message.active) controlledTabs.add(message.target);
+        else controlledTabs.delete(message.target);
+      }
       if (message.type === "ack" && message.id === backCommand) backReply = message.ok ? "accepted" : message.code;
     });
   });
@@ -258,13 +263,33 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await eventually(async () => (await source.frameLocator('iframe[title="Same origin"]')
     .locator("#embedded-text").inputValue({ timeout: 1000 })) === "Same-origin input", "Source frame did not receive normal text input");
 
-  await tap(dom.locator("#popup-open"));
-  await dom.getByRole("heading", { name: "Site popup" }).waitFor({ timeout: 8000 });
-  await viewer.getByRole("button", { name: "Site controls" }).click();
-  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  await viewer.getByRole("button", { name: "Site popup" }).click();
-  await tap(dom.getByRole("button", { name: "Close from site" }));
-  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  let popupError;
+  try {
+    const [popup] = await Promise.all([
+      source.context().waitForEvent("page", { timeout: 8000 }),
+      tap(dom.locator("#popup-open")),
+    ]);
+    await dom.getByRole("heading", { name: "Site popup" }).waitFor({ timeout: 8000 });
+    await viewer.getByRole("button", { name: "Site controls" }).click();
+    await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+    const popupTab = viewer.getByRole("button", { name: "Site popup" });
+    const popupID = await popupTab.getAttribute("data-tab");
+    await popupTab.click();
+    const close = dom.getByRole("button", { name: "Close from site" });
+    await close.waitFor({ timeout: 8000 });
+    await eventually(async () => controlledTabs.has(popupID), "Popup did not regain its live source controller");
+    await Promise.all([
+      popup.waitForEvent("close", { timeout: 8000 }),
+      tap(close),
+    ]);
+    await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  } catch (error) {
+    popupError = error;
+    console.info(`Popup acceptance failed: ${error.message.split("\n")[0]}`);
+    const primaryTab = viewer.getByRole("button", { name: "Site controls" });
+    if (await primaryTab.isVisible()) await primaryTab.click();
+    await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  }
 
   const viewerCdp = await context.newCDPSession(viewer);
   async function swipe(locator) {
@@ -280,9 +305,11 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
   await swipe(dom.locator("#nested"));
-  await source.waitForFunction(() => document.querySelector("#nested").scrollTop > 30, {}, { timeout: 8000 });
+  await eventually(() => source.evaluate(() => document.querySelector("#nested").scrollTop > 30),
+    "Touch swipe did not scroll the source nested container", 40);
   await swipe(dom.getByText("Page scrolling", { exact: true }));
   await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
 
+  if (popupError) throw popupError;
   if (revealError) throw revealError;
 });
