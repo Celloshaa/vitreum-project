@@ -12,8 +12,9 @@ The current provider contract confirms Facebook Login restrictions on sounds, co
 
 | Matrix status | Operations |
 | --- | ---: |
-| Implemented in source | 67 |
-| Missing customer or operator coverage | 95 |
+| Implemented in source | 70 |
+| Missing customer or operator coverage | 60 |
+| Deferred outside the intended Instagram setup | 32 |
 | Operator scope, disposition open | 30 |
 | Other platforms | 17 |
 | Provider-restricted | 3 |
@@ -29,3 +30,5 @@ The 30 operator rows cover shared OAuth apps and redirect domains, provider prof
 [Webhook inventory](instagram_v2_webhook_event_manifest.json) distinguishes the v1 subscription contract used by Vitreum from v2 event names and documented events outside the subscription enums. The existing 35 runtime registrations remain the typed authority. Reconnect is an `account.connected` delivery with `account.reconnected=true`. The current delivery and failure events enumerate other platforms. A v2-only job or automation-run event requires a v2 envelope and account-scope review before it can count toward parity.
 
 Provider evidence: [v1 OpenAPI](https://zernio.com/openapi.json), [v2 OpenAPI](https://zernio.com/openapi-v2.json), [Instagram platform reference](https://docs.zernio.com/platforms/instagram).
+
+2026-12-14 inbox milestone closes `getConversation`, `createTypingIndicator`, and `createThreadControlChange` through the selected conversation details. Typed participants and Instagram referrals are visible, typing reports the provider’s best-effort result, and routing supports release/take/pass/request with provider prerequisites. Media tickets and deletion/routing receipts retain their typed ledger results on retry, with account ownership checks on upload references. This hardening adds no parity rows. Focused backend [49353170066](https://github.com/Celloshaa/vitreum-project/actions/runs/49353170066) and frontend [49352730629](https://github.com/Celloshaa/vitreum-project/actions/runs/49352730629) passed. Both canonical tasks remain in progress. The next bounded family is account status, settings and relationship coverage.

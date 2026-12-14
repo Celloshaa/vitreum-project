@@ -11810,8 +11810,8 @@
       "path": "/conversations/{conversationId}/thread-control",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Bound Instagram conversation lookup and typed customer invocation verified by hosted backend 49353170066 and frontend 49352730629. Receipts survive ledger replay without provider transport payloads.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createThreadControlChange"
@@ -11823,18 +11823,23 @@
           "entryPoint": "ThreadControl"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Inbox → selected conversation → Instagram conversation details",
+      "tests": [
+        "SocialTransportTests.InstagramTypingAndThreadControlUseTheCanonicalOwnedConversation",
+        "ZernioWebhookIngressTests.OutboundReceiptsReplayWithoutPayloadAndMediaReferencesStayInTheBoundAccount",
+        "InstagramInboxPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "status": "implemented",
+          "reason": "Typed owned conversation ID and validated provider-neutral command fields. Pass requires targetAppId; take/request require Facebook Login. Provider errors remain explicit.",
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "ConversationId"
         },
         {
           "field": "action",
@@ -11847,8 +11852,9 @@
               "request"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed owned conversation ID and validated provider-neutral command fields. Pass requires targetAppId; take/request require Facebook Login. Provider errors remain explicit.",
+          "vitreumField": "Action"
         },
         {
           "field": "target",
@@ -11856,8 +11862,8 @@
             "type": "string",
             "const": "ai_agent"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "Provider declares ai_agent handover WhatsApp-only. Instagram uses targetAppId for pass.",
           "providerDescription": "WhatsApp only: pass control to the AI agent."
         },
         {
@@ -11866,9 +11872,10 @@
             "type": "string",
             "pattern": "^\\d+$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Facebook and Instagram only: the Meta app to pass control to. Required with action pass."
+          "status": "implemented",
+          "reason": "Typed owned conversation ID and validated provider-neutral command fields. Pass requires targetAppId; take/request require Facebook Login. Provider errors remain explicit.",
+          "providerDescription": "Facebook and Instagram only: the Meta app to pass control to. Required with action pass.",
+          "vitreumField": "TargetAppId"
         },
         {
           "field": "metadata",
@@ -11876,10 +11883,18 @@
             "type": "string",
             "maxLength": 2000
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed owned conversation ID and validated provider-neutral command fields. Pass requires targetAppId; take/request require Facebook Login. Provider errors remain explicit.",
+          "vitreumField": "Metadata"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49353170066,
+        "frontendRun": 49352730629,
+        "backendSha": "f2155ffb4580878cdc0989f401a14a26e339495d",
+        "frontendSha": "6a6e480e2314ae3d2f7e0bbe924c8a1de2949737",
+        "reuseReason": "The later backend commit changes only Admin media test doubles. Frontend source is unchanged."
+      }
     },
     {
       "area": "Tracking",
@@ -12164,8 +12179,8 @@
       "path": "/conversations/{conversationId}/typing-indicators",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Bound Instagram conversation lookup and typed customer invocation verified by hosted backend 49353170066 and frontend 49352730629. Receipts survive ledger replay without provider transport payloads.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createTypingIndicator"
@@ -12177,20 +12192,32 @@
           "entryPoint": "Typing"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Inbox → selected conversation → Instagram conversation details",
+      "tests": [
+        "SocialTransportTests.InstagramTypingAndThreadControlUseTheCanonicalOwnedConversation",
+        "ZernioWebhookIngressTests.OutboundReceiptsReplayWithoutPayloadAndMediaReferencesStayInTheBoundAccount",
+        "InstagramInboxPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "status": "implemented",
+          "reason": "Typed owned conversation ID and validated provider-neutral command fields. Pass requires targetAppId; take/request require Facebook Login. Provider errors remain explicit.",
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "ConversationId"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49353170066,
+        "frontendRun": 49352730629,
+        "backendSha": "f2155ffb4580878cdc0989f401a14a26e339495d",
+        "frontendSha": "6a6e480e2314ae3d2f7e0bbe924c8a1de2949737",
+        "reuseReason": "The later backend commit changes only Admin media test doubles. Frontend source is unchanged."
+      }
     },
     {
       "area": "webhooks",
@@ -14723,8 +14750,8 @@
       "path": "/conversations/{conversationId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Bound Instagram conversation lookup and typed customer invocation verified by hosted backend 49353170066 and frontend 49352730629. Receipts survive ledger replay without provider transport payloads.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getConversation"
@@ -14744,20 +14771,32 @@
           "entryPoint": null
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Inbox → selected conversation → Instagram conversation details",
+      "tests": [
+        "SocialTransportTests.InstagramTypingAndThreadControlUseTheCanonicalOwnedConversation",
+        "ZernioWebhookIngressTests.OutboundReceiptsReplayWithoutPayloadAndMediaReferencesStayInTheBoundAccount",
+        "InstagramInboxPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
-          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400."
+          "status": "implemented",
+          "reason": "Typed owned conversation ID and validated provider-neutral command fields. Pass requires targetAppId; take/request require Facebook Login. Provider errors remain explicit.",
+          "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
+          "vitreumField": "ConversationId"
         }
-      ]
+      ],
+      "verification": {
+        "backendRun": 49353170066,
+        "frontendRun": 49352730629,
+        "backendSha": "f2155ffb4580878cdc0989f401a14a26e339495d",
+        "frontendSha": "6a6e480e2314ae3d2f7e0bbe924c8a1de2949737",
+        "reuseReason": "The later backend commit changes only Admin media test doubles. Frontend source is unchanged."
+      }
     },
     {
       "area": "Metrics",
