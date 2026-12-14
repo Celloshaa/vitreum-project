@@ -9146,8 +9146,8 @@
       "path": "/media/upload-links",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Fresh Zernio v2 confirms this creates a 30-minute browser upload page. Vitreum now exposes it through the authenticated Instagram publishing composer and preserves the typed upload-link payload for customer use.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaUploadLink"
@@ -9159,9 +9159,12 @@
           "entryPoint": "CreateMediaUploadLink"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.CreateMediaUploadLink -> AdminInstagramOperations.ExecuteAsync -> CreateMediaUploadLink",
+      "productReachability": "InstagramPublishingMedia.InstagramMediaUploadLink -> createInstagramMediaUploadLink",
+      "tests": [
+        "AdminInstagramOperationsTests.MediaUploadLinkCreateAndRefreshUseTheBoundPublishingPlane",
+        "InstagramPublishingPage.test.tsx: creates a temporary upload page and adds completed files to the composer"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -9170,8 +9173,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented_equivalent",
+          "reason": "The customer request UUID is bound into the existing Social command identity and emitted as the provider Idempotency-Key; callers never supply a raw provider header.",
+          "vitreumField": "InstagramMediaUploadLinkRequest.RequestId -> commandIdentity -> Idempotency-Key"
         }
       ]
     },
@@ -14870,8 +14874,8 @@
       "path": "/media/upload-links/{uploadLinkId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Fresh Zernio v2 confirms this reads pending/completed browser upload links and completed file URLs. Vitreum now refreshes the typed link through the existing publishing composer and feeds completed URLs into the canonical media field.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMediaUploadLink"
@@ -14883,17 +14887,21 @@
           "entryPoint": "MediaUploadLink"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.GetMediaUploadLink -> AdminInstagramOperations.ReadAsync -> MediaUploadLink",
+      "productReachability": "InstagramPublishingMedia.InstagramMediaUploadLink -> getInstagramMediaUploadLink -> InstagramPublishingPage.mediaText",
+      "tests": [
+        "AdminInstagramOperationsTests.MediaUploadLinkCreateAndRefreshUseTheBoundPublishingPlane",
+        "InstagramPublishingPage.test.tsx: creates a temporary upload page and adds completed files to the composer"
+      ],
       "payload": [
         {
           "field": "path.uploadLinkId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The authenticated product route validates the customer-visible upload-link identifier and binds it directly to the typed MediaUploadLink read.",
+          "vitreumField": "InstagramPublishingController.GetMediaUploadLink.uploadLinkId -> MediaUploadLink.UploadLinkId"
         }
       ]
     },

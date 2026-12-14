@@ -1,6 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { checkInstagramMedia, type InstagramPublishRequest } from "@/api/instagramPublishing";
+import {
+  checkInstagramMedia,
+  createInstagramMediaUploadLink,
+  getInstagramMediaUploadLink,
+  type InstagramPublishRequest
+} from "@/api/instagramPublishing";
 import { ActionButton } from "@/shared/ActionButton";
 
 type Media = NonNullable<NonNullable<InstagramPublishRequest["post"]>["media"]>[number];
@@ -44,6 +49,40 @@ function CheckMedia({ url, index }: { url: string; index: number }) {
         result.withinInstagramLimit === false ? "Exceeds Instagram size limit" : undefined
       ].filter(Boolean).join(" · ")
       : error}</p>}
+  </div>;
+}
+
+export function InstagramMediaUploadLink({ onFiles }: { onFiles: (urls: string[]) => void }) {
+  const create = useMutation({ mutationFn: () => createInstagramMediaUploadLink(crypto.randomUUID()) });
+  const link = create.data;
+  const refresh = useMutation({
+    mutationFn: () => getInstagramMediaUploadLink(link?.id ?? ""),
+    onSuccess: result => {
+      const urls = (result.files ?? []).map(file => file.url).filter((url): url is string => Boolean(url));
+      if (urls.length) onFiles(urls);
+    }
+  });
+  const current = refresh.data ?? link;
+  return <div className="space-y-2 rounded-xl border border-white/15 p-3">
+    <div>
+      <p className="font-medium">Upload from this device</p>
+      <p className="text-sm opacity-80">Create a temporary upload page, add files there, then bring the completed files back into this post.</p>
+    </div>
+    {!link ? (
+      <ActionButton type="button" quiet disabled={create.isPending} onClick={() => create.mutate()}>
+        Create temporary upload page
+      </ActionButton>
+    ) : (
+      <div className="flex flex-wrap items-center gap-2">
+        <a href={link.uploadUrl} target="_blank" rel="noopener noreferrer" className="underline">Open temporary upload page</a>
+        <ActionButton type="button" quiet disabled={refresh.isPending || !link.id} onClick={() => refresh.mutate()}>
+          Use uploaded files
+        </ActionButton>
+      </div>
+    )}
+    {create.isError && <p role="alert">{create.error.message}</p>}
+    {refresh.isError && <p role="alert">{refresh.error.message}</p>}
+    {current && <p role="status">Upload page status: {current.status ?? "pending"}{(current.files?.length ?? 0) > 0 ? " - " + current.files?.length + " file(s) ready" : ""}</p>}
   </div>;
 }
 

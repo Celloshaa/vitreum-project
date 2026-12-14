@@ -4,6 +4,7 @@ import { requireData } from "./requireData";
 
 export type InstagramPublishRequest = components["schemas"]["Vitreum.Admin.InstagramPublishRequest"];
 export type InstagramReelSound = components["schemas"]["Vitreum.Admin.InstagramReelSound"];
+export type InstagramMediaUploadLinkView = components["schemas"]["Vitreum.Admin.InstagramMediaUploadLinkView"];
 
 export const instagramPublishingKey = ["admin", "instagram", "posts"] as const;
 
@@ -50,6 +51,18 @@ export function checkInstagramMedia(url: string) {
   return requireData(api.POST("/api/admin/instagram/posts/media/validate", {
     body: { url }
   }), "The media check could not be completed.");
+}
+
+export function createInstagramMediaUploadLink(requestId: string) {
+  return requireData(api.POST("/api/admin/instagram/posts/media/upload-links", {
+    body: { requestId }
+  }), "The temporary media upload page could not be created.");
+}
+
+export function getInstagramMediaUploadLink(uploadLinkId: string) {
+  return requireData(api.GET("/api/admin/instagram/posts/media/upload-links/{uploadLinkId}", {
+    params: { path: { uploadLinkId } }
+  }), "The temporary media upload page could not be refreshed.");
 }
 
 export function readDailyInstagramUsage(date: string) {

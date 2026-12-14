@@ -17,6 +17,15 @@ const listSounds = vi.hoisted(() => vi.fn().mockResolvedValue([reelSound]));
 const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, artist: "An artist" }));
 const respondToInvite = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const checkMedia = vi.hoisted(() => vi.fn().mockResolvedValue({ valid: false, errorCode: "unreachable" }));
+const createUploadLink = vi.hoisted(() => vi.fn().mockResolvedValue({
+  id: "upload_link_1", uploadUrl: "https://uploads.example.test/link/1", status: "pending", files: [],
+  expiresAt: "2026-12-14T12:30:00Z", createdAt: "2026-12-14T12:00:00Z", completedAt: null
+}));
+const readUploadLink = vi.hoisted(() => vi.fn().mockResolvedValue({
+  id: "upload_link_1", uploadUrl: "https://uploads.example.test/link/1", status: "completed",
+  files: [{ type: "image", url: "https://media.example.test/photo.jpg", filename: "photo.jpg", size: 123, mimeType: "image/jpeg" }],
+  expiresAt: "2026-12-14T12:30:00Z", createdAt: "2026-12-14T12:00:00Z", completedAt: "2026-12-14T12:05:00Z"
+}));
 const changePost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const changeRecycling = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
@@ -83,6 +92,8 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   listInstagramReelSounds: listSounds,
   getInstagramReelSound: refreshSound,
   checkInstagramMedia: checkMedia,
+  createInstagramMediaUploadLink: createUploadLink,
+  getInstagramMediaUploadLink: readUploadLink,
   changeInstagramPost: changePost,
   changeInstagramPostRecycling: changeRecycling,
   reviewInstagramPost: reviewPost
@@ -240,6 +251,22 @@ it("checks a media item without publishing it", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Check media item 1" }));
   expect(await screen.findByText("The media URL could not be reached.")).toBeInTheDocument();
   expect(checkMedia).toHaveBeenLastCalledWith("https://example.test/photo.jpg");
+});
+
+it("creates a temporary upload page and adds completed files to the composer", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Create temporary upload page" }));
+  const uploadPage = await screen.findByRole("link", { name: "Open temporary upload page" });
+  expect(uploadPage).toHaveAttribute("href", "https://uploads.example.test/link/1");
+  expect(createUploadLink).toHaveBeenLastCalledWith(expect.any(String));
+
+  fireEvent.click(screen.getByRole("button", { name: "Use uploaded files" }));
+  await waitFor(() => expect(readUploadLink).toHaveBeenLastCalledWith("upload_link_1"));
+  expect(screen.getByLabelText("Public HTTPS media URLs, one per line"))
+    .toHaveValue("https://media.example.test/photo.jpg");
+  expect(await screen.findByText(/Upload page status: completed/)).toBeInTheDocument();
 });
 
 it("changes and stops the repost schedule from an existing Instagram post", async () => {
