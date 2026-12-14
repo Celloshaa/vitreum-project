@@ -126,13 +126,13 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
             {"id":"upload_1","uploadUrl":"https://uploads.example.test/direct/1",
              "url":"https://media.example.test/photo.jpg","expiresIn":3600}
             """);
-        probe.Write = new("upload_1", "confirmed", new("createMediaUpload",
-            InstagramProviderResponseRegistry.DeserializeResponse("createMediaUpload", createJson.RootElement)));
+        probe.Write = new("upload_1", "succeeded", Media: new("https://media.example.test/photo.jpg",
+            "https://uploads.example.test/direct/1", DateTimeOffset.UtcNow.AddSeconds(3600)));
         var ticket = (await controller.CreateMediaUpload(createRequest, ct)).Value;
         Assert.Equal("upload_1", ticket?.Id);
         Assert.Equal("https://uploads.example.test/direct/1", ticket?.UploadUrl);
         Assert.Equal("https://media.example.test/photo.jpg", ticket?.Url);
-        Assert.Equal(3600m, ticket?.ExpiresIn);
+        Assert.InRange(ticket!.ExpiresIn, 3590m, 3600m);
         Assert.Equal(new BeginUpload("photo.jpg", "image/jpeg", 123L), probe.Command);
         Assert.Equal($"admin.customer.media-upload:{createId:N}", probe.CommandIdentity);
 
@@ -140,8 +140,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         using var completeJson = JsonDocument.Parse("""
             {"id":"upload_1","url":"https://media.example.test/photo.jpg","status":"completed"}
             """);
-        probe.Write = new("upload_1", "confirmed", new("completeMediaUpload",
-            InstagramProviderResponseRegistry.DeserializeResponse("completeMediaUpload", completeJson.RootElement)));
+        probe.Write = new("upload_1", "succeeded", Media: new("https://media.example.test/photo.jpg", Status: "completed"));
         var completed = (await controller.CompleteMediaUpload(new(completeId, "upload_1"), ct)).Value;
         Assert.Equal("upload_1", completed?.Id);
         Assert.Equal("https://media.example.test/photo.jpg", completed?.Url);
@@ -173,8 +172,9 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
             {"id":"upload_link_1","uploadUrl":"https://uploads.example.test/link/1","status":"pending","files":[],
              "expiresAt":"2026-12-14T12:30:00Z","createdAt":"2026-12-14T12:00:00Z","completedAt":null}
             """);
-        probe.Write = new("upload_link_1", "confirmed", new("createMediaUploadLink",
-            InstagramProviderResponseRegistry.DeserializeResponse("createMediaUploadLink", createdJson.RootElement)));
+        probe.Write = new("upload_link_1", "succeeded");
+        probe.Result = new("getMediaUploadLink",
+            InstagramProviderResponseRegistry.DeserializeResponse("getMediaUploadLink", createdJson.RootElement));
         var created = (await controller.CreateMediaUploadLink(new(requestId), ct)).Value;
         Assert.Equal("upload_link_1", created?.Id);
         Assert.Equal("https://uploads.example.test/link/1", created?.UploadUrl);
