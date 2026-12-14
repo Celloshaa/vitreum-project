@@ -596,6 +596,9 @@ internal sealed partial class ZernioOperatingPort
         // Use: Inspect up to 2,000 timed events on an owned flow run; only workflow runs support this (90-day retention, messages scope/inbox access).
         // Ref: https://zernio.com/openapi-v2.json — operationId=listAutomationRunEvents
         AutomationRunEvents c => ($"/automations/{Escape(c.AutomationId)}/runs/{Escape(c.RunId)}/events", "listAutomationRunEvents"),
+        // Zernio: getMetricsCatalog — GET /metrics/catalog. Reads supported metrics and query limits.
+        // Use: Instagram account/post/insight/inbox/tracking definitions; Ads entities require a separate Ads connection.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getMetricsCatalog
         MetricCatalog c => ($"/metrics/catalog", "getMetricsCatalog"),
         AccountMetrics c => ($"/metrics/accounts", "getAccountMetrics"),
         PostMetrics c => ($"/metrics/posts", "getPostMetrics"),

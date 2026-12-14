@@ -76,7 +76,7 @@ public sealed record CommentAutomationRuns(string AutomationId, InstagramAutomat
 public sealed record AutomationRun(string AutomationId, string RunId) : InstagramRead;
 public sealed record AutomationJob(string JobId) : InstagramRead;
 public sealed record AutomationRunEvents(string AutomationId, string RunId, int Limit = 500) : InstagramRead;
-public enum InstagramMetricArea { Accounts, Posts, Insights, Inbox }
+public enum InstagramMetricArea { Accounts, Posts, Insights, Inbox, Tracking }
 public enum InstagramMetricPeriod { Total, Day, Week, Month }
 public enum InstagramAccountMetricGroup { Account, Platform, None }
 public enum InstagramMetricAttribution { Publish, Received }

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -174,6 +174,17 @@ describe("DashboardPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Older profile media" }));
     await screen.findByRole("button", { name: "Newest profile media" });
     expect(lookupProfile).toHaveBeenLastCalledWith("@creator", "older");
+  });
+
+  it("loads the Instagram tracking metric catalog through the customer analytics path", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const analytics = screen.getByText("Instagram analytics").closest("details");
+    if (!analytics) throw new Error("Missing Instagram analytics disclosure");
+    analytics.open = true;
+    fireEvent(analytics, new Event("toggle"));
+    fireEvent.change(await screen.findByLabelText("Metric area"), { target: { value: "4" } });
+    await waitFor(() => expect(metrics.catalog).toHaveBeenLastCalledWith(4));
+    expect(screen.getByRole("option", { name: "Tracking definitions" })).toBeInTheDocument();
   });
 
   it("opens post tracking for an Instagram link with the requested duration", async () => {

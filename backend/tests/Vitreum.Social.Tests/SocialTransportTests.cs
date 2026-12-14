@@ -1170,6 +1170,20 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void TrackingMetricCatalogUsesTheInstagramPlatformAndTrackingEntity()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent("""{"data":[],"pagination":{"nextCursor":null,"hasMore":false}}""") }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        adapter.Read("mine", "profile", new MetricCatalog(InstagramMetricArea.Tracking), new());
+        Assert.Contains("entity=tracking", handler.Path);
+        Assert.Contains("platform=instagram", handler.Path);
+        Assert.DoesNotContain("entity=ads", handler.Path);
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

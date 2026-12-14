@@ -10,7 +10,7 @@ import { InstagramInsights } from "./InstagramInsights";
 import { InstagramPostMetrics } from "./InstagramPostMetrics";
 import { InstagramTracking } from "./InstagramTracking";
 
-const areas = ["Account", "Posts", "Live insights", "Inbox"] as const;
+const areas = ["Account", "Posts", "Live insights", "Inbox", "Tracking definitions"] as const;
 const periods = ["Total", "Day", "Week", "Month"] as const;
 const fieldClass = "block max-w-full rounded-lg border border-white/15 bg-background px-2 py-1 text-foreground";
 

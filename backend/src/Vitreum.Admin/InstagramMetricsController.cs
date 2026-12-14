@@ -49,7 +49,7 @@ public sealed class InstagramMetricsController(VitreumRequestSession sessions, A
         {
             var result = await operations.ReadAsync(principal.Value.TenantId, new MetricCatalog(area), cancellationToken: cancellationToken);
             return result.RequirePayload<InstagramProviderGetMetricsCatalogResponse>().Data
-                .Where(entry => entry.Entity.Value is "accounts" or "posts" or "insights" or "inbox")
+                .Where(entry => entry.Entity.Value is "accounts" or "posts" or "insights" or "inbox" or "tracking")
                 .Select(entry => new InstagramMetricCatalogArea(
                     entry.Entity.Value, entry.MaxRangeDays, entry.DefaultRangeDays, entry.Granularities.Select(value => value.Value).ToArray(),
                     entry.Sorts, entry.Origins, entry.GroupBy.Select(group => new InstagramMetricCatalogEntry(
