@@ -31,8 +31,8 @@ function MenuEditor({ menus, onChange, onSave, pending }: {
     {!menus.length && <p>No menu entries.</p>}
     {menus.map((menu, index) => {
       const buttons = menu.buttons ?? [];
-      function editButton(buttonIndex: number, patch: Partial<MenuButton>) {
-        edit(index, { buttons: buttons.map((button, current) => current === buttonIndex ? { ...button, ...patch } : button) });
+      function editButton(buttonIndex: number, value: MenuButton) {
+        edit(index, { buttons: buttons.map((button, current) => current === buttonIndex ? value : button) });
       }
       return <fieldset key={index} className="space-y-2 rounded-xl border border-white/15 p-3">
         <legend>Menu entry {index + 1}</legend>
@@ -43,20 +43,21 @@ function MenuEditor({ menus, onChange, onSave, pending }: {
         {buttons.map((button, buttonIndex) => <fieldset key={buttonIndex} className="space-y-2 rounded-xl border border-white/15 p-3">
           <legend>Menu button {buttonIndex + 1}</legend>
           <label className="block"><span>Button title</span><input className={fieldClass} value={button.title ?? ""}
-            required maxLength={30} onChange={(event) => editButton(buttonIndex, { title: event.target.value })} /></label>
+            required maxLength={30} onChange={(event) => editButton(buttonIndex, { ...button, title: event.target.value })} /></label>
           <label className="block"><span>Button type</span><select className={fieldClass} value={button.type ?? 0}
-            onChange={(event) => editButton(buttonIndex, { type: event.target.value === "1" ? 1 : 0, url: null, payload: null, webviewHeight: null })}>
+            onChange={(event) => editButton(buttonIndex, { type: event.target.value === "1" ? 1 : 0, title: button.title ?? "" })}>
             <option value="0">Open link</option><option value="1">Send button response</option>
           </select></label>
           {button.type === 1 ? <label className="block"><span>Response payload</span><input className={fieldClass}
-            value={button.payload ?? ""} maxLength={1000} required onChange={(event) => editButton(buttonIndex, { payload: event.target.value })} /></label>
+            value={button.payload ?? ""} maxLength={1000} required onChange={(event) => editButton(buttonIndex, { ...button, payload: event.target.value })} /></label>
             : <>
               <label className="block"><span>Link URL</span><input className={fieldClass} type="url" pattern="https?://.*"
-                value={button.url ?? ""} required onChange={(event) => editButton(buttonIndex, { url: event.target.value })} /></label>
+                value={button.url ?? ""} required onChange={(event) => editButton(buttonIndex, { ...button, url: event.target.value })} /></label>
               <label className="block"><span>Web view height</span><select className={fieldClass} value={button.webviewHeight ?? ""}
                 onChange={(event) => {
                   const height = event.target.value;
-                  editButton(buttonIndex, { webviewHeight: height === "0" ? 0 : height === "1" ? 1 : height === "2" ? 2 : null });
+                  editButton(buttonIndex, { type: 0, title: button.title ?? "", url: button.url ?? "",
+                    ...(height ? { webviewHeight: height === "0" ? 0 : height === "1" ? 1 : 2 } : {}) });
                 }}>
                 <option value="">Instagram default</option><option value="0">Compact</option>
                 <option value="1">Tall</option><option value="2">Full</option>

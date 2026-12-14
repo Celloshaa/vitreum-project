@@ -18914,8 +18914,8 @@
       "path": "/conversations/search",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The inbox searches within the connected Instagram account, keeps stable filters during cursor pagination and opens the matched conversation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "searchConversations"
@@ -18927,9 +18927,13 @@
           "entryPoint": "FindConversations"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.Search via AdminInstagramOperations",
+      "productReachability": "InstagramInboxSearch on the Instagram inbox",
+      "tests": [
+        "InstagramInboxPage.test.tsx",
+        "SocialTransportTests.InboxSearchRejectsCrossAccountResults",
+        "SocialTransportTests.ConversationSearchUsesRequiredParticipantAndAccountId"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -18937,9 +18941,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -18947,9 +18952,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.participant",
@@ -18958,18 +18964,20 @@
             "maxLength": 100,
             "minLength": 2
           },
-          "status": "missing_must_implement",
-          "reason": "Part of the contact's name, username, phone number or id, or of an email thread's subject. Case insensitive.",
-          "providerDescription": "Part of the contact's name, username, phone number or id, or of an email thread's subject. Case insensitive."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "providerDescription": "Part of the contact's name, username, phone number or id, or of an email thread's subject. Case insensitive.",
+          "vitreumField": "FindConversations.Search"
         },
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Required. Each page looks at up to 5,000 conversations of the account, newest first, so a page can hold fewer matches than limit, or none, while hasMore is true. Follow nextCursor until hasMore is false to search the whole account.",
-          "providerDescription": "Required. Each page looks at up to 5,000 conversations of the account, newest first, so a page can hold fewer matches than limit, or none, while hasMore is true. Follow nextCursor until hasMore is false to search the whole account."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "providerDescription": "Required. Each page looks at up to 5,000 conversations of the account, newest first, so a page can hold fewer matches than limit, or none, while hasMore is true. Follow nextCursor until hasMore is false to search the whole account.",
+          "vitreumField": "Bound Instagram account"
         }
       ]
     },
@@ -18980,8 +18988,8 @@
       "path": "/messages/search",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The inbox searches within the connected Instagram account, keeps stable filters during cursor pagination and opens the matched conversation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "searchMessages"
@@ -18993,9 +19001,13 @@
           "entryPoint": "FindMessages"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramInboxController.Search via AdminInstagramOperations",
+      "productReachability": "InstagramInboxSearch on the Instagram inbox",
+      "tests": [
+        "InstagramInboxPage.test.tsx",
+        "SocialTransportTests.InboxSearchRejectsCrossAccountResults",
+        "SocialTransportTests.ConversationSearchUsesRequiredParticipantAndAccountId"
+      ],
       "payload": [
         {
           "field": "query.limit",
@@ -19003,9 +19015,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -19013,9 +19026,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.query",
@@ -19024,9 +19038,10 @@
             "maxLength": 200,
             "minLength": 2
           },
-          "status": "missing_must_implement",
-          "reason": "Whole words, case and accent insensitive. \"quoted phrase\", OR and -word work as in a web search.",
-          "providerDescription": "Whole words, case and accent insensitive. \"quoted phrase\", OR and -word work as in a web search."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "providerDescription": "Whole words, case and accent insensitive. \"quoted phrase\", OR and -word work as in a web search.",
+          "vitreumField": "FindMessages.Search"
         },
         {
           "field": "query.fromDate",
@@ -19036,7 +19051,7 @@
             "format": "date-time"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
           "providerDescription": "Required. At most 31 days before toDate.",
           "vitreumField": "FindMessages.From"
         },
@@ -19048,7 +19063,7 @@
             "format": "date-time"
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
           "providerDescription": "Exclusive. Defaults to now.",
           "vitreumField": "FindMessages.To"
         },
@@ -19057,16 +19072,18 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "vitreumField": "Bound Instagram account"
         },
         {
           "field": "query.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
+          "vitreumField": "Bound Instagram account (narrower accountId filter)"
         },
         {
           "field": "query.direction",
@@ -19078,7 +19095,7 @@
             ]
           },
           "status": "implemented",
-          "reason": "The typed adapter maps this feature. Customer reachability remains tracked at the operation level.",
+          "reason": "The customer search passes through the typed request for the bound Instagram account.",
           "vitreumField": "FindMessages.Direction"
         }
       ]

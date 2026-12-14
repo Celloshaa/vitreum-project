@@ -48,6 +48,29 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InboxSearchRejectsCrossAccountResults()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"data":[{"id":"message","conversationId":"thread","accountId":"other","platform":"instagram",
+                    "direction":"incoming","message":"private","createdAt":"2026-12-13T00:00:00Z"}],
+                    "pagination":{"nextCursor":null,"hasMore":false},
+                    "meta":{"accountsSearched":1,"accountsSkipped":[],"contentNotRetained":false}}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var from = DateTimeOffset.Parse("2026-12-12T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        var error = Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new FindMessages("test", from, from.AddDays(2)), new()));
+        Assert.Equal("instagram_inbox_scope_mismatch", error.Code);
+        Assert.Contains("accountId=mine", handler.Path);
+    }
+
+    [Fact]
     public void InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter()
     {
         var handler = new Handler

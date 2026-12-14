@@ -5,6 +5,7 @@ import { requireData } from "./requireData";
 export type InstagramInboxSend = components["schemas"]["Vitreum.Admin.InstagramInboxSend"];
 export type InstagramInboxConversationAction = components["schemas"]["Vitreum.Admin.InstagramInboxConversationAction"];
 export type InstagramInboxReactionChange = components["schemas"]["Vitreum.Admin.InstagramInboxReactionChange"];
+export type InstagramInboxSearch = components["schemas"]["Vitreum.Admin.InstagramInboxSearch"];
 
 export function listInstagramInbox(cursor: string | undefined, unread: boolean, archived: boolean) {
   return requireData(api.GET("/api/admin/instagram/inbox/conversations", {
@@ -16,6 +17,10 @@ export function listInstagramMessages(conversationId: string, cursor?: string) {
   return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/messages", {
     params: { path: { conversationId }, query: cursor ? { cursor } : {} }
   }), "Messages in this conversation could not be loaded.");
+}
+
+export function searchInstagramInbox(body: InstagramInboxSearch) {
+  return requireData(api.POST("/api/admin/instagram/inbox/search", { body }), "The Instagram inbox search could not be completed.");
 }
 
 export function sendInstagramMessage(conversationId: string, body: InstagramInboxSend) {

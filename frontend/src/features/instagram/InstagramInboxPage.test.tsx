@@ -9,6 +9,9 @@ const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }
 const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const react = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const refresh = vi.hoisted(() => vi.fn().mockResolvedValue({ url: "https://example.test/attachment" }));
+const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
+  { conversationId: "thread", username: "found-visitor", text: "Last message", archived: false }
+] }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 
@@ -21,7 +24,8 @@ vi.mock("@/api/instagramInbox", () => ({
   removeInstagramInboxCopy: remove,
   changeInstagramConversation: change,
   reactToInstagramMessage: react,
-  refreshInstagramAttachment: refresh
+  refreshInstagramAttachment: refresh,
+  searchInstagramInbox: search
 }));
 
 afterEach(cleanup);
@@ -50,7 +54,11 @@ it("marks a viewed conversation read and archives it through explicit customer a
       <MemoryRouter><InstagramInboxPage /></MemoryRouter>
     </QueryClientProvider>
   );
-  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
+  fireEvent.click(await screen.findByText("Search Instagram inbox"));
+  fireEvent.change(screen.getByLabelText("Search terms"), { target: { value: "found" } });
+  fireEvent.click(screen.getByRole("button", { name: "Search", exact: true }));
+  fireEvent.click(await screen.findByRole("button", { name: "@found-visitor" }));
+  expect(search).toHaveBeenCalledWith({ query: "found" });
   expect(change).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
   expect(await screen.findByText("Conversation marked as read.")).toBeInTheDocument();

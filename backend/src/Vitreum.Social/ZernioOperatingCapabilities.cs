@@ -253,7 +253,11 @@ internal sealed partial class ZernioOperatingPort
             if ((projected.Payload is InstagramProviderListConversationsResponse conversations &&
                  conversations.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
                 (projected.Payload is InstagramProviderListConversationMessagesResponse messagesPage &&
-                 messagesPage.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")))
+                 messagesPage.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
+                (projected.Payload is InstagramProviderSearchConversationsResponse matches &&
+                 matches.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
+                (projected.Payload is InstagramProviderSearchMessagesResponse hits &&
+                 hits.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")))
                 throw Refused("instagram_inbox_scope_mismatch");
             if ((projected.Payload is InstagramProviderListCommentedPostsResponse commentedPosts &&
                  commentedPosts.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||

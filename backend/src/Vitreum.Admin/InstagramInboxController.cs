@@ -17,6 +17,12 @@ public sealed record InstagramInboxConversationChange(Guid RequestId, InstagramI
 public enum InstagramInboxConversationAction { MarkRead, Archive, Reopen }
 public sealed record InstagramInboxReactionChange(Guid RequestId, string? MessageId, string? Emoji, bool? Remove);
 public sealed record InstagramInboxMediaLink(string Url, bool Refreshed);
+public sealed record InstagramInboxSearch(string? Query, bool? MessageText, DateTimeOffset? From, DateTimeOffset? To,
+    InstagramInboxDirection? Direction, string? Cursor, int Limit = 25);
+public sealed record InstagramInboxSearchHit(string ConversationId, string? MessageId, string? DisplayName,
+    string? Username, string? Text, string? Timestamp, string? Direction, bool? Archived);
+public sealed record InstagramInboxSearchPage(IReadOnlyList<InstagramInboxSearchHit> Items, string? NextCursor,
+    bool ContentNotRetained = false);
 
 [ApiController]
 [Route("api/admin/instagram/inbox")]
@@ -46,6 +52,51 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
                 new InstagramInboxThread(thread.Id, thread.ParticipantName, thread.ParticipantUsername, thread.LastMessage,
                     thread.UpdatedTime, thread.Status.Value, thread.UnreadCount, thread.ContentNotRetained)).ToArray(),
                 page.Pagination.HasMore ? page.Pagination.NextCursor : null);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    [HttpPost("search")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramInboxSearchPage>> Search([FromBody] InstagramInboxSearch search,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+
+        var query = search.Query?.Trim() ?? "";
+        var messageText = search.MessageText == true;
+        if (!ValidPage(search.Cursor, search.Limit) || query.Length < 2 || query.Length > (messageText ? 200 : 100))
+            return BadRequest();
+        var end = search.To ?? DateTimeOffset.UtcNow;
+        if (messageText && (search.From is not { } from || end <= from || end - from > TimeSpan.FromDays(31)))
+            return BadRequest();
+        InstagramRead request = messageText
+            ? new FindMessages(query, search.From!.Value, search.To, search.Direction)
+            : new FindConversations(query);
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, request,
+                new(search.Cursor, search.Limit), cancellationToken);
+            return result.Payload switch
+            {
+                InstagramProviderSearchConversationsResponse page => new InstagramInboxSearchPage(
+                    page.Data.Select(item => new InstagramInboxSearchHit(item.Id, null, item.ParticipantName,
+                        item.ParticipantUsername, item.LastMessage, item.LastMessageAt, null, item.Status == "archived")).ToArray(),
+                    page.Pagination.HasMore ? page.Pagination.NextCursor : null),
+                InstagramProviderSearchMessagesResponse page => new InstagramInboxSearchPage(
+                    page.Data.Select(item => new InstagramInboxSearchHit(item.ConversationId, item.Id, item.SenderName,
+                        null, item.Message, item.CreatedAt, item.Direction.Value, null)).ToArray(),
+                    page.Pagination.HasMore ? page.Pagination.NextCursor : null, page.Meta.ContentNotRetained),
+                _ => StatusCode(503)
+            };
         }
         catch (SocialProviderException error)
         {

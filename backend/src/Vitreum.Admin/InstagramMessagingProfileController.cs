@@ -77,7 +77,7 @@ public sealed class InstagramMessagingProfileController(
         }
     }
 
-    private static InstagramMenuButton? ReadMenuButton(IReadOnlyDictionary<string, JsonElement> button)
+    private static InstagramMenuButton? ReadMenuButton(Dictionary<string, JsonElement> button)
     {
         var title = StringValue("title");
         if (string.IsNullOrWhiteSpace(title))

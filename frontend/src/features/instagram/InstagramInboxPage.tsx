@@ -12,6 +12,7 @@ import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramMessageOptions, readMessageOptions } from "./InstagramMessageOptions";
 import { InstagramAttachment, InstagramMessageReaction } from "./InstagramMessageControls";
 import { InstagramMessagingSettingsPanel } from "./InstagramMessagingSettings";
+import { InstagramInboxSearch } from "./InstagramInboxSearch";
 
 const inboxKey = ["admin", "instagram", "inbox"] as const;
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
@@ -19,7 +20,7 @@ const isConfirmed = (state?: string | null) => state === "succeeded" || state ==
 
 function InstagramConversation({ id, archived, onClose }: {
   id: string;
-  archived: boolean;
+  archived: boolean | undefined;
   onClose: (message: string) => void;
 }) {
   const client = useQueryClient();
@@ -101,9 +102,10 @@ function InstagramConversation({ id, archived, onClose }: {
     <SurfaceCard.Content className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <ActionButton type="button" quiet disabled={change.isPending} onClick={() => applyConversationAction(0)}>Mark as read</ActionButton>
-        <ActionButton type="button" quiet disabled={change.isPending} onClick={() => applyConversationAction(archived ? 2 : 1)}>
-          {archived ? "Reopen conversation" : "Archive conversation"}
-        </ActionButton>
+        {archived !== true && <ActionButton type="button" quiet disabled={change.isPending}
+          onClick={() => applyConversationAction(1)}>Archive conversation</ActionButton>}
+        {archived !== false && <ActionButton type="button" quiet disabled={change.isPending}
+          onClick={() => applyConversationAction(2)}>Reopen conversation</ActionButton>}
       </div>
       {change.isError && <p role="alert">{change.error.message}</p>}
       {change.isSuccess && <p role="status">{isConfirmed(change.data.state)
@@ -166,6 +168,7 @@ export default function InstagramInboxPage() {
   const [unread, setUnread] = useState(false);
   const [archived, setArchived] = useState(false);
   const [selected, setSelected] = useState<string>();
+  const [selectedArchived, setSelectedArchived] = useState<boolean>();
   const [notice, setNotice] = useState<string>();
   const connected = session.data?.authenticated === true && status.data?.state === "connected";
   const inbox = useQuery({
@@ -187,6 +190,9 @@ export default function InstagramInboxPage() {
       <SurfaceCard>
         <SurfaceCard.Header><SurfaceCard.Title>Conversations</SurfaceCard.Title></SurfaceCard.Header>
         <SurfaceCard.Content className="space-y-4">
+          <InstagramInboxSearch onSelect={(id, isArchived) => {
+            setSelected(id); setSelectedArchived(isArchived); setNotice(undefined);
+          }} />
           <div className="flex flex-wrap gap-3">
             <label><input type="checkbox" checked={unread} onChange={(event) => {
               setUnread(event.target.checked); setCursor(undefined); setSelected(undefined);
@@ -204,7 +210,7 @@ export default function InstagramInboxPage() {
               const label = thread.participantUsername ? `@${thread.participantUsername}` : thread.participantName || "Instagram conversation";
               return <li key={thread.id ?? index} className="rounded-xl border border-white/15 p-3">
                 {thread.id ? <button className="text-left font-medium underline" type="button" aria-pressed={selected === thread.id}
-                  onClick={() => { setSelected(thread.id ?? undefined); setNotice(undefined); }}>{label}</button>
+                  onClick={() => { setSelected(thread.id ?? undefined); setSelectedArchived(archived); setNotice(undefined); }}>{label}</button>
                   : <p>{label}</p>}
                 <p className="text-sm text-foreground/65">{thread.contentNotRetained ? "Message content is unavailable." : thread.lastMessage}</p>
               </li>;
@@ -214,7 +220,7 @@ export default function InstagramInboxPage() {
           {cursor && <ActionButton type="button" quiet onClick={() => setCursor(undefined)}>First page</ActionButton>}
         </SurfaceCard.Content>
       </SurfaceCard>
-      {selected && <InstagramConversation key={selected} id={selected} archived={archived}
+      {selected && <InstagramConversation key={selected} id={selected} archived={selectedArchived}
         onClose={(message) => { setSelected(undefined); setNotice(message); }} />}
     </div> : <p role="status">Checking your Instagram account…</p>}
   </ProductShell>;
