@@ -7,6 +7,7 @@ import {
 import { ActionButton } from "@/shared/ActionButton";
 import { InstagramInboxMetrics } from "./InstagramInboxMetrics";
 import { InstagramInsights } from "./InstagramInsights";
+import { InstagramPostMetrics } from "./InstagramPostMetrics";
 import { InstagramTracking } from "./InstagramTracking";
 
 const areas = ["Account", "Posts", "Live insights", "Inbox"] as const;
@@ -52,7 +53,10 @@ function MetricReports({ username }: { username: string | null | undefined }) {
       </dl>
     </details> : null}
     {area === 2 && <InstagramInsights username={username} metrics={definition?.metrics ?? []} fieldClass={fieldClass} />}
-    {area === 1 && <InstagramTracking username={username} fieldClass={fieldClass} />}
+    {area === 1 && <>
+      <InstagramPostMetrics username={username} catalog={definition} fieldClass={fieldClass} />
+      <InstagramTracking username={username} fieldClass={fieldClass} />
+    </>}
     {area === 3 && <InstagramInboxMetrics username={username} catalog={definition} fieldClass={fieldClass} />}
     {area === 0 && <>
       <form className="grid gap-2 sm:grid-cols-2" onSubmit={event => {

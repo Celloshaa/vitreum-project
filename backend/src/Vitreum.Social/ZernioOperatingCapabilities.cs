@@ -194,9 +194,17 @@ internal sealed partial class ZernioOperatingPort
             if (createWindow.PostId is { } trackingPostId)
             {
                 var lookup = createWindow.NativeId ? new PostMetrics(PlatformPostId: trackingPostId) : new PostMetrics(PostId: trackingPostId);
-                var evidence = Read(accountId, profileId, lookup, new()).RequirePayload<InstagramProviderGetPostMetricsResponse>();
-                if (!evidence.Data.Any(row => row.Option1 is { IsOwner: true, Platform: "instagram" } candidate &&
-                    candidate.AccountId == accountId && (createWindow.NativeId ? candidate.PlatformPostId == trackingPostId : candidate.ExternalPostId == trackingPostId)))
+                InstagramProviderGetPostMetricsResponse evidence;
+                try
+                {
+                    evidence = Read(accountId, profileId, lookup, new()).RequirePayload<InstagramProviderGetPostMetricsResponse>();
+                }
+                catch (SocialProviderException error) when (error.Code == "instagram_post_metric_scope_mismatch")
+                {
+                    throw Refused("instagram_tracking_post_not_found");
+                }
+                if (!evidence.Data.Any(row => row.Option1 is { IsOwner: true } candidate &&
+                    (createWindow.NativeId ? candidate.PlatformPostId == trackingPostId : candidate.ExternalPostId == trackingPostId)))
                     throw Refused("instagram_tracking_post_not_found");
             }
         }
@@ -430,22 +438,8 @@ internal sealed partial class ZernioOperatingPort
         }
         if (request is AccountMetrics accountMetrics)
             ApplyAccountMetricFilters(accountMetrics, query);
-        if (request is PostMetrics p)
-        {
-            if (p.PostId is not null && p.PlatformPostId is not null)
-                throw Refused("instagram_metric_invalid_query");
-            if (p.PostId is not null || p.PlatformPostId is not null)
-            {
-                query.Remove("accountId");
-                query.Remove("limit");
-                query.Remove("cursor");
-            }
-            query.Remove("platform");
-            query["postId"] = p.PostId;
-            query["platformPostId"] = p.PlatformPostId;
-            query["fromDate"] = p.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            query["toDate"] = p.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        }
+        if (request is PostMetrics postMetrics)
+            ApplyPostMetricFilters(profileId, postMetrics, page, query);
         if (request is Insights insights)
             ApplyInsightFilters(insights, query);
         if (request is InboxMetrics inbox)
@@ -527,6 +521,8 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is PostMetrics postReport)
+                RequireScopedPostMetrics(postReport, accountId, profileId, projected.RequirePayload<InstagramProviderGetPostMetricsResponse>());
             if (request is InboxMetrics)
             {
                 var scopedConversations = query.GetValueOrDefault("conversationId")?.Split(',');
@@ -832,6 +828,96 @@ internal sealed partial class ZernioOperatingPort
         query["granularity"] = request.Period?.ToString().ToLowerInvariant();
         query["groupBy"] = request.Group?.ToString().ToLowerInvariant();
         query["attribution"] = request.Attribution?.ToString().ToLowerInvariant();
+    }
+
+    private static void ApplyPostMetricFilters(string profileId, PostMetrics request, SocialPageRequest page,
+        Dictionary<string, string?> query)
+    {
+        string[] sorts = ["published-desc", "published-asc", "impressions-desc", "reach-desc", "likes-desc", "comments-desc",
+            "shares-desc", "saves-desc", "clicks-desc", "views-desc", "engagement-desc", "follows-desc", "profileViews-desc",
+            "websiteClicks-desc", "reposts-desc", "averageWatchTime-desc", "totalWatchTime-desc", "skipRate-desc", "completionRate-desc"];
+        var ids = (request.PostId ?? request.PlatformPostId)?.Split(',');
+        var grouped = request.Group is InstagramPostMetricGroup.PublishingHour or InstagramPostMetricGroup.PostAge or InstagramPostMetricGroup.Format;
+        var list = ids is null && request.ChangedSince is null;
+        var maximumDays = grouped || request.Includes?.Contains("total") == true ? 92 : 366;
+        if (request.PostId is not null && request.PlatformPostId is not null ||
+            ids is { Length: > 100 } || ids?.Any(id => id.Length is < 1 or > 200 ||
+                id.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not '_' and not '-' and not ':')) == true ||
+            request.From is { } from && request.To is { } to && (from > to || to.DayNumber - from.DayNumber >= maximumDays) ||
+            request.Period is { } period && !Enum.IsDefined(period) ||
+            request.Period == InstagramInsightPeriod.Day && (ids?.Length != 1 || request.Group is not null) ||
+            request.Group is { } group && (!Enum.IsDefined(group) || grouped && !list) ||
+            request.Origin is { } origin && (!Enum.IsDefined(origin) || !list) ||
+            request.Tags is { Count: > 0 } tags && (!list || request.Origin == InstagramPostMetricOrigin.External ||
+                tags.Count > 20 || tags.Any(tag => string.IsNullOrWhiteSpace(tag) || tag.Length > 200 || tag.Contains(','))) ||
+            request.Sort is { } sort && (!list || grouped || !sorts.Contains(sort)) ||
+            request.Includes?.Any(include => include switch
+            {
+                "post" or "authenticity" => request.ChangedSince is not null || request.Group is not null,
+                "total" => !list || grouped,
+                "samples" => ids is not { Length: <= 10 } || request.Period == InstagramInsightPeriod.Day || request.Group is not null,
+                _ => true
+            }) == true ||
+            request.SyncedOnly && (!list || request.Group is not null) ||
+            page.Cursor is not null && (!list || grouped) || !ValidMetricNames(request.Metrics))
+            throw Refused("instagram_metric_invalid_query");
+
+        query.Remove("platform");
+        if (!list)
+            query.Remove("accountId");
+        if (ids is not null || grouped)
+            query.Remove("limit");
+        if (request.ChangedSince is { } change)
+        {
+            if (change.Length is < 1 or > 4096 || string.IsNullOrEmpty(profileId) || ids is not null ||
+                request.Group is not null || request.From is not null || request.To is not null || request.Period is not null)
+                throw Refused("instagram_metric_invalid_query");
+            query["profileId"] = profileId;
+            query["platform"] = "instagram";
+            query["changedSince"] = change;
+        }
+        query["postId"] = request.PostId;
+        query["platformPostId"] = request.PlatformPostId;
+        query["fromDate"] = request.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        query["toDate"] = request.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        query["metrics"] = request.Metrics is { Count: > 0 } ? string.Join(',', request.Metrics.Distinct(StringComparer.Ordinal)) : null;
+        query["groupBy"] = request.Group switch
+        {
+            InstagramPostMetricGroup.Post => "post",
+            InstagramPostMetricGroup.PublishingHour => "dayOfWeek,hour",
+            InstagramPostMetricGroup.PostAge => "postAge",
+            InstagramPostMetricGroup.Format => "format",
+            _ => null
+        };
+        query["granularity"] = request.Period?.ToString().ToLowerInvariant();
+        query["origin"] = request.Origin?.ToString().ToLowerInvariant();
+        query["tags"] = request.Tags is { Count: > 0 } ? string.Join(',', request.Tags.Distinct(StringComparer.Ordinal)) : null;
+        query["sort"] = request.Sort;
+        query["include"] = request.Includes is { Count: > 0 } ? string.Join(',', request.Includes.Distinct(StringComparer.Ordinal)) : null;
+        query["syncStatus"] = request.SyncedOnly ? "synced" : null;
+    }
+
+    private static void RequireScopedPostMetrics(PostMetrics request, string accountId, string profileId,
+        InstagramProviderGetPostMetricsResponse response)
+    {
+        var ids = (request.PostId ?? request.PlatformPostId)?.Split(',');
+        if (response.Meta.SyncRequestedAccountIds?.Any(account => account != accountId) == true ||
+            response.Data.Any(row => request.ChangedSince is not null
+            ? row.Option6 is not { Platform: "instagram" } change || change.AccountId != accountId || change.ProfileId != profileId
+            : request.Group switch
+            {
+                InstagramPostMetricGroup.PublishingHour => row.Option3 is null,
+                InstagramPostMetricGroup.PostAge => row.Option4 is null,
+                InstagramPostMetricGroup.Format => row.Option5 is null,
+                InstagramPostMetricGroup.Post => row.Option2 is not { } group || group.Platforms.Count == 0 ||
+                    group.Platforms.Any(platform => platform != "instagram") || group.AccountIds.Count == 0 ||
+                    group.AccountIds.Any(account => account != accountId) ||
+                    ids is not null && request.PlatformPostId is null && !ids.Contains(group.ExternalPostId) && !ids.Contains(group.PostId),
+                _ => row.Option1 is not { Platform: "instagram" } item || item.AccountId != accountId ||
+                    ids is not null && (request.PlatformPostId is not null ? !ids.Contains(item.PlatformPostId) :
+                        !ids.Contains(item.ExternalPostId) && !ids.Contains(item.PostId))
+            }))
+            throw Refused("instagram_post_metric_scope_mismatch");
     }
 
     private static void ApplyInsightFilters(Insights request, Dictionary<string, string?> query)

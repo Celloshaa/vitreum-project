@@ -15509,8 +15509,8 @@
       "path": "/metrics/posts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Exposes bound post analytics lists, scoped ID lookups, typed grouping, and the tenant profile change feed.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPostMetrics",
@@ -15525,9 +15525,13 @@
           "entryPoint": "PostMetrics"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMetricsController.Posts → AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram analytics → Posts",
+      "tests": [
+        "SocialTransportTests.PostAnalyticsUsesTheBoundAccountAndOnlyReturnsItsIncrementalChanges",
+        "SocialTransportTests.TrackingByIdVerifiesOwnershipBeforeSendingTheIdOnly",
+        "DashboardPage.test.tsx shows post metrics filtered by publication tags and synced status"
+      ],
       "payload": [
         {
           "field": "query.postId",
@@ -15535,9 +15539,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated post ids (Zernio or external), up to 100.",
-          "providerDescription": "Comma-separated post ids (Zernio or external), up to 100."
+          "status": "implemented",
+          "reason": "Takes up to 100 stored post IDs. Results must come from the connected account and match the requested ID.",
+          "providerDescription": "Comma-separated post ids (Zernio or external), up to 100.",
+          "vitreumField": "PostMetrics.PostId"
         },
         {
           "field": "query.platformPostId",
@@ -15545,9 +15550,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated ids the platform gave the posts (a TikTok video id, a tweet id), up to 100.",
-          "providerDescription": "Comma-separated ids the platform gave the posts (a TikTok video id, a tweet id), up to 100."
+          "status": "implemented",
+          "reason": "Takes up to 100 native media IDs. Results must belong to the connected Instagram account.",
+          "providerDescription": "Comma-separated ids the platform gave the posts (a TikTok video id, a tweet id), up to 100.",
+          "vitreumField": "PostMetrics.PlatformPostId"
         },
         {
           "field": "query.accountId",
@@ -15555,9 +15561,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated account ids, up to 25.",
-          "providerDescription": "Comma-separated account ids, up to 25."
+          "status": "implemented",
+          "reason": "List scope is always the bound account. Never sent together with the ID selectors.",
+          "providerDescription": "Comma-separated account ids, up to 25.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.profileId",
@@ -15565,9 +15572,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "One profile id.",
-          "providerDescription": "One profile id."
+          "status": "implemented",
+          "reason": "Used only as the tenant-bound change feed scope. An account-scoped list gives the equivalent single-account report.",
+          "providerDescription": "One profile id.",
+          "vitreumField": "InstagramAccountBinding.ProviderProfileId"
         },
         {
           "field": "query.metrics",
@@ -15575,9 +15583,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated metric names from the catalog. Defaults to every metric. Names: impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, follows, profileViews, websiteClicks, sends, replays, reposts, averageWatchTime, totalWatchTime, skipRate, completionRate, viewsIncludingPaid, likesIncludingPaid, commentsIncludingPaid, authenticityScore.",
-          "providerDescription": "Comma-separated metric names from the catalog. Defaults to every metric. Names: impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, follows, profileViews, websiteClicks, sends, replays, reposts, averageWatchTime, totalWatchTime, skipRate, completionRate, viewsIncludingPaid, likesIncludingPaid, commentsIncludingPaid, authenticityScore."
+          "status": "implemented",
+          "reason": "Passes catalog metric names with the provider default when none are selected.",
+          "providerDescription": "Comma-separated metric names from the catalog. Defaults to every metric. Names: impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, follows, profileViews, websiteClicks, sends, replays, reposts, averageWatchTime, totalWatchTime, skipRate, completionRate, viewsIncludingPaid, likesIncludingPaid, commentsIncludingPaid, authenticityScore.",
+          "vitreumField": "PostMetrics.Metrics"
         },
         {
           "field": "query.groupBy",
@@ -15585,9 +15594,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated groupings from the catalog, at most 2. Values: post, dayOfWeek, hour, postAge, format.",
-          "providerDescription": "Comma-separated groupings from the catalog, at most 2. Values: post, dayOfWeek, hour, postAge, format."
+          "status": "implemented",
+          "reason": "Typed grouping for post, weekday with hour, post age and media format. Validates the matching response variant.",
+          "providerDescription": "Comma-separated groupings from the catalog, at most 2. Values: post, dayOfWeek, hour, postAge, format.",
+          "vitreumField": "PostMetrics.Group"
         },
         {
           "field": "query.fromDate",
@@ -15596,9 +15606,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "First day of the window, YYYY-MM-DD, inclusive.",
-          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive."
+          "status": "implemented",
+          "reason": "Inclusive ISO date with the documented bound for full, total-count or grouped windows.",
+          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive.",
+          "vitreumField": "PostMetrics.From"
         },
         {
           "field": "query.toDate",
@@ -15607,9 +15618,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "Last day of the window, YYYY-MM-DD, inclusive.",
-          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive."
+          "status": "implemented",
+          "reason": "Inclusive ISO date with the documented bound for full, total-count or grouped windows.",
+          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive.",
+          "vitreumField": "PostMetrics.To"
         },
         {
           "field": "query.platform",
@@ -15634,9 +15646,10 @@
               "slack"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Only with profileId.",
-          "providerDescription": "Only with profileId."
+          "status": "implemented",
+          "reason": "Sends instagram only when using the profile-scoped change feed and verifies the returned platform.",
+          "providerDescription": "Only with profileId.",
+          "vitreumField": "InstagramAccountBinding"
         },
         {
           "field": "query.granularity",
@@ -15647,9 +15660,10 @@
               "day"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "day reads one post.",
-          "providerDescription": "day reads one post."
+          "status": "implemented",
+          "reason": "Total or day. Day requires exactly one provider or Instagram post ID.",
+          "providerDescription": "day reads one post.",
+          "vitreumField": "PostMetrics.Period"
         },
         {
           "field": "query.origin",
@@ -15661,18 +15675,20 @@
               "external"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Lists only. Defaults to all.",
-          "providerDescription": "Lists only. Defaults to all."
+          "status": "implemented",
+          "reason": "All, Zernio-published or external, for a list scope only.",
+          "providerDescription": "Lists only. Defaults to all.",
+          "vitreumField": "PostMetrics.Origin"
         },
         {
           "field": "query.tags",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "The current provider contract exposes this customer query filter, but Vitreum has not yet bound it through the typed customer metrics request.",
-          "providerDescription": "Lists only. Comma-separated tags, up to 20: only posts created through Zernio that carry every listed tag, matched exactly and case-sensitively. Up to 200 published posts can match in the date range; more answers 400 asking to narrow fromDate and toDate."
+          "status": "implemented",
+          "reason": "Up to 20 exact case-sensitive tags. The provider enforces the result cap.",
+          "providerDescription": "Lists only. Comma-separated tags, up to 20: only posts created through Zernio that carry every listed tag, matched exactly and case-sensitively. Up to 200 published posts can match in the date range; more answers 400 asking to narrow fromDate and toDate.",
+          "vitreumField": "PostMetrics.Tags"
         },
         {
           "field": "query.sort",
@@ -15680,9 +15696,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "A sort from the catalog, such as published-desc or likes-desc. Values: published-desc, published-asc, impressions-desc, reach-desc, likes-desc, comments-desc, shares-desc, saves-desc, clicks-desc, views-desc, engagement-desc, follows-desc, profileViews-desc, websiteClicks-desc, reposts-desc, averageWatchTime-desc, totalWatchTime-desc, skipRate-desc, completionRate-desc.",
-          "providerDescription": "A sort from the catalog, such as published-desc or likes-desc. Values: published-desc, published-asc, impressions-desc, reach-desc, likes-desc, comments-desc, shares-desc, saves-desc, clicks-desc, views-desc, engagement-desc, follows-desc, profileViews-desc, websiteClicks-desc, reposts-desc, averageWatchTime-desc, totalWatchTime-desc, skipRate-desc, completionRate-desc."
+          "status": "implemented",
+          "reason": "Accepts the current provider list sort values. Provider metric sorts may cap the ranked results.",
+          "providerDescription": "A sort from the catalog, such as published-desc or likes-desc. Values: published-desc, published-asc, impressions-desc, reach-desc, likes-desc, comments-desc, shares-desc, saves-desc, clicks-desc, views-desc, engagement-desc, follows-desc, profileViews-desc, websiteClicks-desc, reposts-desc, averageWatchTime-desc, totalWatchTime-desc, skipRate-desc, completionRate-desc.",
+          "vitreumField": "PostMetrics.Sort"
         },
         {
           "field": "query.include",
@@ -15690,9 +15707,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated includes from the catalog. Values: post: Content, media and publishing details of each post. total: Number of posts the list holds, counted on the first page and carried in the cursor. Ranges of up to 92 days. authenticity: The stored authenticity score of each post with its confidence, reasons, model version, sample count and when it was computed; null until the post has been scored. samples: The raw readings behind each post, one per analytics sync, oldest first: the newest 500 per post, narrowed by fromDate and toDate on the sync time. Posts read by postId or platformPostId, up to 10, with granularity=total and no groupBy. impressionSources (tiktok): Where views came from, in percent. audienceTypes (tiktok): Viewer types, in percent. audienceCountries (tiktok): Viewer countries, in percent. retentionCurve (tiktok, facebook): Share of viewers still watching at each second.",
-          "providerDescription": "Comma-separated includes from the catalog. Values: post: Content, media and publishing details of each post. total: Number of posts the list holds, counted on the first page and carried in the cursor. Ranges of up to 92 days. authenticity: The stored authenticity score of each post with its confidence, reasons, model version, sample count and when it was computed; null until the post has been scored. samples: The raw readings behind each post, one per analytics sync, oldest first: the newest 500 per post, narrowed by fromDate and toDate on the sync time. Posts read by postId or platformPostId, up to 10, with granularity=total and no groupBy. impressionSources (tiktok): Where views came from, in percent. audienceTypes (tiktok): Viewer types, in percent. audienceCountries (tiktok): Viewer countries, in percent. retentionCurve (tiktok, facebook): Share of viewers still watching at each second."
+          "status": "implemented",
+          "reason": "Supplies typed post content, capped totals, authenticity detail and finite reading samples. Excludes explicitly TikTok/Facebook-only breakdowns.",
+          "providerDescription": "Comma-separated includes from the catalog. Values: post: Content, media and publishing details of each post. total: Number of posts the list holds, counted on the first page and carried in the cursor. Ranges of up to 92 days. authenticity: The stored authenticity score of each post with its confidence, reasons, model version, sample count and when it was computed; null until the post has been scored. samples: The raw readings behind each post, one per analytics sync, oldest first: the newest 500 per post, narrowed by fromDate and toDate on the sync time. Posts read by postId or platformPostId, up to 10, with granularity=total and no groupBy. impressionSources (tiktok): Where views came from, in percent. audienceTypes (tiktok): Viewer types, in percent. audienceCountries (tiktok): Viewer countries, in percent. retentionCurve (tiktok, facebook): Share of viewers still watching at each second.",
+          "vitreumField": "PostMetrics.Includes"
         },
         {
           "field": "query.changedSince",
@@ -15701,9 +15719,10 @@
             "maxLength": 600,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "now (no rows, the starting cursor) or the previous pagination.nextCursor: one row per post whose metrics changed since, oldest first, across every account the key reads. Narrow with profileId and platform. Changes are kept 7 days; cursors older than 6 days are refused.",
-          "providerDescription": "now (no rows, the starting cursor) or the previous pagination.nextCursor: one row each time a post was synced since, oldest first, across every account the key reads, even when its numbers did not move. A post synced twice comes twice: keep the latest row. Narrow with profileId and platform. nextCursor is never null here: store the last one even when hasMore is false. Changes are kept 7 days; cursors older than 6 days are refused."
+          "status": "implemented",
+          "reason": "Starts at now or continues from the provider cursor. Care is taken to return that cursor even when there are no additional rows. The returning account and profile must match.",
+          "providerDescription": "now (no rows, the starting cursor) or the previous pagination.nextCursor: one row each time a post was synced since, oldest first, across every account the key reads, even when its numbers did not move. A post synced twice comes twice: keep the latest row. Narrow with profileId and platform. nextCursor is never null here: store the last one even when hasMore is false. Changes are kept 7 days; cursors older than 6 days are refused.",
+          "vitreumField": "PostMetrics.ChangedSince"
         },
         {
           "field": "query.limit",
@@ -15711,9 +15730,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "Limits a paged account report or change feed to at most 100.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -15721,9 +15741,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "Continues the same account-scoped report. The change feed uses a separate provider cursor input.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.syncStatus",
@@ -15733,9 +15754,10 @@
               "synced"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Lists only, without groupBy. synced: only the posts with stored metrics, in the rows and in include=total, sorted by sort (published-desc by default) and paged by position. Without it a list also holds the posts not synced yet.",
-          "providerDescription": "Lists only, without groupBy. synced: only the posts with stored metrics, in the rows and in include=total, sorted by sort (published-desc by default) and paged by position. Without it a list also holds the posts not synced yet."
+          "status": "implemented",
+          "reason": "Restricts ungrouped account lists to posts with synced analytics.",
+          "providerDescription": "Lists only, without groupBy. synced: only the posts with stored metrics, in the rows and in include=total, sorted by sort (published-desc by default) and paged by position. Without it a list also holds the posts not synced yet.",
+          "vitreumField": "PostMetrics.SyncedOnly"
         }
       ]
     },

@@ -78,7 +78,12 @@ public enum InstagramInsightTimeframe { ThisWeek, ThisMonth }
 public sealed record MetricCatalog(InstagramMetricArea? Area = null) : InstagramRead;
 public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null, IReadOnlyList<string>? Metrics = null,
     InstagramMetricPeriod? Period = null, InstagramAccountMetricGroup? Group = null, InstagramMetricAttribution? Attribution = null) : InstagramRead;
-public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null) : InstagramRead;
+public enum InstagramPostMetricOrigin { All, Zernio, External }
+public enum InstagramPostMetricGroup { Post, PublishingHour, PostAge, Format }
+public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null,
+    IReadOnlyList<string>? Metrics = null, InstagramPostMetricGroup? Group = null, InstagramInsightPeriod? Period = null,
+    InstagramPostMetricOrigin? Origin = null, IReadOnlyList<string>? Tags = null, string? Sort = null,
+    IReadOnlyList<string>? Includes = null, bool SyncedOnly = false, string? ChangedSince = null) : InstagramRead;
 public sealed record Insights(DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null,
     IReadOnlyList<string>? Metrics = null, InstagramInsightPeriod? Period = null, InstagramInsightGroup? Group = null,
     IReadOnlyList<string>? Breakdown = null, InstagramInsightTimeframe? Timeframe = null) : InstagramRead;

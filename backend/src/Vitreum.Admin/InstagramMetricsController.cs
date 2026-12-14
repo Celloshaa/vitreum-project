@@ -177,8 +177,41 @@ public sealed class InstagramMetricsController(VitreumRequestSession sessions, A
         }
     }
 
+    [HttpGet("posts")]
+    public async Task<ActionResult<InstagramPostMetricReport>> Posts([FromQuery] string? postId, [FromQuery] string? platformPostId,
+        [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? metrics, [FromQuery] InstagramPostMetricGroup? group,
+        [FromQuery] InstagramInsightPeriod? period, [FromQuery] InstagramPostMetricOrigin? origin, [FromQuery] string? tags,
+        [FromQuery] string? sort, [FromQuery] string? includes, [FromQuery] string? changedSince, [FromQuery] string? cursor,
+        [FromQuery] bool syncedOnly = false, [FromQuery] int limit = 25, CancellationToken cancellationToken = default)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (postId?.Length > 20_100 || platformPostId?.Length > 20_100 || metrics?.Length > 4096 ||
+            tags?.Length > 4020 || sort?.Length > 48 || includes?.Length > 100 || changedSince?.Length > 4096 ||
+            cursor?.Length > 4096 || limit is < 1 or > 100)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId,
+                new PostMetrics(TrimmedIds(postId), from, to, TrimmedIds(platformPostId), MetricNames(metrics), group, period, origin, MetricNames(tags),
+                    sort, MetricNames(includes), syncedOnly, changedSince), new(cursor, limit), cancellationToken);
+            return InstagramPostMetricProjection.View(result.RequirePayload<InstagramProviderGetPostMetricsResponse>(), changedSince is not null);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
     private static string[]? MetricNames(string? value) =>
         value?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static string? TrimmedIds(string? value) =>
+        value is null ? null : string.Join(',', value.Split(',', StringSplitOptions.TrimEntries));
 
     private bool CrossSite() => Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site";
 

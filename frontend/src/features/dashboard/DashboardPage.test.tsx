@@ -29,6 +29,9 @@ const metrics = vi.hoisted(() => ({
   }),
   inbox: vi.fn().mockResolvedValue({
     from: "2026-12-01", to: "2026-12-10", items: [{ date: "Total", source: "broadcast", values: [{ name: "sent", value: 18 }] }]
+  }),
+  posts: vi.fn().mockResolvedValue({
+    from: "2026-12-01", to: "2026-12-10", items: [{ nativeId: "instagram-media-123", values: [{ name: "likes", value: 5 }] }]
   })
 }));
 const stories = vi.hoisted(() => vi.fn().mockResolvedValue([
@@ -57,7 +60,8 @@ vi.mock("@/api/instagramMetrics", () => ({
   getInstagramMetricCatalog: metrics.catalog,
   getInstagramAccountMetrics: metrics.account,
   getInstagramInsights: metrics.insights,
-  getInstagramInboxMetrics: metrics.inbox
+  getInstagramInboxMetrics: metrics.inbox,
+  getInstagramPostMetrics: metrics.posts
 }));
 vi.mock("@/api/instagramStories", () => ({ getInstagramStories: stories }));
 vi.mock("@/api/instagramProfiles", () => ({ lookupInstagramProfile: lookupProfile }));
@@ -183,6 +187,20 @@ describe("DashboardPage", () => {
     expect(tracking.open).toHaveBeenLastCalledWith({
       url: "https://www.instagram.com/p/owned/", days: 12, requestId: expect.any(String)
     }, expect.anything());
+  });
+
+  it("shows post metrics filtered by publication tags and synced status", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></QueryClientProvider>);
+    const analytics = screen.getByText("Instagram analytics").closest("details");
+    if (!analytics) throw new Error("Missing Instagram analytics disclosure");
+    analytics.open = true;
+    fireEvent(analytics, new Event("toggle"));
+    fireEvent.change(await screen.findByLabelText("Metric area"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Publication tags (comma-separated)"), { target: { value: "Winter launch" } });
+    fireEvent.click(screen.getByLabelText("Synced posts only"));
+    fireEvent.click(screen.getByRole("button", { name: "Load post metrics" }));
+    expect(await screen.findByText("instagram-media-123")).toBeInTheDocument();
+    expect(metrics.posts).toHaveBeenLastCalledWith({ tags: "Winter launch", syncedOnly: true });
   });
 
   it("shows inbox metrics for the selected message source and page size", async () => {

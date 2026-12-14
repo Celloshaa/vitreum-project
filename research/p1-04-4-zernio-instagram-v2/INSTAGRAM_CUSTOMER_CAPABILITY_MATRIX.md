@@ -12,8 +12,8 @@ The current provider contract confirms Facebook Login restrictions on sounds, co
 
 | Matrix status | Operations |
 | --- | ---: |
-| Implemented in source | 66 |
-| Missing customer or operator coverage | 96 |
+| Implemented in source | 67 |
+| Missing customer or operator coverage | 95 |
 | Operator scope, disposition open | 30 |
 | Other platforms | 17 |
 | Provider-restricted | 3 |
@@ -22,7 +22,7 @@ The customer paths include the publishing composer, hashtag and Reel audio disco
 
 The 65 legacy exclusions and 25 catalog-only rows were rechecked against v2 OpenAPI version `2.20261214.10925`. The JSON inventory records the current provider operation on each reviewed row. It keeps shared capabilities open when the provider supports an Instagram use, including branded-content permissions, paid Meta delivery, catalog sync, post import, and the Instagram automation lifecycle. The Google Ads and LinkedIn conversion-destination operation accepts only those ad platforms. Instagram repost scheduling now reaches the existing typed PATCH and DELETE mappings from Publishing, including interval, first eligible date, copy and date limits, and alternate captions.
 
-The dashboard exposes account-owned post tracking and Instagram inbox metrics. Tracking accepts an owned native or stored post ID, or an Instagram link with a scoped import job. Inbox metrics supports provider grouping, source and date filters, cursor pagination, and provider or native conversation IDs after ownership checks. Conversation previews stay in Inbox.
+The dashboard exposes account-owned post tracking and Instagram post and inbox metrics. Tracking accepts an owned native or stored post ID, or an Instagram link with a scoped import job. Post analytics supports scoped ID lookups, grouped metrics, publication filters, reading samples and authenticity, and a profile-bound change cursor. Inbox metrics supports provider grouping, source and date filters, cursor pagination, and provider or native conversation IDs after ownership checks. Conversation previews stay in Inbox.
 
 The 30 operator rows cover shared OAuth apps and redirect domains, provider profiles, team webhooks, and the workspace-wide automation click-tracking setting. Operator work or an explicitly approved equivalent remains open. The provider’s team webhook endpoints can expose shared signing material or payloads and can change delivery for multiple profiles. The Instagram automation catalog, designs and run management remain open for customer consumption.
 

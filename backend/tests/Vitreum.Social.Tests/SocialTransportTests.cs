@@ -525,6 +525,52 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void PostAnalyticsUsesTheBoundAccountAndOnlyReturnsItsIncrementalChanges()
+    {
+        const string response = """
+            {"data":[],"pagination":{"nextCursor":"next","hasMore":true},
+            "meta":{"entity":"post","granularity":"total","fromDate":"2026-12-01","toDate":"2026-12-10","missingIds":[],
+                    "total":0,"stale":false,"staleSince":null}}
+            """;
+        const string changes = """
+            {"data":[{"externalPostId":"post","accountId":"mine","profileId":"profile","platform":"instagram","platformPostId":"123",
+                       "publishedAt":"2026-12-01T10:00:00Z","syncedAt":"2026-12-10T10:00:00Z","deleted":false,"metrics":{"likes":5}}],
+             "pagination":{"nextCursor":"change-next","hasMore":false},
+             "meta":{"entity":"post","granularity":"total","fromDate":null,"toDate":null,"missingIds":[],"total":null,"stale":false,"staleSince":null}}
+            """;
+        var handler = new Handler
+        {
+            Respond = request => new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.RequestUri!.Query.Contains("changedSince=", StringComparison.Ordinal) ? changes : response)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var report = new PostMetrics(From: new(2026, 12, 1), To: new(2026, 12, 10), Metrics: ["likes"],
+            Origin: InstagramPostMetricOrigin.Zernio, Tags: ["Winter launch"], Sort: "likes-desc", Includes: ["total"], SyncedOnly: true);
+        Assert.Equal("instagram_metric_invalid_query", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", report with { PlatformPostId = "123" }, new())).Code);
+        Assert.Equal(0, handler.Calls);
+        adapter.Read("mine", "profile", report, new("previous", 10));
+        Assert.Contains("accountId=mine", handler.Path);
+        Assert.Contains("tags=Winter%20launch", handler.Path);
+        Assert.Contains("syncStatus=synced", handler.Path);
+        Assert.Contains("cursor=previous", handler.Path);
+        Assert.DoesNotContain("platform=", handler.Path);
+
+        var next = new PostMetrics(ChangedSince: "change-previous");
+        var page = adapter.Read("mine", "profile", next, new()).RequirePayload<InstagramProviderGetPostMetricsResponse>();
+        Assert.Equal("change-next", page.Pagination.NextCursor);
+        Assert.False(page.Pagination.HasMore);
+        Assert.NotNull(Assert.Single(page.Data).Option6);
+        Assert.Contains("profileId=profile", handler.Path);
+        Assert.Contains("platform=instagram", handler.Path);
+        Assert.DoesNotContain("accountId=", handler.Path);
+        Assert.Equal("instagram_post_metric_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("other", "profile", next, new())).Code);
+    }
+
+    [Fact]
     public void InstagramMentionReplyProvesTheMentionBelongsToTheBoundAccountBeforePosting()
     {
         const string page = """

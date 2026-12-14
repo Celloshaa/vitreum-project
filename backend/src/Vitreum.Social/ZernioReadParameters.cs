@@ -34,7 +34,7 @@ internal static class ZernioReadParameters
         "listPostCollaborators" => [],
         "getHashtag" => ["limit"],
         "getMetricsCatalog" => ["entity", "platform"],
-        "getPostMetrics" => ["postId", "platformPostId", "accountId", "profileId", "metrics", "groupBy", "fromDate", "toDate", "platform", "granularity", "origin", "sort", "include", "changedSince", "limit", "cursor"],
+        "getPostMetrics" => ["postId", "platformPostId", "accountId", "profileId", "metrics", "groupBy", "fromDate", "toDate", "platform", "granularity", "origin", "tags", "sort", "include", "changedSince", "limit", "cursor", "syncStatus"],
         "getAccountMetrics" => ["accountId", "profileId", "metrics", "groupBy", "fromDate", "toDate", "platform", "granularity", "attribution", "limit", "cursor"],
         "getInsightsMetrics" => ["accountId", "metrics", "platformPostId", "granularity", "groupBy", "breakdown", "timeframe", "cursor", "limit", "fromDate", "toDate"],
         "getInboxMetrics" => ["conversationId", "accountId", "profileId", "metrics", "groupBy", "fromDate", "toDate", "platform", "source", "granularity", "sort", "include", "limit", "cursor"],
