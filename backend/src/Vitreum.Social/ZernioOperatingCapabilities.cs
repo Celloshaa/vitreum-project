@@ -9,9 +9,18 @@ internal sealed partial class ZernioOperatingPort
             new { c.DisplayName, c.Username }),
         UpdateMessagingProfileSettings c => (HttpMethod.Patch, $"/accounts/{Escape(accountId)}/messaging-profile",
             "updateMessagingProfile", MessagingProfileBody(c)),
+        // Zernio: createMediaUploadLink — POST /media/upload-links.
+        // Use: Creates a scoped owner upload link; its receipt binds subsequent reads to this tenant/account.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=createMediaUploadLink
         CreateMediaUploadLink => (new HttpMethod("POST"), "/media/upload-links", "createMediaUploadLink", null),
         SetPostCommentSettings c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}/comment-settings", "updatePostCommentSettings", new { platform = "instagram", accountId, enabled = c.Enabled }),
+        // Zernio: createMediaUpload — POST /media/uploads.
+        // Use: Starts a direct media transfer; retain the provider-confirmed HTTPS ticket and expiry for idempotent retry.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=createMediaUpload
         BeginUpload c => (new HttpMethod("POST"), $"/media/uploads", "createMediaUpload", new { filename = c.Filename, contentType = c.ContentType, size = c.Size }),
+        // Zernio: completeMediaUpload — POST /media/uploads/{uploadId}/complete.
+        // Use: Confirms an upload created by this bound account; require the matching provider ID and media URL.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=completeMediaUpload
         CompleteUpload c => (new HttpMethod("POST"), $"/media/uploads/{Escape(c.UploadId)}/complete", "completeMediaUpload", null),
         PrepareMedia c => (new HttpMethod("POST"), $"/media/preparations", "createMediaPreparation", new { url = c.Url, target = c.Kind == InstagramPostKind.Story ? "instagram_story" : "instagram" }),
         CreatePost c => (new HttpMethod("POST"), $"/posts", "createPost", PostBody(accountId, profileId, c.Post)),
@@ -37,10 +46,19 @@ internal sealed partial class ZernioOperatingPort
         DeletePlatformPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/platform-deletions", "createPostPlatformDeletion", new { platform = "instagram" }),
         SyncExternalPosts c => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/external-posts/syncs", "createExternalPostsSync", new { postId = c.PostId, url = c.Url }),
         SetConversationStatus c => (new HttpMethod("PATCH"), $"/conversations/{Escape(c.ConversationId)}", "updateConversation", new { status = c.Status }),
+        // Zernio: deleteConversation — DELETE /conversations/{conversationId}.
+        // Use: Removes only the provider inbox copy after ownership checks; preserve its confirmed deletion count on replay.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=deleteConversation
         DeleteInboxCopy c => (HttpMethod.Delete, $"/conversations/{Escape(c.ConversationId)}", "deleteConversation", null),
         MarkRead c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/reads", "createConversationRead", null),
+        // Zernio: createTypingIndicator — POST /conversations/{conversationId}/typing-indicators.
+        // Use: Sends typing for the owned Instagram conversation; best-effort sent=false remains a valid provider result.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=createTypingIndicator
         Typing c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/typing-indicators", "createTypingIndicator", null),
-        ThreadControl c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/thread-control", "createThreadControlChange", new { action = c.Action, targetAppId = c.TargetAppId }),
+        // Zernio: createThreadControlChange — POST /conversations/{conversationId}/thread-control.
+        // Use: Routes the owned thread; pass requires a Meta app ID, take/request require Facebook Login; ai_agent is WhatsApp-only.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=createThreadControlChange
+        ThreadControl c => (HttpMethod.Post, $"/conversations/{Escape(c.ConversationId)}/thread-control", "createThreadControlChange", ThreadControlBody(c)),
         SendMessage c => (HttpMethod.Post, "/messages", "sendMessage",
             MessageBody(c.ConversationId, null, null, c.Text, c.AttachmentUrl, c.AttachmentType, c.Options)),
         ReplyToMessageRequest c => (HttpMethod.Post, "/messages", "sendMessage",
@@ -122,6 +140,8 @@ internal sealed partial class ZernioOperatingPort
                 DeleteInboxCopy delete => delete with { ConversationId = ownedId },
                 MarkRead read => read with { ConversationId = ownedId },
                 SetConversationStatus status => status with { ConversationId = ownedId },
+                Typing typing => typing with { ConversationId = ownedId },
+                ThreadControl control => control with { ConversationId = ownedId },
                 React reaction => reaction with { ConversationId = ownedId },
                 RemoveReaction reaction => reaction with { ConversationId = ownedId },
                 _ => command
@@ -226,6 +246,45 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
+        if (command is BeginUpload)
+        {
+            var upload = projection.RequirePayload<InstagramProviderMediaUpload>();
+            if (string.IsNullOrWhiteSpace(upload.Id) || !HttpsAddress(upload.UploadUrl) || !HttpsAddress(upload.Url) ||
+                upload.ExpiresIn is <= 0 or > 86_400)
+                throw new SocialProviderException("instagram_media_upload_unconfirmed");
+            return new(upload.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId,
+                Media: new(upload.Url, upload.UploadUrl, DateTimeOffset.UtcNow.AddSeconds((double)upload.ExpiresIn)));
+        }
+        if (command is CompleteUpload complete)
+        {
+            var upload = projection.RequirePayload<InstagramProviderCompletedMediaUpload>();
+            if (upload.Id != complete.UploadId || !HttpsAddress(upload.Url) || string.IsNullOrWhiteSpace(upload.Status))
+                throw new SocialProviderException("instagram_media_upload_unconfirmed");
+            return new(upload.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId, Media: new(upload.Url, Status: upload.Status));
+        }
+        if (command is Typing typingRequest)
+        {
+            var typing = projection.RequirePayload<InstagramProviderTypingIndicator>();
+            if (typing.ConversationId != typingRequest.ConversationId)
+                throw new SocialProviderException("instagram_thread_change_unconfirmed");
+            return new(typing.ConversationId, "succeeded", RequestId: SocialProviderCallContext.RequestId, Inbox: new(TypingSent: typing.Sent));
+        }
+        if (command is ThreadControl controlRequest)
+        {
+            var control = projection.RequirePayload<InstagramProviderThreadControlChange>();
+            if (control.ConversationId != controlRequest.ConversationId || string.IsNullOrWhiteSpace(control.Control.Owner.Value))
+                throw new SocialProviderException("instagram_thread_change_unconfirmed");
+            return new(control.ConversationId, "succeeded", RequestId: SocialProviderCallContext.RequestId,
+                Inbox: new(ThreadOwner: control.Control.Owner.Value, ThreadOwnerAppId: control.Control.OwnerAppId));
+        }
+        if (command is DeleteInboxCopy deleteCopy)
+        {
+            var removed = projection.RequirePayload<InstagramProviderDeletedConversation>();
+            if (!removed.Deleted || removed.Id != deleteCopy.ConversationId)
+                throw new SocialProviderException("instagram_conversation_removal_unconfirmed");
+            return new(removed.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId,
+                Inbox: new(DeletedMessages: removed.DeletedMessages));
+        }
         if (command is UpdatePost updatedPost)
         {
             var updated = projection.RequirePayload<InstagramProviderPost>();
@@ -325,6 +384,9 @@ internal sealed partial class ZernioOperatingPort
         MessagingProfile => ($"/accounts/{Escape(accountId)}/messaging-profile", "getMessagingProfile"),
         WebhookSubscription => ($"/accounts/{Escape(accountId)}/webhook-subscription", "getWebhookSubscription"),
         ValidateMedia => ("/media/validations", "validateMedia"),
+        // Zernio: getMediaUploadLink — GET /media/upload-links/{uploadLinkId}.
+        // Use: Reads a link previously created by this bound tenant/account; require the matching provider ID.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getMediaUploadLink
         MediaUploadLink c => ($"/media/upload-links/{Escape(c.UploadLinkId)}", "getMediaUploadLink"),
         MediaPreparationStatus c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         PublishingLimits => ($"/accounts/{Escape(accountId)}/publishing-limits", "getPublishingLimits"),
@@ -347,6 +409,9 @@ internal sealed partial class ZernioOperatingPort
         PublishingQueueJob c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         Conversations c => ($"/conversations", "listConversations"),
         FindConversations c => ($"/conversations/search" + "?participant=" + Escape(c.Search), "searchConversations"),
+        // Zernio: getConversation — GET /conversations/{conversationId}.
+        // Use: Reads the bound Instagram conversation, participants and referral; resolve native IDs before customer actions.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getConversation
         Conversation c => ($"/conversations/{Escape(c.ConversationId)}", "getConversation"),
         Messages c => ($"/conversations/{Escape(c.ConversationId)}/messages", "listConversationMessages"),
         FindMessages c => ($"/messages/search" + "?query=" + Escape(c.Search), "searchMessages"),
@@ -537,6 +602,8 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is MediaUploadLink link && projected.RequirePayload<InstagramProviderMediaUploadLink>().Id != link.UploadLinkId)
+                throw Refused("instagram_media_upload_not_found");
             if (request is PostMetrics postReport)
                 RequireScopedPostMetrics(postReport, accountId, profileId, projected.RequirePayload<InstagramProviderGetPostMetricsResponse>());
             if (request is InboxMetrics)
@@ -1082,5 +1149,19 @@ internal sealed partial class ZernioOperatingPort
             .EnumerateObject().ToDictionary(field => field.Name, field => field.Value.Clone());
     }
     private static string Escape(object value) => Uri.EscapeDataString(value.ToString()!);
+    private static bool HttpsAddress(string value) =>
+        value.Length <= 4096 && Uri.TryCreate(value, UriKind.Absolute, out var address) &&
+        address.Scheme == Uri.UriSchemeHttps && address.UserInfo.Length == 0;
+
+    private static object ThreadControlBody(ThreadControl request)
+    {
+        if (!Enum.IsDefined(request.Action) || request.Metadata?.Length > 2000 ||
+            (request.Action == InstagramThreadControlAction.Pass
+                ? request.TargetAppId is not { Length: >= 1 and <= 32 } || !request.TargetAppId.All(char.IsAsciiDigit)
+                : request.TargetAppId is not null))
+            throw Refused("instagram_thread_control_invalid");
+        return new { action = request.Action.ToString().ToLowerInvariant(), targetAppId = request.TargetAppId, metadata = request.Metadata };
+    }
+
     private static SocialProviderException Neutral(ZernioGatewayException e) => new(e.Code, new(e.Code, e.ProviderRequestId, e.RetryAfter));
 }

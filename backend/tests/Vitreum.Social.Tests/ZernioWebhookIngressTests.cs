@@ -287,6 +287,47 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
     }
 
     [Fact]
+    public async Task OutboundReceiptsReplayWithoutPayloadAndMediaReferencesStayInTheBoundAccount()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateConnectedAccountAsync(ct);
+        var other = await CreateConnectedAccountAsync(ct);
+        var currentTenant = GetRequiredService<ICurrentTenant>();
+        var executor = GetRequiredService<SocialCommandExecutor>();
+        var plane = GetRequiredService<IInstagramOperatingPlane>();
+        var media = new InstagramMediaTransfer("https://media.example/item", "https://uploads.example/item",
+            new DateTimeOffset(2026, 12, 14, 14, 0, 0, TimeSpan.Zero));
+        var linkId = Guid.NewGuid().ToString("N");
+        const string uploadId = "upload";
+        using (currentTenant.Change(owner.TenantId))
+        {
+            var command = new BeginUpload("item.jpg", "image/jpeg", 300L);
+            await executor.ExecuteAsync(owner.TenantId, "begin", owner.AccountId, command,
+                _ => new(uploadId, "succeeded", new("createMediaUpload", new InstagramProviderMediaUpload()), Media: media), ct);
+            var replay = await executor.ExecuteAsync(owner.TenantId, "begin", owner.AccountId, command,
+                _ => throw new InvalidOperationException("The same command must not create another upload."), ct);
+            Assert.Equal(media, replay.Media);
+            Assert.Null(replay.Result);
+            await executor.ExecuteAsync(owner.TenantId, "link", owner.AccountId, new CreateMediaUploadLink(),
+                _ => new(linkId, "succeeded"), ct);
+            var typing = new Typing("thread");
+            await executor.ExecuteAsync(owner.TenantId, "typing", owner.AccountId, typing, _ => new("thread", "succeeded", Inbox: new(false)), ct);
+            var prior = await executor.ExecuteAsync(owner.TenantId, "typing", owner.AccountId, typing,
+                _ => throw new InvalidOperationException("The same command must not send another typing indicator."), ct);
+            Assert.False(prior.Inbox?.TypingSent);
+        }
+        using (currentTenant.Change(other.TenantId))
+        {
+            var foreignUpload = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                plane.ExecuteAsync("complete-foreign", new CompleteUpload(uploadId), ct));
+            Assert.Equal("instagram_media_upload_not_found", foreignUpload.Code);
+            var foreignLink = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                plane.ReadAsync(new MediaUploadLink(linkId), cancellationToken: ct));
+            Assert.Equal("instagram_media_upload_not_found", foreignLink.Code);
+        }
+    }
+
+    [Fact]
     public async Task ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes()
     {
         var ct = TestContext.Current.CancellationToken;

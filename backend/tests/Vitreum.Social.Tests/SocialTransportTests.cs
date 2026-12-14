@@ -674,6 +674,42 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void InstagramTypingAndThreadControlUseTheCanonicalOwnedConversation()
+    {
+        var handler = new Handler
+        {
+            Respond = request => new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.Method == HttpMethod.Get
+                    ? """{"id":"canonical","accountId":"mine","platform":"instagram"}"""
+                    : request.RequestUri!.AbsolutePath.EndsWith("/typing-indicators", StringComparison.Ordinal)
+                        ? """{"conversationId":"canonical","sent":false}"""
+                        : """{"conversationId":"canonical","control":{"owner":"other","ownerAppId":"1217981644879628"}}""")
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Equal("instagram_conversation_not_found", Assert.Throws<SocialProviderException>(() =>
+            adapter.Execute("other", "profile", new Typing("incoming"), "other")).Code);
+        Assert.Equal(1, handler.Calls);
+        Assert.False(adapter.Execute("mine", "profile", new Typing("incoming"), "typing").Inbox?.TypingSent);
+        Assert.EndsWith("/conversations/canonical/typing-indicators", handler.Path);
+        Assert.Null(handler.Body);
+        var pass = new ThreadControl("incoming", InstagramThreadControlAction.Pass, "1217981644879628", "Owner requested handover");
+        var applied = adapter.Execute("mine", "profile", pass, "handover");
+        Assert.Equal("other", applied.Inbox?.ThreadOwner);
+        Assert.Equal("1217981644879628", applied.Inbox?.ThreadOwnerAppId);
+        Assert.EndsWith("/conversations/canonical/thread-control", handler.Path);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal("pass", request.RootElement.GetProperty("action").GetString());
+        Assert.Equal(pass.TargetAppId, request.RootElement.GetProperty("targetAppId").GetString());
+        Assert.Equal(pass.Metadata, request.RootElement.GetProperty("metadata").GetString());
+        Assert.False(request.RootElement.TryGetProperty("target", out _));
+        Assert.Equal("instagram_thread_control_invalid", Assert.Throws<SocialProviderException>(() =>
+            adapter.Execute("mine", "profile", pass with { TargetAppId = null }, "invalid")).Code);
+        Assert.Equal(HttpMethod.Get, handler.Method);
+    }
+
+    [Fact]
     public void EditingAPostChecksOwnershipAndStatusAndOnlyUpdatesRequestedFields()
     {
         const string draft = """

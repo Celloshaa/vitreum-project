@@ -307,11 +307,13 @@ public sealed class InstagramPublishingController(
             var result = await operations.ExecuteAsync(principal.Value.TenantId,
                 $"admin.customer.media-upload:{request.RequestId:N}",
                 new BeginUpload(filename, contentType, (long?)request.Size), cancellationToken);
-            if (result.Result?.Payload is not InstagramProviderMediaUpload upload ||
-                string.IsNullOrWhiteSpace(upload.Id) || !ValidHttpsUrl(upload.UploadUrl) ||
-                !ValidHttpsUrl(upload.Url) || upload.ExpiresIn < 0)
+            if (result is not { ResourceId: { Length: > 0 } id,
+                    Media: { UploadUrl: { } uploadUrl, UploadExpiresAt: { } expiry } upload })
                 return StatusCode(503);
-            return new InstagramMediaUploadTicket(upload.Id, upload.UploadUrl, upload.Url, upload.ExpiresIn);
+            var remaining = Math.Floor((expiry - DateTimeOffset.UtcNow).TotalSeconds);
+            if (remaining <= 0)
+                return StatusCode(410);
+            return new InstagramMediaUploadTicket(id, uploadUrl, upload.Url, (decimal)remaining);
         }
         catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required")
         {
@@ -350,11 +352,13 @@ public sealed class InstagramPublishingController(
             var result = await operations.ExecuteAsync(principal.Value.TenantId,
                 $"admin.customer.media-upload-complete:{request.RequestId:N}",
                 new CompleteUpload(request.UploadId!), cancellationToken);
-            if (result.Result?.Payload is not InstagramProviderCompletedMediaUpload completed ||
-                string.IsNullOrWhiteSpace(completed.Id) || string.IsNullOrWhiteSpace(completed.Status) ||
-                !ValidHttpsUrl(completed.Url))
+            if (result is not { ResourceId: { Length: > 0 } id, Media: { Status: { Length: > 0 } status } completed })
                 return StatusCode(503);
-            return new InstagramMediaUploadResult(completed.Id, completed.Url, completed.Status);
+            return new InstagramMediaUploadResult(id, completed.Url, status);
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_media_upload_not_found")
+        {
+            return NotFound();
         }
         catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required")
         {
@@ -393,10 +397,9 @@ public sealed class InstagramPublishingController(
             var result = await operations.ExecuteAsync(principal.Value.TenantId,
                 $"admin.customer.media-upload-link:{request.RequestId:N}",
                 new Vitreum.Social.CreateMediaUploadLink(), cancellationToken);
-            if (result.Result?.Payload is not InstagramProviderMediaUploadLink link ||
-                ProjectUploadLink(link) is not { } projection)
+            if (result.ResourceId is not { Length: > 0 } linkId)
                 return StatusCode(503);
-            return projection;
+            return await ReadMediaUploadLink(principal.Value.TenantId, linkId, cancellationToken);
         }
         catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required")
         {
@@ -427,14 +430,9 @@ public sealed class InstagramPublishingController(
 
         try
         {
-            var result = await operations.ReadAsync(principal.Value.TenantId,
-                new MediaUploadLink(uploadLinkId), cancellationToken: cancellationToken);
-            if (result.Payload is not InstagramProviderMediaUploadLink link ||
-                ProjectUploadLink(link) is not { } projection)
-                return StatusCode(503);
-            return projection;
+            return await ReadMediaUploadLink(principal.Value.TenantId, uploadLinkId, cancellationToken);
         }
-        catch (SocialProviderException error) when (error.Code == "resource_not_found")
+        catch (SocialProviderException error) when (error.Code is "resource_not_found" or "instagram_media_upload_not_found")
         {
             return NotFound();
         }
@@ -450,6 +448,15 @@ public sealed class InstagramPublishingController(
         {
             return StatusCode(503);
         }
+    }
+
+    private async Task<ActionResult<InstagramMediaUploadLinkView>> ReadMediaUploadLink(Guid tenantId, string uploadLinkId,
+        CancellationToken cancellationToken)
+    {
+        var result = await operations.ReadAsync(tenantId, new MediaUploadLink(uploadLinkId), cancellationToken: cancellationToken);
+        if (result.Payload is not InstagramProviderMediaUploadLink link || ProjectUploadLink(link) is not { } projection)
+            return StatusCode(503);
+        return projection;
     }
 
     [HttpGet("daily-usage")]

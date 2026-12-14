@@ -10,6 +10,12 @@ public sealed record InstagramInboxThread(string? Id, string? ParticipantName, s
 public sealed record InstagramInboxConversationTotal(long Count, bool AtLeast);
 public sealed record InstagramInboxContact(string? Username, string? Name, bool? IsFollower, bool? IsFollowedByAccount, decimal? FollowerCount,
     bool? IsVerified, string? UnavailableReason);
+public sealed record InstagramInboxParticipant(string? Id, string? Name, string? Username);
+public sealed record InstagramInboxReferral(string Kind, string? AdId, string? Reference, string? Source, string? SourceUrl,
+    string? Headline, string? ClickId, string CapturedAt);
+public sealed record InstagramInboxConversationDetail(string Id, string NativeId, string AccountUsername, string Status,
+    string? LastMessage, string? LastMessageAt, bool ContentNotRetained, IReadOnlyList<InstagramInboxParticipant> Participants,
+    InstagramInboxReferral? Referral);
 public sealed record InstagramInboxConversationPage(IReadOnlyList<InstagramInboxThread> Items, string? NextCursor,
     InstagramInboxConversationTotal? Total, string? NextUpdatedSince);
 public sealed record InstagramInboxAttachment(string Type, string? Url, string? Name, bool? RequiresExternalView);
@@ -20,6 +26,9 @@ public sealed record InstagramInboxSend(Guid RequestId, string? Text, string? At
 public sealed record InstagramInboxReceipt(string State, long? DeletedMessages = null);
 public sealed record InstagramInboxConversationChange(Guid RequestId, InstagramInboxConversationAction? Action);
 public enum InstagramInboxConversationAction { MarkRead, Archive, Reopen }
+public sealed record InstagramInboxTypingRequest(Guid RequestId);
+public sealed record InstagramInboxThreadControlRequest(Guid RequestId, InstagramThreadControlAction? Action, string? TargetAppId, string? Metadata);
+public sealed record InstagramInboxThreadReceipt(string State, bool? TypingSent, string? Owner, string? OwnerAppId);
 public sealed record InstagramInboxReactionChange(Guid RequestId, string? MessageId, string? Emoji, bool? Remove);
 public sealed record InstagramInboxMediaLink(string Url, bool Refreshed);
 public sealed record InstagramInboxSearch(string? Query, bool? MessageText, DateTimeOffset? From, DateTimeOffset? To,
@@ -109,6 +118,35 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
                     page.Pagination.HasMore ? page.Pagination.NextCursor : null, page.Meta.ContentNotRetained),
                 _ => StatusCode(503)
             };
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
+    [HttpGet("conversations/{conversationId}")]
+    public async Task<ActionResult<InstagramInboxConversationDetail>> ConversationDetail(string conversationId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidConversation(conversationId))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new Conversation(conversationId), cancellationToken: cancellationToken);
+            var thread = result.RequirePayload<InstagramProviderConversationDetail>();
+            var referral = thread.Referral is { Platform.Value: "instagram" } source
+                ? new InstagramInboxReferral(source.Kind.Value, source.AdId, source.Ref, source.Source, source.SourceUrl,
+                    source.Headline, source.ClickId, source.CapturedAt)
+                : null;
+            return new InstagramInboxConversationDetail(thread.Id, thread.PlatformConversationId, thread.AccountUsername, thread.Status.Value,
+                thread.ContentNotRetained == true ? null : thread.LastMessage, thread.LastMessageAt, thread.ContentNotRetained == true,
+                thread.Participants.Select(item => new InstagramInboxParticipant(item.Id, item.Name, item.Username)).ToArray(), referral);
         }
         catch (SocialProviderException error)
         {
@@ -240,6 +278,44 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
         }
     }
 
+    [HttpPost("conversations/{conversationId}/typing-indicators")]
+    [Consumes("application/json")]
+    public Task<ActionResult<InstagramInboxThreadReceipt>> ShowTyping(string conversationId, [FromBody] InstagramInboxTypingRequest request,
+        CancellationToken cancellationToken) =>
+        WriteThreadCommand(conversationId, request.RequestId,
+            new Typing(conversationId), cancellationToken);
+
+    [HttpPost("conversations/{conversationId}/thread-control")]
+    [Consumes("application/json")]
+    public Task<ActionResult<InstagramInboxThreadReceipt>> ChangeThreadControl(string conversationId, [FromBody] InstagramInboxThreadControlRequest request,
+        CancellationToken cancellationToken) =>
+        WriteThreadCommand(conversationId, request.RequestId,
+            request.Action is { } action ? new ThreadControl(conversationId, action, request.TargetAppId, request.Metadata) : null,
+            cancellationToken);
+
+    private async Task<ActionResult<InstagramInboxThreadReceipt>> WriteThreadCommand(string conversationId, Guid requestId,
+        InstagramCommand? command, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (!ValidConversation(conversationId) || requestId == Guid.Empty || command is null)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.inbox.{command.GetType().Name}:{requestId:N}", command, cancellationToken);
+            return new InstagramInboxThreadReceipt(result.State, result.Inbox?.TypingSent, result.Inbox?.ThreadOwner, result.Inbox?.ThreadOwnerAppId);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error));
+        }
+    }
+
     [HttpPost("conversations/{conversationId}/reactions")]
     [Consumes("application/json")]
     public async Task<ActionResult<InstagramInboxReceipt>> ReactToMessage(string conversationId,
@@ -314,8 +390,7 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
         {
             var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.inbox.remove-copy:{removal.RequestId:N}",
                 new DeleteInboxCopy(conversationId), cancellationToken);
-            var removed = result.Result?.Payload as InstagramProviderDeletedConversation;
-            return new InstagramInboxReceipt(result.State, removed is { Deleted: true } ? removed.DeletedMessages : null);
+            return new InstagramInboxReceipt(result.State, result.Inbox?.DeletedMessages);
         }
         catch (SocialProviderException error)
         {
@@ -335,11 +410,12 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
 
     private static int ProviderStatus(SocialProviderException error) => error.Code switch
     {
-        "command_intent_conflict" or "instagram_connection_required" or "reconnect_required" => 409,
+        "command_intent_conflict" or "instagram_connection_required" or "reconnect_required" or "not_thread_owner" => 409,
         "instagram_conversation_not_found" or "resource_not_found" or "message_not_found" or "attachment_not_found" => 404,
         "instagram_inbox_scope_mismatch" => 503,
         "instagram_relationship_scope_mismatch" => 503,
         "insufficient_permissions" => 403,
+        "platform_not_supported" => 422,
         "rate_limited" => 429,
         _ => error.Details?.RefusedBeforeExecution == true ? 400 : 503
     };

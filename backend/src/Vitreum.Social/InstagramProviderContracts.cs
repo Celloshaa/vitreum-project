@@ -115,7 +115,12 @@ public sealed record InstagramPersistentMenu(string Locale, IReadOnlyList<Instag
     bool? ComposerInputDisabled = null);
 public sealed record InstagramIceBreaker(string Question, string Payload);
 public sealed record InstagramResource(string Id, string? Status, string? Text, string? Url);
-public sealed record InstagramWriteResult(string? ResourceId, string State, InstagramProviderResult? Result = null, string? RequestId = null);
+public sealed record InstagramMediaTransfer(string Url, string? UploadUrl = null, DateTimeOffset? UploadExpiresAt = null, string? Status = null);
+public sealed record InstagramInboxCommandReceipt(bool? TypingSent = null, string? ThreadOwner = null, string? ThreadOwnerAppId = null,
+    long? DeletedMessages = null);
+public sealed record InstagramWriteResult(string? ResourceId, string State,
+    [property: JsonIgnore] InstagramProviderResult? Result = null,
+    string? RequestId = null, InstagramMediaTransfer? Media = null, InstagramInboxCommandReceipt? Inbox = null);
 public interface IInstagramOperatingPlane
 {
     Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default);

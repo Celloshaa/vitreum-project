@@ -4,6 +4,7 @@ import { requireData } from "./requireData";
 
 export type InstagramInboxSend = components["schemas"]["Vitreum.Admin.InstagramInboxSend"];
 export type InstagramInboxConversationAction = components["schemas"]["Vitreum.Admin.InstagramInboxConversationAction"];
+export type InstagramInboxThreadControlRequest = components["schemas"]["Vitreum.Admin.InstagramInboxThreadControlRequest"];
 export type InstagramInboxReactionChange = components["schemas"]["Vitreum.Admin.InstagramInboxReactionChange"];
 export type InstagramInboxSearch = components["schemas"]["Vitreum.Admin.InstagramInboxSearch"];
 
@@ -25,6 +26,27 @@ export function readInstagramInboxContact(conversationId: string, refresh = fals
   return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/contact", {
     params: { path: { conversationId }, query: { refresh } }
   }), "The Instagram contact relationship could not be checked.");
+}
+
+export function readInstagramConversationDetails(conversationId: string) {
+  return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}", {
+    params: { path: { conversationId } }
+  }), "The Instagram conversation details could not be loaded.");
+}
+
+export function showInstagramTyping(conversationId: string, requestId: string) {
+  return requireData(api.POST("/api/admin/instagram/inbox/conversations/{conversationId}/typing-indicators", {
+    params: { path: { conversationId } }, body: { requestId }
+  }), "The Instagram typing indicator could not be confirmed.");
+}
+
+export async function changeInstagramThreadControl(conversationId: string, body: InstagramInboxThreadControlRequest) {
+  const result = await api.POST("/api/admin/instagram/inbox/conversations/{conversationId}/thread-control", {
+    params: { path: { conversationId } }, body
+  });
+  if (result.data) return result.data;
+  if (result.response.status === 422) throw new Error("This action requires an Instagram account connected through Facebook Login.");
+  throw new Error("The Instagram conversation routing change could not be confirmed.");
 }
 
 export function searchInstagramInbox(body: InstagramInboxSearch) {

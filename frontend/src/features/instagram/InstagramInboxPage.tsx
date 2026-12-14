@@ -8,6 +8,7 @@ import {
 import { useInstagramStatus, useSession } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
+import { InstagramConversationDetails } from "./InstagramConversationDetails";
 import { InstagramMentions } from "./InstagramMentions";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramMessageOptions, readMessageOptions } from "./InstagramMessageOptions";
@@ -102,6 +103,7 @@ function InstagramConversation({ id, archived, onClose }: {
   return <SurfaceCard>
     <SurfaceCard.Header><SurfaceCard.Title>Messages</SurfaceCard.Title></SurfaceCard.Header>
     <SurfaceCard.Content className="space-y-4">
+      <InstagramConversationDetails id={id} fieldClass={fieldClass} />
       <div>
         <ActionButton type="button" quiet disabled={contact.isPending} onClick={() => contact.mutate(Boolean(contact.data))}>
           {contact.isSuccess ? "Refresh Instagram contact relationship" : "Check Instagram contact relationship"}

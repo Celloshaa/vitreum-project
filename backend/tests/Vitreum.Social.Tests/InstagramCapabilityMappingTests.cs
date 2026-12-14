@@ -58,7 +58,7 @@ public sealed class InstagramCapabilityMappingTests
             new RescheduleQueuedPosts("queue"),
             new RespondToCollaborationInvite("media", true), new DeletePost("post"), new RetryPost("post"),
             new DeletePlatformPost("post"), new SyncExternalPosts(), new SetConversationStatus("thread", "archived"), new DeleteInboxCopy("thread"),
-            new MarkRead("thread"), new Typing("thread"), new ThreadControl("thread", "take"),
+            new MarkRead("thread"), new Typing("thread"), new ThreadControl("thread", InstagramThreadControlAction.Take),
             new SendMessage("thread", "Hello"), new ReplyToMessageRequest("person", "Hello"),
             new EditMessage("thread", "message", "Edited"), new DeleteMessage("thread", "message"),
             new React("thread", "message", "❤️"), new RemoveReaction("thread", "message"),
@@ -98,7 +98,7 @@ public sealed class InstagramCapabilityMappingTests
         yield return [new UpdatePost("p",new("edit",InstagramPostKind.Feed,[])), "/posts/p", "content"];
         yield return [new SendMessage("c","hi"), "/messages", "message"];
         yield return [new React("c","m","❤️"), "/conversations/c/messages/m/reactions", "emoji"];
-        yield return [new ThreadControl("c","take"), "/conversations/c/thread-control", "action"];
+        yield return [new ThreadControl("c", InstagramThreadControlAction.Take), "/conversations/c/thread-control", "action"];
         yield return [new PrivateReply("c","hello"), "/comments/c/private-replies", "text"];
         yield return [new ModerateComment("c", Hidden:true), "/comments/c", "hidden"];
         yield return [new ReplyMention("m","hello"), "/mentions/m/replies", "text"];

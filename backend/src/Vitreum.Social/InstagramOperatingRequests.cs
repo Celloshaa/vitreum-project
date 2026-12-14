@@ -132,7 +132,9 @@ public sealed record SetConversationStatus(string ConversationId, string Status)
 public sealed record DeleteInboxCopy(string ConversationId) : InstagramCommand;
 public sealed record MarkRead(string ConversationId) : InstagramCommand;
 public sealed record Typing(string ConversationId) : InstagramCommand;
-public sealed record ThreadControl(string ConversationId, string Action, string? TargetAppId = null) : InstagramCommand;
+public enum InstagramThreadControlAction { Release, Take, Pass, Request }
+public sealed record ThreadControl(string ConversationId, InstagramThreadControlAction Action, string? TargetAppId = null,
+    string? Metadata = null) : InstagramCommand;
 public sealed record SendMessage(string ConversationId, string Text, string? AttachmentUrl = null, string? AttachmentType = null, string? ReplyTo = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramMessageOptions? Options = null) : InstagramCommand;
 public sealed record ReplyToMessageRequest(string PlatformConversationId, string Text, string? AttachmentUrl = null,

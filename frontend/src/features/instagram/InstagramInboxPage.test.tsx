@@ -14,6 +14,11 @@ const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }
 const react = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const refresh = vi.hoisted(() => vi.fn().mockResolvedValue({ url: "https://example.test/attachment" }));
 const contact = vi.hoisted(() => vi.fn().mockResolvedValue({ username: "contact", isFollower: true, followerCount: 23 }));
+const details = vi.hoisted(() => vi.fn().mockResolvedValue({
+  status: "active", referral: { kind: "post", headline: "Instagram campaign", sourceUrl: "https://www.instagram.com/p/campaign/" }
+}));
+const typing = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded", typingSent: false }));
+const control = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded", owner: "other", ownerAppId: "1217981644879628" }));
 const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
   { conversationId: "thread", username: "found-visitor", text: "Last message", archived: false }
 ] }));
@@ -45,10 +50,35 @@ vi.mock("@/api/instagramInbox", () => ({
   reactToInstagramMessage: react,
   refreshInstagramAttachment: refresh,
   readInstagramInboxContact: contact,
+  readInstagramConversationDetails: details,
+  showInstagramTyping: typing,
+  changeInstagramThreadControl: control,
   searchInstagramInbox: search
 }));
 
 afterEach(cleanup);
+
+it("reads the conversation referral and reports the real typing and routing outcomes", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramInboxPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
+  const disclosure = screen.getByText("Instagram conversation details").closest("details");
+  if (!disclosure) throw new Error("Missing Instagram conversation disclosure");
+  disclosure.open = true;
+  fireEvent.click(screen.getByRole("button", { name: "Read conversation details" }));
+  expect(await screen.findByRole("link", { name: "Open referral source" })).toHaveAttribute("href", "https://www.instagram.com/p/campaign/");
+  expect(details).toHaveBeenLastCalledWith("thread");
+  fireEvent.click(screen.getByRole("button", { name: "Send typing indicator" }));
+  expect(await screen.findByText("Instagram did not send the typing indicator.")).toBeInTheDocument();
+  expect(typing).toHaveBeenLastCalledWith("thread", expect.any(String));
+  fireEvent.change(screen.getByLabelText("Conversation routing"), { target: { value: "2" } });
+  fireEvent.change(screen.getByLabelText("Meta app ID"), { target: { value: "1217981644879628" } });
+  fireEvent.change(screen.getByLabelText("Routing note (optional)"), { target: { value: "Pass to Instagram inbox" } });
+  fireEvent.click(screen.getByRole("button", { name: "Update conversation routing" }));
+  expect(await screen.findByText("Instagram reports the current owner as other (1217981644879628).")).toBeInTheDocument();
+  expect(control).toHaveBeenLastCalledWith("thread", {
+    action: 2, requestId: expect.any(String), targetAppId: "1217981644879628", metadata: "Pass to Instagram inbox"
+  });
+});
 
 it("loads and refreshes the relationship for the selected Instagram conversation", async () => {
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramInboxPage /></MemoryRouter></QueryClientProvider>);
