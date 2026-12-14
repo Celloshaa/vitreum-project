@@ -46,6 +46,12 @@ export function changeInstagramPost(postId: string, action: InstagramPostAction,
   }), "The Instagram post action could not be confirmed.");
 }
 
+export function checkInstagramMedia(url: string) {
+  return requireData(api.POST("/api/admin/instagram/posts/media/validate", {
+    body: { url }
+  }), "The media check could not be completed.");
+}
+
 export function readDailyInstagramUsage(date: string) {
   return requireData(
     api.GET("/api/admin/instagram/posts/daily-usage", { params: { query: date ? { date } : {} } }),

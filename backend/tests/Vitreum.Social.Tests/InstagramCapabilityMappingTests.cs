@@ -30,7 +30,7 @@ public sealed class InstagramCapabilityMappingTests
             new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(),
             new AccountRelationship("person"), new AccountMention("mention", "comment"), new AccountMentions(),
             new AccountProfileLookup("user"), new MessagingProfile(), new WebhookSubscription(),
-            new MediaUploadLink("link"), new PublishingLimits(), new DailyUsage(),
+            new ValidateMedia("https://media.example/photo.jpg"), new MediaUploadLink("link"), new PublishingLimits(), new DailyUsage(),
             new AccountSounds(), new AccountSound("sound"), new CollaborationInvites(), new PostCollaborators("post"),
             new HashtagPosts("tag"), new Post("post"), new Posts(), new ExternalPosts(),
             new PublishingQueues(), new PublishingQueueDetails("queue"), new PublishingQueueSlots("queue"), new NextPublishingQueueSlot("queue"),
@@ -45,7 +45,7 @@ public sealed class InstagramCapabilityMappingTests
         [
             new CheckAccountHealth(), new RepairWebhookSubscription(), new UpdateAccountSettings(DisplayName: "Brand"),
             new UpdateMessagingProfileSettings(ClearMenu: true), new CreateMediaUploadLink(), new SetPostCommentSettings("post", true),
-            new ValidateMedia("https://media.example/photo.jpg"), new BeginUpload("photo.jpg", "image/jpeg"),
+            new BeginUpload("photo.jpg", "image/jpeg"),
             new CompleteUpload("upload"), new PrepareMedia("https://media.example/photo.jpg"), new ValidatePost(post),
             new CreatePost(post), new UpdatePost("post", post), new ReviewPost("post", true),
             new HidePostFromPublishingHistory("post"), new SetPostRecycling("post", new(Enabled: true)), new StopPostRecycling("post"),
@@ -85,7 +85,6 @@ public sealed class InstagramCapabilityMappingTests
 
     public static IEnumerable<object[]> Writes()
     {
-        yield return [new ValidateMedia("https://example.test/a"), "/media/validations", "url"];
         yield return [new BeginUpload("a.jpg","image/jpeg"), "/media/uploads", "filename"];
         yield return [new PrepareMedia("https://example.test/a"), "/media/preparations", "target"];
         yield return [new CreatePost(new("hello", InstagramPostKind.Feed, [])), "/posts", "platforms"];

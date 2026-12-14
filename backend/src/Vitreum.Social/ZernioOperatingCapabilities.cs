@@ -12,7 +12,6 @@ internal sealed partial class ZernioOperatingPort
             "updateMessagingProfile", MessagingProfileBody(c)),
         CreateMediaUploadLink => (new HttpMethod("POST"), "/media/upload-links", "createMediaUploadLink", null),
         SetPostCommentSettings c => (new HttpMethod("PATCH"), $"/posts/{Escape(c.PostId)}/comment-settings", "updatePostCommentSettings", new { platform = "instagram", accountId, enabled = c.Enabled }),
-        ValidateMedia c => (new HttpMethod("POST"), $"/media/validations", "validateMedia", new { url = c.Url }),
         BeginUpload c => (new HttpMethod("POST"), $"/media/uploads", "createMediaUpload", new { filename = c.Filename, contentType = c.ContentType, size = c.Size }),
         CompleteUpload c => (new HttpMethod("POST"), $"/media/uploads/{Escape(c.UploadId)}/complete", "completeMediaUpload", null),
         PrepareMedia c => (new HttpMethod("POST"), $"/media/preparations", "createMediaPreparation", new { url = c.Url, target = c.Kind == InstagramPostKind.Story ? "instagram_story" : "instagram" }),
@@ -159,6 +158,7 @@ internal sealed partial class ZernioOperatingPort
         AccountProfileLookup => ($"/accounts/{Escape(accountId)}/profile-lookups", "getProfileLookup"),
         MessagingProfile => ($"/accounts/{Escape(accountId)}/messaging-profile", "getMessagingProfile"),
         WebhookSubscription => ($"/accounts/{Escape(accountId)}/webhook-subscription", "getWebhookSubscription"),
+        ValidateMedia => ("/media/validations", "validateMedia"),
         MediaUploadLink c => ($"/media/upload-links/{Escape(c.UploadLinkId)}", "getMediaUploadLink"),
         PublishingLimits => ($"/accounts/{Escape(accountId)}/publishing-limits", "getPublishingLimits"),
         DailyUsage c => ($"/accounts/{Escape(accountId)}/daily-post-usage", "getAccountDailyPostUsage"),
@@ -244,7 +244,10 @@ internal sealed partial class ZernioOperatingPort
                 if (request is Attachment attachment && attachment.ConversationId != ownedId)
                     path = $"/conversations/{Escape(ownedId)}/messages/{Escape(attachment.MessageId)}/attachments/{Escape(attachment.Index)}";
             }
-            var response = client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation);
+            // The provider uses POST for this inspection and creates no platform state.
+            var response = request is ValidateMedia media
+                ? client.Send<JsonElement>(HttpMethod.Post, path, mapped.Operation, new { url = media.Url })
+                : client.Send<JsonElement>(HttpMethod.Get, path, mapped.Operation);
             if (request is Conversation)
                 OwnedConversationId(response, accountId);
             if (request is Post)

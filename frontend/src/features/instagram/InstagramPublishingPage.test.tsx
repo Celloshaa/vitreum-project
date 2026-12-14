@@ -16,6 +16,7 @@ const reelSound = vi.hoisted(() => ({ audioId: "123", title: "Catalog track" }))
 const listSounds = vi.hoisted(() => vi.fn().mockResolvedValue([reelSound]));
 const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, artist: "An artist" }));
 const respondToInvite = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const checkMedia = vi.hoisted(() => vi.fn().mockResolvedValue({ valid: false, errorCode: "unreachable" }));
 const changePost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const changeRecycling = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
@@ -29,6 +30,7 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   researchInstagramHashtag: researchHashtag,
   listInstagramReelSounds: listSounds,
   getInstagramReelSound: refreshSound,
+  checkInstagramMedia: checkMedia,
   changeInstagramPost: changePost,
   changeInstagramPostRecycling: changeRecycling,
   reviewInstagramPost: reviewPost
@@ -44,6 +46,19 @@ vi.mock("@/api/instagramCollaborations", () => ({
 }));
 
 afterEach(cleanup);
+
+it("checks a media item without publishing it", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  fireEvent.change(await screen.findByLabelText("Public HTTPS media URLs, one per line"), {
+    target: { value: "https://example.test/photo.jpg" }
+  });
+  fireEvent.click(screen.getByText("Individual media settings"));
+  fireEvent.click(screen.getByRole("button", { name: "Check media item 1" }));
+  expect(await screen.findByText("The media URL could not be reached.")).toBeInTheDocument();
+  expect(checkMedia).toHaveBeenLastCalledWith("https://example.test/photo.jpg");
+});
 
 it("changes and stops the repost schedule from an existing Instagram post", async () => {
   render(

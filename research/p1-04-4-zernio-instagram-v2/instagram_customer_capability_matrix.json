@@ -26195,8 +26195,8 @@
       "path": "/media/validations",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Vitreum inspects each public URL using the provider validation endpoint. This reports measured media metadata and the Instagram size limit without publishing or claiming a provider write.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateMedia"
@@ -26208,9 +26208,12 @@
           "entryPoint": "ValidateMedia"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingController.ValidateMedia → AdminInstagramOperations → IInstagramOperatingPlane",
+      "productReachability": "Instagram Publishing → Individual media settings → Check media item",
+      "tests": [
+        "MediaInspectionPostsTheUrlAndProjectsTheProviderDecision",
+        "checks a media item without publishing it"
+      ],
       "payload": [
         {
           "field": "url",
@@ -26218,8 +26221,9 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Absolute HTTP or HTTPS URL with no embedded credentials. The provider enforces public address checks when fetching it.",
+          "vitreumField": "ValidateMedia.Url"
         }
       ]
     },

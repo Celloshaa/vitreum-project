@@ -94,6 +94,32 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void MediaInspectionPostsTheUrlAndProjectsTheProviderDecision()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"valid":true,"contentType":"image/jpeg","size":1000,"type":"image","format":"jpeg","width":1080,
+                     "height":1080,"inspection":"decoded","platformLimits":{"instagram":{"maxBytes":8388608,"withinLimit":true}}}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        const string url = "https://media.example/photo.jpg";
+        var check = adapter.Read("mine", "profile", new ValidateMedia(url), new())
+            .RequirePayload<InstagramProviderMediaValidation>();
+        Assert.EndsWith("/media/validations", handler.Path);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal(url, request.RootElement.GetProperty("url").GetString());
+        var valid = Assert.IsType<InstagramProviderMediaValidationOption1>(check.Option1);
+        Assert.True(valid.Valid);
+        Assert.Equal("decoded", valid.Inspection.Value);
+        Assert.True(valid.PlatformLimits?["instagram"].WithinLimit);
+    }
+
+    [Fact]
     public void InboxFilteringRequestsCountsAndKeepsTheInstagramAccountScope()
     {
         var handler = new Handler

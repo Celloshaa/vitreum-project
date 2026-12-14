@@ -107,7 +107,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     if (relay) await stopChild(relay);
     await browser?.close();
     await stopChild(sourceProcess);
-    await rm(profile, { recursive: true, force: true });
+    await rm(profile, { recursive: true, force: true, maxRetries: 5 });
   });
   let portFile;
   try {

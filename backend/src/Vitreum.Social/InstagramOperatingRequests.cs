@@ -14,6 +14,7 @@ public sealed record AccountProfileLookup(string Username) : InstagramRead;
 public sealed record MessagingProfile() : InstagramRead;
 public sealed record WebhookSubscription() : InstagramRead;
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
+public sealed record ValidateMedia(string Url) : InstagramRead;
 public sealed record PublishingLimits() : InstagramRead;
 public sealed record DailyUsage(DateOnly? Date = null) : InstagramRead;
 public enum InstagramSoundKind { Music, OriginalSound }
@@ -63,7 +64,6 @@ public sealed record UpdateMessagingProfileSettings(
     bool ClearIceBreakers = false) : InstagramCommand;
 public sealed record CreateMediaUploadLink() : InstagramCommand;
 public sealed record SetPostCommentSettings(string PostId, bool Enabled) : InstagramCommand;
-public sealed record ValidateMedia(string Url) : InstagramCommand;
 public sealed record BeginUpload(string Filename, string ContentType, long? Size = null) : InstagramCommand;
 public sealed record CompleteUpload(string UploadId) : InstagramCommand;
 public sealed record PrepareMedia(string Url, InstagramPostKind Kind = InstagramPostKind.Feed) : InstagramCommand;

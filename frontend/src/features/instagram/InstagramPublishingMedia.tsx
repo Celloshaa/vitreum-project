@@ -1,4 +1,7 @@
-import type { InstagramPublishRequest } from "@/api/instagramPublishing";
+import { useMutation } from "@tanstack/react-query";
+
+import { checkInstagramMedia, type InstagramPublishRequest } from "@/api/instagramPublishing";
+import { ActionButton } from "@/shared/ActionButton";
 
 type Media = NonNullable<NonNullable<InstagramPublishRequest["post"]>["media"]>[number];
 
@@ -24,6 +27,26 @@ export function readPublishingMedia(fields: FormData): Media[] {
   });
 }
 
+function CheckMedia({ url, index }: { url: string; index: number }) {
+  const check = useMutation({ mutationFn: () => checkInstagramMedia(url) });
+  const result = check.data;
+  const error = result?.errorCode === "unreachable" ? "The media URL could not be reached."
+    : result?.errorCode === "address_not_allowed" ? "Use a public media URL."
+    : "The file could not be validated as supported media.";
+  return <div className="space-y-1">
+    <ActionButton type="button" quiet disabled={check.isPending || !/^https?:\/\//i.test(url)} onClick={() => check.mutate()}>Check media item {index + 1}</ActionButton>
+    {check.isError && <p role="alert">{check.error.message}</p>}
+    {result && <p role="status">{result.valid
+      ? [result.format, result.contentType,
+        result.size != null ? `${result.size.toLocaleString()} bytes` : undefined,
+        result.width != null && result.height != null ? `${result.width} × ${result.height}` : undefined,
+        result.inspection === "decoded" ? "Decoded" : "Header inspected",
+        result.withinInstagramLimit === false ? "Exceeds Instagram size limit" : undefined
+      ].filter(Boolean).join(" · ")
+      : error}</p>}
+  </div>;
+}
+
 export function InstagramPublishMediaDetails({ urls, fieldClass }: { urls: string[]; fieldClass: string }) {
   return <details>
     <summary className="cursor-pointer">Individual media settings</summary>
@@ -31,6 +54,7 @@ export function InstagramPublishMediaDetails({ urls, fieldClass }: { urls: strin
       {urls.length === 0 && <p>Add media URLs to edit their settings.</p>}
       {urls.map((url, index) => <fieldset key={`${index}:${url}`} className="space-y-2 rounded-xl border border-white/15 p-3">
         <legend>Media item {index + 1}</legend>
+        <CheckMedia url={url} index={index} />
         <label className="block"><span>Format for item {index + 1}</span><select name={`media-${index}-contentType`} className={fieldClass}>
           <option value="">Use the post’s default format</option>
           <option value="image/jpeg">JPEG</option><option value="image/png">PNG</option>
