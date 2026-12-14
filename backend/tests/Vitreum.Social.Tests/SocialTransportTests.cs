@@ -24,7 +24,7 @@ public sealed class SocialTransportTests
         var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
         handler.Response = new(HttpStatusCode.OK)
         {
-            Content = new StringContent("""{"id":"resource","status":"published","title":null,"content":"hello","contentNotRetained":false,"profileId":"p","createdBy":"test","queueId":null,"fromQueue":false,"recycling":null,"recycledFromPostId":null,"externalId":"stable-key","scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],"mediaItems":[],"platforms":[],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}""")
+            Content = new StringContent("""{"id":"resource","status":"published","title":null,"content":"hello","contentNotRetained":false,"profileId":"p","createdBy":"test","queueId":null,"fromQueue":false,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"stable-key","scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],"mediaItems":[],"platforms":[],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}""")
         };
         adapter.Execute("a","p",new CreatePost(new("hello",InstagramPostKind.Story,[new("https://example.test/a.jpg","image/jpeg")])),"stable-key");
         Assert.Equal("stable-key",handler.Key);
@@ -878,7 +878,7 @@ public sealed class SocialTransportTests
     {
         const string draft = """
             {"id":"editable","status":"draft","title":null,"content":"Updated caption","contentNotRetained":false,
-             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"recycling":null,"recycledFromPostId":null,"externalId":"original-command",
+             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"original-command",
              "scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],
              "mediaItems":[],"platforms":[{"id":"destination","accountId":"mine","profileId":"profile","status":"pending",
              "scheduledFor":null,"publishedAt":null,"platformPostId":null,"platformPostUrl":null,"customContent":null,
