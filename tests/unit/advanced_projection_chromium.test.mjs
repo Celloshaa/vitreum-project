@@ -59,6 +59,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   const embeddedPort = await listen(t, (request, response) => html(response,
     request.url === "/next" ? '<button id="next" onclick="this.textContent=\'Activated\'">Frame action</button>' :
       '<a id="frame-link" href="/next">Frame navigation</a>'));
+  let nextPageRequests = 0;
   const sitePort = await listen(t, (request, response) => {
     if (request.url === "/embedded") {
       html(response, '<label>Embedded text <input id="embedded-text"></label>');
@@ -69,7 +70,10 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
       return;
     }
     if (request.url === "/next") {
+      nextPageRequests++;
       html(response, `<title>Site controls</title><h1>Next page</h1>
+        <button onclick="history.back()">Return to start</button>
+        <button id="state" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true');this.textContent='Selection saved'">Save selection</button>
         <button id="modal-open" onclick="modal.showModal()">Open site modal</button>
         <button id="popup-open" onclick="window.open('/popup')">Open site popup</button>
         <dialog id="modal"><button onclick="modal.close()">Close site modal</button></dialog>
@@ -84,6 +88,7 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     <h1>Source website</h1>
     <input id="password" type="password" aria-label="Password" autocomplete="off">
     <button id="eye" onclick="password.type=password.type==='password'?'text':'password'; password.dispatchEvent(new Event('input',{bubbles:true}))">Eye</button>
+    <button onclick="history.forward()">Continue to next page</button>
     <a id="next-page" href="/next">Next page</a>
     <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0"></iframe>`);
   });
@@ -156,16 +161,13 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   const probeValue = "fixture-only-password";
   let leaked = false;
   let receivedDOM = false;
-  let backCommand;
-  let backReply;
   let sourceHasInputFocus = false;
   let typedActions = 0;
-  const controlledTabs = new Set();
+  const activeControllers = new Set();
   viewer.on("websocket", socket => {
     socket.on("framesent", ({ payload }) => {
       if (typeof payload !== "string") return;
       const message = JSON.parse(payload);
-      if (message.action?.kind === "back") backCommand = message.id;
       if (message.action?.kind === "text" || (message.action?.kind === "key" && message.action.phase === "down")) typedActions++;
     });
     socket.on("framereceived", ({ payload }) => {
@@ -175,13 +177,14 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
       const message = JSON.parse(payload);
       if (message.type === "focus" && message.focus?.start !== null && message.focus?.start !== undefined) sourceHasInputFocus = true;
       if (message.type === "control") {
-        if (message.active) controlledTabs.add(message.target);
-        else controlledTabs.delete(message.target);
+        if (message.active) activeControllers.add(message.target);
+        else activeControllers.delete(message.target);
       }
-      if (message.type === "ack" && message.id === backCommand) backReply = message.ok ? "accepted" : message.code;
     });
   });
   assert.equal((await viewer.goto(origin + projectionPath)).status(), 200);
+  assert.equal(await viewer.locator("body > :not(script)").count(), 1);
+  assert.equal(await viewer.locator("#projection canvas").count(), 0);
   const dom = viewer.frameLocator("#projection iframe").first();
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
   assert.equal(receivedDOM, true);
@@ -226,21 +229,14 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
 
   await tap(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  await viewer.getByRole("button", { name: "Back", exact: true }).click();
-  try {
-    await source.waitForURL(url => url.pathname === "/", { timeout: 8000, waitUntil: "commit" });
-    await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
-  } finally {
-    t.diagnostic(`Back command sent: ${backCommand !== undefined}; reply: ${backReply ?? "none"}; source back at home: ${new URL(source.url()).pathname === "/"}; navigation type: ${navigationType ?? "none"}`);
-  }
-  await viewer.getByRole("button", { name: "Forward", exact: true }).click();
+  await tap(dom.getByRole("button", { name: "Return to start" }));
+  await source.waitForURL(url => url.pathname === "/", { timeout: 8000, waitUntil: "commit" });
+  await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
+  t.diagnostic(`Source restored through site history (${navigationType ?? "unknown navigation type"})`);
+  await tap(dom.getByRole("button", { name: "Continue to next page" }));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/next");
-  await Promise.all([
-    source.waitForEvent("domcontentloaded", { timeout: 8000 }),
-    viewer.getByRole("button", { name: "Refresh", exact: true }).click(),
-  ]);
-  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+
   const beforeResize = await source.evaluate(() => window.innerHeight);
   await viewer.setViewportSize({ width: 390, height: 520 });
   await source.waitForFunction(previous => innerHeight < previous, beforeResize, { timeout: 8000 });
@@ -262,33 +258,44 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await eventually(async () => (await source.frameLocator('iframe[title="Same origin"]')
     .locator("#embedded-text").inputValue({ timeout: 1000 })) === "Same-origin input", "Source frame did not receive normal text input");
 
-  let popupError;
-  try {
-    const [popup] = await Promise.all([
-      source.context().waitForEvent("page", { timeout: 8000 }),
-      tap(dom.locator("#popup-open")),
-    ]);
-    await dom.getByRole("heading", { name: "Site popup" }).waitFor({ timeout: 8000 });
-    await viewer.getByRole("button", { name: "Site controls" }).click();
-    await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-    const popupTab = viewer.getByRole("button", { name: "Site popup" });
-    const popupID = await popupTab.getAttribute("data-tab");
-    await popupTab.click();
-    const close = dom.getByRole("button", { name: "Close from site" });
-    await close.waitFor({ timeout: 8000 });
-    await eventually(async () => controlledTabs.has(popupID), "Popup did not regain its live source controller");
-    await Promise.all([
-      popup.waitForEvent("close", { timeout: 8000 }),
-      tap(close),
-    ]);
-    await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  } catch (error) {
-    popupError = error;
-    console.info(`Popup acceptance failed: ${error.message.split("\n")[0]}`);
-    const primaryTab = viewer.getByRole("button", { name: "Site controls" });
-    if (await primaryTab.isVisible()) await primaryTab.click();
-    await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  }
+  // The caret is controlled through the projected input, using the source's native editing.
+  await viewer.keyboard.press("Home");
+  await viewer.keyboard.type("Edited: ");
+  const editedText = "Edited: Same-origin input";
+  const sourceInput = source.frameLocator('iframe[title="Same origin"]').locator("#embedded-text");
+  await eventually(async () => (await sourceInput.inputValue({ timeout: 1000 })) === editedText,
+    "Projected keyboard editing did not use the source caret");
+
+  const savedSelection = dom.getByRole("button", { name: "Selection saved", pressed: true });
+  await tap(dom.locator("#state"));
+  await savedSelection.waitFor({ timeout: 8000 });
+  const requestsBeforeRefresh = nextPageRequests;
+  activeControllers.clear();
+  await viewer.reload();
+  await savedSelection.waitFor({ timeout: 8000 });
+  assert.equal(nextPageRequests, requestsBeforeRefresh);
+  assert.equal(await sourceInput.inputValue(), editedText);
+  await eventually(async () => activeControllers.has(targetInfo.targetId),
+    "Viewer refresh did not reacquire the original source controller");
+
+  const [popup] = await Promise.all([
+    source.waitForEvent("popup", { timeout: 8000 }),
+    tap(dom.locator("#popup-open")),
+  ]);
+  await dom.getByRole("heading", { name: "Site popup" }).waitFor({ timeout: 8000 });
+  const popupCdp = await popup.context().newCDPSession(popup);
+  const { targetInfo: popupTarget } = await popupCdp.send("Target.getTargetInfo");
+  await popupCdp.detach();
+  await eventually(async () => activeControllers.has(popupTarget.targetId),
+    "Source popup did not acquire the live controller automatically");
+  const close = dom.getByRole("button", { name: "Close from site" });
+  await Promise.all([
+    popup.waitForEvent("close", { timeout: 8000 }),
+    tap(close),
+  ]);
+  await savedSelection.waitFor({ timeout: 8000 });
+  await eventually(async () => activeControllers.has(targetInfo.targetId),
+    "Closing the popup did not restore the original source controller");
 
   const viewerCdp = await context.newCDPSession(viewer);
   async function swipe(locator) {
@@ -311,6 +318,5 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await source.waitForFunction(() => window.scrollY > 30, {}, { timeout: 8000 });
   t.diagnostic("Source Chromium received native touch and scrolled both the nested container and the page");
 
-  if (popupError) throw popupError;
   if (revealError) throw revealError;
 });
