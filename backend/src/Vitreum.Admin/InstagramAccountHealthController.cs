@@ -18,6 +18,9 @@ public sealed record InstagramPublishingCapabilities(
     long? MaxPollOptionLength, long? DailyScheduleLimit, long? SchedulingExpirySeconds);
 public sealed record InstagramAccountCapabilityReport(string? AccountType, bool Usable, string? UnusableReason,
     InstagramPublishingCapabilities Publishing, IReadOnlyList<InstagramAccountFeature> Features, IReadOnlyList<InstagramMissingCapability> Missing);
+public sealed record InstagramDeliverySubscription(bool AppSubscribed, IReadOnlyList<string> SubscribedFields, IReadOnlyList<string> MissingFields);
+public sealed record InstagramDeliveryRepairRequest(Guid RequestId);
+public sealed record InstagramDeliveryRepairReceipt(string State);
 
 [ApiController]
 [Route("api/admin/instagram/account-health")]
@@ -73,6 +76,54 @@ public sealed class InstagramAccountHealthController(VitreumRequestSession sessi
         }
     }
 
+    [HttpGet("event-delivery")]
+    public async Task<ActionResult<InstagramDeliverySubscription>> ReadEventDelivery(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new WebhookSubscription(), cancellationToken: cancellationToken);
+            var subscription = result.RequirePayload<InstagramProviderWebhookSubscription>().Option2;
+            if (subscription is null)
+                return StatusCode(503);
+            return new InstagramDeliverySubscription(subscription.AppSubscribed, subscription.SubscribedFields, subscription.MissingFields);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
+    [HttpPost("event-delivery/repairs")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramDeliveryRepairReceipt>> RepairEventDelivery(
+        [FromBody] InstagramDeliveryRepairRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty)
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.event-delivery-repair:{request.RequestId:N}",
+                new RepairWebhookSubscription(), cancellationToken);
+            return new InstagramDeliveryRepairReceipt(result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
     private async Task<ActionResult<InstagramAccountHealthReport>> Read(InstagramRead request, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
@@ -112,9 +163,10 @@ public sealed class InstagramAccountHealthController(VitreumRequestSession sessi
 
     private static int ProviderStatus(string code) => code switch
     {
-        "instagram_connection_required" or "reconnect_required" => 409,
+        "instagram_connection_required" or "reconnect_required" or "command_intent_conflict" => 409,
+        "instagram_webhook_subscription_unavailable" => 422,
         "insufficient_permissions" => 403,
-        "rate_limited" => 429,
+        "rate_limited" or "provider_rate_limited" => 429,
         _ => 503
     };
 }

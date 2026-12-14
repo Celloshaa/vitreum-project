@@ -15,7 +15,9 @@ const health = vi.hoisted(() => ({
   capabilities: vi.fn().mockResolvedValue({
     usable: true, accountType: "business", publishing: { postTypes: ["reel", "story"], maxMedia: 10 },
     features: [{ name: "Comments", available: true, options: ["reply", "moderate"] }]
-  })
+  }),
+  delivery: vi.fn().mockResolvedValue({ appSubscribed: false, subscribedFields: [], missingFields: ["messages"] }),
+  repair: vi.fn().mockResolvedValue({ state: "succeeded" })
 }));
 const metrics = vi.hoisted(() => ({
   catalog: vi.fn().mockResolvedValue([{ area: "accounts", metrics: [{ name: "likes", description: "Likes on posts", unit: "count" }] }]),
@@ -33,7 +35,9 @@ const stories = vi.hoisted(() => vi.fn().mockResolvedValue([
 vi.mock("@/api/instagramAccountHealth", () => ({
   getInstagramAccountHealth: health.stored,
   checkInstagramAccountHealth: health.live,
-  getInstagramAccountCapabilities: health.capabilities
+  getInstagramAccountCapabilities: health.capabilities,
+  getInstagramEventDelivery: health.delivery,
+  repairInstagramEventDelivery: health.repair
 }));
 
 vi.mock("@/api/instagramMetrics", () => ({
@@ -111,6 +115,24 @@ describe("DashboardPage", () => {
     fireEvent(capabilities, new Event("toggle"));
     expect(await screen.findByText("Post types reel, story")).toBeInTheDocument();
     expect(screen.getByText("reply, moderate")).toBeInTheDocument();
+  });
+
+  it("checks event delivery and requires owner confirmation before repairing it", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const healthDetails = screen.getByText("Instagram account health").closest("details");
+    if (!healthDetails) throw new Error("Missing account health disclosure");
+    healthDetails.open = true;
+    fireEvent(healthDetails, new Event("toggle"));
+    fireEvent.click(await screen.findByText("Instagram event delivery"));
+    expect(health.delivery).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Check event delivery" }));
+    expect(await screen.findByText("Missing fields messages")).toBeInTheDocument();
+    const repair = screen.getByRole("button", { name: "Repair event delivery" });
+    expect(repair).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Delivery has stopped/ }));
+    fireEvent.click(repair);
+    expect(await screen.findByText("Instagram confirmed the repair request.")).toBeInTheDocument();
+    expect(health.repair).toHaveBeenLastCalledWith(expect.any(String));
   });
 
   it("requests bound Instagram account analytics with the selected date and grouping", async () => {

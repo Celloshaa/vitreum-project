@@ -3,8 +3,8 @@
   "baseline": "210857828288a008acd5ccd86205359ab7f2e940",
   "provider": {
     "url": "https://zernio.com/openapi-v2.json",
-    "version": "2.20261214.132846",
-    "sha256": "674068f5806e1b425afccab6ea7d4bdbaa398badc10c1f33b313225798e8ac3d"
+    "version": "2.20261214.140409",
+    "sha256": "e92c74963890fc232760a1bcc7bdf01f23a27c010a4b08f288190572d4b56af4"
   },
   "inventorySources": [
     "instagram_v2_operation_manifest.json",
@@ -8135,11 +8135,11 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnection",
-        "reviewedOpenApiVersion": "2.20261214.132846",
+        "reviewedOpenApiVersion": "2.20261214.140409",
         "operationSummary": "Connect an account",
-        "contractDelta": "Provider revised redirect documentation and non-Instagram variants. The documented Instagram login and reconnect flow remains subject to field-level parity review."
+        "contractDelta": "This revision changes pageId on the Meta Ads connection variant. The Instagram connection request variant is unchanged."
       },
-      "requestSha256": "c3fc8a936a422b0a08e7ad9d43d78bef462570a3f59ae8bbec9a14492b2c9db0",
+      "requestSha256": "9a79f2db5836be24e879c83de8fbe37484c71ab3baa6b59243eb4bbc9f2ebe14",
       "adapterMappings": [
         {
           "file": "ZernioGateway.cs",
@@ -12118,8 +12118,8 @@
       "path": "/accounts/{accountId}/webhook-subscription/repairs",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "An explicit customer action repairs the owned Instagram Login subscription after a scoped live preflight. The profile uses the existing command ledger with a stable request UUID. Zernio does not provide repair idempotency, and the operation is never scheduled automatically.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhookSubscriptionRepair"
@@ -12131,17 +12131,21 @@
           "entryPoint": "RepairWebhookSubscription"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.RepairEventDelivery → AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram account health → Instagram event delivery → Repair event delivery",
+      "tests": [
+        "SocialTransportTests.EventDeliveryRepairChecksPlatformIdentityBeforeMutatingTheBoundSubscription",
+        "DashboardPage.test.tsx checks event delivery and requires owner confirmation before repairing it"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The provider account and expected platform identity come from the tenant binding.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },
@@ -16088,8 +16092,8 @@
       "path": "/accounts/{accountId}/webhook-subscription",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The Admin path reads missing/subscribed fields for the exact tenant-bound Instagram user. Zernio returns feature_not_available for Facebook Login because that uses its linked Page subscription.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getWebhookSubscription"
@@ -16101,17 +16105,21 @@
           "entryPoint": "WebhookSubscription"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramAccountHealthController.ReadEventDelivery → AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram account health → Instagram event delivery → Check event delivery",
+      "tests": [
+        "SocialTransportTests.EventDeliveryRepairChecksPlatformIdentityBeforeMutatingTheBoundSubscription",
+        "DashboardPage.test.tsx checks event delivery and requires owner confirmation before repairing it"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The provider account and expected platform identity come from the tenant binding.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },

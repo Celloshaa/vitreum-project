@@ -29,6 +29,8 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
             await RequireBoundJobAsync(account, mentions.JobId, [nameof(SyncMentions)], "instagram_mention_sync_not_found", cancellationToken);
         if (request is MediaPreparationStatus media)
             await RequireBoundJobAsync(account, media.JobId, [nameof(PrepareMedia)], "instagram_media_preparation_not_found", cancellationToken);
+        if (request is WebhookSubscription subscription)
+            request = subscription with { ExpectedPlatformUserId = account.PlatformUserId };
         using var scope = SocialProviderCallContext.Enter(TenantId);
         return provider.Read(account.ProviderAccountId, account.ProviderProfileId, request, page);
     }
@@ -48,6 +50,8 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
     public async Task<InstagramWriteResult> ExecuteAsync(string commandIdentity, InstagramCommand command, CancellationToken cancellationToken = default)
     {
         var account = await AccountAsync(cancellationToken);
+        if (command is RepairWebhookSubscription repair)
+            command = repair with { ExpectedPlatformUserId = account.PlatformUserId };
         using var scope = SocialProviderCallContext.Enter(TenantId);
         return await commands.ExecuteAsync(TenantId, commandIdentity, account.ProviderAccountId, command,
             key => provider.Execute(account.ProviderAccountId, account.ProviderProfileId, command, key), cancellationToken);

@@ -586,6 +586,38 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void EventDeliveryRepairChecksPlatformIdentityBeforeMutatingTheBoundSubscription()
+    {
+        const string subscription = """
+            {"platform":"instagram","instagramUserId":"ig-own","subscriptionId":"old","missingFields":["messages"],
+             "appSubscribed":true,"subscribedFields":["comments"]}
+            """;
+        const string repaired = """
+            {"platform":"instagram","instagramUserId":"ig-own","subscriptionId":"new","missingFields":[],
+             "resubscribed":true,"previousSubscriptionId":"old","recreated":true}
+            """;
+        var handler = new Handler
+        {
+            Respond = request => new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.Method == HttpMethod.Get ? subscription : repaired)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Equal("instagram_webhook_subscription_scope_mismatch", Assert.Throws<SocialProviderException>(
+            () => adapter.Execute("mine", "profile", new RepairWebhookSubscription("ig-other"), "wrong")).Code);
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        var receipt = adapter.Execute("mine", "profile", new RepairWebhookSubscription("ig-own"), "stable");
+        Assert.Equal(3, handler.Calls);
+        Assert.EndsWith("/accounts/mine/webhook-subscription/repairs", handler.Path);
+        Assert.Equal("succeeded", receipt.State);
+        var result = receipt.Result!.RequirePayload<InstagramProviderWebhookSubscriptionRepair>().Option2!;
+        Assert.True(result.Recreated);
+        Assert.Empty(result.MissingFields);
+    }
+
+    [Fact]
     public void CaptionPollsAreTypedAndResultsAreScopedToThePostAndAccount()
     {
         var poll = new InstagramCaptionPoll(["First choice", "Second choice"], ExtendedDuration: true);

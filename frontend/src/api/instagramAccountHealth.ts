@@ -12,3 +12,15 @@ export function checkInstagramAccountHealth() {
 export function getInstagramAccountCapabilities() {
   return requireData(api.GET("/api/admin/instagram/account-health/capabilities"), "Instagram account capabilities could not be loaded.");
 }
+
+export async function getInstagramEventDelivery() {
+  const result = await api.GET("/api/admin/instagram/account-health/event-delivery");
+  if (result.data) return result.data;
+  if (result.response.status === 422) throw new Error("This subscription is unavailable for this account. Facebook Login uses the linked Facebook Page subscription.");
+  throw new Error("Instagram event delivery status could not be loaded.");
+}
+
+export function repairInstagramEventDelivery(requestId: string) {
+  return requireData(api.POST("/api/admin/instagram/account-health/event-delivery/repairs", { body: { requestId } }),
+    "Instagram event delivery repair could not be confirmed.");
+}

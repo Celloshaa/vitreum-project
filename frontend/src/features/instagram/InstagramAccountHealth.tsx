@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { checkInstagramAccountHealth, getInstagramAccountCapabilities, getInstagramAccountHealth } from "@/api/instagramAccountHealth";
+import {
+  checkInstagramAccountHealth, getInstagramAccountCapabilities, getInstagramAccountHealth,
+  getInstagramEventDelivery, repairInstagramEventDelivery
+} from "@/api/instagramAccountHealth";
 import { ActionButton } from "@/shared/ActionButton";
 
 export function InstagramAccountHealth({ username }: { username: string | null | undefined }) {
@@ -54,7 +57,47 @@ function AccountHealthDetails({ username }: { username: string | null | undefine
     </ActionButton>
     {live.isError && <p role="alert">{live.error.message}</p>}
     <AccountCapabilities username={username} />
+    <EventDelivery />
   </div>;
+}
+
+function EventDelivery() {
+  const [confirm, setConfirm] = useState(false);
+  const [requestId, setRequestId] = useState<string>();
+  const check = useMutation({ mutationFn: () => getInstagramEventDelivery() });
+  const repair = useMutation({
+    mutationFn: (id: string) => repairInstagramEventDelivery(id),
+    onSuccess: receipt => {
+      if (receipt.state === "succeeded") check.mutate();
+    }
+  });
+  const subscription = check.data;
+  return <details>
+    <summary className="cursor-pointer">Instagram event delivery</summary>
+    <div className="space-y-2">
+      <ActionButton type="button" quiet disabled={check.isPending || repair.isPending} onClick={() => check.mutate()}>
+        Check event delivery
+      </ActionButton>
+      {check.isError && <p role="alert">{check.error.message}</p>}
+      {subscription && <>
+        <p>Meta subscription {subscription.appSubscribed ? "active" : "missing"}</p>
+        {subscription.subscribedFields?.length ? <p>Subscribed fields {subscription.subscribedFields.join(", ")}</p> : null}
+        {subscription.missingFields?.length ? <p>Missing fields {subscription.missingFields.join(", ")}</p> : null}
+        <label className="block">
+          <input type="checkbox" checked={confirm} onChange={event => setConfirm(event.target.checked)} />
+          {" "}Delivery has stopped. Recreating the subscription can briefly interrupt incoming events.
+        </label>
+        <ActionButton type="button" quiet disabled={!confirm || repair.isPending || check.isPending || repair.isSuccess} onClick={() => {
+          const id = requestId ?? crypto.randomUUID();
+          setRequestId(id);
+          repair.mutate(id);
+        }}>Repair event delivery</ActionButton>
+      </>}
+      {repair.isError && <p role="alert">{repair.error.message}</p>}
+      {repair.isSuccess && <p role="status">{repair.data.state === "succeeded"
+        ? "Instagram confirmed the repair request." : "Instagram has yet to confirm the repair. Check the subscription before taking further action."}</p>}
+    </div>
+  </details>;
 }
 
 function AccountCapabilities({ username }: { username: string | null | undefined }) {

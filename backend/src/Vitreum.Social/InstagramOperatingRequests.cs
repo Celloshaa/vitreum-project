@@ -16,7 +16,7 @@ public sealed record AccountMention(string MentionId, string Kind) : InstagramRe
 public sealed record AccountMentions() : InstagramRead;
 public sealed record AccountProfileLookup(string Username) : InstagramRead;
 public sealed record MessagingProfile() : InstagramRead;
-public sealed record WebhookSubscription() : InstagramRead;
+public sealed record WebhookSubscription(string? ExpectedPlatformUserId = null) : InstagramRead;
 public sealed record MediaUploadLink(string UploadLinkId) : InstagramRead;
 public sealed record MediaPreparationStatus(string JobId) : InstagramRead;
 public sealed record ValidateMedia(string Url) : InstagramRead;
@@ -84,7 +84,7 @@ public sealed record InboxMetrics(DateOnly? From = null, DateOnly? To = null) : 
 public sealed record PostWindow(string WindowId) : InstagramRead;
 public sealed record PostWindows(string? Status = null) : InstagramRead;
 public sealed record Job(string JobId) : InstagramRead;
-public sealed record RepairWebhookSubscription() : InstagramCommand;
+public sealed record RepairWebhookSubscription(string? ExpectedPlatformUserId = null) : InstagramCommand;
 public sealed record UpdateAccountSettings(string? DisplayName = null, string? Username = null) : InstagramCommand;
 public sealed record UpdateMessagingProfileSettings(
     IReadOnlyList<InstagramPersistentMenu>? Menu = null,

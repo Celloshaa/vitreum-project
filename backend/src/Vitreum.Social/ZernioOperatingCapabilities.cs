@@ -77,6 +77,10 @@ internal sealed partial class ZernioOperatingPort
         {
             return ExecuteMapped(accountId, profileId, command, idempotencyKey);
         }
+        catch (ZernioGatewayException e) when (command is RepairWebhookSubscription && e.ProviderCode == "feature_not_available")
+        {
+            throw Refused("instagram_webhook_subscription_unavailable");
+        }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }
 
@@ -179,6 +183,8 @@ internal sealed partial class ZernioOperatingPort
                 throw Refused("instagram_mention_not_found");
         }
 
+        if (command is RepairWebhookSubscription repair)
+            Read(accountId, profileId, new WebhookSubscription(repair.ExpectedPlatformUserId), new());
         var mapped = Map(accountId, profileId, command);
         if (mapped.Body is not null && command is CreatePost)
         {
@@ -189,6 +195,10 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
+        if (command is RepairWebhookSubscription repairRequest &&
+            (projection.RequirePayload<InstagramProviderWebhookSubscriptionRepair>().Option2 is not { Resubscribed: true } repaired ||
+             repaired.Platform != "instagram" || repaired.InstagramUserId != repairRequest.ExpectedPlatformUserId))
+            throw new SocialProviderException("instagram_webhook_repair_unconfirmed");
         if (command is SyncExternalPosts)
         {
             var job = projection.RequirePayload<InstagramProviderExternalPostsSyncJob>();
@@ -456,6 +466,11 @@ internal sealed partial class ZernioOperatingPort
                 if (poll.PostId != pollRead.PostId || poll.AccountId != accountId || poll.Platform != "instagram")
                     throw Refused("instagram_post_not_found");
             }
+            if (request is WebhookSubscription subscription &&
+                (projected.RequirePayload<InstagramProviderWebhookSubscription>().Option2 is not { } found ||
+                 string.IsNullOrWhiteSpace(subscription.ExpectedPlatformUserId) ||
+                 found.Platform != "instagram" || found.InstagramUserId != subscription.ExpectedPlatformUserId))
+                throw Refused("instagram_webhook_subscription_scope_mismatch");
             if (request is AccountRelationship person)
             {
                 var relationshipResult = projected.RequirePayload<InstagramProviderAccountRelationship>();
@@ -565,6 +580,10 @@ internal sealed partial class ZernioOperatingPort
         catch (ZernioGatewayException e) when (request is PostPoll && e.ProviderCode == "instagram_poll_requires_facebook_login")
         {
             throw Refused("instagram_poll_account_unsupported");
+        }
+        catch (ZernioGatewayException e) when (request is WebhookSubscription && e.ProviderCode == "feature_not_available")
+        {
+            throw Refused("instagram_webhook_subscription_unavailable");
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }
