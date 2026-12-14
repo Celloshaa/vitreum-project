@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { changeInstagramPost, instagramPublishingKey, type InstagramPostAction } from "@/api/instagramPublishing";
+import { changeInstagramPost, instagramPublishingKey, readInstagramPostPoll, type InstagramPostAction } from "@/api/instagramPublishing";
 import { ActionButton } from "@/shared/ActionButton";
 
 export function InstagramPostActions({ postId, status, fieldClass }: { postId: string; status: string; fieldClass: string }) {
   const client = useQueryClient();
+  const poll = useMutation({ mutationFn: () => readInstagramPostPoll(postId) });
   const [submitted, setSubmitted] = useState<{ requestId: string; action: InstagramPostAction }>();
   const change = useMutation({
     mutationFn: ({ requestId, action }: NonNullable<typeof submitted>) => changeInstagramPost(postId, action, requestId),
@@ -42,5 +43,16 @@ export function InstagramPostActions({ postId, status, fieldClass }: { postId: s
       {change.isSuccess && <p role="status">{["succeeded", "reconciled"].includes(change.data.state ?? "")
         ? "Post action accepted." : "Instagram has yet to confirm the action."}</p>}
     </form>
+    {status === "published" && <div className="space-y-2">
+      <ActionButton type="button" quiet disabled={poll.isPending} onClick={() => poll.mutate()}>Read caption poll</ActionButton>
+      {poll.isError && <p role="alert">{poll.error.message}</p>}
+      {poll.isSuccess && (!poll.data.poll ? <p role="status">Instagram returned no caption poll for this post.</p> :
+        <div role="status">
+          <p>Votes: {poll.data.poll.totalVotes}</p>
+          {poll.data.poll.expiresAt && <p>Closes {new Date(poll.data.poll.expiresAt).toLocaleString()}</p>}
+          <ul>{poll.data.poll.choices?.map(choice => <li key={choice.text}>{choice.text} {new Intl.NumberFormat(undefined,
+            { style: "percent", maximumFractionDigits: 1 }).format(choice.voteShare ?? 0)}</li>)}</ul>
+        </div>)}
+    </div>}
   </details>;
 }

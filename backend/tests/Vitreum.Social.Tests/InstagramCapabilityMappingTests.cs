@@ -34,7 +34,7 @@ public sealed class InstagramCapabilityMappingTests
             new ValidateMedia("https://media.example/photo.jpg"), new MediaUploadLink("link"), new MediaPreparationStatus("job"),
             new PublishingLimits(), new DailyUsage(),
             new AccountSounds(), new AccountSound("sound"), new CollaborationInvites(), new PostCollaborators("post"),
-            new HashtagPosts("tag"), new Post("post"), new Posts(), new ExternalPosts(), new ExternalPostsSyncStatus("job"),
+            new HashtagPosts("tag"), new Post("post"), new PostPoll("post"), new Posts(), new ExternalPosts(), new ExternalPostsSyncStatus("job"),
             new PublishingQueues(), new PublishingQueueDetails("queue"), new PublishingQueueSlots("queue"), new NextPublishingQueueSlot("queue"),
             new Conversations(), new FindConversations("person"), new Conversation("thread"), new Messages("thread"),
             new FindMessages("text", DateTimeOffset.UnixEpoch), new Attachment("thread", "message", 0),

@@ -9836,7 +9836,9 @@
         "InstagramCapabilityMappingTests.ReelPublishesTypedOptionsAndKeepsBoundDestination",
         "InstagramCapabilityMappingTests.QueuedPostUsesBoundProfileAndConvertsRecurringLimits",
         "SocialTransportTests.PublishingUsesStableKeyAndInstagramStoryShape",
-        "AdminInstagramOperationsTests.PublishingEndpointBindsTheSessionTenantAndRefusesCrossSiteWrites"
+        "AdminInstagramOperationsTests.PublishingEndpointBindsTheSessionTenantAndRefusesCrossSiteWrites",
+        "SocialTransportTests.CaptionPollsAreTypedAndResultsAreScopedToThePostAndAccount",
+        "InstagramPublishingPage.test.tsx publishes a caption poll and reads vote shares for a published post"
       ],
       "payload": [
         {
@@ -10565,9 +10567,10 @@
               "options"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing."
+          "status": "implemented",
+          "reason": "Vitreum submits typed poll choices and duration with a caption for a feed post, carousel or Reel. It validates two to four nonblank choices of at most 25 text elements. Zernio requires Facebook Login.",
+          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing.",
+          "vitreumField": "InstagramPublishingOptions.Poll"
         },
         {
           "field": "platforms[].platformOptions.poll.options",
@@ -10576,9 +10579,10 @@
             "maxItems": 4,
             "minItems": 2
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one)."
+          "status": "implemented",
+          "reason": "Vitreum submits typed poll choices and duration with a caption for a feed post, carousel or Reel. It validates two to four nonblank choices of at most 25 text elements. Zernio requires Facebook Login.",
+          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one).",
+          "vitreumField": "InstagramPublishingOptions.Poll.Options"
         },
         {
           "field": "platforms[].platformOptions.poll.options[]",
@@ -10586,17 +10590,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Vitreum submits typed poll choices and duration with a caption for a feed post, carousel or Reel. It validates two to four nonblank choices of at most 25 text elements. Zernio requires Facebook Login.",
+          "vitreumField": "InstagramPublishingOptions.Poll.Options"
         },
         {
           "field": "platforms[].platformOptions.poll.extendedDuration",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Set true to keep the poll open longer than the default."
+          "status": "implemented",
+          "reason": "Vitreum submits typed poll choices and duration with a caption for a feed post, carousel or Reel. It validates two to four nonblank choices of at most 25 text elements. Zernio requires Facebook Login.",
+          "providerDescription": "Set true to keep the poll open longer than the default.",
+          "vitreumField": "InstagramPublishingOptions.Poll.ExtendedDuration"
         },
         {
           "field": "scheduledFor",
@@ -15697,8 +15703,8 @@
       "path": "/posts/{postId}/poll",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "The provider can read original caption poll results on a published Instagram feed post, carousel or Reel. It requires Facebook Login and an account-specific read if multiple Instagram destinations exist. The product read remains open.",
+      "status": "implemented",
+      "reason": "The publishing history reads live caption poll totals and choices only for the exact tenant-bound post and Instagram account. Zernio checks Facebook Login eligibility and reports null when no poll was attached.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPostPoll",
@@ -15706,27 +15712,37 @@
         "operationSummary": "Get the poll results of a published Instagram post"
       },
       "requestSha256": "594efb0f12d88c4753ad71cbbaf9f7125511381026ba6e13df6be040dbb27447",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "PostPoll"
+        }
+      ],
+      "adminReachability": "InstagramPublishingController.ReadPostPoll → AdminInstagramOperations.ReadAsync",
+      "productReachability": "Instagram Publishing → Instagram posts → Manage post → Read caption poll",
+      "tests": [
+        "SocialTransportTests.CaptionPollsAreTypedAndResultsAreScopedToThePostAndAccount",
+        "InstagramPublishingPage.test.tsx publishes a caption poll and reads vote shares for a published post"
+      ],
       "payload": [
         {
           "field": "path.postId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Only valid post identifiers are accepted and the response must match the request.",
+          "vitreumField": "PostPoll.PostId"
         },
         {
           "field": "query.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "The Instagram account whose copy to read, when the post went to more than one.",
-          "providerDescription": "The Instagram account whose copy to read, when the post went to more than one."
+          "status": "implemented",
+          "reason": "The operating plane supplies the exact Instagram account, independent of browser parameters.",
+          "providerDescription": "The Instagram account whose copy to read, when the post went to more than one.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
       ]
     },

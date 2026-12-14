@@ -2547,6 +2547,45 @@
         }
       }
     },
+    "/api/admin/instagram/posts/{postId}/poll": {
+      "get": {
+        "tags": [
+          "InstagramPublishing"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostPollView"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostPollView"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPostPollView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/posts/{postId}/review": {
       "post": {
         "tags": [
@@ -3767,6 +3806,41 @@
           },
           "at": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramCaptionPollChoice": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "voteShare": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramCaptionPollResults": {
+        "type": "object",
+        "properties": {
+          "totalVotes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.InstagramCaptionPollChoice"
+            },
             "nullable": true
           }
         },
@@ -5509,6 +5583,15 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramPostPollView": {
+        "type": "object",
+        "properties": {
+          "poll": {
+            "$ref": "#/components/schemas/Vitreum.Admin.InstagramCaptionPollResults"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramPostRecyclingRequest": {
         "type": "object",
         "properties": {
@@ -6114,6 +6197,23 @@
         "type": "integer",
         "format": "int32"
       },
+      "Vitreum.Social.InstagramCaptionPoll": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "extendedDuration": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.InstagramCatalogAudio": {
         "type": "object",
         "properties": {
@@ -6708,6 +6808,9 @@
           },
           "recycling": {
             "$ref": "#/components/schemas/Vitreum.Social.InstagramPostRecycling"
+          },
+          "poll": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramCaptionPoll"
           }
         },
         "additionalProperties": false

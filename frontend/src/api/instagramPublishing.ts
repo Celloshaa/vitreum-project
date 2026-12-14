@@ -16,9 +16,17 @@ export type InstagramPostFilters = Omit<NonNullable<paths["/api/admin/instagram/
 
 export function listInstagramPosts(cursor?: string, filters: InstagramPostFilters = {}) {
   return requireData(
-    api.GET("/api/admin/instagram/posts", { params: { query: { ...filters, cursor } } }),
+    api.GET("/api/admin/instagram/posts", { params: { query: { ...filters, ...(cursor ? { cursor } : {}) } } }),
     "The server did not return Instagram posts."
   );
+}
+
+export async function readInstagramPostPoll(postId: string) {
+  const result = await api.GET("/api/admin/instagram/posts/{postId}/poll", { params: { path: { postId } } });
+  if (result.data) return result.data;
+  if (result.response.status === 403) throw new Error("Caption polls require Instagram connected through Facebook Login.");
+  if (result.response.status === 429) throw new Error("Instagram rate limited this request. Try again later.");
+  throw new Error("Instagram did not return this post’s poll.");
 }
 
 export function publishInstagramPost(request: InstagramPublishRequest) {

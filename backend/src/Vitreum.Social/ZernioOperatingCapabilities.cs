@@ -266,6 +266,7 @@ internal sealed partial class ZernioOperatingPort
         PostCollaborators c => ($"/accounts/{Escape(accountId)}/posts/{Escape(c.PlatformPostId)}/collaborators", "listPostCollaborators"),
         HashtagPosts c => ($"/accounts/{Escape(accountId)}/hashtags/{Escape(c.Hashtag)}", "getHashtag"),
         Post c => ($"/posts/{Escape(c.PostId)}", "getPost"),
+        PostPoll c => ($"/posts/{Escape(c.PostId)}/poll", "getPostPoll"),
         Posts c => ($"/posts", "listPosts"),
         ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
         ExternalPostsSyncStatus c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
@@ -449,6 +450,12 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is PostPoll pollRead)
+            {
+                var poll = projected.RequirePayload<InstagramProviderPostPoll>();
+                if (poll.PostId != pollRead.PostId || poll.AccountId != accountId || poll.Platform != "instagram")
+                    throw Refused("instagram_post_not_found");
+            }
             if (request is AccountRelationship person)
             {
                 var relationshipResult = projected.RequirePayload<InstagramProviderAccountRelationship>();
@@ -554,6 +561,10 @@ internal sealed partial class ZernioOperatingPort
                  (comments.Meta.Platform != "instagram" || !AreOwnedInstagramComments(comments.Data, accountId))))
                 throw Refused("instagram_comment_scope_mismatch");
             return projected;
+        }
+        catch (ZernioGatewayException e) when (request is PostPoll && e.ProviderCode == "instagram_poll_requires_facebook_login")
+        {
+            throw Refused("instagram_poll_account_unsupported");
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }

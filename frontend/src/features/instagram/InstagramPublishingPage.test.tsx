@@ -24,6 +24,9 @@ const readMediaPreparation = vi.hoisted(() => vi.fn().mockResolvedValue({
 const listPosts = vi.hoisted(() => vi.fn().mockResolvedValue({
   items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published" }]
 }));
+const readCaptionPoll = vi.hoisted(() => vi.fn().mockResolvedValue({
+  poll: { totalVotes: 4, choices: [{ text: "First choice", voteShare: 0.75 }] }
+}));
 const createMediaUpload = vi.hoisted(() => vi.fn().mockResolvedValue({
   id: "upload_1", uploadUrl: "https://uploads.example.test/direct/1",
   url: "https://media.example.test/photo.jpg", expiresIn: 3600
@@ -108,6 +111,7 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   checkInstagramMedia: checkMedia,
   startInstagramMediaPreparation: startMediaPreparation,
   readInstagramMediaPreparation: readMediaPreparation,
+  readInstagramPostPoll: readCaptionPoll,
   createInstagramMediaUpload: createMediaUpload,
   completeInstagramMediaUpload: completeMediaUpload,
   createInstagramMediaUploadLink: createUploadLink,
@@ -306,6 +310,30 @@ it("applies prepared Story media to the existing publishing form", async () => {
   await waitFor(() => expect(publish.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
     post: expect.objectContaining({ kind: 2, media: [{ url: "https://example.test/prepared.jpg", contentType: "image/jpeg" }] })
   })));
+});
+
+it("publishes a caption poll and reads vote shares for a published post", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  fireEvent.change(await screen.findByLabelText("Public HTTPS media URLs, one per line"), {
+    target: { value: "https://example.test/photo.jpg" }
+  });
+  fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Pick one" } });
+  fireEvent.change(screen.getByLabelText("Poll choice 1"), { target: { value: "First choice" } });
+  fireEvent.change(screen.getByLabelText("Poll choice 2"), { target: { value: "Second choice" } });
+  fireEvent.click(screen.getByLabelText("Keep the poll open longer"));
+  fireEvent.click(screen.getByRole("button", { name: "Submit post" }));
+  await waitFor(() => expect(publish.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
+    post: expect.objectContaining({ text: "Pick one", options: expect.objectContaining({
+      poll: { options: ["First choice", "Second choice"], extendedDuration: true }
+    }) })
+  })));
+  const post = screen.getByText("published", { exact: true }).closest("li");
+  if (!post) throw new Error("Missing published post");
+  const actions = within(post).getByText("Manage post");
+  fireEvent.click(actions);
+  fireEvent.click(within(post).getByRole("button", { name: "Read caption poll" }));
+  expect(await within(post).findByText("First choice 75%")).toBeInTheDocument();
+  expect(readCaptionPoll).toHaveBeenLastCalledWith("post_456");
 });
 
 it("uploads a local file directly and adds the completed public URL to the composer", async () => {

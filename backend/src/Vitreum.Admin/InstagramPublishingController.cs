@@ -28,6 +28,9 @@ public enum InstagramPostAction { Retry, HideFromHistory, DeleteUnpublished, Ena
 public sealed record InstagramPostActionRequest(Guid RequestId, InstagramPostAction? Action);
 public sealed record InstagramPostReviewDecision(Guid RequestId, bool? Approve, string? Comment);
 public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, long Remaining, DateTimeOffset ResetsAt);
+public sealed record InstagramCaptionPollChoice(string Text, decimal VoteShare);
+public sealed record InstagramCaptionPollResults(long TotalVotes, string? ExpiresAt, IReadOnlyList<InstagramCaptionPollChoice> Choices);
+public sealed record InstagramPostPollView(InstagramCaptionPollResults? Poll);
 public sealed record InstagramPublishingQuota(bool CanPostMore, decimal Used, decimal Limit, decimal WindowSeconds);
 public sealed record InstagramHashtagPost(string Id, string? Caption, string? MediaType, string? MediaProductType,
     string? MediaUrl, string? ThumbnailUrl, string? Permalink, string? Timestamp, decimal? LikeCount, decimal? CommentsCount);
@@ -425,6 +428,44 @@ public sealed class InstagramPublishingController(
         catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
         {
             return Conflict();
+        }
+        catch (SocialProviderException)
+        {
+            return StatusCode(503);
+        }
+    }
+
+    [HttpGet("{postId}/poll")]
+    public async Task<ActionResult<InstagramPostPollView>> ReadPostPoll(string postId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (!ValidPostId(postId))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ReadAsync(principal.Value.TenantId, new PostPoll(postId), cancellationToken: cancellationToken);
+            var poll = result.RequirePayload<InstagramProviderPostPoll>().Poll;
+            return new InstagramPostPollView(poll is null ? null : new(poll.TotalVotes, poll.ExpiresAt,
+                poll.Options.Select(choice => new InstagramCaptionPollChoice(choice.Text, choice.VotesPercentage)).ToArray()));
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_poll_account_unsupported")
+        {
+            return StatusCode(403);
+        }
+        catch (SocialProviderException error) when (error.Code is "instagram_post_not_found" or "provider_not_found")
+        {
+            return NotFound();
+        }
+        catch (SocialProviderException error) when (error.Code == "instagram_connection_required")
+        {
+            return Conflict();
+        }
+        catch (SocialProviderException error) when (error.Code == "provider_rate_limited")
+        {
+            return StatusCode(429);
         }
         catch (SocialProviderException)
         {

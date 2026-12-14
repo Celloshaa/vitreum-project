@@ -253,14 +253,20 @@ export default function InstagramPublishingPage() {
     }
     setFilterError(undefined);
     setCursor(undefined);
-    setPostFilters({ from, to, oldestFirst: fields.get("order") === "oldest",
-      status: statusValue ? Number(statusValue) as InstagramPostFilters["status"] : undefined });
+    setPostFilters({ ...(from ? { from } : {}), ...(to ? { to } : {}), oldestFirst: fields.get("order") === "oldest",
+      ...(statusValue ? { status: Number(statusValue) as NonNullable<InstagramPostFilters["status"]> } : {}) });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
+    const caption = String(fields.get("text") ?? "");
+    const pollChoices = fields.getAll("captionPollChoice").map(value => String(value).trim()).filter(Boolean);
+    if (pollChoices.length && (pollChoices.length < 2 || !caption.trim())) {
+      setFeedback("Add a caption and at least two choices for a caption poll.");
+      return;
+    }
     const firstComment = String(fields.get("firstComment") ?? "").trim();
     const coverImageUrl = String(fields.get("coverImageUrl") ?? "").trim();
     const coverFrame = String(fields.get("coverFrameMilliseconds") ?? "");
@@ -307,6 +313,7 @@ export default function InstagramPublishingPage() {
       ...(audioName ? { audioName } : {}),
       ...tags,
       ...(locationId ? { locationId } : {}),
+      ...(pollChoices.length ? { poll: { options: pollChoices, extendedDuration: fields.has("captionPollExtended") } } : {}),
       ...(trial === "manual" ? { trialGraduation: 0 } : {}),
       ...(trial === "performance" ? { trialGraduation: 1 } : {}),
       ...(fields.has("disableComments") ? { commentsEnabled: false } : {}),
@@ -320,7 +327,7 @@ export default function InstagramPublishingPage() {
       ...(fields.has("isAiGenerated") ? { isAiGenerated: true } : {})
     };
     const post: NonNullable<InstagramPublishRequest["post"]> = {
-      text: String(fields.get("text") ?? ""),
+      text: caption,
       kind: postKind(kind),
       media,
       ...(scheduled ? { scheduledFor: new Date(schedule).toISOString() } : {}),
@@ -419,6 +426,16 @@ export default function InstagramPublishingPage() {
                           <span>First comment</span>
                           <textarea className={fieldClass} name="firstComment" rows={2} maxLength={2200} />
                         </label>
+                        <fieldset className="space-y-2">
+                          <legend>Caption poll</legend>
+                          <p className="text-sm">Requires Facebook Login. The caption is the question. Add two to four choices up to 25 characters each.</p>
+                          {[1, 2, 3, 4].map(number => <label className="block" key={number}>Poll choice {number}
+                            <input className={fieldClass} name="captionPollChoice" />
+                          </label>)}
+                          <label className="flex items-center gap-2">
+                            <input name="captionPollExtended" type="checkbox" /> Keep the poll open longer
+                          </label>
+                        </fieldset>
                         <label className="block space-y-1">
                           <span>Collaborator usernames (up to three)</span>
                           <input className={fieldClass} name="collaborators" maxLength={100} placeholder="@creator1, @creator2" />

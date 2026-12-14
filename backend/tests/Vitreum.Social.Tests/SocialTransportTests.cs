@@ -565,7 +565,7 @@ public sealed class SocialTransportTests
             Response = new(HttpStatusCode.OK) { Content = new StringContent(empty) }
         };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var from = DateTimeOffset.Parse("2026-12-01T00:00:00Z");
+        var from = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
         var filters = new Posts(InstagramPostStatus.PendingApproval, from, from.AddDays(7), OldestFirst: true);
         var result = adapter.Read("mine", "profile", filters, new("previous", 25))
             .RequirePayload<InstagramProviderListPostsResponse>();
@@ -583,6 +583,37 @@ public sealed class SocialTransportTests
             () => adapter.Read("mine", "profile", filters, new())).Code);
         Assert.Equal("instagram_post_filter_invalid", Assert.Throws<SocialProviderException>(
             () => adapter.Read("mine", "profile", filters with { To = from.AddDays(32) }, new())).Code);
+    }
+
+    [Fact]
+    public void CaptionPollsAreTypedAndResultsAreScopedToThePostAndAccount()
+    {
+        var poll = new InstagramCaptionPoll(["First choice", "Second choice"], ExtendedDuration: true);
+        var post = new InstagramPost("Pick one", InstagramPostKind.Feed,
+            [new("https://media.example/source.jpg", "image/jpeg")], Options: new(Poll: poll));
+        var mapping = ZernioOperatingPort.Map("mine", "profile", new CreatePost(post));
+        var body = JsonSerializer.SerializeToElement(mapping.Body, ZernioV2Client.JsonOptions);
+        var providerPoll = body.GetProperty("platforms")[0].GetProperty("platformOptions").GetProperty("poll");
+        Assert.True(providerPoll.GetProperty("extendedDuration").GetBoolean());
+        Assert.Equal("First choice", providerPoll.GetProperty("options")[0].GetString());
+        Assert.Equal("instagram_invalid_caption_poll", Assert.Throws<SocialProviderException>(
+            () => ZernioOperatingPort.Map("mine", "profile", new CreatePost(post with { Kind = InstagramPostKind.Story }))).Code);
+
+        const string results = """
+            {"postId":"post","accountId":"mine","platform":"instagram","platformPostId":"123",
+             "poll":{"options":[{"text":"First choice","votesPercentage":0.75}],"totalVotes":4,"expiresAt":null}}
+            """;
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent(results) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var response = adapter.Read("mine", "profile", new PostPoll("post"), new()).RequirePayload<InstagramProviderPostPoll>();
+        Assert.EndsWith("/posts/post/poll?accountId=mine", handler.Path);
+        Assert.Equal(0.75m, Assert.Single(response.Poll!.Options).VotesPercentage);
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(results.Replace("\"mine\"", "\"foreign\"", StringComparison.Ordinal)) };
+        Assert.Equal("instagram_post_not_found", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("mine", "profile", new PostPoll("post"), new())).Code);
     }
 
     [Fact]

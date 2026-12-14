@@ -65,6 +65,7 @@ internal static class ZernioOperationCosts
         "createPost" => 2,
         "validatePost" => 3,
         "getPost" => 1,
+        "getPostPoll" => 5,
         "updatePost" => 2,
         "deletePost" => 2,
         "createPostEdit" => 10,

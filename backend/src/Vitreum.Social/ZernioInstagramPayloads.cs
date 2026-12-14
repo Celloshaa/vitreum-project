@@ -61,6 +61,10 @@ internal sealed partial class ZernioOperatingPort
             throw Refused("instagram_post_review_requires_schedule");
         if (queue && (post.ScheduledFor is not null || options?.IsDraft == true))
             throw Refused("instagram_post_schedule_conflict");
+        if (options?.Poll is { } poll && (post.Kind == InstagramPostKind.Story || string.IsNullOrWhiteSpace(post.Text) ||
+            poll.Options is not { Count: >= 2 and <= 4 } ||
+            poll.Options.Any(choice => string.IsNullOrWhiteSpace(choice) || new StringInfo(choice).LengthInTextElements > 25)))
+            throw Refused("instagram_invalid_caption_poll");
         if (options is not null &&
             (options.Collaborators is { Count: > 3 } ||
              options.BrandedContentSponsors is { Count: > 2 } ||
@@ -97,7 +101,8 @@ internal sealed partial class ZernioOperatingPort
             isPaidPartnership = options?.IsPaidPartnership,
             brandedContentSponsors = options?.BrandedContentSponsors,
             commentsEnabled = options?.CommentsEnabled,
-            locationId = options?.LocationId
+            locationId = options?.LocationId,
+            poll = options?.Poll
         };
         return new
         {

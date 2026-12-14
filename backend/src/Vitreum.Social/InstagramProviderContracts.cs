@@ -75,7 +75,8 @@ public sealed record InstagramPublishingOptions(
     IReadOnlyList<string>? Mentions = null,
     bool UsePublishingQueue = false,
     string? PublishingQueueId = null,
-    InstagramPostRecycling? Recycling = null);
+    InstagramPostRecycling? Recycling = null,
+    InstagramCaptionPoll? Poll = null);
 
 public enum InstagramRecyclingInterval { Week, Month }
 public sealed record InstagramPostRecycling(bool? Enabled = null, long? Gap = null, InstagramRecyclingInterval? Interval = null,
@@ -91,6 +92,7 @@ public enum InstagramTrialGraduation { Manual, Performance }
 public sealed record InstagramUserTag(string Username, decimal? X = null, decimal? Y = null, int? MediaIndex = null);
 public sealed record InstagramProductTag(string ProductId, decimal? X = null, decimal? Y = null, int? MediaIndex = null);
 public sealed record InstagramCatalogAudio(string AudioId, int? AudioVolume = null, int? VideoVolume = null);
+public sealed record InstagramCaptionPoll(IReadOnlyList<string> Options, bool? ExtendedDuration = null);
 
 public sealed record InstagramQuickReply(string Title, string Payload, string? ImageUrl = null);
 public enum InstagramMessageButtonType { Link, Postback }

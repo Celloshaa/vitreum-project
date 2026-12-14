@@ -29,6 +29,7 @@ public sealed record CollaborationInvites() : InstagramRead;
 public sealed record PostCollaborators(string PlatformPostId) : InstagramRead;
 public sealed record HashtagPosts(string Hashtag) : InstagramRead;
 public sealed record Post(string PostId) : InstagramRead;
+public sealed record PostPoll(string PostId) : InstagramRead;
 public enum InstagramPostStatus { Draft, PendingApproval, Scheduled, Publishing, Published, Partial, Failed, Cancelled }
 public sealed record Posts(InstagramPostStatus? Status = null, DateTimeOffset? From = null, DateTimeOffset? To = null,
     bool OldestFirst = false) : InstagramRead
