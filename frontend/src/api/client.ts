@@ -33,3 +33,19 @@ const errorMiddleware: Middleware = {
 };
 
 api.use(errorMiddleware);
+
+export async function uploadMediaToSignedUrl(url: string, file: File, contentType: string) {
+  const destination = new URL(url);
+  if (destination.protocol !== "https:" || destination.username || destination.password) {
+    throw new Error("The media upload URL is invalid.");
+  }
+  const response = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": contentType },
+    body: file,
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer"
+  });
+  if (!response.ok) throw new Error("The file upload failed.");
+}

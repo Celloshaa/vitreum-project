@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { uploadMediaToSignedUrl } from "@/api/client";
 import {
   checkInstagramMedia,
   completeInstagramMediaUpload,
@@ -80,12 +81,7 @@ export function InstagramDirectMediaUpload({ onFiles }: { onFiles: (urls: string
         size: file.size
       });
       if (!ticket.id || !ticket.uploadUrl) throw new Error("The media upload ticket was incomplete.");
-      const response = await fetch(ticket.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": contentType },
-        body: file
-      });
-      if (!response.ok) throw new Error("The file upload failed.");
+      await uploadMediaToSignedUrl(ticket.uploadUrl, file, contentType);
       const completed = await completeInstagramMediaUpload(ticket.id, crypto.randomUUID());
       if (!completed.url) throw new Error("The completed media upload did not return a public URL.");
       return completed.url;
