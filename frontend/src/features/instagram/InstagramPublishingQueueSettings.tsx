@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createInstagramPublishingQueue, updateInstagramPublishingQueue } from "@/api/instagramPublishingQueues";
 import { ActionButton } from "@/shared/ActionButton";
 import { publishingQueueKey, usePublishingQueues } from "./InstagramPublishingQueuePicker";
+import { InstagramPublishingQueueActions } from "./InstagramPublishingQueueActions";
 
 type Props = { username: string | null | undefined; fieldClass: string };
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -96,5 +97,7 @@ function QueueSettings({ username, fieldClass }: Props) {
     </form>
     {feedback && <p role="status">{feedback}</p>}
     {save.isError && <p role="alert">{save.error.message}</p>}
+    <InstagramPublishingQueueActions username={username} queueId={selected} hasQueues={items.length > 0}
+      onRemoval={() => setSelected("")} />
   </div>;
 }

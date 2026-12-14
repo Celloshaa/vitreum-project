@@ -26,7 +26,9 @@ const queues = vi.hoisted(() => ({
   next: vi.fn().mockResolvedValue({ timeZone: "UTC", times: ["2026-12-15T12:00:00Z"] }),
   preview: vi.fn(),
   create: vi.fn().mockResolvedValue({ state: "succeeded", queueId: "queue-new" }),
-  update: vi.fn()
+  update: vi.fn(),
+  change: vi.fn().mockResolvedValue({ state: "succeeded", jobId: "queue-job" }),
+  job: vi.fn().mockResolvedValue({ operation: "delete_all", status: "succeeded", done: 2, total: 2, queuesDeleted: 2, postsUnqueued: 3 })
 }));
 const listAutomations = vi.hoisted(() => vi.fn().mockResolvedValue({
   items: [{ id: "auto-1", name: "Shop replies", status: "active" }]
@@ -51,7 +53,8 @@ vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQue
 vi.mock("@/api/instagramPublishingQueues", () => ({
   listInstagramPublishingQueues: queues.list, readInstagramPublishingQueue: queues.read,
   nextInstagramPublishingQueueSlot: queues.next, previewInstagramPublishingQueue: queues.preview,
-  createInstagramPublishingQueue: queues.create, updateInstagramPublishingQueue: queues.update
+  createInstagramPublishingQueue: queues.create, updateInstagramPublishingQueue: queues.update,
+  changeInstagramPublishingQueueSchedule: queues.change, readInstagramPublishingQueueJob: queues.job
 }));
 
 vi.mock("@/api/instagramExternalPosts", () => ({
@@ -126,6 +129,20 @@ it("creates a publishing queue from a typed weekly schedule", async () => {
     requestId: expect.any(String),
     settings: { name: "Store hours", timeZone: "UTC", active: true, slots: [{ day: 1, time: "12:30:00" }] }
   });
+});
+
+it("reports the remove-all queue job and keeps posts at their existing times", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  const editor = (await screen.findByText("Manage publishing queues")).closest("details");
+  if (!editor) throw new Error("Missing publishing queue editor");
+  editor.open = true;
+  fireEvent(editor, new Event("toggle"));
+  fireEvent.click(await screen.findByRole("button", { name: "Remove all queues" }));
+  expect(screen.getByText(/posts will keep their scheduled times/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  expect(await screen.findByText("Posts retaining their times 3")).toBeInTheDocument();
+  expect(queues.change).toHaveBeenLastCalledWith("remove-all", "", expect.any(String));
+  expect(queues.job).toHaveBeenLastCalledWith("queue-job");
 });
 
 it("lists external Instagram posts and reads the job for an explicitly requested single-post sync", async () => {

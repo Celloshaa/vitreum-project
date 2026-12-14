@@ -2445,6 +2445,179 @@
         }
       }
     },
+    "/api/admin/instagram/publishing-queues/{queueId}/removal": {
+      "post": {
+        "tags": [
+          "InstagramPublishingQueues"
+        ],
+        "parameters": [
+          {
+            "name": "queueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/publishing-queues/removal": {
+      "post": {
+        "tags": [
+          "InstagramPublishingQueues"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/publishing-queues/{queueId}/reschedule": {
+      "post": {
+        "tags": [
+          "InstagramPublishingQueues"
+        ],
+        "parameters": [
+          {
+            "name": "queueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/publishing-queues/jobs/{jobId}": {
+      "get": {
+        "tags": [
+          "InstagramPublishingQueues"
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReport"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReport"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishingQueueJobReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/stories": {
       "get": {
         "tags": [
@@ -2455,9 +2628,7 @@
             "name": "feed",
             "in": "query",
             "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 0
+              "$ref": "#/components/schemas/Vitreum.Social.InstagramStoryFeed"
             }
           },
           {
@@ -4327,6 +4498,79 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramPublishingQueueJobReceipt": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "jobId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPublishingQueueJobReport": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "done": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "queuesDeleted": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "postsUnqueued": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "postsRescheduled": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "skippedDailyLimit": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "errorCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramPublishingQueueJobRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramPublishingQueuePage": {
         "type": "object",
         "properties": {
@@ -5312,6 +5556,14 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.InstagramStoryFeed": {
+        "enum": [
+          0,
+          1
+        ],
+        "type": "integer",
+        "format": "int32"
+      },
       "Vitreum.Social.InstagramTrialGraduation": {
         "enum": [
           0,
@@ -5592,6 +5844,12 @@
     },
     {
       "name": "InstagramPublishing"
+    },
+    {
+      "name": "InstagramPublishingQueues"
+    },
+    {
+      "name": "InstagramStories"
     },
     {
       "name": "SystemStatus"

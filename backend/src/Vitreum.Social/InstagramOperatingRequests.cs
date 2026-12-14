@@ -35,6 +35,7 @@ public sealed record PublishingQueues() : InstagramRead;
 public sealed record PublishingQueueDetails(string QueueId) : InstagramRead;
 public sealed record PublishingQueueSlots(string QueueId, int? Count = null) : InstagramRead;
 public sealed record NextPublishingQueueSlot(string QueueId) : InstagramRead;
+public sealed record PublishingQueueJob(string JobId) : InstagramRead;
 public enum InstagramInboxStatus { Active, Archived }
 public enum InstagramInboxDirection { Incoming, Outgoing }
 public enum InstagramCommentedPostSort { Newest, Oldest, MostComments, FewestComments }

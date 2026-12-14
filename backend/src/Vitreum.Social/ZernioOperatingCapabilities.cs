@@ -201,6 +201,20 @@ internal sealed partial class ZernioOperatingPort
                 (command is UpdatePublishingQueueCommand updateQueue && queue.Id != updateQueue.QueueId))
                 throw new SocialProviderException("instagram_queue_change_unconfirmed");
         }
+        if (command is DeletePublishingQueueCommand or DeleteAllPublishingQueues or RescheduleQueuedPosts)
+        {
+            var job = projection.Payload switch
+            {
+                InstagramProviderQueueDeleteJob { Type: "queue_delete" } deleted when command is DeletePublishingQueueCommand => deleted.Id,
+                InstagramProviderQueueDeleteAllJob { Type: "queue_delete_all" } deleted when command is DeleteAllPublishingQueues => deleted.Id,
+                InstagramProviderCreatePostJobResponseUnion { Option3: { Type: "queue_reshuffle" } reshuffled } when command is RescheduleQueuedPosts
+                    => reshuffled.Id,
+                _ => null
+            };
+            if (string.IsNullOrWhiteSpace(job))
+                throw new SocialProviderException("instagram_queue_change_unconfirmed");
+            return new(job, "succeeded", RequestId: SocialProviderCallContext.RequestId);
+        }
         return new(ResourceId(result), "succeeded",
             automationId is null && command is not CreateKeywordCommentAutomation ? projection : null, SocialProviderCallContext.RequestId);
     }
@@ -235,6 +249,7 @@ internal sealed partial class ZernioOperatingPort
         PublishingQueueDetails c => (QueuePath(profileId, c.QueueId), "getQueue"),
         PublishingQueueSlots c => ($"{QueuePath(profileId, c.QueueId)}/slots", "listQueueSlots"),
         NextPublishingQueueSlot c => ($"{QueuePath(profileId, c.QueueId)}/slots/next", "getNextQueueSlot"),
+        PublishingQueueJob c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         Conversations c => ($"/conversations", "listConversations"),
         FindConversations c => ($"/conversations/search" + "?participant=" + Escape(c.Search), "searchConversations"),
         Conversation c => ($"/conversations/{Escape(c.ConversationId)}", "getConversation"),
@@ -384,6 +399,19 @@ internal sealed partial class ZernioOperatingPort
             };
             if (wrongQueue)
                 throw Refused("instagram_queue_scope_mismatch");
+            if (request is PublishingQueueJob queueJob)
+            {
+                var matching = projected.RequirePayload<InstagramProviderJob>() switch
+                {
+                    { Option15: { Type: "queue_delete" } deleted } => deleted.Id == queueJob.JobId,
+                    { Option16: { Type: "queue_delete_all" } deleted } => deleted.Id == queueJob.JobId &&
+                        (deleted.Result is null || deleted.Result.ProfileId == profileId),
+                    { Option24: { Type: "queue_reshuffle" } reshuffled } => reshuffled.Id == queueJob.JobId,
+                    _ => false
+                };
+                if (!matching)
+                    throw Refused("instagram_queue_job_not_found");
+            }
             if (request is AccountMetrics &&
                 projected.RequirePayload<InstagramProviderGetAccountMetricsResponse>().Data.Any(row =>
                     row.AccountId is not null && row.AccountId != accountId || row.ProfileId is not null && row.ProfileId != profileId ||

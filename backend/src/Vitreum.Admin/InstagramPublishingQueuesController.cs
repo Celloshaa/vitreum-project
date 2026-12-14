@@ -13,6 +13,10 @@ public sealed record InstagramPublishingQueuePreview(string TimeZone, IReadOnlyL
 public sealed record InstagramPublishingQueueCreate(Guid RequestId, InstagramQueueSettings Settings);
 public sealed record InstagramPublishingQueueUpdate(Guid RequestId, InstagramQueueChanges Changes);
 public sealed record InstagramPublishingQueueSaveReceipt(string State, string? QueueId);
+public sealed record InstagramPublishingQueueJobRequest(Guid RequestId);
+public sealed record InstagramPublishingQueueJobReceipt(string State, string? JobId);
+public sealed record InstagramPublishingQueueJobReport(string Operation, string Status, decimal Done, decimal Total,
+    decimal? QueuesDeleted, decimal? PostsUnqueued, decimal? PostsRescheduled, decimal? SkippedDailyLimit, IReadOnlyList<string> ErrorCodes);
 
 [ApiController]
 [Route("api/admin/instagram/publishing-queues")]
@@ -54,19 +58,43 @@ public sealed class InstagramPublishingQueuesController(VitreumRequestSession se
     [Consumes("application/json")]
     public Task<ActionResult<InstagramPublishingQueueSaveReceipt>> Create([FromBody] InstagramPublishingQueueCreate request,
         CancellationToken cancellationToken) =>
-        Save(request.RequestId, new CreatePublishingQueueCommand(request.Settings),
+        Write(request.RequestId, new CreatePublishingQueueCommand(request.Settings),
             request.Settings is not null && ValidName(request.Settings.Name) && ValidZone(request.Settings.TimeZone) &&
-            ValidSlots(request.Settings.Slots) && request.Settings.Description is not { Length: > 500 }, cancellationToken);
+            ValidSlots(request.Settings.Slots) && request.Settings.Description is not { Length: > 500 },
+            QueueReceipt, cancellationToken);
 
     [HttpPatch("{queueId}")]
     [Consumes("application/json")]
     public Task<ActionResult<InstagramPublishingQueueSaveReceipt>> Update(string queueId, [FromBody] InstagramPublishingQueueUpdate request,
         CancellationToken cancellationToken) =>
-        Save(request.RequestId, new UpdatePublishingQueueCommand(queueId, request.Changes),
-            ValidQueueId(queueId) && ValidChanges(request.Changes), cancellationToken);
+        Write(request.RequestId, new UpdatePublishingQueueCommand(queueId, request.Changes),
+            ValidQueueId(queueId) && ValidChanges(request.Changes), QueueReceipt, cancellationToken);
 
-    private async Task<ActionResult<InstagramPublishingQueueSaveReceipt>> Save(Guid requestId, InstagramCommand command, bool valid,
-        CancellationToken cancellationToken)
+    [HttpPost("{queueId}/removal")]
+    [Consumes("application/json")]
+    public Task<ActionResult<InstagramPublishingQueueJobReceipt>> Remove(string queueId, [FromBody] InstagramPublishingQueueJobRequest request,
+        CancellationToken cancellationToken) =>
+        Write(request.RequestId, new DeletePublishingQueueCommand(queueId), ValidQueueId(queueId), JobReceipt, cancellationToken);
+
+    [HttpPost("removal")]
+    [Consumes("application/json")]
+    public Task<ActionResult<InstagramPublishingQueueJobReceipt>> RemoveAll([FromBody] InstagramPublishingQueueJobRequest request,
+        CancellationToken cancellationToken) =>
+        Write(request.RequestId, new DeleteAllPublishingQueues(), true, JobReceipt, cancellationToken);
+
+    [HttpPost("{queueId}/reschedule")]
+    [Consumes("application/json")]
+    public Task<ActionResult<InstagramPublishingQueueJobReceipt>> Reschedule(string queueId,
+        [FromBody] InstagramPublishingQueueJobRequest request, CancellationToken cancellationToken) =>
+        Write(request.RequestId, new RescheduleQueuedPosts(queueId), ValidQueueId(queueId), JobReceipt, cancellationToken);
+
+    [HttpGet("jobs/{jobId}")]
+    public Task<ActionResult<InstagramPublishingQueueJobReport>> Status(string jobId, CancellationToken cancellationToken) =>
+        Read(new PublishingQueueJob(jobId), result => QueueJobReport(result.RequirePayload<InstagramProviderJob>()),
+            ValidQueueId(jobId), cancellationToken);
+
+    private async Task<ActionResult<T>> Write<T>(Guid requestId, InstagramCommand command, bool valid,
+        Func<InstagramWriteResult, T> map, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
         var principal = await sessions.ResolveAsync(Request, cancellationToken);
@@ -80,7 +108,7 @@ public sealed class InstagramPublishingQueuesController(VitreumRequestSession se
         {
             var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.publishing-queue:{requestId:N}",
                 command, cancellationToken);
-            return new InstagramPublishingQueueSaveReceipt(result.State, result.ResourceId);
+            return Ok(map(result));
         }
         catch (SocialProviderException error)
         {
@@ -132,7 +160,7 @@ public sealed class InstagramPublishingQueuesController(VitreumRequestSession se
     private static int ProviderStatus(string code) => code switch
     {
         "instagram_queue_invalid_query" or "invalid_request" or "invalid_field_value" => 400,
-        "instagram_queue_scope_mismatch" or "queue_not_found" or "resource_not_found" => 404,
+        "instagram_queue_scope_mismatch" or "instagram_queue_job_not_found" or "queue_not_found" or "job_not_found" or "resource_not_found" => 404,
         "instagram_connection_required" or "reconnect_required" or "invalid_resource_state" or "queue_name_conflict" or "command_intent_conflict" => 409,
         "insufficient_permissions" or "profile_over_limit" => 403,
         "rate_limited" => 429,
@@ -142,4 +170,21 @@ public sealed class InstagramPublishingQueuesController(VitreumRequestSession se
     private static InstagramPublishingQueueRow QueueRow(InstagramProviderQueue queue) =>
         new(queue.Id, queue.Name, queue.Description, queue.Timezone, queue.Active, queue.IsDefault,
             queue.Slots.Select(slot => new InstagramPublishingQueueSlot(slot.DayOfWeek, slot.Time)).ToArray());
+
+    private static InstagramPublishingQueueSaveReceipt QueueReceipt(InstagramWriteResult result) => new(result.State, result.ResourceId);
+
+    private static InstagramPublishingQueueJobReceipt JobReceipt(InstagramWriteResult result) => new(result.State, result.ResourceId);
+
+    private static InstagramPublishingQueueJobReport QueueJobReport(InstagramProviderJob job) => job switch
+    {
+        { Option15: { } deleted } => new("delete", deleted.Status.Value, deleted.Progress.Done, deleted.Progress.Total,
+            deleted.Result is null ? null : deleted.Result.Deleted ? 1 : 0, deleted.Result?.PostsUnqueued, null, null,
+            deleted.Errors.Select(error => error.Code).ToArray()),
+        { Option16: { } deleted } => new("delete_all", deleted.Status.Value, deleted.Progress.Done, deleted.Progress.Total,
+            deleted.Result?.QueuesDeleted, deleted.Result?.PostsUnqueued, null, null, deleted.Errors.Select(error => error.Code).ToArray()),
+        { Option24: { } rescheduled } => new("reschedule", rescheduled.Status.Value, rescheduled.Progress.Done, rescheduled.Progress.Total,
+            null, null, rescheduled.Result?.ReshuffledCount, rescheduled.Result?.SkippedDailyLimit,
+            rescheduled.Errors.Select(error => error.Code).ToArray()),
+        _ => throw new SocialProviderException("instagram_queue_job_not_found")
+    };
 }

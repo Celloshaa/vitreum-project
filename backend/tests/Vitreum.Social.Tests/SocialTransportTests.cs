@@ -385,6 +385,36 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts()
+    {
+        const string pending = """
+            {"id":"job-1","type":"queue_delete_all","status":"queued","progress":{"done":0,"total":2},"result":null,"errors":[]}
+            """;
+        const string finished = """
+            {"id":"job-1","type":"queue_delete_all","status":"succeeded","progress":{"done":2,"total":2},
+             "result":{"profileId":"profile","queuesDeleted":2,"postsUnqueued":3},"errors":[]}
+            """;
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.Accepted) { Content = new StringContent(pending) }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var write = adapter.Execute("mine", "profile", new DeleteAllPublishingQueues(), "stable-key");
+        Assert.EndsWith("/profiles/profile/queues", handler.Path);
+        Assert.Equal("stable-key", handler.Key);
+        Assert.Equal("job-1", write.ResourceId);
+        Assert.Null(write.Result);
+
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(finished) };
+        var read = adapter.Read("mine", "profile", new PublishingQueueJob("job-1"), new()).RequirePayload<InstagramProviderJob>();
+        Assert.Equal(3m, read.Option16?.Result?.PostsUnqueued);
+        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(finished) };
+        var foreign = Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "other-profile", new PublishingQueueJob("job-1"), new()));
+        Assert.Equal("instagram_queue_job_not_found", foreign.Code);
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

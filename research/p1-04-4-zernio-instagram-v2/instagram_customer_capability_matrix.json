@@ -10808,7 +10808,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Import posts from a CSV, delete posts, or reshuffle a queue. A typed adapter already exists. The customer or operator path remains open.",
+      "reason": "Reshuffle the selected queue and inspect its tenant/account-bound job. Other provider post job types still lack complete customer invocation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostJob",
@@ -10822,9 +10822,13 @@
           "entryPoint": "RescheduleQueuedPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Reschedule → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -10978,8 +10982,9 @@
               "queueId"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "RescheduleQueuedPosts"
         },
         {
           "field": "{3}.type",
@@ -10987,24 +10992,27 @@
             "type": "string",
             "const": "queue_reshuffle"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "queue_reshuffle"
         },
         {
           "field": "{3}.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "{3}.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "RescheduleQueuedPosts.QueueId"
         }
       ]
     },
@@ -11410,14 +11418,14 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.name"
+          "vitreumField": "InstagramQueueSettings.Name"
         },
         {
           "field": "description",
           "schema": {},
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.description"
+          "vitreumField": "InstagramQueueSettings.Description"
         },
         {
           "field": "description{1}",
@@ -11427,7 +11435,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.description{1}"
+          "vitreumField": "InstagramQueueSettings.Description"
         },
         {
           "field": "description{2}",
@@ -11435,8 +11443,8 @@
             "type": "null"
           },
           "status": "implemented",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.description{2}"
+          "reason": "Omitting the optional create description has the same result as assigning null.",
+          "vitreumField": "InstagramQueueSettings.Description"
         },
         {
           "field": "timezone",
@@ -11446,7 +11454,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.timezone"
+          "vitreumField": "InstagramQueueSettings.TimeZone"
         },
         {
           "field": "slots",
@@ -11456,7 +11464,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.slots"
+          "vitreumField": "InstagramQueueSettings.Slots"
         },
         {
           "field": "slots[]",
@@ -11469,7 +11477,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.slots[]"
+          "vitreumField": "InstagramQueueSettings.Slots[]"
         },
         {
           "field": "slots[].dayOfWeek",
@@ -11479,8 +11487,8 @@
             "maximum": 6
           },
           "status": "implemented",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.slots[].dayOfWeek"
+          "reason": "DayOfWeek uses Sunday = 0 through Saturday = 6.",
+          "vitreumField": "InstagramQueueSettings.Slots[].Day"
         },
         {
           "field": "slots[].time",
@@ -11489,8 +11497,8 @@
             "pattern": "^([0-1][0-9]|2[0-3]):([0-5][0-9])$"
           },
           "status": "implemented",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.slots[].time"
+          "reason": "Local TimeOnly is validated to minute precision and serialized as HH:mm in the queue time zone.",
+          "vitreumField": "InstagramQueueSettings.Slots[].Time"
         },
         {
           "field": "active",
@@ -11499,7 +11507,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueSettings.active"
+          "vitreumField": "InstagramQueueSettings.Active"
         }
       ]
     },
@@ -12698,8 +12706,8 @@
       "path": "/profiles/{profileId}/queues/{queueId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Remove the chosen profile queue while preserving existing post schedules and inspecting the resulting job.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteQueue"
@@ -12711,25 +12719,31 @@
           "entryPoint": "DeletePublishingQueueCommand"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.Remove → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "path.queueId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Selected queue ID"
         },
         {
           "field": "header.idempotency-key",
@@ -12738,8 +12752,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         }
       ]
     },
@@ -12750,8 +12765,8 @@
       "path": "/profiles/{profileId}/queues",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Remove all profile queues while preserving existing post schedules and inspecting the resulting job.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteQueues"
@@ -12763,17 +12778,22 @@
           "entryPoint": "DeleteAllPublishingQueues"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishingQueuesController.RemoveAll → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
+      "tests": [
+        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+      ],
       "payload": [
         {
           "field": "path.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram profile ID"
         },
         {
           "field": "header.idempotency-key",
@@ -12782,8 +12802,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         }
       ]
     },
@@ -14777,7 +14798,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "The customer can inspect their own external-post sync jobs through the current bound account. Other Instagram job families still require typed customer paths and ownership checks.",
+      "reason": "Queue delete, delete all, reshuffle, and external-post sync jobs enforce operation and bound-account ownership. Other customer job types remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getJob"
@@ -14789,12 +14810,12 @@
           "entryPoint": "ExternalPostsSyncStatus"
         }
       ],
-      "adminReachability": "InstagramExternalPostsController.Status via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Posts published outside Vitreum → /api/admin/instagram/external-posts/syncs/{jobId}",
+      "adminReachability": "InstagramPublishingQueuesController.Status → AdminInstagramOperations",
+      "productReachability": "Publishing → Manage publishing queues",
       "tests": [
-        "SocialTransportTests.ExternalSyncUsesTheBoundAccountAndTypedJobResultWithoutDuplicateRawState",
+        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
-        "InstagramPublishingPage.test.tsx"
+        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
       ],
       "payload": [
         {
@@ -14805,7 +14826,7 @@
           },
           "status": "implemented",
           "reason": "The tenant, connected provider account and operation must match a successful command receipt before the provider job is read.",
-          "vitreumField": "ExternalPostsSyncStatus.JobId"
+          "vitreumField": "ExternalPostsSyncStatus.JobId or PublishingQueueJob.JobId"
         }
       ]
     },
@@ -25777,14 +25798,14 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.name"
+          "vitreumField": "InstagramQueueChanges.Name"
         },
         {
           "field": "description",
           "schema": {},
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.description"
+          "vitreumField": "InstagramQueueChanges.Description"
         },
         {
           "field": "description{1}",
@@ -25794,7 +25815,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.description{1}"
+          "vitreumField": "InstagramQueueChanges.Description"
         },
         {
           "field": "description{2}",
@@ -25802,8 +25823,8 @@
             "type": "null"
           },
           "status": "implemented",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.description{2}"
+          "reason": "Explicit null clears a description on update.",
+          "vitreumField": "InstagramQueueChanges.ClearDescription"
         },
         {
           "field": "timezone",
@@ -25813,7 +25834,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.timezone"
+          "vitreumField": "InstagramQueueChanges.TimeZone"
         },
         {
           "field": "slots",
@@ -25823,7 +25844,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.slots"
+          "vitreumField": "InstagramQueueChanges.Slots"
         },
         {
           "field": "slots[]",
@@ -25836,7 +25857,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.slots[]"
+          "vitreumField": "InstagramQueueChanges.Slots[]"
         },
         {
           "field": "slots[].dayOfWeek",
@@ -25846,8 +25867,8 @@
             "maximum": 6
           },
           "status": "implemented",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.slots[].dayOfWeek"
+          "reason": "DayOfWeek uses Sunday = 0 through Saturday = 6.",
+          "vitreumField": "InstagramQueueChanges.Slots[].Day"
         },
         {
           "field": "slots[].time",
@@ -25856,8 +25877,8 @@
             "pattern": "^([0-1][0-9]|2[0-3]):([0-5][0-9])$"
           },
           "status": "implemented",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.slots[].time"
+          "reason": "Local TimeOnly is validated to minute precision and serialized as HH:mm in the queue time zone.",
+          "vitreumField": "InstagramQueueChanges.Slots[].Time"
         },
         {
           "field": "active",
@@ -25866,7 +25887,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.active"
+          "vitreumField": "InstagramQueueChanges.Active"
         },
         {
           "field": "isDefault",
@@ -25876,7 +25897,7 @@
           },
           "status": "implemented",
           "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "vitreumField": "InstagramQueueChanges.isDefault"
+          "vitreumField": "InstagramQueueChanges.MakeDefault"
         }
       ]
     },

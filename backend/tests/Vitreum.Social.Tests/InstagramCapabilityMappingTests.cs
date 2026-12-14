@@ -27,7 +27,7 @@ public sealed class InstagramCapabilityMappingTests
     {
         InstagramRead[] reads =
         [
-            new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(),
+            new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(), new PublishingQueueJob("job"),
             new BoundAccountHealth(), new CheckAccountHealth(),
             new AccountRelationship("person"), new AccountMention("mention", "comment"), new AccountMentions(),
             new AccountProfileLookup("user"), new MessagingProfile(), new WebhookSubscription(),

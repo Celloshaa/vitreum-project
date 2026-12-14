@@ -300,6 +300,8 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         {
             await executor.ExecuteAsync(owner.TenantId, "external-sync", owner.AccountId, new SyncExternalPosts(),
                 _ => new(jobId, "succeeded"), ct);
+            await executor.ExecuteAsync(owner.TenantId, "queue-job", owner.AccountId, new RescheduleQueuedPosts("queue"),
+                _ => new("job-for-other-tenant", "succeeded"), ct);
         }
         using (currentTenant.Change(other.TenantId))
         {
@@ -316,6 +318,14 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
                 var foreignJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
                     plane.ReadAsync(new ExternalPostsSyncStatus(id), cancellationToken: ct));
                 Assert.Equal("instagram_external_sync_not_found", foreignJob.Code);
+            }
+            await executor.ExecuteAsync(other.TenantId, "queue-for-prior-account", owner.AccountId, new DeleteAllPublishingQueues(),
+                _ => new("queue-job-for-previous-account", "succeeded"), ct);
+            foreach (var id in new[] { "job-for-other-tenant", "queue-job-for-previous-account", "publishing-job" })
+            {
+                var foreignJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                    plane.ReadAsync(new PublishingQueueJob(id), cancellationToken: ct));
+                Assert.Equal("instagram_queue_job_not_found", foreignJob.Code);
             }
         }
     }
