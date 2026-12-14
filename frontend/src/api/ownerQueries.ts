@@ -71,7 +71,10 @@ export function useOwnerCapabilityAudit(enabled = true) {
 export function useOwnerCustomer360(tenantId: string | null, customerId: string | null, enabled = true) {
   return useQuery({
     queryKey: [...ownerQueryRoot, "customer", tenantId, customerId],
-    queryFn: () => getOwnerCustomer360(tenantId!, customerId!),
+    queryFn: () => {
+      if (!tenantId || !customerId) throw new Error("Customer target is required.");
+      return getOwnerCustomer360(tenantId, customerId);
+    },
     enabled: enabled && Boolean(tenantId && customerId),
     staleTime: 15_000
   });
@@ -80,7 +83,10 @@ export function useOwnerCustomer360(tenantId: string | null, customerId: string 
 export function useOwnerInstagramLiveStatus(userId: string | null, enabled = true) {
   return useQuery({
     queryKey: [...ownerQueryRoot, "instagram", "live", userId],
-    queryFn: () => getOwnerInstagramLiveStatus(userId!),
+    queryFn: () => {
+      if (!userId) throw new Error("User target is required.");
+      return getOwnerInstagramLiveStatus(userId);
+    },
     enabled: enabled && Boolean(userId),
     staleTime: 0
   });
@@ -89,7 +95,10 @@ export function useOwnerInstagramLiveStatus(userId: string | null, enabled = tru
 export function useOwnerBrowserStatus(userId: string | null, enabled = true) {
   return useQuery({
     queryKey: [...ownerQueryRoot, "browser", userId],
-    queryFn: () => getOwnerBrowserStatus(userId!),
+    queryFn: () => {
+      if (!userId) throw new Error("User target is required.");
+      return getOwnerBrowserStatus(userId);
+    },
     enabled: enabled && Boolean(userId),
     staleTime: 0
   });

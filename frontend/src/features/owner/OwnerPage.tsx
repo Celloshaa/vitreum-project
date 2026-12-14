@@ -93,7 +93,7 @@ function AttentionList({ items, onCustomer }: {
               </p>
             </div>
             {item.tenantId && item.customerId && onCustomer ? (
-              <button className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-medium hover:bg-white/[0.06]" onClick={() => onCustomer(item.tenantId!, item.customerId!)} type="button">
+              <button className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-medium hover:bg-white/[0.06]" onClick={() => { if (item.tenantId && item.customerId) onCustomer(item.tenantId, item.customerId); }} type="button">
                 Customer 360
               </button>
             ) : null}
@@ -245,7 +245,7 @@ export default function OwnerPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         {user.platformOwner ? <Chip color="success" size="sm" variant="soft">Owner</Chip> : null}
-                        {user.userId ? <button className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-medium hover:bg-white/[0.06]" onClick={() => setSelectedUserId(user.userId!)} type="button">Live status</button> : null}
+                        {user.userId ? <button className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-medium hover:bg-white/[0.06]" onClick={() => { if (user.userId) setSelectedUserId(user.userId); }} type="button">Live status</button> : null}
                       </div>
                     </li>
                   ))}
