@@ -187,6 +187,35 @@ public sealed class SocialTransportTests
         """;
 
     [Fact]
+    public void KeywordCommentAutomationUsesOnlyTheBoundPublishedPostAndStartsPaused()
+    {
+        var handler = new Handler
+        {
+            Respond = request => new(request.Method == HttpMethod.Get ? HttpStatusCode.OK : HttpStatusCode.Created)
+            {
+                Content = new StringContent(request.Method == HttpMethod.Get
+                    ? """{"id":"post","platforms":[{"platform":"instagram","accountId":"mine","status":"published","platformPostId":"1234"}]}"""
+                    : Automation("automation", "mine", "profile").Replace("\"active\"", "\"paused\"", StringComparison.Ordinal))
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var result = adapter.Execute("mine", "profile",
+            new CreateKeywordCommentAutomation("post", "Guide", ["guide"], "Here is your guide."), "stable");
+        Assert.Equal(2, handler.Calls);
+        Assert.Equal("stable", handler.Key);
+        Assert.Equal("automation", result.ResourceId);
+        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal("paused", request.RootElement.GetProperty("status").GetString());
+        var trigger = request.RootElement.GetProperty("trigger");
+        Assert.Equal("1234", trigger.GetProperty("platformPostId").GetString());
+        Assert.Equal("mine", trigger.GetProperty("accountId").GetString());
+        Assert.Equal("profile", trigger.GetProperty("profileId").GetString());
+        Assert.Equal("guide", trigger.GetProperty("filter").GetProperty("right").GetProperty("keywords")[0].GetString());
+        Assert.Equal("Here is your guide.", request.RootElement.GetProperty("graph").GetProperty("nodes")[0]
+            .GetProperty("config").GetProperty("text").GetString());
+    }
+
+    [Fact]
     public void MediaInspectionPostsTheUrlAndProjectsTheProviderDecision()
     {
         var handler = new Handler

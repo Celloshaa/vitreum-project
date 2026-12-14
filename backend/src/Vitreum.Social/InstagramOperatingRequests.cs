@@ -117,4 +117,5 @@ public sealed record ActivateCommentAutomation(string AutomationId) : InstagramC
 public sealed record PauseCommentAutomation(string AutomationId) : InstagramCommand;
 public sealed record DeleteCommentAutomation(string AutomationId) : InstagramCommand;
 public sealed record DuplicateCommentAutomation(string AutomationId, string? Name = null) : InstagramCommand;
+public sealed record CreateKeywordCommentAutomation(string PostId, string Name, IReadOnlyList<string> Keywords, string DirectMessage) : InstagramCommand;
 public sealed record MetricReport(string AdAccountId, DateOnly From, DateOnly To, string Source) : InstagramCommand;

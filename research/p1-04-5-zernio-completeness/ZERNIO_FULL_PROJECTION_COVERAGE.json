@@ -6,9 +6,9 @@
     "server": "https://api.zernio.com/v2",
     "sha256": "c9b96ade33cbe288dcb49810ccf218468a407a3315add3a19b5ad7394019bea0"
   },
-  "includedOperationCount": 148,
+  "includedOperationCount": 149,
   "generatedModelCount": {
-    "objects": 914,
+    "objects": 915,
     "openEnums": 372,
     "unions": 30
   },
@@ -1265,6 +1265,20 @@
       "itemType": "InstagramProviderDeletedResource",
       "responseSchemaSha256": "840349d5ed529581f3061639701afd131d6fe6d5f99d60309f45f92590d303f2",
       "responseSchemaClosureSha256": "67ccd93deb7c2c4841b7226c10d9bf436ce4394816cd72447f74163eedad7277",
+      "itemSchemaSha256": null,
+      "itemSchemaClosureSha256": null
+    },
+    {
+      "operationId": "duplicateAutomation",
+      "method": "POST",
+      "path": "/automations/{automationId}/duplicate",
+      "requestBodyType": "InstagramProviderDuplicateAutomationRequest",
+      "requestBodySchemaSha256": "7e4968950929b1e1a7596c0e28ab6bd0719f3d6a348837057638d8307c266b61",
+      "requestBodySchemaClosureSha256": "b7747e68172e9f1b95a66bdb2e6b074218b4d9f53ff789267c08241fcc4fa7db",
+      "responseType": "InstagramProviderAutomation",
+      "itemType": "InstagramProviderAutomation",
+      "responseSchemaSha256": "6e95bf6909bee35fc6f8d740faef450fd344798d03c89a2bcc85a07963c3bc47",
+      "responseSchemaClosureSha256": "4c5a2a0aee594584fc5892704dd5c18c51cc02c5e2267347fc081e2d1a2b8f3e",
       "itemSchemaSha256": null,
       "itemSchemaClosureSha256": null
     },
@@ -44299,6 +44313,17 @@
       "rawFallback": false
     },
     {
+      "sourceSchema": "#/operations/duplicateAutomation/request",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderDuplicateAutomationRequest",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": false,
+      "schemaSha256": "24e8f6f78c4dd06025093670d0bffb8c7573d034aee4c223936288cd6a55cc18",
+      "schemaClosureSha256": "207d057ce8509e9823a029e5869f9fa2425322e5ea5aa33ea23cecc7929aab69",
+      "rawFallback": false
+    },
+    {
       "sourceSchema": "#/operations/getAccountMention/response",
       "jsonField": "id",
       "vitreumType": "InstagramProviderGetAccountMentionResponse",
@@ -50118,6 +50143,6 @@
       "rawFallback": false
     }
   ],
-  "generatedSourceSha256": "d0973bd10832f648ff9cce67d46fe15340bfe349b6b77755c5ae274b4ba32e05",
-  "selectedSchemaAggregateSha256": "585d501b8308e797209b1a3a19e66400dbc1ebb230e5ccd696ba555fa668a107"
+  "generatedSourceSha256": "5d5c98f340b7eaccf7044ecb3e771aa0bf0cf46f258ee00eabc2d900eab3da04",
+  "selectedSchemaAggregateSha256": "2bd686464cf4fbe23e42ef64b827def1db03e2191142f60c54f643973c5c9380"
 }

@@ -2,14 +2,20 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  changeInstagramAutomation, listInstagramAutomationRuns, listInstagramAutomations, readInstagramAutomation,
-  type InstagramAutomationAction, type InstagramAutomationRunStatus
+  changeInstagramAutomation, createInstagramKeywordAutomation, listInstagramAutomationRuns, listInstagramAutomations,
+  readInstagramAutomation, type InstagramAutomationAction, type InstagramAutomationRunStatus, type InstagramKeywordAutomationRequest
 } from "@/api/instagramAutomations";
 import { ActionButton } from "@/shared/ActionButton";
 
 const queryKey = ["admin", "instagram", "comment-automations"] as const;
 
-export function InstagramCommentAutomations({ fieldClass }: { fieldClass: string }) {
+interface PublishedPost {
+  id?: string | null;
+  status?: string | null;
+  text?: string | null;
+}
+
+export function InstagramCommentAutomations({ fieldClass, posts }: { fieldClass: string; posts: readonly PublishedPost[] }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState<string>();
   const [cursor, setCursor] = useState<string>();
@@ -22,6 +28,7 @@ export function InstagramCommentAutomations({ fieldClass }: { fieldClass: string
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer">Comment automations</summary>
     <div className="space-y-2">
+      <CreateKeywordAutomation fieldClass={fieldClass} posts={posts} />
       <form className="flex flex-wrap items-end gap-2" onSubmit={event => {
         event.preventDefault();
         const value = String(new FormData(event.currentTarget).get("search") ?? "").trim();
@@ -47,6 +54,52 @@ export function InstagramCommentAutomations({ fieldClass }: { fieldClass: string
       {cursor && <ActionButton type="button" quiet onClick={() => setCursor(undefined)}>First page</ActionButton>}
       {selected && <AutomationDetails key={selected} id={selected} fieldClass={fieldClass} onDelete={() => setSelected(undefined)} />}
     </div>
+  </details>;
+}
+
+function CreateKeywordAutomation({ fieldClass, posts }: { fieldClass: string; posts: readonly PublishedPost[] }) {
+  const client = useQueryClient();
+  const [submitted, setSubmitted] = useState<{ intent: string; requestId: string }>();
+  const create = useMutation({
+    mutationFn: createInstagramKeywordAutomation,
+    onSuccess: async (result) => {
+      if (result.state === "succeeded" || result.state === "reconciled") {
+        setSubmitted(undefined);
+        await client.invalidateQueries({ queryKey });
+      }
+    }
+  });
+  const published = posts.filter(post => post.id && post.status === "published");
+  return <details>
+    <summary className="cursor-pointer">Create keyword automation</summary>
+    {published.length === 0 ? <p>Choose a page with published Instagram posts to create an automation.</p> :
+      <form className="grid gap-2" onSubmit={event => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        const name = String(values.get("name") ?? "").trim();
+        const postId = String(values.get("postId") ?? "");
+        const directMessage = String(values.get("directMessage") ?? "").trim();
+        const keywords = String(values.get("keywords") ?? "").split(",").map(word => word.trim()).filter(Boolean);
+        if (!name || !postId || !directMessage || keywords.length < 1 || keywords.length > 25 ||
+          keywords.some(word => word.length > 100)) return;
+        const definition = { name, postId, directMessage, keywords } satisfies Omit<InstagramKeywordAutomationRequest, "requestId">;
+        const intent = JSON.stringify(definition);
+        const requestId = submitted?.intent === intent ? submitted.requestId : crypto.randomUUID();
+        setSubmitted({ intent, requestId });
+        create.mutate({ ...definition, requestId });
+      }}>
+        <label>Published Instagram post <select className={fieldClass} name="postId" required defaultValue="">
+          <option value="">Choose a post</option>
+          {published.map(post => <option key={post.id} value={post.id ?? ""}>{post.text || post.id}</option>)}
+        </select></label>
+        <label>New automation name <input className={fieldClass} name="name" required maxLength={200} /></label>
+        <label>Keywords, separated by commas <input className={fieldClass} name="keywords" required maxLength={2524} /></label>
+        <label>Private reply message <textarea className={fieldClass} name="directMessage" required maxLength={1000} /></label>
+        <ActionButton type="submit" disabled={create.isPending}>Create paused automation</ActionButton>
+        {create.isError && <p role="alert">{create.error.message}</p>}
+        {create.isSuccess && <p role="status">{["succeeded", "reconciled"].includes(create.data.state ?? "")
+          ? "Paused automation created." : "The provider has yet to confirm creation."}</p>}
+      </form>}
   </details>;
 }
 

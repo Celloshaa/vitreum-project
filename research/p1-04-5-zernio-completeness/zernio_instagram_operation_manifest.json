@@ -535,6 +535,17 @@
     },
     {
       "area": "automation_primitives",
+      "operationId": "duplicateAutomation",
+      "method": "POST",
+      "path": "/automations/{automationId}/duplicate",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "core",
+      "summary": "Copy an automation, paused (a workflow or a sequence as a draft)"
+    },
+    {
+      "area": "automation_primitives",
       "operationId": "startAutomationRun",
       "method": "POST",
       "path": "/automations/{automationId}/run",
@@ -1885,16 +1896,6 @@
       ],
       "summary": "Unpin a published post from its Facebook Page",
       "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
-    },
-    {
-      "operationId": "duplicateAutomation",
-      "method": "POST",
-      "path": "/automations/{automationId}/duplicate",
-      "tags": [
-        "Automations"
-      ],
-      "summary": "Copy an automation, paused (a workflow or a sequence as a draft)",
-      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
     },
     {
       "operationId": "exportCollectedContacts",

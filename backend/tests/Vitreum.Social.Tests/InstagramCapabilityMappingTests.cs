@@ -65,6 +65,7 @@ public sealed class InstagramCapabilityMappingTests
             new SyncMentions(), new ReplyMention("mention", "Reply"), new CreatePostWindow(),
             new DeletePostWindow("window"), new ActivateCommentAutomation("automation"), new PauseCommentAutomation("automation"),
             new DeleteCommentAutomation("automation"), new DuplicateCommentAutomation("automation"),
+            new CreateKeywordCommentAutomation("post", "Guide", ["guide"], "Here is your guide."),
             new MetricReport("ad", new(2026, 1, 1), new(2026, 1, 2), "instagram")
         ];
 

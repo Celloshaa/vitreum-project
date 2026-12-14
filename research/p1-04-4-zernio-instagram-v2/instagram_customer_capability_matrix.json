@@ -7282,7 +7282,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Create an automation of any kind. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "The bound-account customer can create a paused private reply for exact-word matches on a published Instagram post. Other automation kinds and advanced comment features such as follower gates, ad targets, timing, moderation steps, contact collection and integrations remain open.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAutomation",
@@ -7290,10 +7290,19 @@
         "operationSummary": "Create an automation of any kind"
       },
       "requestSha256": "9734b86fcd95cb2704238495a723c17ebd708c844e93621eee224b8234d92086",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "CreateKeywordCommentAutomation"
+        }
+      ],
+      "adminReachability": "InstagramAutomationsController.CreateKeywordAutomation via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Comment automations → Create keyword automation → POST /api/admin/instagram/automations",
+      "tests": [
+        "InstagramCapabilityMappingTests",
+        "SocialTransportTests.KeywordCommentAutomationUsesOnlyTheBoundPublishedPostAndStartsPaused",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -7302,14 +7311,16 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "The existing command executor derives the provider idempotency key and rejects changed intent.",
+          "vitreumField": "InstagramKeywordAutomationRequest.RequestId"
         },
         {
           "field": "name",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "The Admin form validates and trims a nonempty name for the paused Instagram comment automation.",
+          "vitreumField": "CreateKeywordCommentAutomation.Name"
         },
         {
           "field": "description",
@@ -7327,7 +7338,7 @@
           "field": "trigger",
           "schema": {},
           "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open.",
           "providerDescription": "What starts it. Its type decides the kind: comment.keyword is comment to DM, enrolled a sequence, schedule an ad rule."
         },
         {
@@ -7370,13 +7381,13 @@
           "field": "limits",
           "schema": {},
           "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open."
         },
         {
           "field": "graph",
           "schema": {},
           "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open."
         },
         {
           "field": "contactGate",

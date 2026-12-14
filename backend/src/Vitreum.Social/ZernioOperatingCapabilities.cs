@@ -65,7 +65,10 @@ internal sealed partial class ZernioOperatingPort
         ActivateCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/activate", "activateAutomation", new { }),
         PauseCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/pause", "pauseAutomation", null),
         DeleteCommentAutomation c => (HttpMethod.Delete, $"/automations/{Escape(c.AutomationId)}", "deleteAutomation", null),
-        DuplicateCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/duplicate", "duplicateAutomation", new { c.Name }),
+        DuplicateCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/duplicate", "duplicateAutomation",
+            new InstagramProviderDuplicateAutomationRequest { Name = c.Name }),
+        CreateKeywordCommentAutomation c => (HttpMethod.Post, "/automations", "createAutomation",
+            KeywordCommentAutomationBody(accountId, profileId, c)),
         MetricReport c => (new HttpMethod("POST"), $"/metrics/jobs", "createMetricReport", new { accountId, adAccountId = c.AdAccountId, fromDate = c.From, toDate = c.To, source = c.Source }),
         _ => throw new ArgumentException("Unsupported Instagram command.")
     };
@@ -154,6 +157,20 @@ internal sealed partial class ZernioOperatingPort
             var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(ownedPost)}", "getPost");
             RequireOwnedPost(post, accountId);
         }
+        if (command is CreateKeywordCommentAutomation create)
+        {
+            if (string.IsNullOrWhiteSpace(profileId))
+                throw Refused("instagram_automation_invalid_query");
+            var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(create.PostId)}", "getPost");
+            RequireOwnedPost(post, accountId);
+            var item = ResponseResource(post);
+            if (Read(item, "id") != create.PostId ||
+                Read(item.GetProperty("platforms")[0], "status") != "published" ||
+                Read(item.GetProperty("platforms")[0], "platformPostId") is not { Length: > 0 } platformPostId)
+                throw Refused("instagram_post_not_found");
+            command = create with { PostId = platformPostId };
+        }
+
         var mapped = Map(accountId, profileId, command);
         if (mapped.Body is not null && command is CreatePost)
         {
@@ -164,7 +181,15 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
-        return new(ResourceId(result), "succeeded", automationId is null ? projection : null, SocialProviderCallContext.RequestId);
+        if (command is CreateKeywordCommentAutomation)
+        {
+            var automation = projection.RequirePayload<InstagramProviderAutomation>();
+            if (string.IsNullOrWhiteSpace(automation.Id) || automation.Status != "paused" ||
+                !OwnsCommentAutomation(automation, accountId, profileId))
+                throw new SocialProviderException("instagram_automation_creation_unconfirmed");
+        }
+        return new(ResourceId(result), "succeeded",
+            automationId is null && command is not CreateKeywordCommentAutomation ? projection : null, SocialProviderCallContext.RequestId);
     }
     internal static (string Path, string Operation) MapRead(string accountId, string profileId, InstagramRead request) => request switch
     {
@@ -348,6 +373,32 @@ internal sealed partial class ZernioOperatingPort
         if (automation.Id != id || !OwnsCommentAutomation(automation, accountId, profileId))
             throw Refused("instagram_automation_not_found");
     }
+
+    private static object KeywordCommentAutomationBody(string accountId, string profileId, CreateKeywordCommentAutomation command) => new
+    {
+        command.Name,
+        status = "paused",
+        trigger = new
+        {
+            type = "comment.keyword",
+            profileId,
+            accountId,
+            platformPostId = command.PostId,
+            filter = new
+            {
+                left = new Dictionary<string, string> { ["var"] = "comment.text" },
+                op = "matches_text",
+                right = new { command.Keywords, mode = "word" }
+            },
+            entry = new[] { "dm" }
+        },
+        graph = new
+        {
+            nodes = new[] { new { id = "dm", type = "messages.send", config = new { via = "trigger", text = command.DirectMessage } } },
+            edges = Array.Empty<object>()
+        },
+        limits = new { repeat = new { mode = "once" } }
+    };
 
     private static void ApplyInboxReadFilters(InstagramRead request, Dictionary<string, string?> query)
     {

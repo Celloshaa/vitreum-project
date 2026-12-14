@@ -463,7 +463,7 @@ export default function InstagramPublishingPage() {
               <div className="mt-4"><InstagramHashtagResearch /></div>
               <div className="mt-4"><InstagramCollaborations /></div>
               <div className="mt-4"><InstagramComments /></div>
-              <div className="mt-4"><InstagramCommentAutomations fieldClass={fieldClass} /></div>
+              <div className="mt-4"><InstagramCommentAutomations fieldClass={fieldClass} posts={posts.data?.items ?? []} /></div>
             </SurfaceCard.Content>
           </SurfaceCard>
           <SurfaceCard>

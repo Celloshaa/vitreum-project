@@ -13,6 +13,8 @@ public sealed record InstagramCommentAutomationRun(string Id, string Status, str
     string? Commenter, string? Outcome, string? ExitReason);
 public enum InstagramAutomationAction { Activate, Pause, Delete, Duplicate }
 public sealed record InstagramAutomationActionRequest(Guid RequestId, InstagramAutomationAction? Action, string? CopyName);
+public sealed record InstagramKeywordAutomationRequest(Guid RequestId, string? PostId, string? Name,
+    IReadOnlyList<string>? Keywords, string? DirectMessage);
 
 [ApiController]
 [Route("api/admin/instagram/automations")]
@@ -37,6 +39,36 @@ public sealed class InstagramAutomationsController(VitreumRequestSession session
             return new SocialPage<InstagramCommentAutomationSummary>(
                 page.Data.Select(row => new InstagramCommentAutomationSummary(row.Id, row.Name, row.Status)).ToArray(),
                 page.Pagination.HasMore ? page.Pagination.NextCursor : null);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(ProviderStatus(error.Code));
+        }
+    }
+
+    [HttpPost]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramPublishReceipt>> CreateKeywordAutomation(
+        [FromBody] InstagramKeywordAutomationRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null)
+            return Unauthorized();
+        if (CrossSite())
+            return StatusCode(403);
+        if (request.RequestId == Guid.Empty || request.PostId is not { } postId || !ValidId(postId) ||
+            request.Name is not { Length: <= 200 } name || string.IsNullOrWhiteSpace(name) ||
+            request.DirectMessage is not { Length: <= 1000 } message || string.IsNullOrWhiteSpace(message) ||
+            request.Keywords is not { Count: >= 1 and <= 25 } words ||
+            words.Any(word => string.IsNullOrWhiteSpace(word) || word.Length > 100))
+            return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.automation:{request.RequestId:N}",
+                new CreateKeywordCommentAutomation(postId, name.Trim(),
+                    words.Select(word => word.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), message.Trim()), cancellationToken);
+            return new InstagramPublishReceipt(result.State);
         }
         catch (SocialProviderException error)
         {
@@ -142,7 +174,7 @@ public sealed class InstagramAutomationsController(VitreumRequestSession session
 
     private static int ProviderStatus(string code) => code switch
     {
-        "instagram_automation_not_found" or "resource_not_found" => 404,
+        "instagram_automation_not_found" or "instagram_post_not_found" or "resource_not_found" => 404,
         "instagram_connection_required" or "command_intent_conflict" or "invalid_resource_state" => 409,
         "insufficient_permissions" => 403,
         "rate_limited" => 429,

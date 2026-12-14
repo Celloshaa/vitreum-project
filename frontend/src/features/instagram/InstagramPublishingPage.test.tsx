@@ -28,6 +28,7 @@ const readAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({
   recentMisses: [{ author: "customer", text: "Can I order?" }]
 }));
 const changeAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
+const createAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const automationRuns = vi.hoisted(() => vi.fn().mockResolvedValue({
   items: [{ id: "run-1", commenter: "instagram_user", status: "completed", outcome: "sent" }]
 }));
@@ -38,6 +39,7 @@ vi.mock("@/api/instagramAutomations", () => ({
   listInstagramAutomations: listAutomations,
   readInstagramAutomation: readAutomation,
   changeInstagramAutomation: changeAutomation,
+  createInstagramKeywordAutomation: createAutomation,
   listInstagramAutomationRuns: automationRuns
 }));
 
@@ -64,6 +66,28 @@ vi.mock("@/api/instagramCollaborations", () => ({
 }));
 
 afterEach(cleanup);
+
+it("creates a paused keyword automation for a published Instagram post", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
+  );
+  const disclosure = (await screen.findByText("Comment automations")).closest("details");
+  if (!disclosure) throw new Error("Missing automation disclosure");
+  disclosure.open = true;
+  const create = screen.getByText("Create keyword automation").closest("details");
+  if (!create) throw new Error("Missing create automation disclosure");
+  create.open = true;
+  fireEvent.change(await screen.findByLabelText("Published Instagram post"), { target: { value: "post_456" } });
+  fireEvent.change(screen.getByLabelText("New automation name"), { target: { value: "Product guide" } });
+  fireEvent.change(screen.getByLabelText("Keywords, separated by commas"), { target: { value: "guide, brochure" } });
+  fireEvent.change(screen.getByLabelText("Private reply message"), { target: { value: "Here is the product guide." } });
+  fireEvent.click(screen.getByRole("button", { name: "Create paused automation" }));
+  expect(await screen.findByText("Paused automation created.")).toBeInTheDocument();
+  expect(createAutomation).toHaveBeenLastCalledWith({
+    requestId: expect.any(String), postId: "post_456", name: "Product guide",
+    keywords: ["guide", "brochure"], directMessage: "Here is the product guide."
+  });
+});
 
 it("reads comment automation misses and pauses only the selected automation", async () => {
   render(
