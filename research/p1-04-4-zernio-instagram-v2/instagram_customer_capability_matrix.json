@@ -7507,8 +7507,8 @@
       "path": "/accounts/{accountId}/collaboration-invites/{mediaId}/responses",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The account holder can review pending coauthor invitations, accept or decline with explicit confirmation, and view collaborators and invitation status for published posts. Zernio requires Facebook Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createCollaborationInviteResponse"
@@ -7520,18 +7520,22 @@
           "entryPoint": null
         }
       ],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramCollaborationsController.Respond via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Instagram collaborations → POST /api/admin/instagram/collaborations/invites/{mediaId}/response",
+      "tests": [
+        "AdminInstagramOperationsTests.CollaborationInvitesAndDecisionsUseTheBoundOperatingPlane",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "An Instagram account connected with Facebook Login.",
-          "providerDescription": "An Instagram account connected with Facebook Login."
+          "providerDescription": "An Instagram account connected with Facebook Login.",
+          "vitreumField": "Bound InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "path.mediaId",
@@ -7539,9 +7543,10 @@
             "type": "string",
             "pattern": "^\\d{1,32}$"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "The mediaId of a pending invite, from listCollaborationInvites.",
-          "providerDescription": "The mediaId of a pending invite, from listCollaborationInvites."
+          "providerDescription": "The mediaId of a pending invite, from listCollaborationInvites.",
+          "vitreumField": "RespondToCollaborationInvite.MediaId"
         },
         {
           "field": "action",
@@ -7552,8 +7557,9 @@
               "decline"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "vitreumField": "InstagramCollaborationDecision.Accept → RespondToCollaborationInvite.Accept"
         }
       ]
     },
@@ -17100,8 +17106,8 @@
       "path": "/accounts/{accountId}/collaboration-invites",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The account holder can review pending coauthor invitations, accept or decline with explicit confirmation, and view collaborators and invitation status for published posts. Zernio requires Facebook Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listCollaborationInvites"
@@ -17113,18 +17119,22 @@
           "entryPoint": "CollaborationInvites"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramCollaborationsController.Invites via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Instagram collaborations → GET /api/admin/instagram/collaborations/invites",
+      "tests": [
+        "AdminInstagramOperationsTests.CollaborationInvitesAndDecisionsUseTheBoundOperatingPlane",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "An Instagram account connected with Facebook Login.",
-          "providerDescription": "An Instagram account connected with Facebook Login."
+          "providerDescription": "An Instagram account connected with Facebook Login.",
+          "vitreumField": "Bound InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.limit",
@@ -17133,9 +17143,10 @@
             "minimum": 1,
             "maximum": 50
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Invites per page, 1 to 50. Defaults to 25.",
-          "providerDescription": "Invites per page, 1 to 50. Defaults to 25."
+          "providerDescription": "Invites per page, 1 to 50. Defaults to 25.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -17143,9 +17154,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },
@@ -17997,8 +18009,8 @@
       "path": "/accounts/{accountId}/posts/{postId}/collaborators",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The account holder can review pending coauthor invitations, accept or decline with explicit confirmation, and view collaborators and invitation status for published posts. Zernio requires Facebook Login.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostCollaborators"
@@ -18010,18 +18022,22 @@
           "entryPoint": "PostCollaborators"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramCollaborationsController.PostCollaborators via AdminInstagramOperations",
+      "productReachability": "Instagram Publishing → Instagram collaborations → GET /api/admin/instagram/collaborations/posts/{mediaId}/collaborators",
+      "tests": [
+        "AdminInstagramOperationsTests.CollaborationInvitesAndDecisionsUseTheBoundOperatingPlane",
+        "InstagramPublishingPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "An Instagram account connected with Facebook Login.",
-          "providerDescription": "An Instagram account connected with Facebook Login."
+          "providerDescription": "An Instagram account connected with Facebook Login.",
+          "vitreumField": "Bound InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "path.postId",
@@ -18029,9 +18045,10 @@
             "type": "string",
             "pattern": "^\\d{1,32}$"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "The Instagram media id of a post of this account.",
-          "providerDescription": "The Instagram media id of a post of this account."
+          "providerDescription": "The Instagram media id of a post of this account.",
+          "vitreumField": "PostCollaborators.PlatformPostId"
         }
       ]
     },

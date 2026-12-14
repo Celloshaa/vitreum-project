@@ -18,6 +18,7 @@ import { useInstagramStatus, useSession } from "@/api/queries";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
+import { InstagramCollaborations } from "./InstagramCollaborations";
 
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
 
@@ -360,6 +361,7 @@ export default function InstagramPublishingPage() {
               </form>
               <div className="mt-4"><InstagramPublishingLimits /></div>
               <div className="mt-4"><InstagramHashtagResearch /></div>
+              <div className="mt-4"><InstagramCollaborations /></div>
             </SurfaceCard.Content>
           </SurfaceCard>
           <SurfaceCard>

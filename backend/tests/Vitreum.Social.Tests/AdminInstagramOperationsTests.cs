@@ -161,6 +161,49 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task CollaborationInvitesAndDecisionsUseTheBoundOperatingPlane()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramCollaborationsController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        var decision = new InstagramCollaborationDecision(Guid.NewGuid(), true);
+        Assert.IsType<UnauthorizedResult>((await controller.Invites(null, 25, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.Respond("123", decision, ct)).Result).StatusCode);
+        Assert.Null(probe.Command);
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+
+        using var inviteResponse = JsonDocument.Parse("""
+            {"data":[{"mediaId":"123","mediaOwnerUsername":"creator","caption":"Post","mediaUrl":null}],
+             "pagination":{"nextCursor":"next","hasMore":true}}
+            """);
+        probe.Result = new("listCollaborationInvites", InstagramProviderResponseRegistry.DeserializeResponse("listCollaborationInvites", inviteResponse.RootElement));
+        var invites = Assert.IsType<SocialPage<InstagramCollaborationInvite>>((await controller.Invites("previous", 25, ct)).Value);
+        Assert.Equal("123", Assert.Single(invites.Items).MediaId);
+        Assert.Equal("next", invites.NextCursor);
+        Assert.Equal(new SocialPageRequest("previous", 25), probe.Page);
+
+        var response = await controller.Respond("123", decision, ct);
+        Assert.Equal("confirmed", response.Value?.State);
+        Assert.Equal(new RespondToCollaborationInvite("123", true), probe.Command);
+        Assert.Equal($"admin.customer.collaboration:{decision.RequestId:N}", probe.CommandIdentity);
+
+        using var collaboratorsResponse = JsonDocument.Parse("""{"data":[{"id":"456","username":"creator","inviteStatus":"accepted"}]}""");
+        probe.Result = new("listPostCollaborators", InstagramProviderResponseRegistry.DeserializeResponse("listPostCollaborators", collaboratorsResponse.RootElement));
+        var collaborators = (await controller.PostCollaborators("123", ct)).Value;
+        Assert.Equal("creator", Assert.Single(Assert.IsType<InstagramPostCollaborator[]>(collaborators)).Username);
+        Assert.Equal(new PostCollaborators("123"), probe.Read);
+    }
+
+    [Fact]
     public async Task PublishingUsageExposesTheBoundAccountsUtcDayAndLiveQuota()
     {
         var ct = TestContext.Current.CancellationToken;

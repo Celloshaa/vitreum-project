@@ -162,6 +162,7 @@ async function startSession(debuggingPort, targetId) {
   try {
     const page = await choosePage(browser, targetId);
     session.projection = await BrowserSession.attach(page, {
+      mobileViewport: true,
       authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
       resourceURL: (id, tab) => `${session.projectionPath}/resource/${encodeURIComponent(tab)}/${encodeURIComponent(id)}`,
     });

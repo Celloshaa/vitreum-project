@@ -207,6 +207,14 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   } finally {
     t.diagnostic(`Back command sent: ${backCommand !== undefined}; reply: ${backReply ?? "none"}; source back at home: ${new URL(source.url()).pathname === "/"}; navigation type: ${navigationType ?? "none"}`);
   }
+  await viewer.getByRole("button", { name: "Forward", exact: true }).click();
+  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  assert.equal(new URL(source.url()).pathname, "/next");
+  await Promise.all([
+    source.waitForEvent("domcontentloaded", { timeout: 8000 }),
+    viewer.getByRole("button", { name: "Refresh", exact: true }).click(),
+  ]);
+  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   const beforeResize = await source.evaluate(() => window.innerHeight);
   await viewer.setViewportSize({ width: 390, height: 520 });
   await source.waitForFunction(previous => innerHeight < previous, beforeResize, { timeout: 8000 });

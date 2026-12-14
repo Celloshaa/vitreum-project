@@ -51,9 +51,41 @@ await patch("host/recorder.js", [
                         entry.attributes.value = mask(entry.attributes.value);
                     }
                     if (element.localName === 'canvas')`],
+  ["    Object.defineProperty(target, key, {", `    window.addEventListener('pageshow', (event) => {
+        if (event.persisted && recordedDocument) {
+            record.takeFullSnapshot();
+            emitFocus(document, true);
+        }
+    });
+    Object.defineProperty(target, key, {`],
 ]);
 await build({ entryPoints: [join(upstream, "dist/host/recorder.js")], bundle: true, minify: true,
   platform: "browser", format: "iife", globalName: "FloeRecorder", outfile: join(upstream, "dist/assets/recorder.js") });
+
+// Chromium reports a cache restore as a committed frame without replaying DOMContentLoaded.
+await patch("host/cdp-source.js", [
+  ["const committed = ({ frame, }) => {", "const committed = ({ frame, type }) => {"],
+  ["if (loadedIDs.has(targetLoader))\n                scheduleReady();",
+    "if (type === 'BackForwardCacheRestore' || loadedIDs.has(targetLoader))\n                scheduleReady();"],
+]);
+
+// Keep the runtime's mobile viewport when the owner resizes the projected view.
+await patch("host/session.js", [
+  ["new PlaywrightSourceBrowser();", "new PlaywrightSourceBrowser({ mobileViewport: options?.mobileViewport });"],
+]);
+await patch("host/playwright-source.js", [
+  ["                    await page.setViewportSize(size);", `                    if (this.options.mobileViewport) {
+                        await root.send('Emulation.setDeviceMetricsOverride', {
+                            ...size,
+                            screenWidth: size.width,
+                            screenHeight: size.height,
+                            deviceScaleFactor,
+                            mobile: true,
+                        });
+                        return;
+                    }
+                    await page.setViewportSize(size);`],
+]);
 
 await copyFile(new URL("./password-shadow.mjs", import.meta.url), join(upstream, "dist/viewer/password-shadow.mjs"));
 await patch("viewer/client.js", [

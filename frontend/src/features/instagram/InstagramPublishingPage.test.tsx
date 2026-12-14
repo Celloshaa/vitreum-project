@@ -15,6 +15,7 @@ const researchHashtag = vi.hoisted(() => vi.fn().mockResolvedValue({
 const reelSound = vi.hoisted(() => ({ audioId: "123", title: "Catalog track" }));
 const listSounds = vi.hoisted(() => vi.fn().mockResolvedValue([reelSound]));
 const refreshSound = vi.hoisted(() => vi.fn().mockResolvedValue({ ...reelSound, artist: "An artist" }));
+const respondToInvite = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 
 vi.mock("@/api/queries", () => ({
   useSession: () => ({ isPending: false, data: { authenticated: true } }),
@@ -31,7 +32,37 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   getInstagramReelSound: refreshSound
 }));
 
+vi.mock("@/api/instagramCollaborations", () => ({
+  listCollaborationInvites: vi.fn().mockResolvedValue({
+    items: [{ mediaId: "123", ownerUsername: "creator", caption: "Invited post" }]
+  }),
+  listCollaborationPosts: vi.fn().mockResolvedValue({ items: [{ id: "456", caption: "Published on Instagram" }] }),
+  listPostCollaborators: vi.fn().mockResolvedValue([]),
+  respondToCollaborationInvite: respondToInvite
+}));
+
 afterEach(cleanup);
+
+it("shows bound collaboration invites and posts and submits the customer's confirmed decision", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter><InstagramPublishingPage /></MemoryRouter>
+    </QueryClientProvider>
+  );
+  fireEvent.click(screen.getByText("Instagram collaborations"));
+  fireEvent.click(screen.getByRole("button", { name: "Load invites" }));
+  expect(await screen.findByText("@creator")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Accept invitation" }));
+  expect(respondToInvite).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm decision" }));
+  expect(await screen.findByText("Invitation accepted.")).toBeInTheDocument();
+  expect(respondToInvite).toHaveBeenCalledWith("123", expect.any(String), true);
+
+  fireEvent.click(screen.getByRole("button", { name: "Load Instagram posts" }));
+  expect(await screen.findByText("Published on Instagram")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "View collaborators" }));
+  expect(await screen.findByText("No collaborators listed.")).toBeInTheDocument();
+});
 
 it("searches Instagram hashtags from the publishing surface only after submission", async () => {
   render(
