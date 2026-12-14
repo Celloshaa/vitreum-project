@@ -92,11 +92,13 @@ public sealed class InstagramConnectionsController(VitreumRequestSession session
     }
 
     [HttpPost("invitations")]
+    [Consumes("application/json")]
     public Task<ActionResult<InstagramConnectionInvitationReceipt>> CreateInvitation(InstagramConnectionInvitationRequest request,
         CancellationToken cancellationToken) => WriteInvitation(request.RequestId,
             new CreateConnectionInvitation(request.Login, request.ExpiresInDays, request.Reconnect), cancellationToken);
 
     [HttpPost("invitations/{invitationId}/revoke")]
+    [Consumes("application/json")]
     public Task<ActionResult<InstagramConnectionInvitationReceipt>> RevokeInvitation(string invitationId,
         InstagramConnectionInvitationRevokeRequest request, CancellationToken cancellationToken) =>
         WriteInvitation(request.RequestId, new RevokeConnectionInvitation(invitationId), cancellationToken);
