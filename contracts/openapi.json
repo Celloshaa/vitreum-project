@@ -734,17 +734,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationActionReceipt"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationActionReceipt"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramPublishReceipt"
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramAutomationActionReceipt"
                 }
               }
             }
@@ -5391,10 +5391,28 @@
           0,
           1,
           2,
-          3
+          3,
+          4,
+          5,
+          6,
+          7
         ],
         "type": "integer",
         "format": "int32"
+      },
+      "Vitreum.Admin.InstagramAutomationActionReceipt": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "resourceId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "Vitreum.Admin.InstagramAutomationActionRequest": {
         "type": "object",
@@ -5408,6 +5426,35 @@
           },
           "copyName": {
             "type": "string",
+            "nullable": true
+          },
+          "rewind": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramAutomationRewind"
+          },
+          "conversationId": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactId": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "channelIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "nullable": true
           }
         },
@@ -9110,6 +9157,20 @@
         ],
         "type": "integer",
         "format": "int32"
+      },
+      "Vitreum.Social.InstagramAutomationRewind": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "windowHours": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "Vitreum.Social.InstagramAutomationRunStatus": {
         "enum": [

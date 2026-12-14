@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   changeInstagramAutomation, createInstagramKeywordAutomation, listInstagramAutomationRuns, listInstagramAutomations,
-  readInstagramAutomation, type InstagramAutomationKind, type InstagramAutomationAction, type InstagramAutomationRunStatus, type InstagramKeywordAutomationRequest
+  readInstagramAutomation, type InstagramAutomationActionOptions, type InstagramAutomationKind, type InstagramAutomationAction, type InstagramAutomationRunStatus, type InstagramKeywordAutomationRequest
 } from "@/api/instagramAutomations";
 import { InstagramAutomationRunInspector } from "./InstagramAutomationRunInspector";
 import { ActionButton } from "@/shared/ActionButton";
@@ -112,10 +112,12 @@ function CreateKeywordAutomation({ fieldClass, posts }: { fieldClass: string; po
 function AutomationDetails({ id, fieldClass, onDelete }: { id: string; fieldClass: string; onDelete: () => void }) {
   const client = useQueryClient();
   const [selectedAction, setSelectedAction] = useState("");
-  const [submitted, setSubmitted] = useState<{ action: InstagramAutomationAction; requestId: string; copyName: string | undefined }>();
+  const [submitted, setSubmitted] = useState<{ action: InstagramAutomationAction; requestId: string; copyName: string | undefined; options?: InstagramAutomationActionOptions; intent: string }>();
   const detail = useQuery({ queryKey: [...queryKey, "detail", id], queryFn: () => readInstagramAutomation(id) });
   const change = useMutation({
-    mutationFn: ({ action, requestId, copyName }: NonNullable<typeof submitted>) => changeInstagramAutomation(id, action, requestId, copyName),
+    mutationFn: ({ action, requestId, copyName, options }: NonNullable<typeof submitted>) => options
+      ? changeInstagramAutomation(id, action, requestId, copyName, options)
+      : changeInstagramAutomation(id, action, requestId, copyName),
     onSuccess: async (result, request) => {
       if (result.state === "succeeded" || result.state === "reconciled") {
         setSubmitted(undefined);
@@ -136,11 +138,20 @@ function AutomationDetails({ id, fieldClass, onDelete }: { id: string; fieldClas
       event.preventDefault();
       const fields = new FormData(event.currentTarget);
       const value = fields.get("action");
-      if (value !== "0" && value !== "1" && value !== "2" && value !== "3") return;
+      if (typeof value !== "string" || !/^[0-7]$/.test(value)) return;
       const action = Number(value) as InstagramAutomationAction;
       const copyName = action === 3 ? String(fields.get("copyName") ?? "").trim() || undefined : undefined;
-      const request = submitted?.action === action && submitted.copyName === copyName
-        ? submitted : { action, copyName, requestId: crypto.randomUUID() };
+      const options: InstagramAutomationActionOptions | undefined = action === 0 && fields.get("rewind")
+        ? { rewind: { enabled: true, windowHours: Number(fields.get("windowHours") || 24) } }
+        : action === 4 ? {
+          ...(fields.get("targetKind") === "conversation" ? { conversationId: String(fields.get("targetId") ?? "").trim() } : { contactId: String(fields.get("targetId") ?? "").trim() }),
+          ...(fields.get("text") ? { text: String(fields.get("text")) } : {})
+        } : action === 5 ? { contactId: String(fields.get("contactId") ?? "").trim() }
+        : action === 7 ? { contactIds: String(fields.get("contactIds") ?? "").split(/[,\s]+/).filter(Boolean),
+          ...(fields.get("channelIds") ? { channelIds: String(fields.get("channelIds")).split(/[,\s]+/).filter(Boolean) } : {}) } : undefined;
+      const intent = JSON.stringify({ action, copyName, options });
+      const request = submitted?.intent === intent
+        ? submitted : { action, copyName, options, intent, requestId: crypto.randomUUID() };
       setSubmitted(request);
       change.mutate(request);
     }}>
@@ -150,13 +161,30 @@ function AutomationDetails({ id, fieldClass, onDelete }: { id: string; fieldClas
         {detail.data.status === "active" ? <option value="1">Pause automation</option> : <option value="0">Activate for new comments</option>}
         <option value="2">Permanently delete automation</option>
         <option value="3">Duplicate as a paused automation</option>
+        <option value="4">Send a workflow test run</option>
+        <option value="5">Remove a contact from a sequence</option>
+        <option value="6">Recover an automation whose owner left</option>
+        <option value="7">Enroll contacts in a sequence</option>
       </select></label>
       {selectedAction === "3" && <label>Copy name <input name="copyName" maxLength={200} className={fieldClass} /></label>}
+      {selectedAction === "0" && <fieldset><label><input type="checkbox" name="rewind" /> Also process earlier keyword comments</label>
+        <label>Rewind hours <input name="windowHours" type="number" min={1} max={168} defaultValue={24} className={fieldClass} /></label>
+        <p>Only keyword-comment automations support rewind. Historical ingestion itself never triggers actions.</p></fieldset>}
+      {selectedAction === "4" && <fieldset><p>This test sends real messages through the selected account's workflow.</p>
+        <label>Target type <select name="targetKind" className={fieldClass}><option value="conversation">Conversation</option><option value="contact">Contact</option></select></label>
+        <label>Target ID <input name="targetId" required maxLength={200} className={fieldClass} /></label>
+        <label>Trigger text <textarea name="text" maxLength={4096} className={fieldClass} /></label></fieldset>}
+      {selectedAction === "5" && <label>Contact ID <input name="contactId" required maxLength={200} className={fieldClass} /></label>}
+      {selectedAction === "7" && <fieldset><p>Enrollment starts future messages from this account's sequence.</p>
+        <label>Contact IDs <textarea name="contactIds" required className={fieldClass} /></label>
+        <label>Channel IDs in matching order (optional) <textarea name="channelIds" className={fieldClass} /></label></fieldset>}
+      {selectedAction === "6" && <p>Recovery requires the previous owner to have left and provider workspace administrator permission.</p>}
       <ActionButton type="submit" disabled={change.isPending}>Apply automation action</ActionButton>
       {change.isError && <p role="alert">{change.error.message}</p>}
       {change.isSuccess && <p role="status">{["succeeded", "reconciled"].includes(change.data.state ?? "")
         ? change.variables?.action === 3 ? "Paused copy created." : "Automation updated."
         : "The provider has yet to confirm the change."}</p>}
+      {change.isSuccess && change.data.resourceId && <p>Provider result: {change.data.resourceId}</p>}
     </form>
     <AutomationRuns id={id} fieldClass={fieldClass} />
   </section>;

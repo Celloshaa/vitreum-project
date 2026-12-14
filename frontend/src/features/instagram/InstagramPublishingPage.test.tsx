@@ -586,3 +586,25 @@ it("submits Reel publishing options through the existing Instagram product API",
     })
   })));
 });
+
+it("submits explicit workflow targets and assigns a new intent when the target changes", async () => {
+  changeAutomation.mockResolvedValue({ state: "queued", resourceId: "run-qa" });
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  const disclosure = (await screen.findByText("Comment automations")).closest("details");
+  if (!disclosure) throw new Error("Missing automation disclosure");
+  disclosure.open = true;
+  fireEvent(disclosure, new Event("toggle"));
+  fireEvent.click(await screen.findByRole("button", { name: "Shop replies" }));
+  await screen.findByText("Can I order?");
+  fireEvent.change(screen.getByLabelText("Automation action"), { target: { value: "4" } });
+  fireEvent.change(screen.getByLabelText("Target ID"), { target: { value: "thread-a" } });
+  fireEvent.change(screen.getByLabelText("Trigger text"), { target: { value: "Help" } });
+  fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
+  await screen.findByText("Provider result: run-qa");
+  const first = changeAutomation.mock.lastCall;
+  expect(first).toEqual(["auto-1", 4, expect.any(String), undefined, { conversationId: "thread-a", text: "Help" }]);
+  fireEvent.change(screen.getByLabelText("Target ID"), { target: { value: "thread-b" } });
+  fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
+  await waitFor(() => expect(changeAutomation).toHaveBeenLastCalledWith("auto-1", 4, expect.any(String), undefined, { conversationId: "thread-b", text: "Help" }));
+  expect(changeAutomation.mock.lastCall?.[2]).not.toBe(first?.[2]);
+});

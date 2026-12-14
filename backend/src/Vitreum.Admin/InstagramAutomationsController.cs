@@ -11,8 +11,10 @@ public sealed record InstagramCommentAutomationDetail(string Id, string Name, st
     IReadOnlyList<InstagramAutomationKeywordMiss> RecentMisses);
 public sealed record InstagramCommentAutomationRun(string Id, string Status, string StartedAt, string? EndedAt,
     string? Commenter, string? Outcome, string? ExitReason);
-public enum InstagramAutomationAction { Activate, Pause, Delete, Duplicate }
-public sealed record InstagramAutomationActionRequest(Guid RequestId, InstagramAutomationAction? Action, string? CopyName);
+public enum InstagramAutomationAction { Activate, Pause, Delete, Duplicate, ManualRun, StopEnrollment, TakeOver, Enroll }
+public sealed record InstagramAutomationActionRequest(Guid RequestId, InstagramAutomationAction? Action, string? CopyName,
+    InstagramAutomationRewind? Rewind = null, string? ConversationId = null, string? ContactId = null, string? Text = null, IReadOnlyList<string>? ContactIds = null, IReadOnlyList<string>? ChannelIds = null);
+public sealed record InstagramAutomationActionReceipt(string State, string? ResourceId);
 public sealed record InstagramKeywordAutomationRequest(Guid RequestId, string? PostId, string? Name,
     IReadOnlyList<string>? Keywords, string? DirectMessage);
 
@@ -134,7 +136,7 @@ public sealed partial class InstagramAutomationsController(VitreumRequestSession
 
     [HttpPost("{automationId}/actions")]
     [Consumes("application/json")]
-    public async Task<ActionResult<InstagramPublishReceipt>> Change(string automationId,
+    public async Task<ActionResult<InstagramAutomationActionReceipt>> Change(string automationId,
         [FromBody] InstagramAutomationActionRequest request, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
@@ -147,12 +149,26 @@ public sealed partial class InstagramAutomationsController(VitreumRequestSession
             request.CopyName is { } copyName && (request.Action != InstagramAutomationAction.Duplicate ||
                                                 string.IsNullOrWhiteSpace(copyName) || copyName.Length > 200))
             return BadRequest();
+        if (request.Rewind is not null && request.Action != InstagramAutomationAction.Activate ||
+            request.Rewind?.WindowHours is < 1 or > 168 ||
+            request.ConversationId is not null && (!ValidId(request.ConversationId) || request.Action != InstagramAutomationAction.ManualRun) ||
+            request.ContactId is not null && (!ValidId(request.ContactId) || request.Action is not (InstagramAutomationAction.ManualRun or InstagramAutomationAction.StopEnrollment)) ||
+            request.Text is not null && (request.Text.Length > 4096 || request.Action != InstagramAutomationAction.ManualRun))
+            return BadRequest();
+        if (request.ContactIds is not null && (request.Action != InstagramAutomationAction.Enroll || request.ContactIds.Count is < 1 or > 5000 || request.ContactIds.Any(id => !ValidId(id))) ||
+            request.ChannelIds is not null && (request.Action != InstagramAutomationAction.Enroll || request.ChannelIds.Count > 5000 || request.ChannelIds.Any(id => !ValidId(id))))
+            return BadRequest();
         InstagramCommand? command = request.Action switch
         {
-            InstagramAutomationAction.Activate => new ActivateCommentAutomation(automationId),
+            InstagramAutomationAction.Activate => new ActivateCommentAutomation(automationId, request.Rewind),
             InstagramAutomationAction.Pause => new PauseCommentAutomation(automationId),
             InstagramAutomationAction.Delete => new DeleteCommentAutomation(automationId),
             InstagramAutomationAction.Duplicate => new DuplicateCommentAutomation(automationId, request.CopyName),
+            InstagramAutomationAction.ManualRun when (request.ConversationId is null) != (request.ContactId is null) =>
+                new StartAutomationManualRun(automationId, request.ConversationId, request.ContactId, request.Text),
+            InstagramAutomationAction.StopEnrollment when request.ContactId is not null => new RemoveAutomationEnrollment(automationId, request.ContactId),
+            InstagramAutomationAction.TakeOver => new TakeOverAutomation(automationId),
+            InstagramAutomationAction.Enroll when request.ContactIds is not null => new EnrollAutomationContacts(automationId, request.ContactIds, request.ChannelIds),
             _ => null
         };
         if (command is null)
@@ -161,7 +177,7 @@ public sealed partial class InstagramAutomationsController(VitreumRequestSession
         {
             var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.automation:{request.RequestId:N}",
                 command, cancellationToken);
-            return new InstagramPublishReceipt(result.State);
+            return new InstagramAutomationActionReceipt(result.State, result.ResourceId);
         }
         catch (SocialProviderException error)
         {

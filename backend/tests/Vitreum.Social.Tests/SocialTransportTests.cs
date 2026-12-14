@@ -243,6 +243,93 @@ public sealed class SocialTransportTests
         }
     }
 
+    [Theory]
+    [InlineData("workflow", "other", false)]
+    [InlineData("comment", "mine", false)]
+    [InlineData("workflow", "mine", true)]
+    public void ManualWorkflowRunsRequireOwnedConversationAndWorkflow(string kind, string account, bool permitted)
+    {
+        var handler = new Handler
+        {
+            Respond = request => new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.Method == HttpMethod.Post
+                    ? """{"runId":"run","automationId":"target"}"""
+                    : request.RequestUri!.AbsolutePath.StartsWith("/v2/conversations/", StringComparison.Ordinal)
+                        ? $$"""{"id":"thread","accountId":"{{account}}","platform":"instagram"}"""
+                        : Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"" + kind + "\"", StringComparison.Ordinal))
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var command = new StartAutomationManualRun("target", "thread", Text: "Help");
+        if (permitted)
+        {
+            Assert.Equal("run", adapter.Execute("mine", "profile", command, "intent").ResourceId);
+            Assert.Contains("\"text\":\"Help\"", handler.Body);
+            Assert.Equal("intent", handler.Key);
+        }
+        else
+        {
+            Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", command, "intent"));
+            Assert.Equal(HttpMethod.Get, handler.Method);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(169)]
+    public void RewindRejectsOutOfRangeBeforeActivation(int hours)
+    {
+        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent(Automation("target", "mine", "profile")) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", new ActivateCommentAutomation("target", new(true, hours)), "intent"));
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal(HttpMethod.Get, handler.Method);
+    }
+
+    [Fact]
+    public void RewindMustReturnAConfirmedJobAndPreserveExplicitIntent()
+    {
+        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get
+            ? Automation("target", "mine", "profile")
+            : Automation("target", "mine", "profile").TrimEnd().TrimEnd('}') + ",\"rewind\":{\"windowHours\":24,\"jobId\":\"rewind-job\"}}") } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Equal("rewind-job", adapter.Execute("mine", "profile", new ActivateCommentAutomation("target", new(true, 24)), "rewind-intent").ResourceId);
+        Assert.Contains("\"windowHours\":24", handler.Body);
+        Assert.Equal("rewind-intent", handler.Key);
+    }
+
+    [Theory]
+    [InlineData("workflow", false)]
+    [InlineData("sequence", true)]
+    public void EnrollmentRemovalRequiresSequenceAndConfirmedContact(string kind, bool permitted)
+    {
+        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get
+            ? Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"" + kind + "\"", StringComparison.Ordinal)
+            : """{"id":"contact","deleted":true}""") } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        if (permitted)
+            Assert.Equal("succeeded", adapter.Execute("mine", "profile", new RemoveAutomationEnrollment("target", "contact"), "intent").State);
+        else
+        {
+            Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", new RemoveAutomationEnrollment("target", "contact"), "intent"));
+            Assert.Equal(1, handler.Calls);
+        }
+    }
+
+    [Theory]
+    [InlineData("target", true)]
+    [InlineData("other", false)]
+    public void TakeoverRequiresProviderConfirmedAutomationIdentity(string returnedId, bool matches)
+    {
+        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get
+            ? Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"sequence\"", StringComparison.Ordinal)
+            : $$"""{"id":"{{returnedId}}","userId":"new-owner"}""") } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        if (matches) Assert.Equal("succeeded", adapter.Execute("mine", "profile", new TakeOverAutomation("target"), "intent").State);
+        else Assert.Equal("instagram_automation_takeover_unconfirmed", Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", new TakeOverAutomation("target"), "intent")).Code);
+    }
+
     private static string Automation(string id, string accountId, string profileId) => $$"""
         {"id":"{{id}}","kind":"comment","name":"Shop","status":"active","version":"v1",
         "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",

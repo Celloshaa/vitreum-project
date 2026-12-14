@@ -163,7 +163,12 @@ public sealed record ReplyMention(string MentionId, string Text, string? Cursor 
 public sealed record CreatePostWindow(string? PostId = null, string? Url = null, int? TrackingDays = null,
     string RequestedBy = "api", bool NativeId = false) : InstagramCommand;
 public sealed record DeletePostWindow(string WindowId) : InstagramCommand;
-public sealed record ActivateCommentAutomation(string AutomationId) : InstagramCommand;
+public sealed record InstagramAutomationRewind(bool Enabled, int? WindowHours = null);
+public sealed record ActivateCommentAutomation(string AutomationId, InstagramAutomationRewind? Rewind = null) : InstagramCommand;
+public sealed record StartAutomationManualRun(string AutomationId, string? ConversationId = null, string? ContactId = null, string? Text = null) : InstagramCommand;
+public sealed record EnrollAutomationContacts(string AutomationId, IReadOnlyList<string> ContactIds, IReadOnlyList<string>? ChannelIds = null) : InstagramCommand;
+public sealed record RemoveAutomationEnrollment(string AutomationId, string ContactId) : InstagramCommand;
+public sealed record TakeOverAutomation(string AutomationId) : InstagramCommand;
 public sealed record PauseCommentAutomation(string AutomationId) : InstagramCommand;
 public sealed record DeleteCommentAutomation(string AutomationId) : InstagramCommand;
 public sealed record DuplicateCommentAutomation(string AutomationId, string? Name = null) : InstagramCommand;

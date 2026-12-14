@@ -3,6 +3,7 @@ import type { components } from "./generated/schema";
 import { requireData } from "./requireData";
 
 export type InstagramAutomationAction = NonNullable<components["schemas"]["Vitreum.Admin.InstagramAutomationActionRequest"]["action"]>;
+export type InstagramAutomationActionOptions = Pick<components["schemas"]["Vitreum.Admin.InstagramAutomationActionRequest"], "rewind" | "conversationId" | "contactId" | "text" | "contactIds" | "channelIds">;
 export type InstagramAutomationKind = components["schemas"]["Vitreum.Social.InstagramAutomationKind"];
 export type InstagramAutomationRunStatus = components["schemas"]["Vitreum.Social.InstagramAutomationRunStatus"];
 export type InstagramKeywordAutomationRequest = components["schemas"]["Vitreum.Admin.InstagramKeywordAutomationRequest"];
@@ -30,9 +31,9 @@ export function listInstagramAutomationRuns(automationId: string, cursor?: strin
   }), "The comment automation runs could not be loaded.");
 }
 
-export function changeInstagramAutomation(automationId: string, action: InstagramAutomationAction, requestId: string, copyName?: string) {
+export function changeInstagramAutomation(automationId: string, action: InstagramAutomationAction, requestId: string, copyName?: string, options?: InstagramAutomationActionOptions) {
   return requireData(api.POST("/api/admin/instagram/automations/{automationId}/actions", {
-    params: { path: { automationId } }, body: { action, requestId, ...(copyName ? { copyName } : {}) }
+    params: { path: { automationId } }, body: { action, requestId, ...(copyName ? { copyName } : {}), ...options }
   }), "The comment automation change could not be confirmed.");
 }
 

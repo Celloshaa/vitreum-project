@@ -152,6 +152,10 @@ internal static class ZernioOperationCosts
         "deleteQueue" => 5,
         "deleteQueues" => 10,
         "createPostJob" => 5,
+        "startAutomationManualRun" => 1,
+        "createAutomationEnrollment" => 1,
+        "deleteAutomationEnrollment" => 1,
+        "takeOverAutomation" => 1,
         _ => throw new InvalidOperationException("Uncatalogued Instagram operation.")
     };
 }
