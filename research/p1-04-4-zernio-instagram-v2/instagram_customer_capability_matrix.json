@@ -3,8 +3,8 @@
   "baseline": "210857828288a008acd5ccd86205359ab7f2e940",
   "provider": {
     "url": "https://zernio.com/openapi-v2.json",
-    "version": "2.20261214.90613",
-    "sha256": "264faa337989708ac3e621b677075da149b1678254687c2e5b1a8c45747bc43d"
+    "version": "2.20261214.94315",
+    "sha256": "e75e92e0e61315d79ffe5d656d04141b3b8c2dd361e8026571b68b7b0d60df32"
   },
   "inventorySources": [
     "instagram_v2_operation_manifest.json",
@@ -13409,14 +13409,14 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Read an ad as Zernio last synced it, with its creative and the rest of its stored fields on request. The typed implementation and authorized customer or operator path remain open.",
+      "reason": "Instagram Ads are customer-relevant. The current provider adds reading an unstored platform ad through a specific connected Meta Ads account. Vitreum still needs typed access and scoped binding for that Ads operation.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAd",
         "reviewedOpenApiVersion": "2.20261214.10925",
         "operationSummary": "Read an ad as Zernio last synced it, with its creative and the rest of its stored fields on request"
       },
-      "requestSha256": "a33b126af99cd475b8c830ea38f3bb3844561292e6c52fd585f78db3623c72dc",
+      "requestSha256": "3a233582810f33848346ea61eb5ef5f84dca8e9cf3b47b1c17a7a642729d64d8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -13440,6 +13440,15 @@
           "status": "missing_must_implement",
           "reason": "Comma-separated: details (every other stored field: creative, targeting, budgets, schedule, tracking, sync state), post (the Zernio post the ad promotes). Metrics are GET /v2/metrics/ads.",
           "providerDescription": "Comma-separated: details (every other stored field: creative, targeting, budgets, schedule, tracking, sync state), post (the Zernio post the ad promotes). Metrics are GET /v2/metrics/ads."
+        },
+        {
+          "field": "query.accountId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "Resolve the supplied ad ID through an authorized, linked Meta Ads connection before retrieving and storing a previously unknown ad.",
+          "providerDescription": "The Meta ads connection that reaches the ad. With a Meta ad id that Zernio has not stored, Zernio reads the ad from Meta through it, stores it as the ads sync would, and answers it. Ignored when Zernio stores the ad."
         }
       ]
     },
@@ -16248,8 +16257,8 @@
       "path": "/accounts/{accountId}/mentions",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Reads photo-tagged Instagram posts through a Facebook Login-bound Instagram account. The provider documents visitor posts as Facebook Pages only.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountMentions"
@@ -16261,18 +16270,22 @@
           "entryPoint": "AccountMentions"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishedMediaController.PhotoTags → AdminInstagramOperations",
+      "productReachability": "Publishing → Live Instagram posts and photo tags",
+      "tests": [
+        "SocialTransportTests.LivePublishedMediaUsesBoundAccountPagingAndRejectsCrossPlatformTags",
+        "InstagramPublishingPage.test.tsx lists native Instagram media and passes photo-tag pagination back to the provider"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "A Facebook Page, or an Instagram account connected with Facebook Login.",
-          "providerDescription": "A Facebook Page, or an Instagram account connected with Facebook Login."
+          "providerDescription": "A Facebook Page, or an Instagram account connected with Facebook Login.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.limit",
@@ -16280,9 +16293,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Mentions per page, 1 to 100 (Instagram and Facebook tagged at most 50). Defaults to 25.",
-          "providerDescription": "Mentions per page, 1 to 100 (Instagram and Facebook tagged at most 50). Defaults to 25."
+          "providerDescription": "Mentions per page, 1 to 100 (Instagram and Facebook tagged at most 50). Defaults to 25.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -16290,9 +16304,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         },
         {
           "field": "query.type",
@@ -16303,9 +16318,10 @@
               "visitor"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "tagged (default): posts that tag the account. visitor: posts others published on a Facebook Page.",
-          "providerDescription": "tagged (default): posts that tag the account. visitor: posts others published on a Facebook Page."
+          "status": "implemented",
+          "reason": "Instagram uses tagged. Visitor selects posts on a Facebook Page only.",
+          "providerDescription": "tagged (default): posts that tag the account. visitor: posts others published on a Facebook Page.",
+          "vitreumField": "AccountMentions selects tagged"
         }
       ]
     },
@@ -16316,8 +16332,8 @@
       "path": "/accounts/{accountId}/posts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "Reads all recent posts directly through the bound Instagram account, independent of Vitreum publishing and external-post sync storage.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountPosts"
@@ -16329,17 +16345,21 @@
           "entryPoint": "AccountPosts"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramPublishedMediaController.Posts → AdminInstagramOperations",
+      "productReachability": "Publishing → Live Instagram posts and photo tags",
+      "tests": [
+        "SocialTransportTests.LivePublishedMediaUsesBoundAccountPagingAndRejectsCrossPlatformTags",
+        "InstagramPublishingPage.test.tsx lists native Instagram media and passes photo-tag pagination back to the provider"
+      ],
       "payload": [
         {
           "field": "path.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "See the operation classification and bound identifier rules.",
+          "vitreumField": "Bound Instagram account ID"
         },
         {
           "field": "query.limit",
@@ -16347,9 +16367,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "Posts per page, 1 to 100. Defaults to 25.",
-          "providerDescription": "Posts per page, 1 to 100. Defaults to 25."
+          "providerDescription": "Posts per page, 1 to 100. Defaults to 25.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -16357,9 +16378,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
+          "status": "implemented",
           "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },

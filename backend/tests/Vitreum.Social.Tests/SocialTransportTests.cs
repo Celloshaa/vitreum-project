@@ -415,6 +415,41 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void LivePublishedMediaUsesBoundAccountPagingAndRejectsCrossPlatformTags()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"data":[{"id":"instagram-native","platform":"instagram","message":"Hello","createdTime":"2026-12-10T12:00:00Z",
+                              "likeCount":4}],"pagination":{"hasMore":true,"nextCursor":"next-page"}}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var posts = adapter.Read("mine", "profile", new AccountPosts(), new("prior-page", 70))
+            .RequirePayload<InstagramProviderListAccountPostsResponse>();
+        Assert.EndsWith("/accounts/mine/posts?limit=70&cursor=prior-page", handler.Path);
+        Assert.Equal("instagram-native", Assert.Single(posts.Data).Id);
+        Assert.Equal("next-page", posts.Pagination.NextCursor);
+
+        handler.Response = new(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""
+                {"data":[{"id":"foreign","platform":"facebook","type":"tagged"}],
+                 "pagination":{"hasMore":false,"nextCursor":null}}
+                """)
+        };
+        var error = Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", new AccountMentions(), new("next-page", 70)));
+        Assert.Equal("instagram_native_media_scope_mismatch", error.Code);
+        Assert.Contains("/accounts/mine/mentions?", handler.Path);
+        Assert.Contains("limit=50", handler.Path);
+        Assert.Contains("type=tagged", handler.Path);
+    }
+
+    [Fact]
     public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
     {
         var handler = new Handler

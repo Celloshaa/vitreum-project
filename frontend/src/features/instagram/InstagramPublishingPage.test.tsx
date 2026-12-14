@@ -37,6 +37,9 @@ const readAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({
   id: "auto-1", name: "Shop replies", status: "active", unmatchedComments: 1,
   recentMisses: [{ author: "customer", text: "Can I order?" }]
 }));
+const publishedMedia = vi.hoisted(() => vi.fn().mockResolvedValue({
+  items: [{ id: "native-id", caption: "Native Instagram media" }], nextCursor: "next-native"
+}));
 const changeAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const createAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const externalPosts = vi.hoisted(() => ({
@@ -49,6 +52,7 @@ const automationRuns = vi.hoisted(() => vi.fn().mockResolvedValue({
 }));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
+vi.mock("@/api/instagramPublishedMedia", () => ({ listInstagramPublishedMedia: publishedMedia }));
 
 vi.mock("@/api/instagramPublishingQueues", () => ({
   listInstagramPublishingQueues: queues.list, readInstagramPublishingQueue: queues.read,
@@ -143,6 +147,18 @@ it("reports the remove-all queue job and keeps posts at their existing times", a
   expect(await screen.findByText("Posts retaining their times 3")).toBeInTheDocument();
   expect(queues.change).toHaveBeenLastCalledWith("remove-all", "", expect.any(String));
   expect(queues.job).toHaveBeenLastCalledWith("queue-job");
+});
+
+it("lists native Instagram media and passes photo-tag pagination back to the provider", async () => {
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
+  const media = (await screen.findByText("Live Instagram posts and photo tags")).closest("details");
+  if (!media) throw new Error("Missing published media disclosure");
+  media.open = true;
+  fireEvent(media, new Event("toggle"));
+  expect(await screen.findByText("Native Instagram media")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Instagram media feed"), { target: { value: "photo-tags" } });
+  fireEvent.click(await screen.findByRole("button", { name: "Next media page" }));
+  await waitFor(() => expect(publishedMedia).toHaveBeenLastCalledWith("photo-tags", 25, "next-native"));
 });
 
 it("lists external Instagram posts and reads the job for an explicitly requested single-post sync", async () => {

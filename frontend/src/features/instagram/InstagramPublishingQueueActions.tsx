@@ -24,7 +24,7 @@ export function InstagramPublishingQueueActions({ username, queueId, hasQueues, 
   const [attempt, setAttempt] = useState<{ action: Action; queueId: string; requestId: string }>();
   const client = useQueryClient();
   const job = useMutation({
-    mutationFn: readInstagramPublishingQueueJob,
+    mutationFn: (jobId: string) => readInstagramPublishingQueueJob(jobId),
     onSuccess: async report => {
       if (report.status !== "queued" && report.status !== "running") {
         await client.invalidateQueries({ queryKey: publishingQueueKey(username) });

@@ -13,7 +13,7 @@ public sealed record AccountStories(InstagramStoryFeed Feed = InstagramStoryFeed
     int? RetainedLimit = null) : InstagramRead;
 public sealed record AccountRelationship(string UserId, bool Refresh = false) : InstagramRead;
 public sealed record AccountMention(string MentionId, string Kind) : InstagramRead;
-public sealed record AccountMentions(string Type = "tagged") : InstagramRead;
+public sealed record AccountMentions() : InstagramRead;
 public sealed record AccountProfileLookup(string Username) : InstagramRead;
 public sealed record MessagingProfile() : InstagramRead;
 public sealed record WebhookSubscription() : InstagramRead;

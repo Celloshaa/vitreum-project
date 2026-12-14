@@ -26,6 +26,7 @@ import { InstagramPublishingQueuePicker } from "./InstagramPublishingQueuePicker
 import { InstagramPublishingQueueSettings } from "./InstagramPublishingQueueSettings";
 import { InstagramCommentAutomations } from "./InstagramCommentAutomations";
 import { InstagramExternalPosts } from "./InstagramExternalPosts";
+import { InstagramPublishedMedia } from "./InstagramPublishedMedia";
 import { InstagramComments } from "./InstagramComments";
 import { InstagramPublishingTags, readPublishingTags } from "./InstagramPublishingTags";
 import { InstagramPublishMediaDetails, readPublishingMedia, splitPublishingUrls } from "./InstagramPublishingMedia";
@@ -470,6 +471,7 @@ export default function InstagramPublishingPage() {
               <div className="mt-4"><InstagramPublishingLimits /></div>
               <div className="mt-4"><InstagramPublishingQueueSettings username={status.data?.username} fieldClass={fieldClass} /></div>
               <div className="mt-4"><InstagramHashtagResearch /></div>
+              <div className="mt-4"><InstagramPublishedMedia username={status.data?.username} fieldClass={fieldClass} /></div>
               <div className="mt-4"><InstagramCollaborations /></div>
               <div className="mt-4"><InstagramComments /></div>
               <div className="mt-4"><InstagramCommentAutomations fieldClass={fieldClass} posts={posts.data?.items ?? []} /></div>

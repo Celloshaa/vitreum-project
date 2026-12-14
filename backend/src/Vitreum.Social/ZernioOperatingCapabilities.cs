@@ -292,7 +292,11 @@ internal sealed partial class ZernioOperatingPort
         }
         if (request is AccountRelationship relationship) query["refresh"] = relationship.Refresh ? "true" : null;
         if (request is AccountMention mention) query["kind"] = mention.Kind;
-        if (request is AccountMentions mentions) query["type"] = mentions.Type;
+        if (request is AccountMentions)
+        {
+            query["type"] = "tagged";
+            query["limit"] = Math.Min(50, page.Size).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
         if (request is AccountProfileLookup lookup)
         {
             query["username"] = lookup.Username;
@@ -420,6 +424,13 @@ internal sealed partial class ZernioOperatingPort
             if (request is ExternalPosts &&
                 projected.RequirePayload<InstagramProviderListExternalPostsResponse>().Data.Any(post => post.Platform != "instagram"))
                 throw Refused("instagram_external_post_scope_mismatch");
+            if (request is AccountPosts &&
+                projected.RequirePayload<InstagramProviderListAccountPostsResponse>().Data.Any(post => post.Platform != "instagram"))
+                throw Refused("instagram_native_media_scope_mismatch");
+            if (request is AccountMentions &&
+                projected.RequirePayload<InstagramProviderListAccountMentionsResponse>().Data.Any(
+                    post => post.Platform.Value != "instagram" || post.Type.Value != "tagged"))
+                throw Refused("instagram_native_media_scope_mismatch");
             if (request is ExternalPostsSyncStatus sync &&
                 (projected.RequirePayload<InstagramProviderJob>().Option2 is not { } job || job.Id != sync.JobId ||
                  job.Type != "external_posts_sync"))
