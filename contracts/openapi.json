@@ -2276,6 +2276,82 @@
         }
       }
     },
+    "/api/admin/instagram/posts/media/uploads": {
+      "post": {
+        "tags": [
+          "InstagramPublishing"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadTicket"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadTicket"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadTicket"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/instagram/posts/media/uploads/complete": {
+      "post": {
+        "tags": [
+          "InstagramPublishing"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadCompleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/instagram/posts/media/upload-links": {
       "post": {
         "tags": [
@@ -3800,82 +3876,6 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Vitreum.Social.SocialWebhookResult"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/instagram/posts/media/uploads": {
-      "post": {
-        "tags": [
-          "InstagramPublishing"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadTicket"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadTicket"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadTicket"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/instagram/posts/media/uploads/complete": {
-      "post": {
-        "tags": [
-          "InstagramPublishing"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadCompleteRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadResult"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadResult"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadResult"
                 }
               }
             }
@@ -5633,6 +5633,20 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.InstagramMediaUploadCompleteRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uploadId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramMediaUploadLinkFile": {
         "type": "object",
         "properties": {
@@ -5703,6 +5717,69 @@
               "$ref": "#/components/schemas/Vitreum.Admin.InstagramMediaUploadLinkFile"
             },
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramMediaUploadRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string",
+            "nullable": true
+          },
+          "contentType": {
+            "type": "string",
+            "nullable": true
+          },
+          "size": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramMediaUploadResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.InstagramMediaUploadTicket": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "uploadUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresIn": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -8484,83 +8561,6 @@
           },
           "event": {
             "$ref": "#/components/schemas/Vitreum.Social.SocialInboundEventReceipt"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Admin.InstagramMediaUploadRequest": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "filename": {
-            "type": "string",
-            "nullable": true
-          },
-          "contentType": {
-            "type": "string",
-            "nullable": true
-          },
-          "size": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Admin.InstagramMediaUploadTicket": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true
-          },
-          "uploadUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "url": {
-            "type": "string",
-            "nullable": true
-          },
-          "expiresIn": {
-            "type": "number",
-            "format": "double"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Admin.InstagramMediaUploadCompleteRequest": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "uploadId": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Admin.InstagramMediaUploadResult": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "nullable": true
-          },
-          "url": {
-            "type": "string",
-            "nullable": true
-          },
-          "status": {
-            "type": "string",
-            "nullable": true
           }
         },
         "additionalProperties": false
