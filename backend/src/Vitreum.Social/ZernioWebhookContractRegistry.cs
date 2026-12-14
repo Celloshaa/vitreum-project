@@ -96,6 +96,32 @@ internal static class ZernioWebhookContractRegistry
                 new(c, d.Sync.SyncedAt.ToUniversalTime(), d.Sync.PostsUpdated))
         };
 
+    internal static IReadOnlyDictionary<string, (Type Delivery, string Reason)> QuarantineContracts { get; } =
+        new Dictionary<string, (Type, string)>(StringComparer.Ordinal)
+        {
+            ["sequence.enrolled"] = (typeof(SequenceEnrollmentDelivery), "provider_account_binding_unproven"),
+            ["sequence.exited"] = (typeof(SequenceEnrollmentDelivery), "provider_account_binding_unproven"),
+            ["workflow.run.started"] = (typeof(WorkflowRunDelivery), "provider_account_binding_unproven"),
+            ["workflow.run.completed"] = (typeof(WorkflowRunDelivery), "provider_account_binding_unproven"),
+            ["workflow.run.failed"] = (typeof(WorkflowRunDelivery), "provider_account_binding_unproven"),
+            ["webhook.test"] = (typeof(WebhookProbeDelivery), "provider_transport_probe")
+        };
+
+    internal static string QuarantineReason(string name, ReadOnlySpan<byte> delivery)
+    {
+        if (!QuarantineContracts.TryGetValue(name, out var contract))
+            return "unsupported_provider_event";
+        try
+        {
+            return JsonSerializer.Deserialize(delivery, contract.Delivery, WireOptions) is not null
+                ? contract.Reason : "provider_schema_drift";
+        }
+        catch (JsonException)
+        {
+            return "provider_schema_drift";
+        }
+    }
+
     private static ZernioWebhookContractEntry Map<TDelivery, TEvent>(
         Func<TDelivery, SocialEventContext, SocialInboundEvent, TEvent> map)
         where TDelivery : ZernioWebhookDelivery

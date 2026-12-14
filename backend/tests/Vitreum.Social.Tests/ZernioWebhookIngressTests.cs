@@ -219,6 +219,56 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         }
     }
     [Fact]
+    public async Task SignedUnroutableAutomationAndTransportEventsAreStrictlyValidatedAndRetained()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var workflow = $$"""
+            {"id":"{{Guid.NewGuid():N}}","event":"workflow.run.started","timestamp":"2026-12-14T02:03:00Z",
+             "profiles":[{"id":"profile","externalId":null}],"workflow":{"id":"workflow","name":"Welcome"},
+             "execution":{"id":"execution","status":"running"},"conversation":{"id":"conversation"},
+             "contact":null,"trigger":{"type":"inbound_message","text":"Hello"}
+            }
+            """;
+        var malformedWorkflow = $$"""
+            {"id":"{{Guid.NewGuid():N}}","event":"workflow.run.failed","timestamp":"2026-12-14T02:03:00Z",
+             "workflow":{"id":"workflow","name":"Welcome"},"execution":{"id":"execution","status":"failed","unmapped":true},
+             "conversation":null,"contact":null,"trigger":{"type":"inbound_message","text":"Hello"}
+            }
+            """;
+        var sequence = $$"""
+            {"id":"{{Guid.NewGuid():N}}","event":"sequence.exited","timestamp":"2026-12-14T02:03:00Z",
+             "sequence":{"id":"sequence","name":"Onboarding"},"contact":{"id":"customer"},
+             "enrollment":{"id":"enrollment"},"exitReason":"replied"}
+            """;
+        var probe = $$"""
+            {"id":"{{Guid.NewGuid():N}}","event":"webhook.test","timestamp":"2026-12-14T02:03:00Z","message":"Provider transport test"}
+            """;
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+        await AssertQuarantined(workflow, "provider_account_binding_unproven");
+        await AssertQuarantined(sequence, "provider_account_binding_unproven");
+        await AssertQuarantined(probe, "provider_transport_probe");
+        await AssertQuarantined(malformedWorkflow, "provider_schema_drift");
+
+        async Task AssertQuarantined(string json, string reason)
+        {
+            var body = Encoding.UTF8.GetBytes(json);
+            var result = await ingress.AcceptAsync(body, Sign(body), ct);
+            Assert.Equal(SocialWebhookDisposition.Quarantined, result.Disposition);
+            var receipt = Assert.IsType<SocialInboundEventReceipt>(result.Event);
+            Assert.Null(receipt.TenantId);
+            Assert.Null(receipt.ProviderAccountId);
+            Assert.Equal(receipt, (await ingress.AcceptAsync(body, Sign(body), ct)).Event);
+            using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            var row = await db.InboundEvents.AsNoTracking().SingleAsync(item => item.Id == receipt.IngressId, ct);
+            Assert.Equal("failed", row.ProcessingState);
+            Assert.Equal(reason, row.ProcessingErrorCode);
+            Assert.Equal(body, row.PayloadBody);
+            await uow.CompleteAsync(ct);
+        }
+    }
+
+    [Fact]
     public async Task LedgerSuppressesDuplicateAndAmbiguousWritesAndRejectsChangedIntent()
     {
         var ct = TestContext.Current.CancellationToken; var account = await CreateConnectedAccountAsync(ct);

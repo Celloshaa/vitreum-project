@@ -111,10 +111,9 @@ describe("DashboardPage", () => {
     if (!analytics) throw new Error("Missing Instagram analytics disclosure");
     analytics.open = true;
     fireEvent(analytics, new Event("toggle"));
-    await screen.findByRole("option", { name: "likes" });
-    const list = screen.getByLabelText("Metrics");
-    if (!(list instanceof HTMLSelectElement)) throw new Error("Missing metric selector");
-    list.options[0].selected = true;
+    const choice = await screen.findByRole("option", { name: "likes" });
+    if (!(choice instanceof HTMLOptionElement)) throw new Error("Missing metric option");
+    choice.selected = true;
     fireEvent.change(screen.getByLabelText("From date"), { target: { value: "2026-12-01" } });
     fireEvent.change(screen.getByLabelText("Time period"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Attribute interactions by"), { target: { value: "1" } });
