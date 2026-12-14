@@ -17,11 +17,22 @@ const health = vi.hoisted(() => ({
     features: [{ name: "Comments", available: true, options: ["reply", "moderate"] }]
   })
 }));
+const metrics = vi.hoisted(() => ({
+  catalog: vi.fn().mockResolvedValue([{ area: "accounts", metrics: [{ name: "likes", description: "Likes on posts", unit: "count" }] }]),
+  account: vi.fn().mockResolvedValue({
+    from: "2026-12-01", to: "2026-12-10", items: [{ date: "2026-12-01", values: [{ name: "likes", value: 9 }] }]
+  })
+}));
 
 vi.mock("@/api/instagramAccountHealth", () => ({
   getInstagramAccountHealth: health.stored,
   checkInstagramAccountHealth: health.live,
   getInstagramAccountCapabilities: health.capabilities
+}));
+
+vi.mock("@/api/instagramMetrics", () => ({
+  getInstagramMetricCatalog: metrics.catalog,
+  getInstagramAccountMetrics: metrics.account
 }));
 
 const hooks = {
@@ -92,6 +103,24 @@ describe("DashboardPage", () => {
     fireEvent(capabilities, new Event("toggle"));
     expect(await screen.findByText("Post types reel, story")).toBeInTheDocument();
     expect(screen.getByText("reply, moderate")).toBeInTheDocument();
+  });
+
+  it("requests bound Instagram account analytics with the selected date and grouping", async () => {
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>);
+    const analytics = screen.getByText("Instagram analytics").closest("details");
+    if (!analytics) throw new Error("Missing Instagram analytics disclosure");
+    analytics.open = true;
+    fireEvent(analytics, new Event("toggle"));
+    await screen.findByRole("option", { name: "likes" });
+    const list = screen.getByLabelText("Metrics");
+    if (!(list instanceof HTMLSelectElement)) throw new Error("Missing metric selector");
+    list.options[0].selected = true;
+    fireEvent.change(screen.getByLabelText("From date"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("Time period"), { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText("Attribute interactions by"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Load account metrics" }));
+    expect(await screen.findByText("9")).toBeInTheDocument();
+    expect(metrics.account).toHaveBeenLastCalledWith({ from: "2026-12-01", metrics: "likes", period: 1, group: 0, attribution: 1 });
   });
 
   it("turns provider capacity failures into a business-facing connection message", () => {

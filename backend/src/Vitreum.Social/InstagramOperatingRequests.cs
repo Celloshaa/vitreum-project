@@ -53,8 +53,13 @@ public sealed record CommentAutomations(string? Search = null) : InstagramRead;
 public sealed record CommentAutomation(string AutomationId, bool IncludeKeywordMisses = false) : InstagramRead;
 public enum InstagramAutomationRunStatus { Live, Paused, Completed, Exited, Failed }
 public sealed record CommentAutomationRuns(string AutomationId, InstagramAutomationRunStatus? Status = null) : InstagramRead;
-public sealed record MetricCatalog() : InstagramRead;
-public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
+public enum InstagramMetricArea { Accounts, Posts, Insights, Inbox }
+public enum InstagramMetricPeriod { Total, Day, Week, Month }
+public enum InstagramAccountMetricGroup { Account, Platform, None }
+public enum InstagramMetricAttribution { Publish, Received }
+public sealed record MetricCatalog(InstagramMetricArea? Area = null) : InstagramRead;
+public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null, IReadOnlyList<string>? Metrics = null,
+    InstagramMetricPeriod? Period = null, InstagramAccountMetricGroup? Group = null, InstagramMetricAttribution? Attribution = null) : InstagramRead;
 public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null) : InstagramRead;
 public sealed record Insights(DateOnly? From = null, DateOnly? To = null) : InstagramRead;
 public sealed record InboxMetrics(DateOnly? From = null, DateOnly? To = null) : InstagramRead;

@@ -276,7 +276,14 @@ internal sealed partial class ZernioOperatingPort
         }
         if (request is CollaborationInvites or HashtagPosts)
             query["limit"] = Math.Min(page.Size, 50).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        if (request is AccountMetrics a) { query["fromDate"] = a.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = a.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
+        if (request is MetricCatalog { Area: { } area })
+        {
+            if (!Enum.IsDefined(area))
+                throw Refused("instagram_metric_invalid_query");
+            query["entity"] = area.ToString().ToLowerInvariant();
+        }
+        if (request is AccountMetrics accountMetrics)
+            ApplyAccountMetricFilters(accountMetrics, query);
         if (request is PostMetrics p) { query["postId"] = p.PostId; query["fromDate"] = p.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = p.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is Insights i) { query["fromDate"] = i.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = i.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
         if (request is InboxMetrics inbox) { query["fromDate"] = inbox.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); query["toDate"] = inbox.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
@@ -346,6 +353,11 @@ internal sealed partial class ZernioOperatingPort
                     throw Refused("instagram_account_scope_mismatch");
             }
             var projected = ProjectResponse(mapped.Operation, response);
+            if (request is AccountMetrics &&
+                projected.RequirePayload<InstagramProviderGetAccountMetricsResponse>().Data.Any(row =>
+                    row.AccountId is not null && row.AccountId != accountId || row.ProfileId is not null && row.ProfileId != profileId ||
+                    row.Platform is not null && row.Platform != "instagram"))
+                throw Refused("instagram_metrics_scope_mismatch");
             if (request is ExternalPosts &&
                 projected.RequirePayload<InstagramProviderListExternalPostsResponse>().Data.Any(post => post.Platform != "instagram"))
                 throw Refused("instagram_external_post_scope_mismatch");
@@ -500,6 +512,29 @@ internal sealed partial class ZernioOperatingPort
                 query["order"] = mentions.OldestFirst ? "asc" : null;
                 break;
         }
+    }
+
+    private static void ApplyAccountMetricFilters(AccountMetrics request, Dictionary<string, string?> query)
+    {
+        var maximumDays = request.Attribution == InstagramMetricAttribution.Received ? 92 : 366;
+        if ((request.From is { } from && request.To is { } to &&
+             (from > to || to.DayNumber - from.DayNumber >= maximumDays)) ||
+            (request.Period is { } period && !Enum.IsDefined(period)) ||
+            (request.Group is { } group && !Enum.IsDefined(group)) ||
+            (request.Attribution is { } attribution && !Enum.IsDefined(attribution)) ||
+            request.Metrics is { Count: > 64 } ||
+            request.Metrics?.Any(name => string.IsNullOrEmpty(name) || name.Length > 64 ||
+                name.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch != '_')) == true)
+            throw Refused("instagram_metric_invalid_query");
+
+        // Account and profile are mutually exclusive. The platform option only applies to profile scope.
+        query.Remove("platform");
+        query["fromDate"] = request.From?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        query["toDate"] = request.To?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        query["metrics"] = request.Metrics is { Count: > 0 } ? string.Join(',', request.Metrics.Distinct(StringComparer.Ordinal)) : null;
+        query["granularity"] = request.Period?.ToString().ToLowerInvariant();
+        query["groupBy"] = request.Group?.ToString().ToLowerInvariant();
+        query["attribution"] = request.Attribution?.ToString().ToLowerInvariant();
     }
 
     private static InstagramProviderResult ProjectResponse(string operationId, JsonElement response)

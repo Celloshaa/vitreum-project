@@ -13142,8 +13142,8 @@
       "path": "/metrics/accounts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "status": "implemented",
+      "reason": "The connected customer can report account metrics with optional metric names, date bounds, period, attribution, aggregation and pagination. The account ID fixes the tenant and Instagram scope.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountMetrics"
@@ -13155,9 +13155,12 @@
           "entryPoint": "AccountMetrics"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMetricsController.Account via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram analytics → Load account metrics",
+      "tests": [
+        "SocialTransportTests.AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "query.accountId",
@@ -13165,9 +13168,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated account ids, up to 25.",
-          "providerDescription": "Comma-separated account ids, up to 25."
+          "status": "implemented",
+          "reason": "The connected tenant account supplies the provider identifier.",
+          "providerDescription": "Comma-separated account ids, up to 25.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.profileId",
@@ -13175,9 +13179,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "One profile id.",
-          "providerDescription": "One profile id."
+          "status": "implemented_equivalent",
+          "reason": "The Social operating plane selects one current connected Instagram account per tenant. Profile aggregates over other provider accounts are outside the tenant's Instagram binding.",
+          "providerDescription": "One profile id.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.metrics",
@@ -13185,9 +13190,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated metric names from the catalog. Defaults to every metric. Names: followers, followersGrowth, followersGrowthPercent, following, mediaCount, videoCount, tweetCount, postsCount, listedCount, pinCount, boardCount, monthlyViews, channelViews, profileLikes, impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, postCount.",
-          "providerDescription": "Comma-separated metric names from the catalog. Defaults to every metric. Names: followers, followersGrowth, followersGrowthPercent, following, mediaCount, videoCount, tweetCount, postsCount, listedCount, pinCount, boardCount, monthlyViews, channelViews, profileLikes, impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, postCount."
+          "status": "implemented",
+          "reason": "The customer's metric selection is passed as validated provider metric names.",
+          "providerDescription": "Comma-separated metric names from the catalog. Defaults to every metric. Names: followers, followersGrowth, followersGrowthPercent, following, mediaCount, videoCount, tweetCount, postsCount, listedCount, pinCount, boardCount, monthlyViews, channelViews, profileLikes, impressions, reach, likes, comments, shares, saves, clicks, views, engagement, engagementRate, postCount.",
+          "vitreumField": "AccountMetrics.Metrics"
         },
         {
           "field": "query.groupBy",
@@ -13195,9 +13201,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "Comma-separated groupings from the catalog, at most 2. Values: account, platform, none.",
-          "providerDescription": "Comma-separated groupings from the catalog, at most 2. Values: account, platform, none."
+          "status": "implemented",
+          "reason": "Supports account, platform and total groupings. Account and platform are each constant within a bound account.",
+          "providerDescription": "Comma-separated groupings from the catalog, at most 2. Values: account, platform, none.",
+          "vitreumField": "AccountMetrics.Group"
         },
         {
           "field": "query.fromDate",
@@ -13206,9 +13213,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "First day of the window, YYYY-MM-DD, inclusive.",
-          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive."
+          "status": "implemented",
+          "reason": "Uses the first day of the selected inclusive report window.",
+          "providerDescription": "First day of the window, YYYY-MM-DD, inclusive.",
+          "vitreumField": "AccountMetrics.From"
         },
         {
           "field": "query.toDate",
@@ -13217,9 +13225,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "format": "date"
           },
-          "status": "missing_must_implement",
-          "reason": "Last day of the window, YYYY-MM-DD, inclusive.",
-          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive."
+          "status": "implemented",
+          "reason": "Uses the last day of the inclusive report window, validating 366 days or 92 days for received attribution.",
+          "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive.",
+          "vitreumField": "AccountMetrics.To"
         },
         {
           "field": "query.platform",
@@ -13244,9 +13253,10 @@
               "slack"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Only with profileId.",
-          "providerDescription": "Only with profileId."
+          "status": "implemented_equivalent",
+          "reason": "The bound account already identifies Instagram. The provider accepts platform only with profile scope.",
+          "providerDescription": "Only with profileId.",
+          "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         },
         {
           "field": "query.granularity",
@@ -13259,9 +13269,10 @@
               "month"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "total: one row per group for the whole range. day, week (from Monday) or month: one row per group and period.",
-          "providerDescription": "total: one row per group for the whole range. day, week (from Monday) or month: one row per group and period."
+          "status": "implemented",
+          "reason": "The typed total, day, week and month selections map to provider granularity.",
+          "providerDescription": "total: one row per group for the whole range. day, week (from Monday) or month: one row per group and period.",
+          "vitreumField": "AccountMetrics.Period"
         },
         {
           "field": "query.attribution",
@@ -13272,9 +13283,10 @@
               "received"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "publish: each post counts on the day it was published. received: each interaction counts on the day it arrived, ranges up to 92 days.",
-          "providerDescription": "publish: each post counts on the day it was published. received: each interaction counts on the day it arrived, ranges up to 92 days."
+          "status": "implemented",
+          "reason": "Supports post publication and interaction receipt attribution.",
+          "providerDescription": "publish: each post counts on the day it was published. received: each interaction counts on the day it arrived, ranges up to 92 days.",
+          "vitreumField": "AccountMetrics.Attribution"
         },
         {
           "field": "query.limit",
@@ -13282,9 +13294,10 @@
             "type": "integer",
             "maximum": 100
           },
-          "status": "missing_must_implement",
-          "reason": "Rows per page, 1 to 100. Defaults to 50.",
-          "providerDescription": "Rows per page, 1 to 100. Defaults to 50."
+          "status": "implemented",
+          "reason": "The Admin endpoint validates 1 through 100 rows.",
+          "providerDescription": "Rows per page, 1 to 100. Defaults to 50.",
+          "vitreumField": "SocialPageRequest.Size"
         },
         {
           "field": "query.cursor",
@@ -13292,9 +13305,10 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "pagination.nextCursor of the previous page, sent with the same query.",
-          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query."
+          "status": "implemented",
+          "reason": "The provider continuation is carried unchanged.",
+          "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
+          "vitreumField": "SocialPageRequest.Cursor"
         }
       ]
     },
@@ -14942,7 +14956,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "missing_must_implement",
-      "reason": "Provider operation exists. The committed customer invocation and full payload mapping have not both been proven.",
+      "reason": "Customers can inspect the Instagram Social metric catalogs. The separate Ads and Tracking catalog areas still lack their authorized domain paths.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMetricsCatalog"
@@ -14954,9 +14968,12 @@
           "entryPoint": "MetricCatalog"
         }
       ],
-      "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": null,
-      "tests": [],
+      "adminReachability": "InstagramMetricsController.Catalog via AdminInstagramOperations",
+      "productReachability": "Dashboard → Instagram analytics → Metric definitions",
+      "tests": [
+        "SocialTransportTests.AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics",
+        "DashboardPage.test.tsx"
+      ],
       "payload": [
         {
           "field": "query.entity",
@@ -14975,8 +14992,9 @@
             ]
           },
           "status": "missing_must_implement",
-          "reason": "Only this entity.",
-          "providerDescription": "Only this entity."
+          "reason": "Supports account, post, live insights and inbox catalogs. Ads and tracking catalog entries still need approved domain paths.",
+          "providerDescription": "Only this entity.",
+          "vitreumField": "MetricCatalog.Area"
         },
         {
           "field": "query.platform",
@@ -15005,9 +15023,10 @@
               "applovin"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Only the metrics, groupings and includes this platform reports.",
-          "providerDescription": "Only the metrics, groupings and includes this platform reports."
+          "status": "implemented",
+          "reason": "The catalog is filtered to the platform of the bound Instagram account.",
+          "providerDescription": "Only the metrics, groupings and includes this platform reports.",
+          "vitreumField": "InstagramRead"
         }
       ]
     },

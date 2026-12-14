@@ -13,6 +13,7 @@ import {
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { InstagramAccountHealth } from "@/features/instagram/InstagramAccountHealth";
+import { InstagramMetrics } from "@/features/instagram/InstagramMetrics";
 
 function connectionMessage(error: unknown) {
   if (error instanceof AppError && error.code === "social.provider_billing_required") {
@@ -101,6 +102,7 @@ export default function DashboardPage() {
             ) : null}
 
             {connected && <InstagramAccountHealth key={instagram.data?.username} username={instagram.data?.username} />}
+            {connected && <InstagramMetrics key={`metrics-${instagram.data?.username ?? ""}`} username={instagram.data?.username} />}
 
             {connected ? (
               <p className="text-sm leading-6 text-foreground/65">

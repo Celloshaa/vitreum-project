@@ -296,6 +296,43 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""
+                    {"data":[{"date":"2026-12-01","accountId":"mine","platform":"instagram","profileId":"profile","username":"shop",
+                               "metrics":{"postCount":2,"likes":9}}],
+                     "pagination":{"nextCursor":null,"hasMore":false},
+                     "meta":{"entity":"accounts","granularity":"day","groupBy":"account","attribution":"received",
+                             "fromDate":"2026-12-01","toDate":"2026-12-06","stale":false,"staleSince":null}}
+                    """)
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var start = new DateOnly(2026, 12, 1);
+        var query = new AccountMetrics(start, start.AddDays(5), ["postCount", "likes"], InstagramMetricPeriod.Day,
+            InstagramAccountMetricGroup.Account, InstagramMetricAttribution.Received);
+        var invalid = Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("mine", "profile", query with { To = start.AddDays(92) }, new()));
+        Assert.Equal("instagram_metric_invalid_query", invalid.Code);
+        Assert.Equal(0, handler.Calls);
+
+        var result = adapter.Read("mine", "profile", query, new()).RequirePayload<InstagramProviderGetAccountMetricsResponse>();
+        Assert.Equal(9m, Assert.Single(result.Data).Metrics["likes"]);
+        Assert.Contains("accountId=mine", handler.Path);
+        Assert.DoesNotContain("platform=", handler.Path);
+        Assert.DoesNotContain("profileId=", handler.Path);
+        Assert.Contains("granularity=day", handler.Path);
+        Assert.Contains("attribution=received", handler.Path);
+        Assert.Contains("groupBy=account", handler.Path);
+        Assert.Contains("metrics=postCount%2Clikes", handler.Path);
+        Assert.Contains("fromDate=2026-12-01", handler.Path);
+    }
+
+    [Fact]
     public void MediaInspectionPostsTheUrlAndProjectsTheProviderDecision()
     {
         var handler = new Handler
