@@ -14,7 +14,8 @@ it("loads real connection state and preserves filters across empty paginated res
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><InstagramConnections /></QueryClientProvider>);
   expect(detail).not.toHaveBeenCalled();
   const summary = screen.getByText("Instagram connection details");
-  const element = summary.closest("details")!;
+  const element = summary.closest("details");
+  if (!element) throw new Error("Connection details disclosure is missing");
   element.open = true;
   fireEvent(element, new Event("toggle"));
   expect(await screen.findByText("@shop · connected · reconnect required")).toBeInTheDocument();
