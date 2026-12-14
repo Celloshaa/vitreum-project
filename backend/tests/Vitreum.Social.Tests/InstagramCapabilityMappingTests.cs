@@ -170,7 +170,7 @@ public sealed class InstagramCapabilityMappingTests
             JsonSerializer.Serialize(create.Body, ZernioV2Client.JsonOptions)))
         {
             Assert.Equal("post-1", body.RootElement.GetProperty("postId").GetString());
-            Assert.Equal("account-1", body.RootElement.GetProperty("accountId").GetString());
+            Assert.False(body.RootElement.TryGetProperty("accountId", out _));
             Assert.Equal(7, body.RootElement.GetProperty("trackingDays").GetInt32());
         }
 
