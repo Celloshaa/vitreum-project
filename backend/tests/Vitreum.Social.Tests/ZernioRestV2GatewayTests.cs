@@ -10,6 +10,46 @@ namespace Vitreum.Social.Tests;
 public sealed class ZernioRestV2GatewayTests
 {
     [Fact]
+    public void OperatorPublishingKeepsNativeAnnotationsInsideProviderBoundaryAndChecksDestination()
+    {
+        const string post = """
+            {"id":"editable","status":"draft","title":null,"content":"Updated caption","contentNotRetained":false,
+             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"original-command",
+             "scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],
+             "mediaItems":[],"platforms":[{"id":"destination","accountId":"mine","profileId":"profile","status":"pending",
+             "scheduledFor":null,"publishedAt":null,"platformPostId":null,"platformPostUrl":null,"customContent":null,
+             "customMedia":[],"error":null,"publishAttempts":0,"publishRetries":0,"removedFromPlatformAt":null,"platformError":null,"deferral":null,
+             "platform":"instagram"}],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}
+            """;
+        const string request = """
+            {"profileId":"profile","platforms":[{"platform":"instagram","accountId":"mine"}],
+             "content":"caption","isDraft":true,"metadata":{"campaign":{"id":"campaign-42","approved":true}}}
+            """;
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.Created, post);
+        f.Handler.Enqueue(HttpStatusCode.OK, post);
+        f.Handler.Enqueue(HttpStatusCode.OK, post);
+        f.Handler.Enqueue(HttpStatusCode.OK, """{"valid":true,"issues":[],"destinations":[{"platform":"instagram","accountId":"mine","characters":{"count":7,"limit":2200},"tiktokDirectPost":null}]}""");
+        var create = JsonSerializer.Deserialize<InstagramProviderCreatePostRequest>(request, ZernioV2Client.JsonOptions)!;
+        Assert.Equal("editable", f.Gateway.CreateInstagramPostDefinition("profile", "mine", create, "operator-post").RequirePayload<InstagramProviderPost>().Id);
+        Assert.Throws<ArgumentException>(() => f.Gateway.CreateInstagramPostDefinition("profile", "other", create, "foreign"));
+        var patch = new InstagramProviderUpdatePostRequest { Metadata = create.Metadata };
+        Assert.Equal("editable", f.Gateway.UpdateInstagramPostDefinition("profile", "mine", "editable", patch, "operator-patch").RequirePayload<InstagramProviderPost>().Id);
+        Assert.True(f.Gateway.ValidateInstagramPostDefinition("profile", "mine",
+            JsonSerializer.Deserialize<InstagramProviderValidatePostRequest>(request, ZernioV2Client.JsonOptions)!).RequirePayload<InstagramProviderPostValidation>().Valid);
+        foreach (var index in new[] { 0, 2, 3 })
+        {
+            using var body = JsonDocument.Parse(f.Handler.Requests[index].Body!);
+            Assert.Equal("campaign-42", body.RootElement.GetProperty("metadata").GetProperty("campaign").GetProperty("id").GetString());
+        }
+        Assert.Equal("operator-post", f.Handler.Requests[0].IdempotencyKey);
+        Assert.Equal("operator-patch", f.Handler.Requests[2].IdempotencyKey);
+        f.Handler.Enqueue(HttpStatusCode.OK, post.Replace("\"profileId\":\"profile\"", "\"profileId\":\"foreign\"", StringComparison.Ordinal));
+        Assert.Equal("post_scope_mismatch", Assert.Throws<ZernioGatewayException>(() =>
+            f.Gateway.UpdateInstagramPostDefinition("profile", "mine", "editable", patch, "foreign-scope")).ProviderCode);
+    }
+
+    [Fact]
     public void CreateProfileUsesV2BearerAuthAndStableIdempotencyHeader()
     {
         var fixture = CreateFixture();

@@ -13,10 +13,8 @@ The current provider contract confirms Facebook Login restrictions on sounds, co
 | Matrix status | Operations |
 | --- | ---: |
 | deferred_outside_instagram_plan | 33 |
-| implemented | 135 |
-| missing_must_implement | 12 |
+| implemented | 165 |
 | not_instagram | 26 |
-| provider_operator_not_customer | 18 |
 | provider_restricted | 3 |
 
 The customer paths include the publishing composer, hashtag and Reel audio discovery, collaboration invites, post review, organic comments, and the Instagram inbox. The inbox path covers conversation search, message search, interactive replies, download-link refresh, reactions, archive, reopen, read receipts, and messaging-profile settings. Organic comment moderation respects the provider’s per-comment affordances. The publishing history offers retry on the existing Instagram destination, permanent hide, removal of unpublished provider posts, and comment controls on published posts. The provider says removing a live Instagram post returns HTTP 400, even though its shared request enum includes Instagram. Customers can inspect the bytes behind a public media URL before publishing, with Instagram size-limit feedback. The inbox additionally supports tag filters, oldest-first sorting, unread and total counts, and an Admin incremental read. Inbox ad attribution still needs a typed projection. Meta ad comments are still open.
@@ -61,3 +59,12 @@ Automation diagnostics checkpoint (2026-12-14): `listAutomations`, `getAutomatio
 ## Backend-only continuation evidence — 2026-12-15
 
 Hosted backend run **49510882298** passed at `2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8`, following green run **49510067552**. This records typed mapping and representative backend behavior, not live operational acceptance. The expanded workspace configuration/usage batch is pending separate evidence. Frontend and Advanced Browser were not changed. See `FRONTEND_WORK_REGISTER.md` for retained UI and later UI scope.
+
+
+## Backend coverage candidate — 2026-12-15
+
+All 165 usable reviewed operations now have executable backend mappings. The final focused hosted gate is pending; these counts do not claim live acceptance. All 33 previously deferred operations remain deferred. Shared messaging fields restricted to other platforms and media requiring a separate Drive connection are explicitly classified at payload level. Provider-native post metadata is available only through the existing host-authorized gateway boundary (`ZernioGateway.PublishingAdministration.cs`); it is not a canonical Social data bag. Customer/AI publishing continues through `IInstagramOperatingPlane`, with typed visibility, external correlation, schedule clearing and existing complete Instagram options. OAuth/domain diagnostics retain the complete generated typed response, rather than silently dropping fields.
+
+The remaining frontend phase is recorded in `FRONTEND_WORK_REGISTER.md` and remains deferred. No browser source or frontend was changed. Organic inbound acceptance, real mobile Instagram acceptance and off-host restore remain open; neither canonical task is complete.
+
+`getJobResult` was explicitly checked against the current official OpenAPI: `GET /jobs/{jobId}/result` is restricted to successful `metric_report` jobs under `ads:read`/`ads:write`, and rejects other job types with 409. It is not a general post/import/automation result reader. Those results are returned by the existing `getJob` path. The separately connected Meta Ads reporting surface remains outside this Instagram plan; no misleading generic job-result mapping was added. Ref: https://zernio.com/openapi-v2.json — operationId=getJobResult.

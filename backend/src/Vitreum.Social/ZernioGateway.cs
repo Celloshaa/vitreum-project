@@ -359,7 +359,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             dto.Pagination.HasMore);
     }
 
-    // Zernio: createOAuthApp — POST /connections/oauth-apps.
+    // Zernio: createOAuthApp — POST /connections/oauth-apps. Registers a custom Meta OAuth app and secret.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=createOAuthApp
     public ZernioOAuthApp CreateOAuthApp(ZernioOAuthAppWrite request)
@@ -372,7 +372,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             request));
     }
 
-    // Zernio: getOAuthApp — GET /connections/oauth-apps/{appId}.
+    // Zernio: getOAuthApp — GET /connections/oauth-apps/{appId}. Reads app configuration and validation diagnostics.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=getOAuthApp
     public ZernioOAuthApp GetOAuthApp(string appId) =>
@@ -381,7 +381,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             $"/connections/oauth-apps/{Uri.EscapeDataString(appId)}",
             "getOAuthApp"));
 
-    // Zernio: updateOAuthApp — PATCH /connections/oauth-apps/{appId}.
+    // Zernio: updateOAuthApp — PATCH /connections/oauth-apps/{appId}. Rotates app credentials or updates label, scopes and callback policy.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=updateOAuthApp
     public ZernioOAuthApp UpdateOAuthApp(string appId, ZernioOAuthAppUpdate request) =>
@@ -391,7 +391,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             "updateOAuthApp",
             request));
 
-    // Zernio: createOAuthAppCheck — POST /connections/oauth-apps/{appId}/checks.
+    // Zernio: createOAuthAppCheck — POST /connections/oauth-apps/{appId}/checks. Validates credentials, scopes and webhook readiness.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=createOAuthAppCheck
     public ZernioOAuthApp CheckOAuthApp(string appId) =>
@@ -400,7 +400,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             $"/connections/oauth-apps/{Uri.EscapeDataString(appId)}/checks",
             "createOAuthAppCheck"));
 
-    // Zernio: deleteOAuthApp — DELETE /connections/oauth-apps/{appId}.
+    // Zernio: deleteOAuthApp — DELETE /connections/oauth-apps/{appId}. Removes a custom OAuth app registration.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=deleteOAuthApp
     public void DeleteOAuthApp(string appId) =>
@@ -475,7 +475,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             dto.Pagination.HasMore);
     }
 
-    // Zernio: createConnectionDomain — POST /connections/domains.
+    // Zernio: createConnectionDomain — POST /connections/domains. Registers a branded Connect hostname and returns DNS requirements.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=createConnectionDomain
     public ZernioConnectionDomain CreateConnectionDomain(string hostname) =>
@@ -485,7 +485,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             "createConnectionDomain",
             new { hostname }));
 
-    // Zernio: getConnectionDomain — GET /connections/domains/{domainId}.
+    // Zernio: getConnectionDomain — GET /connections/domains/{domainId}. Reads domain ownership and activation diagnostics.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=getConnectionDomain
     public ZernioConnectionDomain GetConnectionDomain(string domainId) =>
@@ -494,7 +494,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             $"/connections/domains/{Uri.EscapeDataString(domainId)}",
             "getConnectionDomain"));
 
-    // Zernio: updateConnectionDomain — PATCH /connections/domains/{domainId}.
+    // Zernio: updateConnectionDomain — PATCH /connections/domains/{domainId}. Enables or disables Connect on an owned domain.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=updateConnectionDomain
     public ZernioConnectionDomain UpdateConnectionDomain(string domainId, bool connectEnabled) =>
@@ -504,7 +504,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             "updateConnectionDomain",
             new { connectEnabled }));
 
-    // Zernio: createConnectionDomainCheck — POST /connections/domains/{domainId}/checks.
+    // Zernio: createConnectionDomainCheck — POST /connections/domains/{domainId}/checks. Rechecks DNS ownership and activation.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=createConnectionDomainCheck
     public ZernioConnectionDomain CheckConnectionDomain(string domainId) =>
@@ -513,7 +513,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             $"/connections/domains/{Uri.EscapeDataString(domainId)}/checks",
             "createConnectionDomainCheck"));
 
-    // Zernio: deleteConnectionDomain — DELETE /connections/domains/{domainId}.
+    // Zernio: deleteConnectionDomain — DELETE /connections/domains/{domainId}. Removes a custom Connect domain registration.
     // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
     // Ref: https://zernio.com/openapi-v2.json — operationId=deleteConnectionDomain
     public void DeleteConnectionDomain(string domainId) =>
@@ -685,7 +685,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             dto.ConnectEnabled,
             dto.OwnershipVerified,
             dto.Records.Select(static record =>
-                new ZernioDnsRecord(record.Type, record.Name, record.Host, record.Value)).ToArray(), dto);
+                new ZernioDnsRecord(record.Type.Value, record.Name, record.Host, record.Value)).ToArray(), dto);
 
     private static void EnsureInstagram(string platform, string resource)
     {

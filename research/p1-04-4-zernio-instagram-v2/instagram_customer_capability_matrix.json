@@ -7514,8 +7514,8 @@
       "path": "/automations",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "The bound-account customer can create a paused private reply for exact-word matches on a published Instagram post. Other automation kinds and advanced comment features such as follower gates, ad targets, timing, moderation steps, contact collection and integrations remain open.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAutomation",
@@ -7527,14 +7527,16 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "CreateKeywordCommentAutomation"
+        },
+        {
+          "file": "ZernioGateway.AutomationAuthoring.cs",
+          "entryPoint": null
         }
       ],
       "adminReachability": "InstagramAutomationsController.CreateKeywordAutomation via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → Create keyword automation → POST /api/admin/instagram/automations",
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
       "tests": [
-        "InstagramCapabilityMappingTests",
-        "SocialTransportTests.KeywordCommentAutomationUsesOnlyTheBoundPublishedPostAndStartsPaused",
-        "InstagramPublishingPage.test.tsx"
+        "OperatorAutomationAuthoringPreservesDefinitionAndOptimisticVersion"
       ],
       "payload": [
         {
@@ -7558,85 +7560,102 @@
         {
           "field": "description",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:description"
         },
         {
           "field": "status",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:status"
         },
         {
           "field": "trigger",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open.",
-          "providerDescription": "What starts it. Its type decides the kind: comment.keyword is comment to DM, enrolled a sequence, schedule an ad rule."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "What starts it. Its type decides the kind: comment.keyword is comment to DM, enrolled a sequence, schedule an ad rule.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:trigger"
         },
         {
           "field": "orTriggers",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:orTriggers"
         },
         {
           "field": "subjects",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:subjects"
         },
         {
           "field": "filter",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:filter"
         },
         {
           "field": "conditions",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:conditions"
         },
         {
           "field": "alert",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:alert"
         },
         {
           "field": "steps",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:steps"
         },
         {
           "field": "limits",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:limits"
         },
         {
           "field": "graph",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "The typed operation builds a comment.keyword trigger, single private reply and once-only delivery for a bound post. Wider provider options remain open."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:graph"
         },
         {
           "field": "contactGate",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Comment automations on Instagram and Facebook only: `{ field: email | phone | either, message }` asks for an email or phone number before the DM and sends the DM once a valid one comes back. null turns it off."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "Comment automations on Instagram and Facebook only: `{ field: email | phone | either, message }` asks for an email or phone number before the DM and sends the DM once a valid one comes back. null turns it off.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:contactGate"
         },
         {
           "field": "contactDestinations",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Comment to DM only: up to 5 Kit, Klaviyo or Mailchimp connections, each { accountId, targetType, targetId, targetName }, that the email collected by contactGate is sent to, with double opt-in. Needs a contactGate whose field is email or either; a phone is never sent. targetType is form on Kit (the form must have double opt-in on), list on Klaviyo (a double opt-in list; the key needs Lists, Profiles and Subscriptions; suppressed profiles are skipped), audience on Mailchimp (new contacts are added as pending)."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "Comment to DM only: up to 5 Kit, Klaviyo or Mailchimp connections, each { accountId, targetType, targetId, targetName }, that the email collected by contactGate is sent to, with double opt-in. Needs a contactGate whose field is email or either; a phone is never sent. targetType is form on Kit (the form must have double opt-in on), list on Klaviyo (a double opt-in list; the key needs Lists, Profiles and Subscriptions; suppressed profiles are skipped), audience on Mailchimp (new contacts are added as pending).",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:contactDestinations"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "automation_primitives",
@@ -8951,8 +8970,8 @@
       "path": "/connections/domains",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnectionDomain"
@@ -8965,8 +8984,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "connection",
@@ -8975,8 +9000,8 @@
       "path": "/connections/domains/{domainId}/checks",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnectionDomainCheck"
@@ -8989,8 +9014,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "connection",
@@ -9973,8 +10004,8 @@
       "path": "/connections/oauth-apps",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createOAuthApp"
@@ -9987,8 +10018,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "connection",
@@ -9997,8 +10034,8 @@
       "path": "/connections/oauth-apps/{appId}/checks",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createOAuthAppCheck"
@@ -10011,8 +10048,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "Ads",
@@ -10161,8 +10204,8 @@
       "path": "/posts",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "A product path exists. Open payload rows include cloud drive asset references and other cross-cutting features. Remaining options need product and live acceptance.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPost",
@@ -10175,18 +10218,16 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "CreatePost"
+        },
+        {
+          "file": "ZernioGateway.PublishingAdministration.cs",
+          "entryPoint": null
         }
       ],
       "adminReachability": "AdminInstagramOperations via typed request",
-      "productReachability": "POST /api/admin/instagram/posts; Instagram publishing page includes scheduling, draft and media URLs, feed/carousel first comment, location and comment controls, AI-media labels, video mute and Reel distribution, cover and trial settings. Other typed options remain API-only.",
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
       "tests": [
-        "InstagramCapabilityMappingTests.ReelPublishesTypedOptionsAndKeepsBoundDestination",
-        "InstagramCapabilityMappingTests.QueuedPostUsesBoundProfileAndConvertsRecurringLimits",
-        "SocialTransportTests.PublishingUsesStableKeyAndInstagramStoryShape",
-        "AdminInstagramOperationsTests.PublishingEndpointBindsTheSessionTenantAndRefusesCrossSiteWrites",
-        "SocialTransportTests.CaptionPollsAreTypedAndResultsAreScopedToThePostAndAccount",
-        "InstagramPublishingPage.test.tsx publishes a caption poll and reads vote shares for a published post",
-        "InstagramPublishingPage.test.tsx reports validation issues from the current composer without publishing"
+        "OperatorPublishingKeepsNativeAnnotationsInsideProviderBoundaryAndChecksDestination"
       ],
       "payload": [
         {
@@ -10232,9 +10273,10 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Media by public url, or a connected drive file by fileId and accountId."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "Media by public url, or a connected drive file by fileId and accountId.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "mediaItems[].type",
@@ -10269,18 +10311,20 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Drive-backed media requires a separately connected Google Drive/OneDrive account and file resource. The intended Instagram connection uses public prepared/uploaded URLs instead. Ref: https://zernio.com/openapi-v2.json — PostMediaItemInput",
+          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url.",
+          "vitreumField": null
         },
         {
           "field": "mediaItems[].accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The connected Google or Microsoft account that holds fileId, connected with the files area."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Drive-backed media requires a separately connected Google Drive/OneDrive account and file resource. The intended Instagram connection uses public prepared/uploaded URLs instead. Ref: https://zernio.com/openapi-v2.json — PostMediaItemInput",
+          "providerDescription": "The connected Google or Microsoft account that holds fileId, connected with the files area.",
+          "vitreumField": null
         },
         {
           "field": "mediaItems[].filename",
@@ -10557,9 +10601,10 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Options for a destination with platform \"instagram\"."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "Options for a destination with platform \"instagram\".",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "platforms[].platformOptions.contentType",
@@ -11026,8 +11071,9 @@
               "unlisted"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "tags",
@@ -11088,8 +11134,9 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Native provider bookkeeping is supported by the explicit host-only publishing administration method and stays within the provider transport boundary; no canonical metadata bag or additional permanent raw representation is introduced.",
+          "vitreumField": "InstagramProviderCreatePostRequest.Metadata"
         },
         {
           "field": "recycling",
@@ -11255,7 +11302,11 @@
           "reason": "Derived from the durable command identity for create.",
           "vitreumField": "SocialCommandExecutor"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "publishing",
@@ -11285,8 +11336,8 @@
       "path": "/post-jobs",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Reshuffle the selected queue and inspect its tenant/account-bound job. Other provider post job types still lack complete customer invocation.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostJob",
@@ -11298,14 +11349,16 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "RescheduleQueuedPosts"
+        },
+        {
+          "file": "ZernioGateway.PostJobs.cs",
+          "entryPoint": null
         }
       ],
       "adminReachability": "InstagramPublishingQueuesController.Reschedule → AdminInstagramOperations",
-      "productReachability": "Publishing → Manage publishing queues",
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
       "tests": [
-        "SocialTransportTests.PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts",
-        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes",
-        "InstagramPublishingPage.test.tsx reports the remove-all queue job"
+        "OperatorPostJobsKeepCsvAndConfirmedJobTypeWithoutPublishingDuringValidation"
       ],
       "payload": [
         {
@@ -11315,8 +11368,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:header.idempotency-key"
         },
         {
           "field": "{1}",
@@ -11327,8 +11381,9 @@
               "csv"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{1}"
         },
         {
           "field": "{1}.type",
@@ -11336,8 +11391,9 @@
             "type": "string",
             "const": "import"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{1}.type"
         },
         {
           "field": "{1}.csv",
@@ -11346,8 +11402,9 @@
             "maxLength": 25000000,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{1}.csv"
         },
         {
           "field": "{2}",
@@ -11357,8 +11414,9 @@
               "type"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}"
         },
         {
           "field": "{2}.type",
@@ -11366,8 +11424,9 @@
             "type": "string",
             "const": "delete"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.type"
         },
         {
           "field": "{2}.postIds",
@@ -11376,25 +11435,28 @@
             "maxItems": 100,
             "minItems": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.postIds"
         },
         {
           "field": "{2}.postIds[]",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.postIds[]"
         },
         {
           "field": "{2}.filters",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The filters GET /v2/posts accepts: with accountId or profileId and a status, send fromDate and toDate at most 31 days apart."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "The filters GET /v2/posts accepts: with accountId or profileId and a status, send fromDate and toDate at most 31 days apart.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.filters"
         },
         {
           "field": "{2}.filters.status",
@@ -11411,24 +11473,27 @@
               "cancelled"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.filters.status"
         },
         {
           "field": "{2}.filters.profileId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.filters.profileId"
         },
         {
           "field": "{2}.filters.accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.filters.accountId"
         },
         {
           "field": "{2}.filters.fromDate",
@@ -11437,8 +11502,9 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.filters.fromDate"
         },
         {
           "field": "{2}.filters.toDate",
@@ -11447,8 +11513,9 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:{2}.filters.toDate"
         },
         {
           "field": "{3}",
@@ -11492,7 +11559,11 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "vitreumField": "RescheduleQueuedPosts.QueueId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "Posts",
@@ -13255,8 +13326,8 @@
       "path": "/connections/domains/{domainId}",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteConnectionDomain"
@@ -13269,8 +13340,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "connection",
@@ -13485,8 +13562,8 @@
       "path": "/connections/oauth-apps/{appId}",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteOAuthApp"
@@ -13499,8 +13576,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "Ads",
@@ -13927,8 +14010,8 @@
       "path": "/automations/collected-contacts/export",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Download, as CSV, the people your comment automations sent a DM to (at most 10,000 rows). The typed implementation and authorized customer or operator path remain open.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "exportCollectedContacts",
@@ -13936,19 +14019,27 @@
         "operationSummary": "Download, as CSV, the people your comment automations sent a DM to (at most 10,000 rows)"
       },
       "requestSha256": "4c5cf98a7815a4fb4e987de9f133af06cfe80ac4805861f20b7a98b9eadc463c",
-      "adapterMappings": [],
+      "adapterMappings": [
+        {
+          "file": "SocialProviderReportCommand.cs",
+          "entryPoint": null
+        }
+      ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ContactExportPreservesBomAndSignalsProviderTruncation"
+      ],
       "payload": [
         {
           "field": "query.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "One comment automation. Without it, every comment automation you can see.",
-          "providerDescription": "One comment automation. Without it, every comment automation you can see."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "One comment automation. Without it, every comment automation you can see.",
+          "vitreumField": "SocialProviderReportCommand.cs:query.automationId"
         },
         {
           "field": "query.from",
@@ -13957,9 +14048,10 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "Contacts collected at or after this time (ISO 8601).",
-          "providerDescription": "Contacts collected at or after this time (ISO 8601)."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "Contacts collected at or after this time (ISO 8601).",
+          "vitreumField": "SocialProviderReportCommand.cs:query.from"
         },
         {
           "field": "query.to",
@@ -13968,11 +14060,16 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
             "format": "date-time"
           },
-          "status": "missing_must_implement",
-          "reason": "Contacts collected before this time (ISO 8601).",
-          "providerDescription": "Contacts collected before this time (ISO 8601)."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "Contacts collected before this time (ISO 8601).",
+          "vitreumField": "SocialProviderReportCommand.cs:query.to"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "account",
@@ -15560,8 +15657,8 @@
       "path": "/connections/domains/{domainId}",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getConnectionDomain"
@@ -15574,8 +15671,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "connection",
@@ -16587,8 +16690,8 @@
       "path": "/connections/oauth-apps/{appId}",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getOAuthApp"
@@ -16601,8 +16704,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "publishing",
@@ -17015,8 +17124,8 @@
       "path": "/profiles/{profileId}",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Zernio profile is a provider container for connected accounts. Vitreum creates and owns one under its customer binding.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getProfile"
@@ -17033,8 +17142,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ZernioRestV2GatewayTests"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "account",
@@ -18073,8 +18188,8 @@
       "path": "/accounts/{accountId}/stories",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Bound active and retained stories and Facebook Login live broadcasts are available on the Dashboard. Numeric retained metrics are projected. The live provider contract leaves non-numeric metrics completely unconstrained, and those values still lack a typed mapping.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountStories"
@@ -18084,13 +18199,16 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "AccountStories"
+        },
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": null
         }
       ],
       "adminReachability": "InstagramStoriesController.List → AdminInstagramOperations → AccountStories",
-      "productReachability": "Dashboard → Instagram stories and live broadcasts",
+      "productReachability": "Backend: IInstagramOperatingPlane tenant/account-bound execution. Full typed provider response remains available without frontend narrowing.",
       "tests": [
-        "SocialTransportTests.StoriesUseTheBoundAccountAndOnlySendRetainedOptionsForStories",
-        "DashboardPage.test.tsx retained story limit and metrics"
+        "SocialTransportTests"
       ],
       "payload": [
         {
@@ -18137,7 +18255,11 @@
           "providerDescription": "With includeExpired: how many kept stories to add, 1 to 500. Defaults to 100.",
           "vitreumField": "AccountStories.RetainedLimit"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "account",
@@ -21962,8 +22084,8 @@
       "path": "/messages",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "The bound conversation composer supports text, attachments, interactive buttons, quick replies, generic carousels and human-agent replies. The Instagram-scoped request acceptance path and shared-schema applicability review remain open.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "sendMessage"
@@ -21977,13 +22099,16 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "ReplyToMessageRequest"
+        },
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": null
         }
       ],
       "adminReachability": "InstagramInboxController.Send via AdminInstagramOperations",
-      "productReachability": "InstagramInboxPage and InstagramMessageOptions, for existing bound conversations",
+      "productReachability": "Backend: IInstagramOperatingPlane tenant/account-bound execution. Full typed provider response remains available without frontend narrowing.",
       "tests": [
-        "AdminInstagramOperationsTests.InboxCustomerActionsUseSeparateIdempotentCommands",
-        "InstagramInboxPage.test.tsx"
+        "InstagramStandaloneMessageShapesPreserveMediaAndStickerWithoutMixedBodies"
       ],
       "payload": [
         {
@@ -22409,24 +22534,27 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Standalone Instagram-native own-media share or heart sticker; shared-media ownership is enforced by Meta, and incompatible content shapes are rejected before sending.",
+          "vitreumField": "InstagramMessageOptions.SharedMediaId"
         },
         {
           "field": "sticker",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Standalone Instagram-native own-media share or heart sticker; shared-media ownership is enforced by Meta, and incompatible content shapes are rejected before sending.",
+          "vitreumField": "InstagramMessageOptions.HeartSticker"
         },
         {
           "field": "replyMarkup",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "interactive",
@@ -22529,56 +22657,63 @@
               "longitude"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "location.latitude",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "location.longitude",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "location.name",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "location.address",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "contacts",
           "schema": {
             "type": "array"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "contacts[]",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "messagingType",
@@ -22613,24 +22748,27 @@
             "type": "string",
             "const": "utility"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "linkPreview",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "voiceNote",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "subject",
@@ -22638,32 +22776,36 @@
             "type": "string",
             "maxLength": 1000
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "effect",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "contactCard",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "channel",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "cc",
@@ -22671,8 +22813,9 @@
             "type": "array",
             "maxItems": 50
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "cc[]",
@@ -22681,8 +22824,9 @@
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
             "format": "email"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "not_instagram",
+          "reason": "Official send-message field documentation restricts this shared API field to WhatsApp, iMessage, email or Telegram, not Instagram. Ref: https://docs.zernio.com/messages/send-inbox-message",
+          "vitreumField": null
         },
         {
           "field": "flow",
@@ -25532,7 +25676,11 @@
           "status": "not_instagram",
           "reason": "The parent rcs field is RCS-only in the current provider sendMessage contract."
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "Automations",
@@ -25638,8 +25786,8 @@
       "path": "/automations/{automationId}/run",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Start a workflow run for one conversation, contact or phone number. The typed implementation and authorized customer or operator path remain open.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "startAutomationRun",
@@ -25647,18 +25795,26 @@
         "operationSummary": "Start a workflow run for one conversation, contact or phone number"
       },
       "requestSha256": "90441c79241cbcfea12b8983c53e897da39038cb6defdca228495142893834b9",
-      "adapterMappings": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioGateway.AutomationAuthoring.cs",
+          "entryPoint": null
+        }
+      ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "OperatorWorkflowRunPreservesVariablesWarningsAndConfirmedAutomation"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:path.automationId"
         },
         {
           "field": "header.idempotency-key",
@@ -25667,24 +25823,27 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:header.idempotency-key"
         },
         {
           "field": "conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:conversationId"
         },
         {
           "field": "contactId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:contactId"
         },
         {
           "field": "to",
@@ -25692,19 +25851,25 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "A phone number: the conversation is found or created for it."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "A phone number: the conversation is found or created for it.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:to"
         },
         {
           "field": "variables",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:variables"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "mentions",
@@ -25946,8 +26111,8 @@
       "path": "/automations/{automationId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Change an automation. The typed implementation and authorized customer or operator path remain open.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAutomation",
@@ -25955,116 +26120,143 @@
         "operationSummary": "Change an automation"
       },
       "requestSha256": "e503c702ce95041384d149e34f08437ef090ef757ba3aade74a58e9380a15d1a",
-      "adapterMappings": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioGateway.AutomationAuthoring.cs",
+          "entryPoint": null
+        }
+      ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "OperatorAutomationAuthoringPreservesDefinitionAndOptimisticVersion"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:path.automationId"
         },
         {
           "field": "header.if-match",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "The version the change was made from: a newer save answers 409 with the current version.",
-          "providerDescription": "The version the change was made from: a newer save answers 409 with the current version."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "The version the change was made from: a newer save answers 409 with the current version.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:header.if-match"
         },
         {
           "field": "name",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:name"
         },
         {
           "field": "description",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:description"
         },
         {
           "field": "status",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:status"
         },
         {
           "field": "trigger",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "What starts it. Its type decides the kind: comment.keyword is comment to DM, enrolled a sequence, schedule an ad rule."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "What starts it. Its type decides the kind: comment.keyword is comment to DM, enrolled a sequence, schedule an ad rule.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:trigger"
         },
         {
           "field": "orTriggers",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:orTriggers"
         },
         {
           "field": "subjects",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:subjects"
         },
         {
           "field": "filter",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:filter"
         },
         {
           "field": "conditions",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:conditions"
         },
         {
           "field": "alert",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:alert"
         },
         {
           "field": "steps",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:steps"
         },
         {
           "field": "limits",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:limits"
         },
         {
           "field": "graph",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:graph"
         },
         {
           "field": "contactGate",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Comment automations on Instagram and Facebook only: `{ field: email | phone | either, message }` asks for an email or phone number before the DM and sends the DM once a valid one comes back. null turns it off."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "Comment automations on Instagram and Facebook only: `{ field: email | phone | either, message }` asks for an email or phone number before the DM and sends the DM once a valid one comes back. null turns it off.",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:contactGate"
         },
         {
           "field": "contactDestinations",
           "schema": {},
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Comment to DM only: up to 5 Kit, Klaviyo or Mailchimp connections, each { accountId, targetType, targetId, targetName }, that the email collected by contactGate is sent to, with double opt-in. Needs a contactGate whose field is email or either; a phone is never sent. targetType is form on Kit (the form must have double opt-in on), list on Klaviyo (a double opt-in list; the key needs Lists, Profiles and Subscriptions; suppressed profiles are skipped), audience on Mailchimp (new contacts are added as pending)."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "providerDescription": "Comment to DM only: up to 5 Kit, Klaviyo or Mailchimp connections, each { accountId, targetType, targetId, targetName }, that the email collected by contactGate is sent to, with double opt-in. Needs a contactGate whose field is email or either; a phone is never sent. targetType is form on Kit (the form must have double opt-in on), list on Klaviyo (a double opt-in list; the key needs Lists, Profiles and Subscriptions; suppressed profiles are skipped), audience on Mailchimp (new contacts are added as pending).",
+          "vitreumField": "ZernioGateway.AutomationAuthoring.cs:contactDestinations"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "automation_primitives",
@@ -26271,8 +26463,8 @@
       "path": "/connections/domains/{domainId}",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateConnectionDomain"
@@ -26285,8 +26477,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "connection",
@@ -26936,8 +27134,8 @@
       "path": "/connections/oauth-apps/{appId}",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateOAuthApp"
@@ -26950,8 +27148,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "publishing",
@@ -26960,8 +27164,8 @@
       "path": "/posts/{postId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Scoped unpublished-post edits now support a patch for selected caption, title, schedule, timezone, draft state and publishing labels. Media, destination option editing and external references remain open.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePost",
@@ -26974,13 +27178,16 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "UpdatePost"
+        },
+        {
+          "file": "ZernioGateway.PublishingAdministration.cs",
+          "entryPoint": null
         }
       ],
       "adminReachability": "InstagramPublishingController.EditUnpublishedPost → AdminInstagramOperations",
-      "productReachability": "Publishing → Edit unpublished post",
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
       "tests": [
-        "SocialTransportTests.EditingAPostChecksOwnershipAndStatusAndOnlyUpdatesRequestedFields",
-        "InstagramPublishingPage.test.tsx edits only the draft fields selected by the owner"
+        "OperatorPublishingKeepsNativeAnnotationsInsideProviderBoundaryAndChecksDestination"
       ],
       "payload": [
         {
@@ -27027,9 +27234,10 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Media by public url, or a connected drive file by fileId and accountId."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "Media by public url, or a connected drive file by fileId and accountId.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "mediaItems[].type",
@@ -27064,18 +27272,20 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Drive-backed media requires a separately connected Google Drive/OneDrive account and file resource. The intended Instagram connection uses public prepared/uploaded URLs instead. Ref: https://zernio.com/openapi-v2.json — PostMediaItemInput",
+          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url.",
+          "vitreumField": null
         },
         {
           "field": "mediaItems[].accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The connected Google or Microsoft account that holds fileId, connected with the files area."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Drive-backed media requires a separately connected Google Drive/OneDrive account and file resource. The intended Instagram connection uses public prepared/uploaded URLs instead. Ref: https://zernio.com/openapi-v2.json — PostMediaItemInput",
+          "providerDescription": "The connected Google or Microsoft account that holds fileId, connected with the files area.",
+          "vitreumField": null
         },
         {
           "field": "mediaItems[].filename",
@@ -27176,8 +27386,9 @@
               "accountId"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "platforms[].platform",
@@ -27203,16 +27414,18 @@
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia",
           "schema": {
             "type": "array"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[]",
@@ -27222,8 +27435,9 @@
               "url"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].type",
@@ -27236,8 +27450,9 @@
               "document"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].url",
@@ -27245,80 +27460,90 @@
             "type": "string",
             "format": "uri"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].filename",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].size",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].mimeType",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].width",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].height",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].title",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].altText",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].duration",
           "schema": {
             "type": "number"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].customMedia[].thumbnail",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].scheduledFor",
@@ -27326,18 +27551,20 @@
             "type": "string",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d))|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "ISO 8601 with Z or an offset, or a local date and time without one (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss), read in timezone: the one sent; else, on create, the profile's timezone (the queue's profile, or the one the accounts' profiles share), and on an update, the post's stored one; else UTC."
+          "status": "implemented_equivalent",
+          "reason": "One authorized Instagram destination receives the top-level content/media/schedule. This has the same provider effect as its per-destination override; explicit provider administration also preserves the native fields.",
+          "providerDescription": "ISO 8601 with Z or an offset, or a local date and time without one (YYYY-MM-DDTHH:mm or YYYY-MM-DDTHH:mm:ss), read in timezone: the one sent; else, on create, the profile's timezone (the queue's profile, or the one the accounts' profiles share), and on an update, the post's stored one; else UTC.",
+          "vitreumField": "InstagramPost.Text/Media/ScheduledFor via ZernioInstagramPayloads.PostBody"
         },
         {
           "field": "platforms[].platformOptions",
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Options for a destination with platform \"instagram\"."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "Options for a destination with platform \"instagram\".",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "platforms[].platformOptions.contentType",
@@ -27710,9 +27937,10 @@
               "options"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "Adds a poll under the caption, which is its question, so the post needs a caption. Feed posts, carousels and Reels, not Stories, and the account must be connected through Facebook Login. Cannot be changed after publishing.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "platforms[].platformOptions.poll.options",
@@ -27721,9 +27949,10 @@
             "maxItems": 4,
             "minItems": 2
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one)."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "2 to 4 choices, 1 to 25 characters each (an emoji counts as one).",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "platforms[].platformOptions.poll.options[]",
@@ -27731,17 +27960,19 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "platforms[].platformOptions.poll.extendedDuration",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Set true to keep the poll open longer than the default."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "Set true to keep the poll open longer than the default.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "scheduledFor",
@@ -27766,8 +27997,9 @@
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "publishNow",
@@ -27815,8 +28047,9 @@
               "unlisted"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "tags",
@@ -27877,8 +28110,9 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Native provider bookkeeping is supported by the explicit host-only publishing administration method and stays within the provider transport boundary; no canonical metadata bag or additional permanent raw representation is introduced.",
+          "vitreumField": "InstagramProviderUpdatePostRequest.Metadata"
         },
         {
           "field": "queuedFromProfile",
@@ -28044,18 +28278,24 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "externalId{2}",
           "schema": {
             "type": "null"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "publishing",
@@ -28293,8 +28533,8 @@
       "path": "/profiles/{profileId}",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Zernio profile is a provider container for connected accounts. Vitreum creates and owns one under its customer binding.",
+      "status": "implemented",
+      "reason": "Existing host-authorized profile/OAuth/domain administration is executable and covered by the focused backend contract tests. Full typed OAuth/domain diagnostic responses are retained. Meta app approval/scopes and DNS ownership remain provider prerequisites, not an operator-role exclusion.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateProfile"
@@ -28311,8 +28551,14 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "ZernioRestV2GatewayTests"
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "publishing",
@@ -29220,8 +29466,8 @@
       "path": "/posts/validations",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "The existing publishing composer now validates its exact request through the tenant-bound read-only provider operation. Provider report includes validation issues and measured caption length. Unmapped publishing fields remain open.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePost",
@@ -29234,13 +29480,16 @@
         {
           "file": "ZernioOperatingCapabilities.cs",
           "entryPoint": "ValidatePost"
+        },
+        {
+          "file": "ZernioGateway.PublishingAdministration.cs",
+          "entryPoint": null
         }
       ],
       "adminReachability": "InstagramPublishingController.Validate → AdminInstagramOperations.ReadAsync",
-      "productReachability": "Instagram Publishing → Publish to Instagram → Validate post",
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
       "tests": [
-        "SocialTransportTests.PublishingValidationInspectsTheBoundPayloadWithoutCreatingAPost",
-        "InstagramPublishingPage.test.tsx reports validation issues from the current composer without publishing"
+        "OperatorPublishingKeepsNativeAnnotationsInsideProviderBoundaryAndChecksDestination"
       ],
       "payload": [
         {
@@ -29275,9 +29524,10 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Media by public url, or a connected drive file by fileId and accountId."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "Media by public url, or a connected drive file by fileId and accountId.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "mediaItems[].type",
@@ -29312,18 +29562,20 @@
             "maxLength": 512,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Drive-backed media requires a separately connected Google Drive/OneDrive account and file resource. The intended Instagram connection uses public prepared/uploaded URLs instead. Ref: https://zernio.com/openapi-v2.json — PostMediaItemInput",
+          "providerDescription": "A file of a connected Google Drive or OneDrive (the id GET /v2/files answers). Zernio copies it when the post is created or changed, so publishing never reads the drive. Send with accountId instead of url.",
+          "vitreumField": null
         },
         {
           "field": "mediaItems[].accountId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The connected Google or Microsoft account that holds fileId, connected with the files area."
+          "status": "deferred_outside_instagram_plan",
+          "reason": "Drive-backed media requires a separately connected Google Drive/OneDrive account and file resource. The intended Instagram connection uses public prepared/uploaded URLs instead. Ref: https://zernio.com/openapi-v2.json — PostMediaItemInput",
+          "providerDescription": "The connected Google or Microsoft account that holds fileId, connected with the files area.",
+          "vitreumField": null
         },
         {
           "field": "mediaItems[].filename",
@@ -29600,9 +29852,10 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Options for a destination with platform \"instagram\"."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "providerDescription": "Options for a destination with platform \"instagram\".",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "platforms[].platformOptions.contentType",
@@ -30069,8 +30322,9 @@
               "unlisted"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed customer publishing plus complete host-only provider request preserves this field; schedule and externalId null-clears and published correlation edits have distinct contract tests.",
+          "vitreumField": "InstagramPost/InstagramPublishingOptions/InstagramPostChanges and ZernioGateway.PublishingAdministration.cs"
         },
         {
           "field": "tags",
@@ -30131,8 +30385,9 @@
           "schema": {
             "type": "object"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Native provider bookkeeping is supported by the explicit host-only publishing administration method and stays within the provider transport boundary; no canonical metadata bag or additional permanent raw representation is introduced.",
+          "vitreumField": "InstagramProviderValidatePostRequest.Metadata"
         },
         {
           "field": "recycling",
@@ -30298,7 +30553,11 @@
           "reason": "Derived from the durable command identity for create.",
           "vitreumField": "SocialCommandExecutor"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "Posts",
@@ -30307,8 +30566,8 @@
       "path": "/post-jobs/validations",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row. The typed implementation and authorized customer or operator path remain open.",
+      "status": "implemented",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePostJob",
@@ -30316,10 +30575,17 @@
         "operationSummary": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row"
       },
       "requestSha256": "dd1b714646c96c5e4f68e1d668142fb25be926031aae49d7f28e402726a0012d",
-      "adapterMappings": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioGateway.PostJobs.cs",
+          "entryPoint": null
+        }
+      ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "productReachability": "Backend: Explicit host-authorized provider gateway/report command. Not tenant HTTP or AI access. Customer publishing continues through IInstagramOperatingPlane.",
+      "tests": [
+        "OperatorPostJobsKeepCsvAndConfirmedJobTypeWithoutPublishingDuringValidation"
+      ],
       "payload": [
         {
           "field": "header.idempotency-key",
@@ -30328,8 +30594,9 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:header.idempotency-key"
         },
         {
           "field": "csv",
@@ -30338,10 +30605,15 @@
             "maxLength": 25000000,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Preserved by the complete typed provider request at the explicit host-operator boundary; provider validation/prerequisites apply. No provider JSON escapes into canonical application contracts.",
+          "vitreumField": "ZernioGateway.PostJobs.cs:csv"
         }
-      ]
+      ],
+      "verification": {
+        "status": "pending_focused_hosted_gate",
+        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+      }
     },
     {
       "area": "Automations",
