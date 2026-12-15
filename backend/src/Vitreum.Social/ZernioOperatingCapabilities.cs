@@ -275,7 +275,11 @@ internal sealed partial class ZernioOperatingPort
                 var existing = ResponseResource(post);
                 if (Read(existing, "id") != ownedPost)
                     throw Refused("instagram_post_not_found");
-                if (Read(existing, "status") is not ("draft" or "scheduled" or "failed" or "partial" or "cancelled"))
+                var correlationOnly = command is UpdatePost { Post: null, Changes: { } patch } &&
+                    patch == new InstagramPostChanges(ExternalReference: patch.ExternalReference,
+                        ClearExternalReference: patch.ClearExternalReference) &&
+                    (patch.ExternalReference is not null || patch.ClearExternalReference);
+                if (!correlationOnly && Read(existing, "status") is not ("draft" or "scheduled" or "failed" or "partial" or "cancelled"))
                     throw Refused("instagram_post_not_editable");
             }
         }
@@ -340,7 +344,7 @@ internal sealed partial class ZernioOperatingPort
         if (mapped.Body is not null && command is CreatePost)
         {
             var body = JsonSerializer.SerializeToElement(mapped.Body, ZernioV2Client.JsonOptions).EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value.Clone());
-            body["externalId"] = idempotencyKey;
+            if (!body.ContainsKey("externalId")) body["externalId"] = idempotencyKey;
             mapped.Body = body;
         }
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
@@ -1537,6 +1541,10 @@ internal sealed partial class ZernioOperatingPort
     private static string? ResourceId(JsonElement value) =>
         Read(value, "id") ?? Read(value, "jobId") ?? Read(value, "uploadId") ?? Read(value, "windowId") ?? Read(value, "messageId");
 
+    // Zernio: updatePost — PATCH /posts/{postId}. Edits an owned draft/scheduled post, or only externalId on a published post.
+    // Use: full replacement or typed patch with explicit schedule/correlation clearing. One bound Instagram destination uses top-level
+    // content/media/schedule instead of duplicating per-destination overrides. Published content edits use createPostEdit separately.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=updatePost
     private static Dictionary<string, JsonElement> UpdateBody(string accountId, string profileId, UpdatePost request)
     {
         if (request.Post is { } post && request.Changes is null)
@@ -1544,7 +1552,11 @@ internal sealed partial class ZernioOperatingPort
                 .EnumerateObject().Where(field => field.Name != "profileId").ToDictionary(field => field.Name, field => field.Value.Clone());
         if (request.Post is not null || request.Changes is not { } changes ||
             changes is { Text: null, Title: null, ScheduledFor: null, IsDraft: null, PublishNow: null, TimeZone: null,
-                Tags: null, Hashtags: null, Mentions: null } ||
+                Tags: null, Hashtags: null, Mentions: null, ClearSchedule: false, ExternalReference: null, ClearExternalReference: false, Visibility: null } ||
+            changes.ClearSchedule && (changes.ScheduledFor is not null || changes.PublishNow == true || changes.IsDraft == false) ||
+            changes.ClearExternalReference && changes.ExternalReference is not null ||
+            changes.ExternalReference is { } reference && (string.IsNullOrWhiteSpace(reference) || reference.Length > 255) ||
+            changes.Visibility is { } visibility && !Enum.IsDefined(visibility) ||
             changes.ScheduledFor is not null && changes.PublishNow == true ||
             changes.IsDraft == true && (changes.PublishNow == true || changes.ScheduledFor is not null) ||
             changes.IsDraft == false && changes.ScheduledFor is null && changes.PublishNow != true ||
@@ -1556,15 +1568,20 @@ internal sealed partial class ZernioOperatingPort
             content = changes.Text,
             title = changes.Title,
             scheduledFor = changes.ScheduledFor,
-            isDraft = changes.IsDraft ?? (changes.ScheduledFor is not null || changes.PublishNow == true ? false : (bool?)null),
+            isDraft = changes.IsDraft ?? (changes.ClearSchedule ? true : changes.ScheduledFor is not null || changes.PublishNow == true ? false : (bool?)null),
             publishNow = changes.PublishNow,
             timezone = changes.TimeZone,
             tags = changes.Tags,
             hashtags = changes.Hashtags,
-            mentions = changes.Mentions
+            mentions = changes.Mentions,
+            externalId = changes.ExternalReference,
+            visibility = changes.Visibility?.ToString().ToLowerInvariant()
         };
-        return JsonSerializer.SerializeToElement(body, ZernioV2Client.JsonOptions)
+        var fields = JsonSerializer.SerializeToElement(body, ZernioV2Client.JsonOptions)
             .EnumerateObject().ToDictionary(field => field.Name, field => field.Value.Clone());
+        if (changes.ClearSchedule) fields["scheduledFor"] = JsonSerializer.SerializeToElement<object?>(null);
+        if (changes.ClearExternalReference) fields["externalId"] = JsonSerializer.SerializeToElement<object?>(null);
+        return fields;
     }
     private static string Escape(object value) => Uri.EscapeDataString(value.ToString()!);
     private static bool HttpsAddress(string value) =>

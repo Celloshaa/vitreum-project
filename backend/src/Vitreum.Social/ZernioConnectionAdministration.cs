@@ -70,7 +70,8 @@ internal sealed record ZernioOAuthApp(
     string ClientId,
     string Status,
     string RedirectUri,
-    bool CallbackOnConnectDomain);
+    bool CallbackOnConnectDomain,
+    InstagramProviderOAuthApp? Details = null);
 
 internal sealed record ZernioOAuthAppWrite(
     string Label,
@@ -112,7 +113,8 @@ internal sealed record ZernioConnectionDomain(
     string Status,
     bool ConnectEnabled,
     bool OwnershipVerified,
-    IReadOnlyList<ZernioDnsRecord> Records);
+    IReadOnlyList<ZernioDnsRecord> Records,
+    InstagramProviderConnectionDomain? Details = null);
 
 internal sealed record ZernioDnsRecord(string Type, string Name, string Host, string Value);
 
@@ -195,17 +197,6 @@ internal sealed class ZernioWelcomeScreenDto
     public string? LogoUrl { get; set; }
 }
 
-internal sealed class ZernioOAuthAppDto
-{
-    public string Id { get; set; } = string.Empty;
-    public string Platform { get; set; } = string.Empty;
-    public string Label { get; set; } = string.Empty;
-    public string ClientId { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public string RedirectUri { get; set; } = string.Empty;
-    public bool CallbackOnConnectDomain { get; set; }
-}
-
 internal sealed class ZernioConnectionInviteDto
 {
     public string Id { get; set; } = string.Empty;
@@ -216,24 +207,6 @@ internal sealed class ZernioConnectionInviteDto
     public string Status { get; set; } = string.Empty;
     public string InviteUrl { get; set; } = string.Empty;
     public DateTimeOffset ExpiresAt { get; set; }
-}
-
-internal sealed class ZernioConnectionDomainDto
-{
-    public string Id { get; set; } = string.Empty;
-    public string Hostname { get; set; } = string.Empty;
-    public string Status { get; set; } = string.Empty;
-    public bool ConnectEnabled { get; set; }
-    public bool OwnershipVerified { get; set; }
-    public List<ZernioDnsRecordDto> Records { get; set; } = [];
-}
-
-internal sealed class ZernioDnsRecordDto
-{
-    public string Type { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string Host { get; set; } = string.Empty;
-    public string Value { get; set; } = string.Empty;
 }
 
 internal sealed class ZernioListDto<T>

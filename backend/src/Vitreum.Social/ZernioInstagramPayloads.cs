@@ -69,9 +69,16 @@ internal sealed partial class ZernioOperatingPort
         return !requiresPosition || tag.X.HasValue && tag.Y.HasValue;
     }
 
+    // Zernio: createPost / validatePost — POST /posts and POST /posts/validations. Publishes or validates the bound Instagram destination.
+    // Use: full Instagram options, media and scheduling through the operating plane; externalId is caller correlation, not deduplication.
+    // Stable Idempotency-Key remains command-owned. Visibility is a provider post field, not a promise of Instagram account privacy.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=createPost, operationId=validatePost
     private static object PostBody(string accountId, string profileId, InstagramPost post)
     {
         var options = post.Options;
+        if (options?.ExternalReference is { } reference && (string.IsNullOrWhiteSpace(reference) || reference.Length > 255) ||
+            options?.Visibility is { } visibility && !Enum.IsDefined(visibility))
+            throw Refused("instagram_invalid_publishing_options");
         var queue = options?.UsePublishingQueue == true || options?.PublishingQueueId is not null;
         if (options?.RequiresApproval == true && (post.ScheduledFor is null || options.IsDraft == true || queue))
             throw Refused("instagram_post_review_requires_schedule");
@@ -130,6 +137,8 @@ internal sealed partial class ZernioOperatingPort
             scheduledFor = post.ScheduledFor,
             platforms = new[] { new { platform = "instagram", accountId, platformOptions } },
             title = options?.Title,
+            externalId = options?.ExternalReference,
+            visibility = options?.Visibility?.ToString().ToLowerInvariant(),
             isDraft = options?.IsDraft,
             requiresApproval = options?.RequiresApproval,
             timezone = options?.TimeZone,

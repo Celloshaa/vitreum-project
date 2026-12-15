@@ -6,6 +6,25 @@ namespace Vitreum.Social.Tests;
 public sealed class SocialTransportTests
 {
     [Fact]
+    public void PublishingPreservesCorrelationVisibilityAndExplicitClears()
+    {
+        var post = new InstagramPost("caption", InstagramPostKind.Feed, [new("https://example.com/image.jpg", "image/jpeg")],
+            Options: new(ExternalReference: "order-42", Visibility: InstagramPublishingVisibility.Public));
+        var created = ZernioOperatingPort.Map("bound", "profile", new CreatePost(post));
+        var body = JsonSerializer.SerializeToElement(created.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal("order-42", body.GetProperty("externalId").GetString());
+        Assert.Equal("public", body.GetProperty("visibility").GetString());
+        Assert.Equal("bound", body.GetProperty("platforms")[0].GetProperty("accountId").GetString());
+        var updated = ZernioOperatingPort.Map("bound", "profile", new UpdatePost("post", Changes: new(ClearSchedule: true, ClearExternalReference: true)));
+        body = JsonSerializer.SerializeToElement(updated.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("scheduledFor").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("externalId").ValueKind);
+        Assert.True(body.GetProperty("isDraft").GetBoolean());
+        Assert.Throws<SocialProviderException>(() => ZernioOperatingPort.Map("bound", "profile", new UpdatePost("post", Changes: new(ClearSchedule: true, PublishNow: true))));
+        Assert.Throws<SocialProviderException>(() => ZernioOperatingPort.Map("bound", "profile", new UpdatePost("post", Changes: new(ExternalReference: "order", ClearExternalReference: true))));
+    }
+
+    [Fact]
     public void InstagramStandaloneMessageShapesPreserveMediaAndStickerWithoutMixedBodies()
     {
         var media = ZernioOperatingPort.Map("bound", "profile", new SendMessage("thread", "", Options: new(SharedMediaId: "12345")));
@@ -1129,6 +1148,10 @@ public sealed class SocialTransportTests
         Assert.Equal("instagram_post_not_editable", Assert.Throws<SocialProviderException>(
             () => adapter.Execute("mine", "profile", edit, "published")).Code);
         Assert.Equal(HttpMethod.Get, handler.Method);
+        Assert.Equal("editable", adapter.Execute("mine", "profile", new UpdatePost("editable",
+            Changes: new(ExternalReference: "customer-correlation")), "correlate-published").ResourceId);
+        Assert.Equal(HttpMethod.Patch, handler.Method);
+        Assert.Equal("customer-correlation", JsonDocument.Parse(handler.Body!).RootElement.GetProperty("externalId").GetString());
     }
 
     [Fact]

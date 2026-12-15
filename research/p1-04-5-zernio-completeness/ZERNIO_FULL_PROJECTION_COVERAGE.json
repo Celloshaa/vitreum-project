@@ -6,9 +6,9 @@
     "server": "https://api.zernio.com/v2",
     "sha256": "c9b96ade33cbe288dcb49810ccf218468a407a3315add3a19b5ad7394019bea0"
   },
-  "includedOperationCount": 169,
+  "includedOperationCount": 170,
   "generatedModelCount": {
-    "objects": 1168,
+    "objects": 1169,
     "openEnums": 486,
     "unions": 42
   },
@@ -3007,6 +3007,20 @@
       "itemType": "InstagramProviderPostValidation",
       "responseSchemaSha256": "e085ba1e0e5544717f7bd5600225c2125eef545a7bf7f898714f1b25b826c668",
       "responseSchemaClosureSha256": "7ab274010dfa1f09d36b2fa906ce32c61e468fc37fdf135892edf2f3e7766475",
+      "itemSchemaSha256": null,
+      "itemSchemaClosureSha256": null
+    },
+    {
+      "operationId": "validatePostJob",
+      "method": "POST",
+      "path": "/post-jobs/validations",
+      "requestBodyType": "InstagramProviderValidatePostJobRequest",
+      "requestBodySchemaSha256": "02242823904f4edd846131ae18205bc96b418ad7aef71e04e65f91c3599f560a",
+      "requestBodySchemaClosureSha256": "43ac8fa8db3284551300a783e65c027a01c245f6d1c5a4781ef1b2f69d3428df",
+      "responseType": "InstagramProviderPostBulkValidationJob",
+      "itemType": "InstagramProviderPostBulkValidationJob",
+      "responseSchemaSha256": "ec8f09c03d5cd8510e1b0676463d34029d11f906b5531fcb69682d7bd4497caa",
+      "responseSchemaClosureSha256": "9a1092045eaca8ac5f31588080fc284be1b5d093c50a5aa900b41ddee22fa550",
       "itemSchemaSha256": null,
       "itemSchemaClosureSha256": null
     }
@@ -66217,8 +66231,19 @@
       "schemaSha256": "33bf769891c990bb6e5b0092ded87be03e9358c40e7cfc2e36a658775d45ba17",
       "schemaClosureSha256": "f7b0e67aa1ad31def519ff2c2177987ab80cde38689e98bf6554aa989ecad89e",
       "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/validatePostJob/request",
+      "jsonField": "csv",
+      "vitreumType": "InstagramProviderValidatePostJobRequest",
+      "vitreumProperty": "Csv",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "eb04e226d76283550743b375c91edb43eafc06ff0f681af1ca88205154d47b73",
+      "schemaClosureSha256": "c831cb3b3e9de4adb596eaddac10a781967ba184f55bbc218c66b4e231d5c554",
+      "rawFallback": false
     }
   ],
-  "generatedSourceSha256": "cb54cdabf95d552adaaaaf9b63521f4a089810aaa8b2ee387409f14aec92533c",
-  "selectedSchemaAggregateSha256": "3e46916b7e04d1bc233656b24c6d3633eeb7e9c0a6afabe95f045a7ed93c9286"
+  "generatedSourceSha256": "7dd9b830a5297f54d0d848132f15f4ac59bb560dc1c7525cb11406f023f73161",
+  "selectedSchemaAggregateSha256": "c4474cac5d5bf619d01c99db5cc04d15724234269fd3e6674e3624dc41e0e652"
 }

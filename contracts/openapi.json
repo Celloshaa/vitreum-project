@@ -10116,6 +10116,13 @@
           "humanAgent": {
             "type": "boolean",
             "nullable": true
+          },
+          "sharedMediaId": {
+            "type": "string",
+            "nullable": true
+          },
+          "heartSticker": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -10246,6 +10253,19 @@
               "type": "string"
             },
             "nullable": true
+          },
+          "clearSchedule": {
+            "type": "boolean"
+          },
+          "externalReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "clearExternalReference": {
+            "type": "boolean"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramPublishingVisibility"
           }
         },
         "additionalProperties": false
@@ -10521,9 +10541,25 @@
           },
           "poll": {
             "$ref": "#/components/schemas/Vitreum.Social.InstagramCaptionPoll"
+          },
+          "externalReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Vitreum.Social.InstagramPublishingVisibility"
           }
         },
         "additionalProperties": false
+      },
+      "Vitreum.Social.InstagramPublishingVisibility": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "format": "int32"
       },
       "Vitreum.Social.InstagramQueueChanges": {
         "type": "object",

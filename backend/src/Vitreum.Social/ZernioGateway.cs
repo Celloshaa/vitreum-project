@@ -346,7 +346,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
 
     public ZernioPage<ZernioOAuthApp> ListOAuthApps(string? cursor = null)
     {
-        var dto = _client.Send<ZernioListDto<ZernioOAuthAppDto>>(
+        var dto = _client.Send<ZernioListDto<InstagramProviderOAuthApp>>(
             HttpMethod.Get,
             WithCursor("/connections/oauth-apps", cursor),
             "listOAuthApps");
@@ -359,35 +359,50 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             dto.Pagination.HasMore);
     }
 
+    // Zernio: createOAuthApp — POST /connections/oauth-apps.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=createOAuthApp
     public ZernioOAuthApp CreateOAuthApp(ZernioOAuthAppWrite request)
     {
         EnsureInstagram(request.Platform, "OAuth app");
-        return MapInstagramOAuthApp(_client.Send<ZernioOAuthAppDto>(
+        return MapInstagramOAuthApp(_client.Send<InstagramProviderOAuthApp>(
             HttpMethod.Post,
             "/connections/oauth-apps",
             "createOAuthApp",
             request));
     }
 
+    // Zernio: getOAuthApp — GET /connections/oauth-apps/{appId}.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=getOAuthApp
     public ZernioOAuthApp GetOAuthApp(string appId) =>
-        MapInstagramOAuthApp(_client.Send<ZernioOAuthAppDto>(
+        MapInstagramOAuthApp(_client.Send<InstagramProviderOAuthApp>(
             HttpMethod.Get,
             $"/connections/oauth-apps/{Uri.EscapeDataString(appId)}",
             "getOAuthApp"));
 
+    // Zernio: updateOAuthApp — PATCH /connections/oauth-apps/{appId}.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=updateOAuthApp
     public ZernioOAuthApp UpdateOAuthApp(string appId, ZernioOAuthAppUpdate request) =>
-        MapInstagramOAuthApp(_client.Send<ZernioOAuthAppDto>(
+        MapInstagramOAuthApp(_client.Send<InstagramProviderOAuthApp>(
             HttpMethod.Patch,
             $"/connections/oauth-apps/{Uri.EscapeDataString(appId)}",
             "updateOAuthApp",
             request));
 
+    // Zernio: createOAuthAppCheck — POST /connections/oauth-apps/{appId}/checks.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=createOAuthAppCheck
     public ZernioOAuthApp CheckOAuthApp(string appId) =>
-        MapInstagramOAuthApp(_client.Send<ZernioOAuthAppDto>(
+        MapInstagramOAuthApp(_client.Send<InstagramProviderOAuthApp>(
             HttpMethod.Post,
             $"/connections/oauth-apps/{Uri.EscapeDataString(appId)}/checks",
             "createOAuthAppCheck"));
 
+    // Zernio: deleteOAuthApp — DELETE /connections/oauth-apps/{appId}.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=deleteOAuthApp
     public void DeleteOAuthApp(string appId) =>
         _client.SendNoContent(
             HttpMethod.Delete,
@@ -450,7 +465,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
 
     public ZernioPage<ZernioConnectionDomain> ListConnectionDomains(string? cursor = null)
     {
-        var dto = _client.Send<ZernioListDto<ZernioConnectionDomainDto>>(
+        var dto = _client.Send<ZernioListDto<InstagramProviderConnectionDomain>>(
             HttpMethod.Get,
             WithCursor("/connections/domains", cursor),
             "listConnectionDomains");
@@ -460,32 +475,47 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             dto.Pagination.HasMore);
     }
 
+    // Zernio: createConnectionDomain — POST /connections/domains.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=createConnectionDomain
     public ZernioConnectionDomain CreateConnectionDomain(string hostname) =>
-        Map(_client.Send<ZernioConnectionDomainDto>(
+        Map(_client.Send<InstagramProviderConnectionDomain>(
             HttpMethod.Post,
             "/connections/domains",
             "createConnectionDomain",
             new { hostname }));
 
+    // Zernio: getConnectionDomain — GET /connections/domains/{domainId}.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=getConnectionDomain
     public ZernioConnectionDomain GetConnectionDomain(string domainId) =>
-        Map(_client.Send<ZernioConnectionDomainDto>(
+        Map(_client.Send<InstagramProviderConnectionDomain>(
             HttpMethod.Get,
             $"/connections/domains/{Uri.EscapeDataString(domainId)}",
             "getConnectionDomain"));
 
+    // Zernio: updateConnectionDomain — PATCH /connections/domains/{domainId}.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=updateConnectionDomain
     public ZernioConnectionDomain UpdateConnectionDomain(string domainId, bool connectEnabled) =>
-        Map(_client.Send<ZernioConnectionDomainDto>(
+        Map(_client.Send<InstagramProviderConnectionDomain>(
             HttpMethod.Patch,
             $"/connections/domains/{Uri.EscapeDataString(domainId)}",
             "updateConnectionDomain",
             new { connectEnabled }));
 
+    // Zernio: createConnectionDomainCheck — POST /connections/domains/{domainId}/checks.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=createConnectionDomainCheck
     public ZernioConnectionDomain CheckConnectionDomain(string domainId) =>
-        Map(_client.Send<ZernioConnectionDomainDto>(
+        Map(_client.Send<InstagramProviderConnectionDomain>(
             HttpMethod.Post,
             $"/connections/domains/{Uri.EscapeDataString(domainId)}/checks",
             "createConnectionDomainCheck"));
 
+    // Zernio: deleteConnectionDomain — DELETE /connections/domains/{domainId}.
+    // Use: host-authorized connection administration; retains complete typed diagnostics. Custom apps need Meta approval/scopes; domains need DNS ownership.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=deleteConnectionDomain
     public void DeleteConnectionDomain(string domainId) =>
         _client.SendNoContent(
             HttpMethod.Delete,
@@ -629,10 +659,10 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
     private static ZernioConnectionSettings Map(ZernioConnectionSettingsDto dto) =>
         new(dto.WelcomeScreen.ShowByDefault, dto.WelcomeScreen.BrandName, dto.WelcomeScreen.LogoUrl);
 
-    private static ZernioOAuthApp Map(ZernioOAuthAppDto dto) =>
-        new(dto.Id, dto.Platform, dto.Label, dto.ClientId, dto.Status, dto.RedirectUri, dto.CallbackOnConnectDomain);
+    private static ZernioOAuthApp Map(InstagramProviderOAuthApp dto) =>
+        new(dto.Id, dto.Platform, dto.Label, dto.ClientId, dto.Status.Value, dto.RedirectUri, dto.CallbackOnConnectDomain, dto);
 
-    private static ZernioOAuthApp MapInstagramOAuthApp(ZernioOAuthAppDto dto)
+    private static ZernioOAuthApp MapInstagramOAuthApp(InstagramProviderOAuthApp dto)
     {
         EnsureInstagram(dto.Platform, "OAuth app");
         return Map(dto);
@@ -647,15 +677,15 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
         return Map(dto);
     }
 
-    private static ZernioConnectionDomain Map(ZernioConnectionDomainDto dto) =>
+    private static ZernioConnectionDomain Map(InstagramProviderConnectionDomain dto) =>
         new(
             dto.Id,
             dto.Hostname,
-            dto.Status,
+            dto.Status.Value,
             dto.ConnectEnabled,
             dto.OwnershipVerified,
             dto.Records.Select(static record =>
-                new ZernioDnsRecord(record.Type, record.Name, record.Host, record.Value)).ToArray());
+                new ZernioDnsRecord(record.Type, record.Name, record.Host, record.Value)).ToArray(), dto);
 
     private static void EnsureInstagram(string platform, string resource)
     {

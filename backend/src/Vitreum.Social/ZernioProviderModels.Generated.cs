@@ -30238,6 +30238,14 @@ public sealed class InstagramProviderValidateMediaRequest : InstagramProviderObj
 
 }
 
+public sealed class InstagramProviderValidatePostJobRequest : InstagramProviderObject
+{
+    [JsonPropertyName("csv")]
+    [JsonRequired]
+    public string Csv { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderValidatePostRequest : InstagramProviderObject
 {
     [JsonPropertyName("content")]
@@ -37264,6 +37272,7 @@ internal static class InstagramProviderResponseRegistry
             ["updateWorkspaceInboxSync"] = new(typeof(InstagramProviderWorkspaceInboxSync), typeof(InstagramProviderWorkspaceInboxSync)),
             ["validateMedia"] = new(typeof(InstagramProviderMediaValidation), typeof(InstagramProviderMediaValidation)),
             ["validatePost"] = new(typeof(InstagramProviderPostValidation), typeof(InstagramProviderPostValidation)),
+            ["validatePostJob"] = new(typeof(InstagramProviderPostBulkValidationJob), typeof(InstagramProviderPostBulkValidationJob)),
         };
 
     internal static IInstagramProviderPayload DeserializeResponse(string operationId, JsonElement evidence) =>

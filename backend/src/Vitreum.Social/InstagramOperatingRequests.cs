@@ -128,7 +128,9 @@ public sealed record UpdatePost(string PostId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramPostChanges? Changes = null) : InstagramCommand;
 public sealed record InstagramPostChanges(string? Text = null, string? Title = null, DateTimeOffset? ScheduledFor = null,
     bool? IsDraft = null, bool? PublishNow = null, string? TimeZone = null, IReadOnlyList<string>? Tags = null,
-    IReadOnlyList<string>? Hashtags = null, IReadOnlyList<string>? Mentions = null);
+    IReadOnlyList<string>? Hashtags = null, IReadOnlyList<string>? Mentions = null,
+    bool ClearSchedule = false, string? ExternalReference = null, bool ClearExternalReference = false,
+    InstagramPublishingVisibility? Visibility = null);
 public sealed record ReviewPost(string PostId, bool Approve, string? Comment = null) : InstagramCommand;
 public sealed record HidePostFromPublishingHistory(string PostId) : InstagramCommand;
 public sealed record SetPostRecycling(string PostId, InstagramPostRecycling Settings) : InstagramCommand;

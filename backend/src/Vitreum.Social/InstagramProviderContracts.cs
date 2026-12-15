@@ -54,6 +54,8 @@ public sealed record InstagramPost(
     string? Text, InstagramPostKind Kind, IReadOnlyList<InstagramMedia> Media, DateTimeOffset? ScheduledFor = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramPublishingOptions? Options = null);
 
+public enum InstagramPublishingVisibility { Public, Private, Unlisted }
+
 public sealed record InstagramPublishingOptions(
     bool? ShareReelToFeed = null,
     IReadOnlyList<string>? Collaborators = null,
@@ -81,7 +83,9 @@ public sealed record InstagramPublishingOptions(
     bool UsePublishingQueue = false,
     string? PublishingQueueId = null,
     InstagramPostRecycling? Recycling = null,
-    InstagramCaptionPoll? Poll = null);
+    InstagramCaptionPoll? Poll = null,
+    string? ExternalReference = null,
+    InstagramPublishingVisibility? Visibility = null);
 
 public enum InstagramRecyclingInterval { Week, Month }
 public sealed record InstagramPostRecycling(bool? Enabled = null, long? Gap = null, InstagramRecyclingInterval? Interval = null,

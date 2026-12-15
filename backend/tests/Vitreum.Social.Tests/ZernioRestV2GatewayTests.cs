@@ -222,10 +222,26 @@ public sealed class ZernioRestV2GatewayTests
         var enabledDomain = fixture.Administration.UpdateConnectionDomain(domain.Id, connectEnabled: true);
 
         Assert.True(app.CallbackOnConnectDomain);
+        Assert.Equal(0, Assert.IsType<InstagramProviderOAuthApp>(app.Details).AccountCount);
+        Assert.Equal("vitreum.example", Assert.IsType<InstagramProviderConnectionDomain>(domain.Details).Zone);
         Assert.StartsWith("https://connect.vitreum.example", app.RedirectUri);
         Assert.StartsWith("https://connect.vitreum.example", invite.InviteUrl);
         Assert.True(checkedDomain.OwnershipVerified);
         Assert.True(enabledDomain.ConnectEnabled);
+
+        // Existing host-only administration retains full diagnostics on every read/mutation.
+        fixture.Handler.Enqueue(HttpStatusCode.OK, """{"id":"app-1","platform":"instagram","label":"Vitreum Instagram","clientId":"client-1","metaAppId":null,"hasSlackSigningSecret":false,"scopeAreas":["posting","messaging"],"status":"unchecked","lastCheckedAt":null,"lastError":null,"accountCount":0,"redirectUri":"https://connect.vitreum.example/oauth/callback","callbackOnConnectDomain":true,"webhook":null,"sharedWebhookUrl":null,"slackEvents":null,"createdAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK, """{"id":"app-1","platform":"instagram","label":"Vitreum Instagram","clientId":"client-1","metaAppId":null,"hasSlackSigningSecret":false,"scopeAreas":["posting","messaging"],"status":"unchecked","lastCheckedAt":null,"lastError":null,"accountCount":0,"redirectUri":"https://connect.vitreum.example/oauth/callback","callbackOnConnectDomain":true,"webhook":null,"sharedWebhookUrl":null,"slackEvents":null,"createdAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.OK, """{"id":"app-1","platform":"instagram","label":"Vitreum Instagram","clientId":"client-1","metaAppId":null,"hasSlackSigningSecret":false,"scopeAreas":["posting","messaging"],"status":"unchecked","lastCheckedAt":null,"lastError":null,"accountCount":0,"redirectUri":"https://connect.vitreum.example/oauth/callback","callbackOnConnectDomain":true,"webhook":null,"sharedWebhookUrl":null,"slackEvents":null,"createdAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.NoContent, "");
+        fixture.Handler.Enqueue(HttpStatusCode.OK, """{"id":"domain-1","hostname":"connect.vitreum.example","zone":"vitreum.example","status":"pending","connectEnabled":false,"ownershipVerified":false,"records":[{"type":"CNAME","name":"connect.vitreum.example","host":"connect","value":"connect.zernio.com"}],"activatedAt":null,"createdAt":"2026-12-10T00:00:00Z"}""");
+        fixture.Handler.Enqueue(HttpStatusCode.NoContent, "");
+        Assert.NotNull(fixture.Administration.GetOAuthApp(app.Id).Details);
+        Assert.NotNull(fixture.Administration.UpdateOAuthApp(app.Id, new(Label: "Vitreum")).Details);
+        Assert.NotNull(fixture.Administration.CheckOAuthApp(app.Id).Details);
+        fixture.Administration.DeleteOAuthApp(app.Id);
+        Assert.NotNull(fixture.Administration.GetConnectionDomain(domain.Id).Details);
+        fixture.Administration.DeleteConnectionDomain(domain.Id);
 
         using var oauthBody = JsonDocument.Parse(fixture.Handler.Requests[0].Body!);
         Assert.True(oauthBody.RootElement.GetProperty("callbackOnConnectDomain").GetBoolean());
