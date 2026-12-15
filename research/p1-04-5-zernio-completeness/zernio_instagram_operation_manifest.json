@@ -1874,6 +1874,17 @@
       "idempotency": "none",
       "pagination": "none",
       "runtimeRole": "provider_operator"
+    },
+    {
+      "area": "publishing",
+      "operationId": "validatePostJob",
+      "method": "POST",
+      "path": "/post-jobs/validations",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "provider_operator",
+      "summary": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row"
     }
   ],
   "excludedOperations": [
@@ -2396,16 +2407,6 @@
       ],
       "summary": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks",
       "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
-    },
-    {
-      "operationId": "validatePostJob",
-      "method": "POST",
-      "path": "/post-jobs/validations",
-      "tags": [
-        "Posts"
-      ],
-      "summary": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row",
-      "exclusionReason": "Reviewed live operation does not provide an Instagram Social primitive required by the P1-04.5 capability families."
     },
     {
       "operationId": "getAdAccountMetrics",

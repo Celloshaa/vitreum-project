@@ -889,6 +889,33 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Throws<ZernioGatewayException>(() => f.Gateway.StartAutomationRun("automation", request, "mismatch"));
     }
 
+    [Fact]
+    public void OperatorPostJobsKeepCsvAndConfirmedJobTypeWithoutPublishingDuringValidation()
+    {
+        var f = CreateFixture();
+        const string csv = "post_content,platforms,profiles,is_draft\nHello,instagram,QA,true\n";
+        const string job = """
+            {"id":"job-1","type":"post_bulk_validation","status":"queued","progress":{"done":0,"total":1},"result":null,"errors":[]}
+            """;
+        f.Handler.Enqueue(HttpStatusCode.Accepted, job);
+        Assert.Equal("job-1", f.Gateway.ValidatePostCsv(csv, "validate-csv").Id);
+        var validation = f.Handler.Requests.Single();
+        Assert.EndsWith("/post-jobs/validations", validation.Url);
+        Assert.Equal("validate-csv", validation.IdempotencyKey);
+        using var body = JsonDocument.Parse(validation.Body!);
+        Assert.Equal(csv, body.RootElement.GetProperty("csv").GetString());
+        f.Handler.Enqueue(HttpStatusCode.Accepted, job.Replace("post_bulk_validation", "post_bulk_upload", StringComparison.Ordinal));
+        var import = InstagramProviderCreatePostJobRequestUnion.FromOption1(new() { Type = "import", Csv = csv });
+        f.Gateway.CreatePostJob(import, "import-csv");
+        Assert.EndsWith("/post-jobs", f.Handler.Requests.Last().Url);
+        Assert.Equal("import-csv", f.Handler.Requests.Last().IdempotencyKey);
+        Assert.Throws<ArgumentException>(() => f.Gateway.ValidatePostCsv(" ", "invalid"));
+        Assert.Throws<ArgumentException>(() => f.Gateway.CreatePostJob(
+            InstagramProviderCreatePostJobRequestUnion.FromOption2(new() { Type = "delete", PostIds = [] }), "invalid"));
+        f.Handler.Enqueue(HttpStatusCode.Accepted, job.Replace("post_bulk_validation", "queue_reshuffle", StringComparison.Ordinal));
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.ValidatePostCsv(csv, "wrong-receipt"));
+    }
+
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
     {
         var configuration = BuildConfiguration(overrides);

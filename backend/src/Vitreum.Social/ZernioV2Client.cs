@@ -212,8 +212,13 @@ internal sealed class ZernioV2Client
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         }
 
-        if (!string.IsNullOrWhiteSpace(expectedVersion))
-            request.Headers.Add("If-Match", expectedVersion);
+        if (expectedVersion is not null)
+        {
+            if (string.IsNullOrWhiteSpace(expectedVersion) || expectedVersion.Length > 255 || expectedVersion.Any(char.IsControl))
+                throw new ArgumentException("Invalid provider automation version.");
+            // Zernio versions are opaque strings, not necessarily quoted HTTP entity tags.
+            request.Headers.TryAddWithoutValidation("If-Match", expectedVersion);
+        }
 
         if (body is not null)
         {
