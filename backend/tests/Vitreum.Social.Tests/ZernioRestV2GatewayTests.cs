@@ -838,6 +838,57 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Contains("cursor=app%20cursor", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
     }
 
+    [Fact]
+    public void OperatorAutomationAuthoringPreservesDefinitionAndOptimisticVersion()
+    {
+        var f = CreateFixture();
+        const string automation = """
+            {"id":"automation","kind":"event","name":"Failure recovery","status":"paused","version":"v1",
+             "createdAt":"2026-12-15T00:00:00Z","updatedAt":"2026-12-15T00:00:00Z"}
+            """;
+        var definition = JsonSerializer.Deserialize<InstagramProviderCreateAutomationRequest>("""
+            {"name":"Failure recovery","status":"paused","trigger":{"type":"post.failed","profileId":"aaaaaaaaaaaaaaaaaaaaaaaa","accountIds":["bbbbbbbbbbbbbbbbbbbbbbbb"]},
+             "steps":[{"type":"webhook.call","url":"https://example.test/recovery","method":"POST","body":"{{post.id}}"}],"limits":{"cooldown":"1h"}}
+            """, ZernioV2Client.JsonOptions)!;
+        f.Handler.Enqueue(HttpStatusCode.Created, automation);
+        Assert.Equal("event", f.Gateway.CreateAutomationDefinition(definition, "automation-command").RequirePayload<InstagramProviderAutomation>().Kind.Value);
+        Assert.Equal("automation-command", f.Handler.Requests.Last().IdempotencyKey);
+        using var created = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.Equal("1h", created.RootElement.GetProperty("limits").GetProperty("cooldown").GetString());
+        Assert.Equal("post.failed", created.RootElement.GetProperty("trigger").GetProperty("type").GetString());
+        f.Handler.Enqueue(HttpStatusCode.OK, automation);
+        f.Handler.Enqueue(HttpStatusCode.OK, automation.Replace("v1", "v2", StringComparison.Ordinal));
+        var update = new InstagramProviderUpdateAutomationRequest { Name = JsonSerializer.SerializeToElement("Updated recovery") };
+        Assert.Equal("v2", f.Gateway.UpdateAutomationDefinition("automation", update, "v1").RequirePayload<InstagramProviderAutomation>().Version);
+        Assert.Equal("v1", f.Handler.Requests.Last().ExpectedVersion);
+        Assert.Equal(HttpMethod.Patch, f.Handler.Requests.Last().Method);
+        Assert.Throws<ArgumentException>(() => f.Gateway.UpdateAutomationDefinition("automation", new()));
+    }
+
+    [Fact]
+    public void OperatorWorkflowRunPreservesVariablesWarningsAndConfirmedAutomation()
+    {
+        var f = CreateFixture();
+        var request = new InstagramProviderStartAutomationRunRequest
+        {
+            ConversationId = "thread", Variables = new() { ["orderNumber"] = JsonSerializer.SerializeToElement("10482") }
+        };
+        f.Handler.Enqueue(HttpStatusCode.OK, """
+            {"runId":"run","automationId":"automation","warnings":[{"code":"outside_messaging_window","message":"Wait for the user","lastIncomingAt":null}]}
+            """);
+        var receipt = f.Gateway.StartAutomationRun("automation", request, "run-command").RequirePayload<InstagramProviderStartAutomationRunResponse>();
+        Assert.Equal("run", receipt.RunId);
+        Assert.Single(receipt.Warnings!);
+        Assert.EndsWith("/automations/automation/run", f.Handler.Requests.Last().Url);
+        Assert.Equal("run-command", f.Handler.Requests.Last().IdempotencyKey);
+        using var body = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.Equal("10482", body.RootElement.GetProperty("variables").GetProperty("orderNumber").GetString());
+        Assert.Throws<ArgumentException>(() => f.Gateway.StartAutomationRun("automation", new() { ConversationId = "thread", ContactId = "contact" }, "invalid"));
+        Assert.Throws<ArgumentException>(() => f.Gateway.StartAutomationRun("automation", new() { To = "+123456789" }, "non-instagram"));
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"runId\":\"run\",\"automationId\":\"foreign\"}");
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.StartAutomationRun("automation", request, "mismatch"));
+    }
+
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
     {
         var configuration = BuildConfiguration(overrides);
@@ -929,7 +980,7 @@ public sealed class ZernioRestV2GatewayTests
                 request.Headers.TryGetValues("Idempotency-Key", out var values)
                     ? values.Single()
                     : null,
-                body));
+                body, request.Headers.TryGetValues("If-Match", out var versions) ? versions.Single() : null));
         }
     }
 
@@ -938,5 +989,6 @@ public sealed class ZernioRestV2GatewayTests
         string Url,
         string? Authorization,
         string? IdempotencyKey,
-        string? Body);
+        string? Body,
+        string? ExpectedVersion = null);
 }

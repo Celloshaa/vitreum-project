@@ -195,7 +195,8 @@ internal sealed class ZernioV2Client
         string relativePath,
         string operationId,
         object? body = null,
-        string? idempotencyKey = null)
+        string? idempotencyKey = null,
+        string? expectedVersion = null)
     {
         SocialProviderCallContext.RequestId = null;
         RequireConfigured();
@@ -210,6 +211,9 @@ internal sealed class ZernioV2Client
         {
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         }
+
+        if (!string.IsNullOrWhiteSpace(expectedVersion))
+            request.Headers.Add("If-Match", expectedVersion);
 
         if (body is not null)
         {
