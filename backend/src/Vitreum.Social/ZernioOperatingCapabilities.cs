@@ -561,9 +561,15 @@ internal sealed partial class ZernioOperatingPort
         CollaborationInvites => ($"/accounts/{Escape(accountId)}/collaboration-invites", "listCollaborationInvites"),
         PostCollaborators c => ($"/accounts/{Escape(accountId)}/posts/{Escape(c.PlatformPostId)}/collaborators", "listPostCollaborators"),
         HashtagPosts c => ($"/accounts/{Escape(accountId)}/hashtags/{Escape(c.Hashtag)}", "getHashtag"),
+        // Zernio: getPost — GET /posts/{postId}. Reads a Zernio-created post and optional metadata/platform options.
+        // Use: bound post inspection; every returned destination must belong to this Instagram account. External posts use external-sync/metrics.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getPost
         Post c => ($"/posts/{Escape(c.PostId)}", "getPost"),
         ValidatePost => ("/posts/validations", "validatePost"),
         PostPoll c => ($"/posts/{Escape(c.PostId)}/poll", "getPostPoll"),
+        // Zernio: listPosts — GET /posts. Lists provider-created Instagram posts with metadata/platform options and optional totals.
+        // Use: account/profile-scoped publishing inspection; bounded dates and stable include flags must be preserved with cursors.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listPosts
         Posts c => ($"/posts", "listPosts"),
         ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
         ExternalPostsSyncStatus c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
@@ -572,12 +578,18 @@ internal sealed partial class ZernioOperatingPort
         PublishingQueueSlots c => ($"{QueuePath(profileId, c.QueueId)}/slots", "listQueueSlots"),
         NextPublishingQueueSlot c => ($"{QueuePath(profileId, c.QueueId)}/slots/next", "getNextQueueSlot"),
         PublishingQueueJob c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
+        // Zernio: listConversations — GET /conversations. Lists inbox threads with referral/ad attribution and capped counts.
+        // Use: bound Instagram inbox inspection; incremental sync filters remain compatible. Instagram does not support the requests folder.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listConversations
         Conversations c => ($"/conversations", "listConversations"),
         FindConversations c => ($"/conversations/search" + "?participant=" + Escape(c.Search), "searchConversations"),
         // Zernio: getConversation — GET /conversations/{conversationId}.
         // Use: Reads the bound Instagram conversation, participants and referral; resolve native IDs before customer actions.
         // Ref: https://zernio.com/openapi-v2.json — operationId=getConversation
         Conversation c => ($"/conversations/{Escape(c.ConversationId)}", "getConversation"),
+        // Zernio: listConversationMessages — GET /conversations/{conversationId}/messages. Reads messages and optional edit history, metadata and totals.
+        // Use: bound conversation history; preserve sort/include with pagination, never send a read receipt from a read.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listConversationMessages
         Messages c => ($"/conversations/{Escape(c.ConversationId)}/messages", "listConversationMessages"),
         FindMessages c => ($"/messages/search" + "?query=" + Escape(c.Search), "searchMessages"),
         Attachment c => ($"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}/attachments/{Escape(c.Index)}", "getMessageAttachment"),
@@ -660,7 +672,11 @@ internal sealed partial class ZernioOperatingPort
             query["fromDate"] = publishingPosts.From?.ToString("O");
             query["toDate"] = publishingPosts.To?.ToString("O");
             query["sort"] = publishingPosts.OldestFirst ? "scheduled-asc" : "scheduled-desc";
+            query["include"] = IncludeFields((publishingPosts.IncludeMetadata, "metadata"),
+                (publishingPosts.IncludePlatformOptions, "platformOptions"), (publishingPosts.IncludeTotal, "total"));
         }
+        if (request is Post postDetails)
+            query["include"] = IncludeFields((postDetails.IncludeMetadata, "metadata"), (postDetails.IncludePlatformOptions, "platformOptions"));
         if ((request is AccountConnection or AccountConnections or AccountHealth) && string.IsNullOrWhiteSpace(profileId))
             throw Refused("instagram_account_scope_mismatch");
         if (request is AccountConnection or AccountConnections)
@@ -1123,6 +1139,12 @@ internal sealed partial class ZernioOperatingPort
         limits = new { repeat = new { mode = "once" } }
     };
 
+    private static string? IncludeFields(params (bool Enabled, string Field)[] fields)
+    {
+        var selected = fields.Where(field => field.Enabled).Select(field => field.Field).ToArray();
+        return selected.Length == 0 ? null : string.Join(',', selected);
+    }
+
     private static void ApplyInboxReadFilters(InstagramRead request, Dictionary<string, string?> query)
     {
         switch (request)
@@ -1144,17 +1166,14 @@ internal sealed partial class ZernioOperatingPort
                 query["updatedSince"] = conversations.UpdatedSince?.ToString("O");
                 query["unread"] = conversations.OnlyUnread ? "true" : null;
                 query["sort"] = conversations.OldestFirst ? "last-message-asc" : null;
-                query["include"] = (conversations.IncludeTotal, conversations.IncludeUnreadCount) switch
-                {
-                    (true, true) => "total,unreadCount",
-                    (true, false) => "total",
-                    (false, true) => "unreadCount",
-                    _ => null
-                };
+                query["include"] = IncludeFields((conversations.IncludeTotal, "total"), (conversations.IncludeUnreadCount, "unreadCount"),
+                    (conversations.IncludeReferral, "referral"), (conversations.IncludeAdAttribution, "adAttribution"));
                 query["tags"] = conversations.Tags is { Count: > 0 } tags ? string.Join(',', tags) : null;
                 break;
             case Messages messages:
                 query["sort"] = messages.NewestFirst ? "sent-desc" : null;
+                query["include"] = IncludeFields((messages.IncludeMetadata, "metadata"),
+                    (messages.IncludeEditHistory, "editHistory"), (messages.IncludeTotal, "total"));
                 break;
             case FindMessages search:
                 query["fromDate"] = search.From.ToString("O");

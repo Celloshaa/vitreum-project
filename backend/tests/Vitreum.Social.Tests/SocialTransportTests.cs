@@ -6,6 +6,37 @@ namespace Vitreum.Social.Tests;
 public sealed class SocialTransportTests
 {
     [Theory]
+    [InlineData("post", "metadata,platformOptions")]
+    [InlineData("posts", "metadata,platformOptions,total")]
+    [InlineData("conversations", "total,unreadCount,referral,adAttribution")]
+    [InlineData("messages", "metadata,editHistory,total")]
+    public void ReadExpansionsPreserveProviderFeaturesAndCursor(string kind, string include)
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.NotFound) { Content = new StringContent("{}") }
+        };
+        handler.Respond = request => request.RequestUri!.AbsolutePath.EndsWith("/conversations/owned-thread")
+            ? new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"owned-thread\",\"accountId\":\"mine\",\"platform\":\"instagram\"}") }
+            : new(HttpStatusCode.NotFound) { Content = new StringContent("{}") };
+        InstagramRead request = kind switch
+        {
+            "post" => new Post("owned-post", IncludeMetadata: true, IncludePlatformOptions: true),
+            "posts" => new Posts(IncludeMetadata: true, IncludePlatformOptions: true, IncludeTotal: true),
+            "conversations" => new Conversations(IncludeTotal: true, IncludeUnreadCount: true,
+                IncludeReferral: true, IncludeAdAttribution: true),
+            _ => new Messages("owned-thread", NewestFirst: true, IncludeMetadata: true,
+                IncludeEditHistory: true, IncludeTotal: true)
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", request, new("opaque", 25)));
+        Assert.Contains("include=" + Uri.EscapeDataString(include), handler.Path);
+        if (kind is not "post") Assert.Contains("cursor=opaque", handler.Path);
+        if (kind == "messages") Assert.Contains("sort=sent-desc", handler.Path);
+        if (kind is "posts" or "conversations") Assert.Contains("accountId=mine", handler.Path);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("instagram-comment")]
     public void DirectMentionReplyUsesBoundAccountAndOriginalPlatformIds(string? commentId)

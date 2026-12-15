@@ -33,11 +33,11 @@ public sealed record AccountSound(string SoundId) : InstagramRead;
 public sealed record CollaborationInvites() : InstagramRead;
 public sealed record PostCollaborators(string PlatformPostId) : InstagramRead;
 public sealed record HashtagPosts(string Hashtag) : InstagramRead;
-public sealed record Post(string PostId) : InstagramRead;
+public sealed record Post(string PostId, bool IncludeMetadata = false, bool IncludePlatformOptions = false) : InstagramRead;
 public sealed record PostPoll(string PostId) : InstagramRead;
 public enum InstagramPostStatus { Draft, PendingApproval, Scheduled, Publishing, Published, Partial, Failed, Cancelled }
 public sealed record Posts(InstagramPostStatus? Status = null, DateTimeOffset? From = null, DateTimeOffset? To = null,
-    bool OldestFirst = false) : InstagramRead
+    bool OldestFirst = false, bool IncludeMetadata = false, bool IncludePlatformOptions = false, bool IncludeTotal = false) : InstagramRead
 {
     public bool Valid() => (Status is null || Enum.IsDefined(Status.Value)) &&
         !(From is { } from && To is { } to && from > to) &&
@@ -55,10 +55,12 @@ public enum InstagramInboxDirection { Incoming, Outgoing }
 public enum InstagramCommentedPostSort { Newest, Oldest, MostComments, FewestComments }
 public sealed record Conversations(InstagramInboxStatus? Status = null, bool OnlyUnread = false,
     IReadOnlyList<string>? Tags = null, DateTimeOffset? UpdatedSince = null,
-    bool OldestFirst = false, bool IncludeTotal = false, bool IncludeUnreadCount = false) : InstagramRead;
+    bool OldestFirst = false, bool IncludeTotal = false, bool IncludeUnreadCount = false,
+    bool IncludeReferral = false, bool IncludeAdAttribution = false) : InstagramRead;
 public sealed record FindConversations(string Search) : InstagramRead;
 public sealed record Conversation(string ConversationId) : InstagramRead;
-public sealed record Messages(string ConversationId, bool NewestFirst = false) : InstagramRead;
+public sealed record Messages(string ConversationId, bool NewestFirst = false, bool IncludeMetadata = false,
+    bool IncludeEditHistory = false, bool IncludeTotal = false) : InstagramRead;
 public sealed record FindMessages(string Search, DateTimeOffset From, DateTimeOffset? To = null,
     InstagramInboxDirection? Direction = null) : InstagramRead;
 public sealed record Attachment(string ConversationId, string MessageId, int Index) : InstagramRead;
