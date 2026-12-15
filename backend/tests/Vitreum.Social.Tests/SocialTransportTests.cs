@@ -1151,7 +1151,8 @@ public sealed class SocialTransportTests
         Assert.Equal("editable", adapter.Execute("mine", "profile", new UpdatePost("editable",
             Changes: new(ExternalReference: "customer-correlation")), "correlate-published").ResourceId);
         Assert.Equal(HttpMethod.Patch, handler.Method);
-        Assert.Equal("customer-correlation", JsonDocument.Parse(handler.Body!).RootElement.GetProperty("externalId").GetString());
+        using var correlation = JsonDocument.Parse(handler.Body!);
+        Assert.Equal("customer-correlation", correlation.RootElement.GetProperty("externalId").GetString());
     }
 
     [Fact]
