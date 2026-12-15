@@ -385,6 +385,12 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
                     plane.ReadAsync(new AutomationJob(id), cancellationToken: ct));
                 Assert.Equal("instagram_automation_job_not_found", invalidAutomationJob.Code);
             }
+            foreach (var id in new[] { jobId, "job-for-previous-account", "publishing-job", "foreign-preparation", "tracking-window-not-job" })
+            {
+                var invalidJob = await Assert.ThrowsAsync<SocialProviderException>(() =>
+                    plane.ReadAsync(new Job(id), cancellationToken: ct));
+                Assert.Equal("instagram_job_not_found", invalidJob.Code);
+            }
             foreach (var id in new[] { "foreign-preparation", "publishing-job" })
             {
                 var invalidPreparation = await Assert.ThrowsAsync<SocialProviderException>(() =>

@@ -289,7 +289,7 @@ internal sealed partial class ZernioOperatingPort
         }
         if (command is ReplyMediaMention mediaMention &&
             (string.IsNullOrWhiteSpace(mediaMention.MediaId) || mediaMention.MediaId.Length > 255 ||
-             mediaMention.CommentId is { } commentId && (string.IsNullOrWhiteSpace(commentId) || commentId.Length > 255) ||
+             mediaMention.CommentId is { } mentionCommentId && (string.IsNullOrWhiteSpace(mentionCommentId) || mentionCommentId.Length > 255) ||
              string.IsNullOrWhiteSpace(mediaMention.Text) || mediaMention.Text.Length > 2200))
             throw Refused("instagram_mention_invalid_reply");
         if (command is ReplyMention mention)
@@ -631,6 +631,10 @@ internal sealed partial class ZernioOperatingPort
         // Use: Observe enrollment/explicit rewind jobs after the operating plane verifies the exact successful tenant/account command receipt.
         // Ref: https://zernio.com/openapi-v2.json — operationId=getJob
         AutomationJob c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
+        // Zernio: getJob — GET /jobs/{jobId}. Reads asynchronous execution progress, typed results and failures.
+        // Use: the operating plane requires a successful tenant/account command receipt or ownership of job_post_{postId}.
+        // Non-resource jobs expire after at least 72 hours; job webhooks are preferred to polling.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=getJob
         Job c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         _ => throw new ArgumentException("Unsupported Instagram read.")
     };
@@ -861,6 +865,8 @@ internal sealed partial class ZernioOperatingPort
                 if (Read(account, "accountId") != accountId || Read(account, "platform") != "instagram")
                     throw Refused("instagram_account_scope_mismatch");
             }
+            if (request is Job requestedJob && Read(ResponseResource(response), "id") != requestedJob.JobId)
+                throw Refused("instagram_job_not_found");
             var projected = ProjectResponse(mapped.Operation, response);
             if (request is ConnectionInvitation requestedInvite)
             {

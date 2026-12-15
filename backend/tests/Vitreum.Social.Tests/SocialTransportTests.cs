@@ -1419,9 +1419,12 @@ public sealed class SocialTransportTests
     [Fact]
     public void JobReadUsesCuratedPathWithoutUnsupportedPagination()
     {
-        var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
+        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"job/x\"}") } };
+        var adapter = new ZernioOperatingPort(Client(handler,new(new())));
         adapter.Read("account",string.Empty,new Job("job/x"),new("opaque+/=",25));
         Assert.EndsWith("/jobs/job%2Fx",handler.Path);
+        Assert.Equal("instagram_job_not_found", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("account", string.Empty, new Job("another-job"), new())).Code);
     }
     [Fact]
     public void AccountOverridesRequireValidFieldsAndMatchingProviderConfirmation()

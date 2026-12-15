@@ -34,6 +34,21 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
         if (request is AutomationJob automationJob)
             await RequireBoundJobAsync(account, automationJob.JobId, [nameof(EnrollAutomationContacts), nameof(ActivateCommentAutomation)],
                 "instagram_automation_job_not_found", cancellationToken);
+        if (request is Job job)
+        {
+            if (job.JobId.StartsWith("job_post_", StringComparison.Ordinal) && job.JobId.Length > 9)
+            {
+                // Publish jobs follow their post; a fresh provider ownership check also supports jobs created outside this worker.
+                using var postScope = SocialProviderCallContext.Enter(TenantId);
+                provider.Read(account.ProviderAccountId, account.ProviderProfileId, new Post(job.JobId[9..]), new());
+            }
+            else
+                await RequireBoundJobAsync(account, job.JobId,
+                    [nameof(SyncExternalPosts), nameof(CreatePostWindow), nameof(DeletePublishingQueueCommand),
+                     nameof(DeleteAllPublishingQueues), nameof(RescheduleQueuedPosts), nameof(SyncMentions),
+                     nameof(PrepareMedia), nameof(EnrollAutomationContacts), nameof(ActivateCommentAutomation)],
+                    "instagram_job_not_found", cancellationToken);
+        }
         if (request is WebhookSubscription subscription)
             request = subscription with { ExpectedPlatformUserId = account.PlatformUserId };
         using var scope = SocialProviderCallContext.Enter(TenantId);
