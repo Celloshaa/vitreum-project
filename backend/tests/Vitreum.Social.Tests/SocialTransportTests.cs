@@ -951,7 +951,7 @@ public sealed class SocialTransportTests
         };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         var report = new PostMetrics(From: new(2026, 12, 1), To: new(2026, 12, 10), Metrics: ["likes"],
-            Origin: InstagramPostMetricOrigin.Zernio, Tags: ["Winter launch"], Sort: "likes-desc", Includes: ["total"], SyncedOnly: true, MinimumAuthenticityScore: 20, MaximumAuthenticityScore: 90, ScoredFrom: DateTimeOffset.Parse("2026-12-01T00:00:00Z"));
+            Origin: InstagramPostMetricOrigin.Zernio, Tags: ["Winter launch"], Sort: "likes-desc", Includes: ["total"], SyncedOnly: true, MinimumAuthenticityScore: 20, MaximumAuthenticityScore: 90, ScoredFrom: new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
         Assert.Equal("instagram_metric_invalid_query", Assert.Throws<SocialProviderException>(() =>
             adapter.Read("mine", "profile", report with { PlatformPostId = "123" }, new())).Code);
         Assert.Equal(0, handler.Calls);
