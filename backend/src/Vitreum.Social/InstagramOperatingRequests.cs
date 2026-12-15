@@ -75,7 +75,9 @@ public sealed record Comments(string PostId, string? ParentCommentId = null) : I
 public sealed record Mentions(bool OldestFirst = false) : InstagramRead;
 public sealed record MentionsSyncStatus(string JobId) : InstagramRead;
 public enum InstagramAutomationKind { Comment, Event, Scheduled, Sequence, Workflow }
-public sealed record CommentAutomations(string? Search = null, InstagramAutomationKind Kind = InstagramAutomationKind.Comment) : InstagramRead;
+public enum InstagramAutomationStatus { Draft, Active, Paused }
+public sealed record CommentAutomations(string? Search = null, InstagramAutomationKind Kind = InstagramAutomationKind.Comment,
+    InstagramAutomationStatus? Status = null) : InstagramRead;
 public sealed record CommentAutomation(string AutomationId, bool IncludeKeywordMisses = false) : InstagramRead;
 public enum InstagramAutomationRunStatus { Live, Paused, Completed, Exited, Failed }
 public sealed record CommentAutomationRuns(string AutomationId, InstagramAutomationRunStatus? Status = null,
@@ -92,13 +94,15 @@ public enum InstagramInsightGroup { Demographic, Hour, MediaProductType, FollowT
 public enum InstagramInsightTimeframe { ThisWeek, ThisMonth }
 public sealed record MetricCatalog(InstagramMetricArea? Area = null) : InstagramRead;
 public sealed record AccountMetrics(DateOnly? From = null, DateOnly? To = null, IReadOnlyList<string>? Metrics = null,
-    InstagramMetricPeriod? Period = null, InstagramAccountMetricGroup? Group = null, InstagramMetricAttribution? Attribution = null) : InstagramRead;
+    InstagramMetricPeriod? Period = null, InstagramAccountMetricGroup? Group = null, InstagramMetricAttribution? Attribution = null, InstagramPostMetricOrigin? Origin = null) : InstagramRead;
 public enum InstagramPostMetricOrigin { All, Zernio, External }
 public enum InstagramPostMetricGroup { Post, PublishingHour, PostAge, Format }
 public sealed record PostMetrics(string? PostId = null, DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null,
     IReadOnlyList<string>? Metrics = null, InstagramPostMetricGroup? Group = null, InstagramInsightPeriod? Period = null,
     InstagramPostMetricOrigin? Origin = null, IReadOnlyList<string>? Tags = null, string? Sort = null,
-    IReadOnlyList<string>? Includes = null, bool SyncedOnly = false, string? ChangedSince = null) : InstagramRead;
+    IReadOnlyList<string>? Includes = null, bool SyncedOnly = false, string? ChangedSince = null, int? SamplesLimit = null,
+    int? MinimumAuthenticityScore = null, int? MaximumAuthenticityScore = null,
+    DateTimeOffset? ScoredFrom = null, DateTimeOffset? ScoredTo = null) : InstagramRead;
 public sealed record Insights(DateOnly? From = null, DateOnly? To = null, string? PlatformPostId = null,
     IReadOnlyList<string>? Metrics = null, InstagramInsightPeriod? Period = null, InstagramInsightGroup? Group = null,
     IReadOnlyList<string>? Breakdown = null, InstagramInsightTimeframe? Timeframe = null) : InstagramRead;

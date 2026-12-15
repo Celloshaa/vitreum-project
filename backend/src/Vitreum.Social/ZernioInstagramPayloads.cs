@@ -278,13 +278,17 @@ internal sealed partial class ZernioOperatingPort
         return new { text = reply.Text, quickReplies = reply.Interactive?.QuickReplies, buttons = reply.Interactive?.Buttons?.Select(Button) };
     }
 
+    // Zernio: updateMessagingProfile — PATCH /accounts/{accountId}/messaging-profile. Updates localized Meta menus.
+    // Use: preserve native menu surface/empty-button/webview options; extensions require the Meta Page domain allowlist.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=updateMessagingProfile
     private static Dictionary<string, object?> MessagingProfileBody(UpdateMessagingProfileSettings settings)
     {
         if (settings.ClearMenu && settings.Menu is not null ||
             settings.ClearIceBreakers && settings.IceBreakers is not null ||
             settings.Menu is { } entries && (entries.Count == 0 ||
                 entries.Any(entry => entry is null || string.IsNullOrWhiteSpace(entry.Locale) ||
-                    entry.Buttons is not { Count: >= 1 and <= 20 } || entry.Buttons.Any(button => !ValidMenuButton(button))) ||
+                    entry.Buttons is not { Count: <= 20 } || entry.Buttons.Any(button => !ValidMenuButton(button)) ||
+                    entry.DisabledSurfaces?.Any(string.IsNullOrWhiteSpace) == true) ||
                 entries.Select(entry => entry.Locale).Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Count) ||
             settings.IceBreakers is { } iceBreakers && (iceBreakers.Count is < 1 or > 4 ||
                 iceBreakers.Any(item => item is null || string.IsNullOrWhiteSpace(item.Question) || item.Question.Length > 80 ||
@@ -301,13 +305,17 @@ internal sealed partial class ZernioOperatingPort
             {
                 item.Locale,
                 item.ComposerInputDisabled,
+                item.DisabledSurfaces,
                 buttons = item.Buttons.Select(button => new
                 {
                     type = button.Type == InstagramMessageButtonType.Link ? "web_url" : "postback",
                     button.Title,
                     button.Url,
                     button.Payload,
-                    webviewHeightRatio = button.WebviewHeight?.ToString().ToLowerInvariant()
+                    webviewHeightRatio = button.WebviewHeight?.ToString().ToLowerInvariant(),
+                    button.MessengerExtensions,
+                    button.FallbackUrl,
+                    webviewShareButton = button.HideWebviewShareButton ? "hide" : null
                 })
             });
         if (settings.IceBreakers is { } questions)
@@ -320,8 +328,11 @@ internal sealed partial class ZernioOperatingPort
         {
             InstagramMessageButtonType.Link => button.Payload is null &&
                 Uri.TryCreate(button.Url, UriKind.Absolute, out var url) && url.Scheme is "https" or "http" && url.UserInfo.Length == 0 &&
-                (button.WebviewHeight is null || Enum.IsDefined(button.WebviewHeight.Value)),
+                (button.WebviewHeight is null || Enum.IsDefined(button.WebviewHeight.Value)) &&
+                (button.FallbackUrl is null || button.MessengerExtensions == true &&
+                    Uri.TryCreate(button.FallbackUrl, UriKind.Absolute, out var fallback) && fallback.Scheme is "https" or "http" && fallback.UserInfo.Length == 0),
             InstagramMessageButtonType.Postback => button.Url is null && button.WebviewHeight is null &&
+                button.MessengerExtensions is null && button.FallbackUrl is null && !button.HideWebviewShareButton &&
                 !string.IsNullOrWhiteSpace(button.Payload) && button.Payload.Length <= 1000,
             _ => false
         });

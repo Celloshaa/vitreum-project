@@ -832,6 +832,13 @@ internal sealed partial class ZernioOperatingPort
         {
             if (string.IsNullOrWhiteSpace(profileId) || automations.Search is { Length: < 2 or > 100 } || !Enum.IsDefined(automations.Kind))
                 throw Refused("instagram_automation_invalid_query");
+            // Zernio: listAutomations — GET /automations. Filters the tenant-owned automation catalog.
+            // Use: bound Instagram account and workflow/sequence state; adAccountId belongs to the separate Ads setup.
+            // Ref: https://zernio.com/openapi-v2.json — operationId=listAutomations
+            if (automations.Status is { } state && (!Enum.IsDefined(state) || automations.Kind is not (InstagramAutomationKind.Workflow or InstagramAutomationKind.Sequence)))
+                throw Refused("instagram_automation_invalid_query");
+            query["accountId"] = accountId;
+            query["status"] = automations.Status?.ToString().ToLowerInvariant();
             query["kind"] = automations.Kind.ToString().ToLowerInvariant();
             query["profileId"] = profileId;
             query["q"] = automations.Search;
@@ -1307,6 +1314,9 @@ internal sealed partial class ZernioOperatingPort
         }
     }
 
+    // Zernio: getAccountMetrics — GET /metrics/accounts. Reads account counters with optional publishing-origin totals.
+    // Use: bound Instagram analytics; profile/platform-wide reads are deliberately narrowed to the connected account.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=getAccountMetrics
     private static void ApplyAccountMetricFilters(AccountMetrics request, Dictionary<string, string?> query)
     {
         var maximumDays = request.Attribution == InstagramMetricAttribution.Received ? 92 : 366;
@@ -1315,6 +1325,7 @@ internal sealed partial class ZernioOperatingPort
             (request.Period is { } period && !Enum.IsDefined(period)) ||
             (request.Group is { } group && !Enum.IsDefined(group)) ||
             (request.Attribution is { } attribution && !Enum.IsDefined(attribution)) ||
+            (request.Origin is { } origin && !Enum.IsDefined(origin)) ||
             !ValidMetricNames(request.Metrics))
             throw Refused("instagram_metric_invalid_query");
 
@@ -1326,19 +1337,32 @@ internal sealed partial class ZernioOperatingPort
         query["granularity"] = request.Period?.ToString().ToLowerInvariant();
         query["groupBy"] = request.Group?.ToString().ToLowerInvariant();
         query["attribution"] = request.Attribution?.ToString().ToLowerInvariant();
+        query["origin"] = request.Origin?.ToString().ToLowerInvariant();
     }
 
+    // Zernio: getPostMetrics — GET /metrics/posts. Reads post metrics, bounded samples and stored authenticity filters.
+    // Use: account-isolated analytics; samples require explicit post IDs and scores require account-list scope.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=getPostMetrics
     private static void ApplyPostMetricFilters(string profileId, PostMetrics request, SocialPageRequest page,
         Dictionary<string, string?> query)
     {
         string[] sorts = ["published-desc", "published-asc", "impressions-desc", "reach-desc", "likes-desc", "comments-desc",
             "shares-desc", "saves-desc", "clicks-desc", "views-desc", "engagement-desc", "follows-desc", "profileViews-desc",
             "websiteClicks-desc", "reposts-desc", "averageWatchTime-desc", "totalWatchTime-desc", "skipRate-desc", "completionRate-desc"];
+        sorts = sorts.Concat(sorts.Where(value => value != "published-asc" && value != "published-desc")
+            .Select(value => value.Replace("-desc", "-asc", StringComparison.Ordinal)))
+            .Concat(["engagementWithViews-desc", "engagementWithViews-asc"]).ToArray();
         var ids = (request.PostId ?? request.PlatformPostId)?.Split(',');
         var grouped = request.Group is InstagramPostMetricGroup.PublishingHour or InstagramPostMetricGroup.PostAge or InstagramPostMetricGroup.Format;
         var list = ids is null && request.ChangedSince is null;
         var maximumDays = grouped || request.Includes?.Contains("total") == true ? 92 : 366;
-        if (request.PostId is not null && request.PlatformPostId is not null ||
+        if (request.SamplesLimit is { } samples && (samples < 1 || samples > (ids?.Length == 1 ? 2000 : 500) || request.Includes?.Contains("samples") != true) ||
+            request.MinimumAuthenticityScore is { } minimum && (minimum is < 0 or > 100 || !list) ||
+            request.MaximumAuthenticityScore is { } maximum && (maximum is < 0 or > 100 || !list) ||
+            request.MinimumAuthenticityScore > request.MaximumAuthenticityScore ||
+            (request.ScoredFrom is not null || request.ScoredTo is not null) && !list ||
+            request.ScoredFrom > request.ScoredTo ||
+            request.PostId is not null && request.PlatformPostId is not null ||
             ids is { Length: > 100 } || ids?.Any(id => id.Length is < 1 or > 200 ||
                 id.Any(ch => !char.IsAsciiLetterOrDigit(ch) && ch is not '_' and not '-' and not ':')) == true ||
             request.From is { } from && request.To is { } to && (from > to || to.DayNumber - from.DayNumber >= maximumDays) ||
@@ -1390,6 +1414,11 @@ internal sealed partial class ZernioOperatingPort
         query["granularity"] = request.Period?.ToString().ToLowerInvariant();
         query["origin"] = request.Origin?.ToString().ToLowerInvariant();
         query["tags"] = request.Tags is { Count: > 0 } ? string.Join(',', request.Tags.Distinct(StringComparer.Ordinal)) : null;
+        query["samplesLimit"] = request.SamplesLimit?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        query["minAuthenticityScore"] = request.MinimumAuthenticityScore?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        query["maxAuthenticityScore"] = request.MaximumAuthenticityScore?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        query["scoredFrom"] = request.ScoredFrom?.ToString("O");
+        query["scoredTo"] = request.ScoredTo?.ToString("O");
         query["sort"] = request.Sort;
         query["include"] = request.Includes is { Count: > 0 } ? string.Join(',', request.Includes.Distinct(StringComparer.Ordinal)) : null;
         query["syncStatus"] = request.SyncedOnly ? "synced" : null;

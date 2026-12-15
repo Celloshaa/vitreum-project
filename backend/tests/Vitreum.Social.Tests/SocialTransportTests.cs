@@ -951,13 +951,16 @@ public sealed class SocialTransportTests
         };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         var report = new PostMetrics(From: new(2026, 12, 1), To: new(2026, 12, 10), Metrics: ["likes"],
-            Origin: InstagramPostMetricOrigin.Zernio, Tags: ["Winter launch"], Sort: "likes-desc", Includes: ["total"], SyncedOnly: true);
+            Origin: InstagramPostMetricOrigin.Zernio, Tags: ["Winter launch"], Sort: "likes-desc", Includes: ["total"], SyncedOnly: true, MinimumAuthenticityScore: 20, MaximumAuthenticityScore: 90, ScoredFrom: DateTimeOffset.Parse("2026-12-01T00:00:00Z"));
         Assert.Equal("instagram_metric_invalid_query", Assert.Throws<SocialProviderException>(() =>
             adapter.Read("mine", "profile", report with { PlatformPostId = "123" }, new())).Code);
         Assert.Equal(0, handler.Calls);
         adapter.Read("mine", "profile", report, new("previous", 10));
         Assert.Contains("accountId=mine", handler.Path);
         Assert.Contains("tags=Winter%20launch", handler.Path);
+        Assert.Contains("minAuthenticityScore=20", handler.Path);
+        Assert.Contains("maxAuthenticityScore=90", handler.Path);
+        Assert.Equal("instagram_metric_invalid_query", Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", report with { MinimumAuthenticityScore = 101 }, new())).Code);
         Assert.Contains("syncStatus=synced", handler.Path);
         Assert.Contains("cursor=previous", handler.Path);
         Assert.DoesNotContain("platform=", handler.Path);
@@ -1447,7 +1450,7 @@ public sealed class SocialTransportTests
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         var start = new DateOnly(2026, 12, 1);
         var query = new AccountMetrics(start, start.AddDays(5), ["postCount", "likes"], InstagramMetricPeriod.Day,
-            InstagramAccountMetricGroup.Account, InstagramMetricAttribution.Received);
+            InstagramAccountMetricGroup.Account, InstagramMetricAttribution.Received, InstagramPostMetricOrigin.External);
         var invalid = Assert.Throws<SocialProviderException>(() =>
             adapter.Read("mine", "profile", query with { To = start.AddDays(92) }, new()));
         Assert.Equal("instagram_metric_invalid_query", invalid.Code);
@@ -1460,6 +1463,7 @@ public sealed class SocialTransportTests
         Assert.DoesNotContain("profileId=", handler.Path);
         Assert.Contains("granularity=day", handler.Path);
         Assert.Contains("attribution=received", handler.Path);
+        Assert.Contains("origin=external", handler.Path);
         Assert.Contains("groupBy=account", handler.Path);
         Assert.Contains("metrics=postCount%2Clikes", handler.Path);
         Assert.Contains("fromDate=2026-12-01", handler.Path);

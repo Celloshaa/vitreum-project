@@ -284,7 +284,7 @@
         "operationId": "completeConnection",
         "reviewedOpenApiVersion": "2.20261214.190819"
       },
-      "requestSha256": "237555af2178ca98beb41be047a9970823ad12c87b59c28c1a5be35b668d8e9d",
+      "requestSha256": "7d68926c2c2c1f372aecbfaaddc861aa98a21b6bc6b7553805153c16e379a3d2",
       "adapterMappings": [
         {
           "file": "ZernioInstagramConnectionSessions.cs",
@@ -332,6 +332,16 @@
           "status": "implemented",
           "reason": "1–25 unique provider-offered options only; awaiting_selection and profile/platform authority checked before write; deterministic command key and read-only completed retry.",
           "vitreumField": "InstagramConnectionSelection.OptionIds"
+        },
+        {
+          "field": "googleAccountId",
+          "status": "not_instagram",
+          "reason": "Google-only account without a business location, not Instagram."
+        },
+        {
+          "field": "acknowledgeLiveOnAnotherApp",
+          "status": "not_instagram",
+          "reason": "WhatsApp-only migration acknowledgement, not Instagram."
         }
       ]
     },
@@ -1362,7 +1372,7 @@
         "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Boost an existing post as an ad in an ad account"
       },
-      "requestSha256": "14951bb9d19e5cddbbc0274220501570c6035e0792eff56ed2fb016ba7f9bf66",
+      "requestSha256": "30ea935922ced41287b01522ee63bcbc81794716860561445904bf257fbac2f1",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -2943,7 +2953,7 @@
         "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation"
       },
-      "requestSha256": "c1bdbe4e8be6660c9d084f192fe21f0151a794e6d3036dc1d3352b8226714aca",
+      "requestSha256": "7b91495d23a4cfcb5aff4899422550893cbcb41df312dfab9ea4d4d264a810d7",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -3230,7 +3240,7 @@
         "operationSummary": "Create a click-to-message or click-to-call ad in a Meta ad account",
         "contractDelta": "Provider adds pixel conversion fields only for WhatsApp-only destinations. Instagram remains eligible for conversation optimization."
       },
-      "requestSha256": "73f62f8c662d9f6b5946613cb483bdc9495db8136eb87c8678b384f325935aeb",
+      "requestSha256": "d0305e91040f07428d0338addf9fd01c1f3165dc2801964b55a12ebb77c8bd24",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -7417,7 +7427,7 @@
         "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative"
       },
-      "requestSha256": "cddcdfe19a2eb6749fbfc7851e8e48c805a36f6cd463abf7a00fb3c8c722f4d0",
+      "requestSha256": "3352fbdaa5fcb319e04cf3d1bf3427dfc0f4daa485a8ce563ee738c92966b6a2",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -7522,7 +7532,7 @@
         "reviewedOpenApiVersion": "2.20261214.10925",
         "operationSummary": "Create an automation of any kind"
       },
-      "requestSha256": "9734b86fcd95cb2704238495a723c17ebd708c844e93621eee224b8234d92086",
+      "requestSha256": "95db8c8f86931074d394eb7ee2f95a0bd8eb1910efdb70cd761e337abbf3072f",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -8393,7 +8403,7 @@
         "operationSummary": "Connect an account",
         "contractDelta": "This revision changes pageId on the Meta Ads connection variant. The Instagram connection request variant is unchanged."
       },
-      "requestSha256": "9a79f2db5836be24e879c83de8fbe37484c71ab3baa6b59243eb4bbc9f2ebe14",
+      "requestSha256": "69ef48f1a9f70f5094a50ccc116f627aa72a2a10192d333116e9bc0b7b96d81d",
       "adapterMappings": [
         {
           "file": "ZernioInstagramConnectionSessions.cs",
@@ -9477,7 +9487,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaUpload"
       },
-      "requestSha256": "2900130ef57a010452c62d68f6a9b09e167aa0665ab8d113b47cfd502b8cd3ef",
+      "requestSha256": "4d4f556eac157c55334e93fc18fb90ca5f81009ab061e2a0a33d0ef4c27ce1d8",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -9734,7 +9744,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMetricReport"
       },
-      "requestSha256": "e4b690d4195662f33fa65b0fbfff27c4326ee16f6ac72d6614a6e9579c865071",
+      "requestSha256": "5c8d4c96d1ff8e93f957c0391aa08fc933a4a595d8115965ab0f27c94b3b5582",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -10213,7 +10223,7 @@
         "operationSummary": "Create a post",
         "contractDelta": "Provider adds optional caption polls on feed, carousel and Reel for Instagram accounts connected through Facebook Login."
       },
-      "requestSha256": "9c98502df20206590712dc10695334081b2c52280a378d84fdba568586259058",
+      "requestSha256": "29e67c2427fa807cde091d81a8a51d4a76068877cdc418714649f8789ac8cf7c",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -11913,13 +11923,15 @@
       "requestSha256": "9b96edbcd8cbe7b548978e0abb06c44f659d14e81533a6afeda9a22f80776d1f",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioGateway.Configuration.cs",
           "entryPoint": null
         }
       ],
       "adminReachability": null,
       "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
-      "tests": [],
+      "tests": [
+        "ZernioRestV2GatewayTests.OperatorProfileCreationCarriesIsolationIdentityAndRetentionSettings"
+      ],
       "verification": {
         "runId": 49511795248,
         "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
@@ -13066,7 +13078,7 @@
         "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "Edit a YouTube video of the account, including one not published with Zernio"
       },
-      "requestSha256": "8ec1f29b566165a931ef88ec89fb715c5848ed735498d3842b45fd914ac4f1bb",
+      "requestSha256": "ff45fdeba5b6a9a6ab3ccf6a19fbde46d001dfb93db2eb6748e20aa2e090ea0f",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -14331,7 +14343,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountMetrics"
       },
-      "requestSha256": "2bd8e274dcd5bcfc4471247e88c6ac9cc45cc12ca867b22e3d05c36df90c92ce",
+      "requestSha256": "2a172b61e3adb1ea2150b10058ad7991fcb1c521f6f6252146bc9ada6c408c3f",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -14492,6 +14504,21 @@
           "reason": "The provider continuation is carried unchanged.",
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
           "vitreumField": "SocialPageRequest.Cursor"
+        },
+        {
+          "field": "query.origin",
+          "schema": {
+            "description": "Which posts the post totals count: zernio, those published through Zernio; external, those published outside it. Defaults to all. Followers and account counters are of the whole account either way.",
+            "type": "string",
+            "enum": [
+              "all",
+              "zernio",
+              "external"
+            ]
+          },
+          "status": "implemented",
+          "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:getAccountMetrics"
         }
       ]
     },
@@ -14637,7 +14664,7 @@
         "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp"
       },
-      "requestSha256": "a901409f250707345cef393c5c19fbfbe74367c2c4046a0c388f2521fbc301dc",
+      "requestSha256": "dfdae5f1e6f0a5f13d5b7e2f43578ede49a97a053d6835ee3b9f30c6dc5f95c8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -14685,7 +14712,7 @@
         "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Read the uploaded results summed across ad accounts over a range, and the daily delivery of one ad account"
       },
-      "requestSha256": "2b478e18a562c4852de3a666a59411fce98a33b5ecb992451820c104ca7491ff",
+      "requestSha256": "f2836542d11ccf5abe7e993f3c34d51c7b84fdf752d624f23011fb0a7f034035",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -14810,7 +14837,7 @@
         "operationSummary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta",
         "contractDelta": "Provider adds Instagram brand account selection when the bound Meta Page has no linked Instagram account."
       },
-      "requestSha256": "a93ee205242af1ef21f95cacb85d856a49f018bd9c158ede18c0fe5d921746dd",
+      "requestSha256": "1049b17ca1f7d71839035d034ebff327bd697836dfea3025754a4a603a85fbe0",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -15022,7 +15049,7 @@
         "reviewedOpenApiVersion": "2.20261214.10925",
         "operationSummary": "Read the delivery metrics of ad sets by id, or of the ad sets of one campaign"
       },
-      "requestSha256": "70188caf120297fb412432b9fab8d3e3c6d12648fd95fecd101d6bce07d58b12",
+      "requestSha256": "9db96847d31cee7f5acc862b82e6a9ba4caa1463e76dfd34343c23284ddd8c64",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -15490,7 +15517,7 @@
         "reviewedOpenApiVersion": "2.20261214.10925",
         "operationSummary": "Read the delivery metrics or the uploaded results of each campaign over a range"
       },
-      "requestSha256": "460a876704e76a7b8ae59062a93f784b73f342fcb7f2f36d29413b85a85a34e6",
+      "requestSha256": "c2d56680b9420f566933129a4406cf1e5e25a27f7eb4c2d0ec32066e39a0e720",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -15745,13 +15772,15 @@
       "requestSha256": "3ffc7938a835b4eddcbd0106fd10bd4afd085af7f5b9952d754d12e1f0335205",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioGateway.Configuration.cs",
           "entryPoint": null
         }
       ],
       "adminReachability": null,
       "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
-      "tests": [],
+      "tests": [
+        "ZernioRestV2GatewayTests.FullConnectionSettingsKeepThemeFieldsAndExplicitFalse"
+      ],
       "verification": {
         "runId": 49511795248,
         "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
@@ -16195,7 +16224,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getInsightsMetrics"
       },
-      "requestSha256": "4195caa44fc0aaace615fcadcbf50fc0069def1faeebaee7e8acb08e0faaa6a6",
+      "requestSha256": "78b638bac7c90f85ee12565f47766a5f4e91653e2fcf1e05f131eeb68fc26f10",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -16787,7 +16816,7 @@
         "operationSummary": "Read the stored metrics of posts by id, one post day by day, or a list of posts by account or profile",
         "contractDelta": "Provider adds post-tag and sync-status filters, and documents additional metric/include values."
       },
-      "requestSha256": "72570be89c6efb7b3a3413d8ea20541210d93e1d07da09d481355f3c74167d6c",
+      "requestSha256": "ff0e4349300dcb8d447c6eb3c558500946d15f0927f7b8bd795c35d95b372587",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -17027,6 +17056,84 @@
           "reason": "Restricts ungrouped account lists to posts with synced analytics.",
           "providerDescription": "Lists only, without groupBy. synced: only the posts with stored metrics, in the rows and in include=total, sorted by sort (published-desc by default) and paged by position. Without it a list also holds the posts not synced yet.",
           "vitreumField": "PostMetrics.SyncedOnly"
+        },
+        {
+          "field": "query.samplesLimit",
+          "schema": {
+            "description": "With include=samples: the newest readings kept per publication, 500 by default. Up to 500 with several ids, up to 2000 with exactly one postId or platformPostId.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000
+          },
+          "status": "implemented",
+          "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:getPostMetrics"
+        },
+        {
+          "field": "query.minAuthenticityScore",
+          "schema": {
+            "description": "With accountId: only posts with a stored authenticity score of at least this (0 to 100). 0 keeps every scored post.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "status": "implemented",
+          "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:getPostMetrics"
+        },
+        {
+          "field": "query.maxAuthenticityScore",
+          "schema": {
+            "description": "With accountId: only posts with a stored authenticity score of at most this (0 to 100).",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "status": "implemented",
+          "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:getPostMetrics"
+        },
+        {
+          "field": "query.scoredFrom",
+          "schema": {
+            "description": "With accountId: only posts with a stored authenticity score computed at this date or later.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              }
+            ]
+          },
+          "status": "implemented",
+          "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:getPostMetrics"
+        },
+        {
+          "field": "query.scoredTo",
+          "schema": {
+            "description": "With accountId: only posts with a stored authenticity score computed at this date or earlier.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              }
+            ]
+          },
+          "status": "implemented",
+          "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:getPostMetrics"
         }
       ]
     },
@@ -17853,7 +17960,7 @@
         "reviewedOpenApiVersion": "2.20261214.112013",
         "operationSummary": "List where a connected account can publish: Facebook Pages (also those of a Meta Ads connection), Google Business locations, Pinterest boards, LinkedIn organizations, YouTube playlists or Discord channels, one platform page per call"
       },
-      "requestSha256": "4fdcdd9dad47a1c540c19be0d76dde822afd3c23bbe5ea8499a23f3b23e0d5c8",
+      "requestSha256": "d53c5051c8d4573d2a10fe846f28c8155e0bbc62cc7376e780db94127921c4bf",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -17873,7 +17980,7 @@
         "operationId": "listAccountHealth",
         "reviewedOpenApiVersion": "2.20261214.174954"
       },
-      "requestSha256": "04686a6609f220e34ea74b54171996d5c8693950ffd6c766ea6c7781ea699336",
+      "requestSha256": "0a956349b108d76a6f8435d3ce4a1dab464833d521cf02a07b31307a8c7ce866",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -18277,7 +18384,7 @@
         "operationSummary": "List accounts",
         "contractDelta": "Provider adds multi-platform, account category and hidden-account filters. The product continues to use the exact Instagram binding."
       },
-      "requestSha256": "909f7d193281d986732df33cd24b2658212dae2f610bfd7c25fac5e39f901f66",
+      "requestSha256": "38b38698305d5b170e30dcfbbb2686c2d4e165d58ff6b801e9329ab13f7c5ff3",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -18448,7 +18555,7 @@
         "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the ads of an ad account, newest created first"
       },
-      "requestSha256": "b59e00bc8b6d00b7932c4a583643db95a64abf3f7d186d983de7ba8139bb116e",
+      "requestSha256": "001d9b67273a3a8b85ebc8baf9091de35c0ec2345825d98d48e12afc49a04f8d",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -18671,7 +18778,7 @@
         "reviewedOpenApiVersion": "2.20261214.122010",
         "operationSummary": "List the campaigns of an ad account with their metrics, ad sets and ads"
       },
-      "requestSha256": "b232b744453147690e40d6eae98858ddb023d777e9cadc4f70b3a5ae68709f6a",
+      "requestSha256": "2f03961a3c93a2d8bc8762d0b1c1b9aa26d67c4c49f2b80049aeceb2ba406f18",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -18961,7 +19068,7 @@
         "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer"
       },
-      "requestSha256": "a901409f250707345cef393c5c19fbfbe74367c2c4046a0c388f2521fbc301dc",
+      "requestSha256": "dfdae5f1e6f0a5f13d5b7e2f43578ede49a97a053d6835ee3b9f30c6dc5f95c8",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -19198,7 +19305,7 @@
           "sourceSha": "765002fd6c905f130c37639207b16e3a2e7d36dc"
         }
       },
-      "requestSha256": "e8e1f9e4fac0630132e1fcb2a498b8def7f903e169fbdf90e5d371c481c60c5c",
+      "requestSha256": "2d094b81b810b34bcf56c9d1bc42f237c75a5b8188713349a5bfcc9136d90f3a",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -19388,7 +19495,7 @@
           "sourceSha": "765002fd6c905f130c37639207b16e3a2e7d36dc"
         }
       },
-      "requestSha256": "581be286e6e1d669ec2f803c33cb4c75e8acbb51feb0fdc5a9babc3122405acf",
+      "requestSha256": "df16849e36895e3b5f078b82b95383d050daaa3535584e5fad12d58a86bfe20e",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -19465,6 +19572,41 @@
           "reason": "For Instagram comment automations. Admin validates the name search length and maps it to q.",
           "providerDescription": "Only automations whose name contains this text, case ignored.",
           "vitreumField": "CommentAutomations.Search"
+        },
+        {
+          "field": "query.accountId",
+          "schema": {
+            "description": "Only the automations on this account. For an ad rule it is the ads connection.",
+            "type": "string"
+          },
+          "status": "implemented",
+          "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:listAutomations"
+        },
+        {
+          "field": "query.adAccountId",
+          "schema": {
+            "type": "string",
+            "description": "Only the ad rules on this ad account; every other kind lists none. The Zernio ad account id, or the platform ad account id as platformAdAccountId shows it (act_<digits> on Meta, the customer id on Google). A platform id that matches more than one of your ad accounts answers 400 with their Zernio ids."
+          },
+          "status": "not_instagram",
+          "reason": "Separate Ads account filter; not the connected Instagram automation surface.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:listAutomations"
+        },
+        {
+          "field": "query.status",
+          "schema": {
+            "description": "Only the automations in this status, with kind=workflow or kind=sequence.",
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "paused"
+            ]
+          },
+          "status": "implemented",
+          "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
+          "vitreumField": "ZernioOperatingCapabilities.cs:listAutomations"
         }
       ]
     },
@@ -19885,13 +20027,15 @@
       "requestSha256": "1d29798da30a7f6b3d45959b9ab60c5fec7c768bd947dee8a6180405505488de",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioGateway.Configuration.cs",
           "entryPoint": null
         }
       ],
       "adminReachability": null,
       "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
-      "tests": [],
+      "tests": [
+        "ZernioRestV2GatewayTests.OperatorConfigurationPaginationPreservesFiltersAndExpansion"
+      ],
       "verification": {
         "runId": 49511795248,
         "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
@@ -20444,13 +20588,15 @@
       "requestSha256": "1d29798da30a7f6b3d45959b9ab60c5fec7c768bd947dee8a6180405505488de",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioGateway.Configuration.cs",
           "entryPoint": null
         }
       ],
       "adminReachability": null,
       "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
-      "tests": [],
+      "tests": [
+        "ZernioRestV2GatewayTests.OperatorConfigurationPaginationPreservesFiltersAndExpansion"
+      ],
       "verification": {
         "runId": 49511795248,
         "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
@@ -20712,7 +20858,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostComments"
       },
-      "requestSha256": "cfd0c95cc851e8ae786999852e9286f990bb981e532114e22a906f38cb8612bf",
+      "requestSha256": "1d140705dd26e3ab28ad8130b81911cb5717495d0311e5aa0fc93053a78bc3aa",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -21083,15 +21229,13 @@
         {
           "file": "ZernioGateway.cs",
           "entryPoint": null
-        },
-        {
-          "file": "ZernioGateway.cs",
-          "entryPoint": null
         }
       ],
       "adminReachability": null,
       "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
-      "tests": [],
+      "tests": [
+        "ZernioRestV2GatewayTests.OperatorConfigurationPaginationPreservesFiltersAndExpansion"
+      ],
       "verification": {
         "runId": 49511795248,
         "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
@@ -21897,7 +22041,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "searchConversations"
       },
-      "requestSha256": "bdef81edcada784567fba090a38e16dca0b2840a048fa2bf56374bfbbedec1d1",
+      "requestSha256": "e8cdeec7e8b7f196b07a24a94800b3618ee1976f0996f76589aa8ea93aaa3b67",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -21971,7 +22115,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "searchMessages"
       },
-      "requestSha256": "cbf12338af11568ecd879801fcbd37904f836add674d37bf3fc17fa59813103b",
+      "requestSha256": "6843761f455d8385e059efa880ce76718eb537c621fdcfd9cfe57b0d2ed1d3a0",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -22090,7 +22234,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "sendMessage"
       },
-      "requestSha256": "49a02dd36b5279910f8176655683ab3204186ce1e7b0b67d4b62b119225de340",
+      "requestSha256": "b22bd98d21ce9ed78c6cd77ff277556ef28f2fca27d4b2537c08810018a29e7c",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -26119,7 +26263,7 @@
         "reviewedOpenApiVersion": "2.20261214.10925",
         "operationSummary": "Change an automation"
       },
-      "requestSha256": "e503c702ce95041384d149e34f08437ef090ef757ba3aade74a58e9380a15d1a",
+      "requestSha256": "29ca98178247fc1ddca719839ff74855bce278a487062cc0ddb51e52dcb5039c",
       "adapterMappings": [
         {
           "file": "ZernioGateway.AutomationAuthoring.cs",
@@ -26321,7 +26465,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateComment"
       },
-      "requestSha256": "c5ec32303ba939da7f3fa952bde1c864f7a900d5c5a9260b662f03d87dd42207",
+      "requestSha256": "9c4dec3deb5ab0c30d6c8e977bbd833f86dc423b50faee69ef079d5f93712ffa",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -26502,13 +26646,15 @@
       "requestSha256": "0c9869931ff92ec4272d57a6a78664fe2d0f7f16d19e4ceaf6548597f1895899",
       "adapterMappings": [
         {
-          "file": "ZernioGateway.cs",
+          "file": "ZernioGateway.Configuration.cs",
           "entryPoint": null
         }
       ],
       "adminReachability": null,
       "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
-      "tests": [],
+      "tests": [
+        "ZernioRestV2GatewayTests.FullConnectionSettingsKeepThemeFieldsAndExplicitFalse"
+      ],
       "verification": {
         "runId": 49511795248,
         "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
@@ -26712,7 +26858,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateMessagingProfile"
       },
-      "requestSha256": "4ce539252492adc3c32a5cb128be0a3137415ae63d67ce936511bbc8f2359df1",
+      "requestSha256": "ad5ebad41ae79b47075c3d0b54dd004b2842df49e384d3ea3c7ec500eb8fbfdc",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -27124,6 +27270,30 @@
           },
           "status": "not_instagram",
           "reason": "The messaging-profile contract lists these fields for Facebook or Telegram."
+        },
+        {
+          "field": "menu[].disabledSurfaces",
+          "status": "implemented",
+          "reason": "Typed localized menu mapping; native Meta Page allowlist prerequisite for Messenger extensions and fallback. Empty button lists support disabling composer/surfaces.",
+          "vitreumField": "InstagramPersistentMenu / InstagramMenuButton → MessagingProfileBody"
+        },
+        {
+          "field": "menu[].buttons[].messengerExtensions",
+          "status": "implemented",
+          "reason": "Typed localized menu mapping; native Meta Page allowlist prerequisite for Messenger extensions and fallback. Empty button lists support disabling composer/surfaces.",
+          "vitreumField": "InstagramPersistentMenu / InstagramMenuButton → MessagingProfileBody"
+        },
+        {
+          "field": "menu[].buttons[].fallbackUrl",
+          "status": "implemented",
+          "reason": "Typed localized menu mapping; native Meta Page allowlist prerequisite for Messenger extensions and fallback. Empty button lists support disabling composer/surfaces.",
+          "vitreumField": "InstagramPersistentMenu / InstagramMenuButton → MessagingProfileBody"
+        },
+        {
+          "field": "menu[].buttons[].webviewShareButton",
+          "status": "implemented",
+          "reason": "Typed localized menu mapping; native Meta Page allowlist prerequisite for Messenger extensions and fallback. Empty button lists support disabling composer/surfaces.",
+          "vitreumField": "InstagramPersistentMenu / InstagramMenuButton → MessagingProfileBody"
         }
       ]
     },
@@ -27173,7 +27343,7 @@
         "operationSummary": "Update a post",
         "contractDelta": "Provider adds caption polls before publication and Google Drive or OneDrive file references to the update schema."
       },
-      "requestSha256": "516b8808eca27256881dcb647cb83135cfc1befee7d4fca4b1d99e23946cd613",
+      "requestSha256": "fac4157cc50296de6398bad3eaad11dcc162313ea7071243742a7977b204f599",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -28928,7 +29098,7 @@
         "reviewedOpenApiVersion": "2.20261214.132846",
         "operationSummary": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks"
       },
-      "requestSha256": "198fbc93dc3bb6193fe3d6dc42130a973cbb4b1e31307a1965b9ccd541ef9872",
+      "requestSha256": "eafc1489a96a03df82b75d6e62ed18a949aa20e1c86585176a9e0377820542b9",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -29475,7 +29645,7 @@
         "operationSummary": "Check a post for each of its destinations without creating it",
         "contractDelta": "Provider adds Instagram caption-poll validation for feed, carousel and Reel with Facebook Login."
       },
-      "requestSha256": "a42777606d2a7694f52fbf31986a0a33d9aa2e0b480eaf1b4e6304f947971d9b",
+      "requestSha256": "9c1d85aa308c9ede4f1a20c84d43a437eb98d5eb7a2746e3cff4424ab9ea0be6",
       "adapterMappings": [
         {
           "file": "ZernioOperatingCapabilities.cs",
@@ -31010,10 +31180,17 @@
         "operationId": "getUsage"
       },
       "requestSha256": "f4138feb8d451221626c2262f9d2881ebcdfa4b87db5c9e4e967d66657ed24d5",
-      "adapterMappings": [],
+      "adapterMappings": [
+        {
+          "file": "SocialProviderReportCommand.cs",
+          "entryPoint": null
+        }
+      ],
       "adminReachability": null,
       "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
-      "tests": [],
+      "tests": [
+        "SocialTransportTests.UsageReportSupportsProfileCountersAndExplicitReconciliationOnly"
+      ],
       "payload": [
         {
           "field": "query.profileId",

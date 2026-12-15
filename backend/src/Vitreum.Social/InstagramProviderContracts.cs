@@ -121,9 +121,10 @@ public sealed record InstagramMessageOptions(
 
 public enum InstagramWebviewHeight { Compact, Tall, Full }
 public sealed record InstagramMenuButton(InstagramMessageButtonType Type, string Title, string? Url = null,
-    string? Payload = null, InstagramWebviewHeight? WebviewHeight = null);
+    string? Payload = null, InstagramWebviewHeight? WebviewHeight = null, bool? MessengerExtensions = null,
+    string? FallbackUrl = null, bool HideWebviewShareButton = false);
 public sealed record InstagramPersistentMenu(string Locale, IReadOnlyList<InstagramMenuButton> Buttons,
-    bool? ComposerInputDisabled = null);
+    bool? ComposerInputDisabled = null, IReadOnlyList<string>? DisabledSurfaces = null);
 public sealed record InstagramIceBreaker(string Question, string Payload);
 public sealed record InstagramResource(string Id, string? Status, string? Text, string? Url);
 public sealed record InstagramMediaTransfer(string Url, string? UploadUrl = null, DateTimeOffset? UploadExpiresAt = null, string? Status = null);
