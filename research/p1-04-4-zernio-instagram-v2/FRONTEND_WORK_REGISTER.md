@@ -24,6 +24,13 @@ Design and implement any additional UI for backend capabilities completed from t
 
 ## Current backend truth
 
-Backend parity is **not complete**. The machine-readable authority is `instagram_customer_capability_matrix.json`; operation and payload gaps remain, and useful operator-only classifications are not evidence of implementation. A mapping entry alone does not prove that the capability is operational. Typed execution, account/tenant isolation, prerequisites and verification are still required. Organic provider inbound acceptance and deployment evidence are separate from source-level mapping coverage.
+Backend source coverage now records **165 implemented / 0 missing_must_implement / 33 deferred_outside_instagram_plan**, plus 26 separate-platform and 3 provider-restricted operations in the same machine-readable authority, `instagram_customer_capability_matrix.json`. This includes useful internal operator capabilities; no customer UI was added for them in this phase. Final hosted contract/typed-projection verification and Development delivery evidence are recorded in the handoff/checkpoint when available. Source coverage does not claim that every provider endpoint has been exercised live against the team's connected account.
 
-Latest retained evidence: backend run **49384660621** at `938099847c0859405fea3b69c13cafab089bb571`; frontend run **49384501203** at `dacae9bd98b458d054b9684e2605719452b75148`. No new Development deployment is claimed.
+## Deferred frontend work for the completed backend
+
+- Provide product controls for newly supported native messaging, persistent-menu and publishing options where useful; preserve existing controls.
+- Expose the newer analytics origin/sample/authenticity filters and workflow/sequence status filters in a later UX pass.
+- Design an authorized operator interface, if needed, for automation authoring, bulk publishing jobs, workspace configuration and diagnostic/report operations. The existing typed internal gateway and host report command are the current backend execution paths; these do not become tenant-facing administrative APIs.
+- Do not expose provider secrets or billing/team authority to ordinary tenants. Account scope and deterministic commands remain enforced by the existing operating plane.
+
+No frontend source or browser projection was changed in this completion batch. Organic provider inbound acceptance, real mobile Instagram acceptance and approved off-host restore remain distinct acceptance obligations; backend fixtures do not satisfy them.
