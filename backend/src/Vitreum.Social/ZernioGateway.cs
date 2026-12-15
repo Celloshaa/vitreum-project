@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Vitreum.Social;
 
-internal interface IZernioGateway
+internal partial interface IZernioGateway
 {
     InstagramConnectionSession StartInstagramConnection(string profileId, string redirectUrl, string? reconnectAccountId,
         string? expectedPlatformUserId, InstagramConnectionOptions options);

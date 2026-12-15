@@ -568,6 +568,62 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Equal(4, f.Handler.Requests.Count); // read-only retry; no second code exchange
     }
 
+    [Fact]
+    public void OperatorWebhookConfigurationKeepsFiltersSecretsAndCommandIdentityInTypedBodies()
+    {
+        var f = CreateFixture();
+        const string webhook = """
+            {"id":"hook","name":"Instagram ingress","url":"https://vitreum.example/ingress","events":["message.received"],
+             "isActive":true,"hasSecret":true,"payloadVersion":2,"customHeaderNames":["X-Owner"],"disabledResourceGroups":[],
+             "profileIds":["profile"],"accountIds":["account"],"lastFiredAt":null,"failureCount":0,"disabledAt":null,"disabledReason":null}
+            """;
+        var request = JsonSerializer.Deserialize<InstagramProviderCreateWebhookRequest>("""
+            {"name":"Instagram ingress","url":"https://vitreum.example/ingress","secret":"test-only-signing-key",
+             "events":["message.received"],"isActive":true,"customHeaders":{"X-Owner":"test-only-header"},
+             "disabledResourceGroups":[],"profileIds":["profile"],"accountIds":["account"]}
+            """, ZernioV2Client.JsonOptions)!;
+        f.Handler.Enqueue(HttpStatusCode.Created, webhook[..webhook.LastIndexOf('}')] + ",\"secret\":\"test-only-signing-key\"}");
+        var created = f.Gateway.CreateWebhook(request, "stable-subscription").RequirePayload<InstagramProviderCreatedWebhook>();
+        Assert.Equal("hook", created.Id);
+        var sent = Assert.Single(f.Handler.Requests);
+        Assert.Equal("stable-subscription", sent.IdempotencyKey);
+        Assert.DoesNotContain("test-only-signing-key", sent.Url);
+        using (var body = JsonDocument.Parse(sent.Body!))
+        {
+            Assert.Equal("test-only-signing-key", body.RootElement.GetProperty("secret").GetString());
+            Assert.Equal("account", body.RootElement.GetProperty("accountIds")[0].GetString());
+            Assert.Equal("profile", body.RootElement.GetProperty("profileIds")[0].GetString());
+        }
+        f.Handler.Enqueue(HttpStatusCode.OK, webhook);
+        Assert.Equal("hook", f.Gateway.GetWebhook("hook").RequirePayload<InstagramProviderWebhook>().Id);
+        f.Handler.Enqueue(HttpStatusCode.OK, webhook);
+        f.Gateway.UpdateWebhook("hook", new() { IsActive = false, AccountIds = ["account"] });
+        Assert.Equal(HttpMethod.Patch, f.Handler.Requests.Last().Method);
+        using (var patch = JsonDocument.Parse(f.Handler.Requests.Last().Body!))
+            Assert.False(patch.RootElement.GetProperty("isActive").GetBoolean());
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"id\":\"hook\",\"deleted\":true}");
+        f.Gateway.DeleteWebhook("hook");
+        Assert.Equal(HttpMethod.Delete, f.Handler.Requests.Last().Method);
+        Assert.Throws<ArgumentException>(() => f.Gateway.GetWebhook(" "));
+        Assert.Throws<ArgumentException>(() => f.Gateway.CreateWebhook(request, ""));
+        Assert.Equal(4, f.Handler.Requests.Count);
+    }
+
+    [Fact]
+    public void OperatorWebhookReadsPreserveCursorAndKeepCredentialsOutOfUrls()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"data\":[],\"pagination\":{\"nextCursor\":\"next\",\"hasMore\":true}}");
+        Assert.Equal("next", f.Gateway.ListWebhooks(new("cursor & owner", 5))
+            .RequirePayload<InstagramProviderListWebhooksResponse>().Pagination.NextCursor);
+        Assert.Contains("cursor=cursor%20%26%20owner", f.Handler.Requests.Last().Url);
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"secret\":\"test-only-signing-key\",\"customHeaders\":{\"X-Owner\":\"test-only-header\"}}");
+        var credentials = f.Gateway.GetWebhookCredentials("hook/a").RequirePayload<InstagramProviderWebhookCredentials>();
+        Assert.Equal("test-only-signing-key", credentials.Secret);
+        Assert.EndsWith("/webhooks/hook%2Fa/credentials", f.Handler.Requests.Last().Url);
+        Assert.Null(f.Handler.Requests.Last().Body);
+    }
+
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
     {
         var configuration = BuildConfiguration(overrides);
