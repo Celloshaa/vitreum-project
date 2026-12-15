@@ -1,5 +1,31 @@
 # VITREUM EXECUTION CHECKPOINT — 2026-12-13
 
+## Backend coverage and Development delivery — 2026-12-15
+
+This update supersedes earlier progress counts. The owner-directed delivery is **backend-only**; existing frontend and accepted FloeBrowser projection are preserved.
+
+- Exact verified and deployed implementation: `aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e`. Evidence-only documentation may be a descendant; the deployed artifact remains these verified bytes.
+- Canonical matrix: **165 implemented / 0 missing_must_implement / 33 deferred_outside_instagram_plan / 26 not_instagram / 3 provider_restricted** (227 reviewed operations). No unexplained exclusion or missing payload field in an implemented row. All implemented rows carry final backend verification receipts.
+- Final full [Verify Vitreum](https://github.com/Celloshaa/vitreum-project/actions/runs/49519270751) **success**: backend job 152454133697, frontend compatibility job 152455080022, product job 152454134547, canonical build job 152455622708. Both **live Zernio contract drift** and **Instagram typed-projection completeness** actually ran and passed; neither was skipped. The separate projection-generation job is intentionally not needed on this final run; previously hosted generated source is committed.
+- Focused repair receipts: 49518598359 exposed a stale menu test index; 49518934822 passed all 215 Social tests and identified only the OpenAPI trailing newline. Both exact causes were fixed. Earlier 49516628946 correctly blocked stale provider request fingerprints/test references, and 49518289064 caught a culture-sensitive fixture timestamp. These failed receipts are not claimed as green.
+- Canonical artifact **16867353825**, built once by the successful build job; Actions ZIP digest `sha256:09208a06686d5a842f185cdb8151704d9d527dcae0f147fe431995fbbfc64130`; canonical tar digest `sha256:376150032a51653bacf1576ccc3ce61438936ce4675343c402420972b67fb633`. Both verified before activation; manifest SHA matched. No server build, second artifact or Production deployment.
+- Development activated with the canonical updater and service restart. `ready.json` records `aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e`; both local and public `/health/ready` returned **200 Healthy**. A private pre-update PostgreSQL backup was saved before activation.
+- Deployed backend live acceptance: existing authenticated provider `getUsage` read completed with exit 0, strict typed JSON output (11 top-level fields), mode 0600, no social writes or secret output. This proves an actual provider read through deployed code; it does **not** pretend all 165 provider endpoints were live-exercised. Private host receipt: `acceptance/aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e/provider-read-evidence.json` under the Development runtime.
+- Frontend rationale, retained controls and deferred UI are registered in `research/p1-04-4-zernio-instagram-v2/FRONTEND_WORK_REGISTER.md`.
+
+### Backend capabilities closed in this continuation
+
+Useful host/customer mappings now cover complete automation create/update/workflow execution, bulk post jobs and validation, private collected-contact CSV export, native DM media/heart stickers, complete publishing/edit/validation metadata, full typed OAuth/domain/profile administration and diagnostics. Final provider delta adds account metric origin, bounded post samples, authenticity score/date filters, ascending metric sorts, bound automation account/status filters and localized persistent-menu surface/webview/empty-button options. Existing transport, operating plane, command identities, account scope, strict provider projections and provider restrictions are preserved. No new UI or parallel Zernio integration was added.
+
+Canonical boundaries: `backend/src/Vitreum.Social/ZernioOperatingCapabilities.cs`, `ZernioInstagramPayloads.cs`, `ZernioGateway.*.cs`, `InstagramOperatingRequests.cs`, `InstagramProviderContracts.cs`; existing Admin invocation remains `backend/src/Vitreum.Admin/AdminInstagramOperations.cs`. Host-only provider DTOs never become tenant application raw-data bags. New/materially touched mappings retain exact operationId/method/path/purpose/prerequisite/official-reference comments.
+
+### Remaining acceptance — both canonical tasks stay in_progress
+
+- Task A `4500e18f-0ddf-4291-b8ac-9aa6522906f3`: backend coverage/verification/deployment complete; organic owner-authorized Instagram delivery through signed ingress, durable receipt, typed ABP event and correct Admin activity is still not evidenced. Synthetic fixtures/provider test probes do not count as organic delivery. A safe authorized external QA interaction is required; no browser social write was performed.
+- Task B `d7098941-99a8-4534-ae68-834f38a06784`: no projection reimplementation. Real mobile `vitreum_1` acceptance requires the existing connected workspace's authenticated product session/local sign-in authority (the known shared session belongs to a disconnected workspace). Manual challenge handling remains human-only. An approved independent off-host durable mount/key authority is not available in the runtime; restore acceptance remains open and no replacement secrets architecture was invented. These are deferred by the backend-first owner correction.
+- Registry coverage unchanged and live-drift verified: **35 typed events + 6 explicitly validated/quarantined events**, from a reviewed 195-event catalog. The remaining catalog is classified outside this Instagram binding or as v2 subscription/transport review/defer; exact event reasons are in the single webhook manifest. Unknown/schema-drift signed input is observable quarantine, never silently normalized. Reconnect uses `account.connected` with `reconnected=true`.
+
+
 ## Current continuation checkpoint — 2026-12-14 — official connection sessions
 
 - Source: `1efcd524e153be93ac322abcd03c90a2e5888774`; same `dev`, existing task IDs, inherited dirty policy/planner state preserved.

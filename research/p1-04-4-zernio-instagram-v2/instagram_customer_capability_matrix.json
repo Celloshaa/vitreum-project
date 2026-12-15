@@ -109,7 +109,14 @@
           "providerDescription": "How far back, in hours: 24 by default, at most 168 (the 7 days Meta keeps a private reply open). The automation's DM delay and an hour of margin come off the 7 days.",
           "vitreumField": "ActivateCommentAutomation:rewind.windowHours"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Ads",
@@ -343,7 +350,14 @@
           "status": "not_instagram",
           "reason": "WhatsApp-only migration acknowledgement, not Instagram."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "media",
@@ -382,7 +396,14 @@
           "reason": "The authenticated completion route binds the opaque provider upload identifier directly into the typed CompleteUpload request.",
           "vitreumField": "InstagramMediaUploadCompleteRequest.UploadId -> CompleteUpload.UploadId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Conversations",
@@ -442,7 +463,14 @@
           "reason": "The current tenant's connected account supplies the account ID and the response account/platform are checked before projection.",
           "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Ads",
@@ -1347,14 +1375,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -7525,7 +7550,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAutomation",
@@ -7663,8 +7688,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -7730,14 +7758,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -7844,14 +7869,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -7915,7 +7937,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "vitreumField": "InstagramCollaborationDecision.Accept → RespondToCollaborationInvite.Accept"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "comments",
@@ -8008,7 +8037,14 @@
           "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "Facebook, Threads and X. Needs attachmentUrl."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "comments",
@@ -8280,7 +8316,14 @@
           "status": "not_instagram",
           "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "comments",
@@ -8385,7 +8428,14 @@
           "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "LinkedIn: mention the comment's author in the reply."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -8905,7 +8955,14 @@
           "providerDescription": "Instagram Login only: true makes Instagram ask for a username and password instead of continuing as the account already signed in on the browser, to connect a second account. Defaults to false.",
           "vitreumField": "StartInstagramConnection: forceReauth"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -8971,7 +9028,14 @@
           "providerDescription": "The state the platform returned on that same redirect, unchanged (on X it carries the PKCE verifier).",
           "vitreumField": "InstagramConnectionCode.State"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -8999,8 +9063,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -9029,8 +9096,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -9131,12 +9201,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49364483256,
-        "backendSha": "e18d790acc1c2857398d1d546871c445391e1e13",
-        "frontendRun": 49364126144,
-        "frontendSha": "f6f6c13068152fde453293bbdad551d040374b6e",
-        "reuseReason": "After frontend green only backend JSON Consumes attributes changed; public contract and frontend are unchanged. No live invitation creation, live Zernio drift or final acceptance is claimed.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -9197,7 +9266,14 @@
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
           "vitreumField": "MarkRead.ConversationId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "external_posts",
@@ -9267,7 +9343,14 @@
           "reason": "The Admin action accepts an Instagram platform post identifier, as an alternative to the link.",
           "vitreumField": "SyncExternalPosts.PostId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Ads",
@@ -9386,14 +9469,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -9472,7 +9552,14 @@
           "reason": "Story maps to instagram_story. Feed, carousel and Reel map to instagram. Other target values address different platforms.",
           "vitreumField": "PrepareMedia.Kind"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "media",
@@ -9566,7 +9653,14 @@
           "reason": "The authenticated publishing route preserves the optional byte length and validates the provider 0..5 GB bound.",
           "vitreumField": "InstagramMediaUploadRequest.Size -> BeginUpload.Size"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "media",
@@ -9606,7 +9700,14 @@
           "reason": "The customer request UUID is bound into the existing Social command identity and emitted as the provider Idempotency-Key; callers never supply a raw provider header.",
           "vitreumField": "InstagramMediaUploadLinkRequest.RequestId -> commandIdentity -> Idempotency-Key"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "mentions",
@@ -9666,7 +9767,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "vitreumField": "ReplyMention.Text"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "inbox",
@@ -9729,7 +9837,14 @@
           "providerDescription": "Reactions work on Telegram, WhatsApp, Slack, Instagram, Facebook and iMessage.",
           "vitreumField": "React.Emoji"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "analytics",
@@ -10033,8 +10148,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -10063,8 +10181,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -10215,7 +10336,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPost",
@@ -11314,8 +11435,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -11347,7 +11471,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostJob",
@@ -11571,8 +11695,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -11751,7 +11878,14 @@
           "reason": "The provider accepts a retry for an existing post’s failed Instagram destination. Vitreum always sets the tenant-bound Instagram account and retains the original post ID.",
           "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -11812,7 +11946,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "vitreumField": "InstagramPostReviewDecision.Comment → ReviewPost.Comment"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "analytics",
@@ -11905,7 +12046,14 @@
           "reason": "A trimmed customer label with a Vitreum default.",
           "vitreumField": "CreatePostWindow.RequestedBy"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "profile",
@@ -11933,9 +12081,11 @@
         "ZernioRestV2GatewayTests.OperatorProfileCreationCarriesIsolationIdentityAndRetentionSettings"
       ],
       "verification": {
-        "runId": 49511795248,
-        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
-        "scope": "backend"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -12085,7 +12235,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "vitreumField": "InstagramQueueSettings.Active"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Commerce",
@@ -12239,11 +12396,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49353170066,
-        "frontendRun": 49352730629,
-        "backendSha": "f2155ffb4580878cdc0989f401a14a26e339495d",
-        "frontendSha": "6a6e480e2314ae3d2f7e0bbe924c8a1de2949737",
-        "reuseReason": "The later backend commit changes only Admin media test doubles. Frontend source is unchanged."
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -12562,11 +12719,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49353170066,
-        "frontendRun": 49352730629,
-        "backendSha": "f2155ffb4580878cdc0989f401a14a26e339495d",
-        "frontendSha": "6a6e480e2314ae3d2f7e0bbe924c8a1de2949737",
-        "reuseReason": "The later backend commit changes only Admin media test doubles. Frontend source is unchanged."
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -12599,14 +12756,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -12739,14 +12893,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -12817,7 +12968,14 @@
           "reason": "The provider account and expected platform identity come from the tenant binding.",
           "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "webhooks",
@@ -12849,14 +13007,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -13144,14 +13299,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -13221,7 +13373,14 @@
           "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
           "vitreumField": "AutomationId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Automations",
@@ -13277,7 +13436,14 @@
           "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
           "vitreumField": "RemoveAutomationEnrollment:path.contactId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "comments",
@@ -13329,7 +13495,14 @@
           "reason": "The field description or platform list in the current v2 operation contract restricts this variant to other platforms.",
           "providerDescription": "A TikTok ad comment only: the last day to look for the comment in, as YYYY-MM-DD or a date-time whose UTC day is used."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -13357,8 +13530,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -13402,12 +13578,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49364483256,
-        "backendSha": "e18d790acc1c2857398d1d546871c445391e1e13",
-        "frontendRun": 49364126144,
-        "frontendSha": "f6f6c13068152fde453293bbdad551d040374b6e",
-        "reuseReason": "After frontend green only backend JSON Consumes attributes changed; public contract and frontend are unchanged. No live invitation creation, live Zernio drift or final acceptance is claimed.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -13447,7 +13622,14 @@
           "providerDescription": "Our conversation id, or the conversation's platformConversationId (on Instagram and Facebook, the person's platform-scoped id). A platformConversationId that matches conversations on more than one of your accounts answers 400.",
           "vitreumField": "DeleteInboxCopy.ConversationId → bound Zernio conversation ID"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Conversations",
@@ -13565,7 +13747,14 @@
           "providerDescription": "The message id on the platform, as GET /conversations/{conversationId}/messages answers it in id.",
           "vitreumField": "RemoveReaction.MessageId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -13593,8 +13782,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -13683,7 +13875,14 @@
           "reason": "The customer can remove an unpublished provider post or stop pending destinations. The provider preserves any already-published Instagram copy.",
           "vitreumField": "postId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Posts",
@@ -13745,7 +13944,14 @@
           "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
           "vitreumField": "postId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "analytics",
@@ -13782,7 +13988,14 @@
           "reason": "Verified against current tenant-account window data before the provider write.",
           "vitreumField": "DeletePostWindow.WindowId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -13841,7 +14054,14 @@
           "reason": "See the operation classification and bound identifier rules.",
           "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -13891,7 +14111,14 @@
           "reason": "See the operation classification and bound identifier rules.",
           "vitreumField": "SocialCommandExecutor stable provider idempotency key"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "webhooks",
@@ -13923,14 +14150,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -14013,7 +14237,14 @@
           "providerDescription": "The copy's name; \"<name> (copy)\" by default.",
           "vitreumField": "DuplicateCommentAutomation.Name"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Automations",
@@ -14023,7 +14254,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "exportCollectedContacts",
@@ -14079,8 +14310,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -14134,12 +14368,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49361590667,
-        "backendSha": "fb1400cfd04097f598b6cbf4b834dd5ddfd7c2f7",
-        "frontendRun": 49362021917,
-        "frontendSha": "bd40e07680bda7e9e31728d23fefe76e531227f5",
-        "reuseReason": "Follow-up changes only frontend test mocks and awaiting asynchronous pagination; backend source and generated OpenAPI are unchanged. No live Zernio drift or production acceptance is claimed by these focused scopes.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -14178,7 +14411,14 @@
           "reason": "The connected tenant account supplies the provider identifier and the response account/platform are checked.",
           "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -14227,7 +14467,14 @@
           "providerDescription": "The UTC day to count (YYYY-MM-DD), to check room for a post scheduled ahead. Defaults to today.",
           "vitreumField": "DailyUsage.Date"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -14265,7 +14512,14 @@
           "reason": "The current tenant's connected account supplies the account ID and the response account/platform are checked before projection.",
           "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -14328,7 +14582,14 @@
           "providerDescription": "media: a post whose caption mentions the account. comment: a comment that mentions it.",
           "vitreumField": "AccountMention.Kind"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "analytics",
@@ -14520,7 +14781,14 @@
           "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
           "vitreumField": "ZernioOperatingCapabilities.cs:getAccountMetrics"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -14583,12 +14851,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49356277034,
-        "backendSha": "c132d2a59eb6eb6b9d51597b744bba5e513d461e",
-        "frontendRun": 49356654144,
-        "frontendSha": "74e13448958b6f18f46b8f2bd1f658ee05765676",
-        "reuseReason": "The follow-up commit changes only optional frontend request typing and a test mock index; backend source and its generated OpenAPI contract are unchanged.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -15246,7 +15513,14 @@
           "providerDescription": "keywordMisses: comment automations only.",
           "vitreumField": "CommentAutomation.IncludeKeywordMisses"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "automation_primitives",
@@ -15290,14 +15564,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -15341,14 +15612,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -15406,7 +15674,14 @@
           "reason": "Committed typed Admin request maps this exact field through the account-bound operating plane; IDs, kind, query limits and parent/run identity are validated.",
           "vitreumField": "AutomationRun:path.runId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "automation_primitives",
@@ -15439,14 +15714,11 @@
       ],
       "payload": [],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -15492,14 +15764,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -15675,7 +15944,14 @@
           "reason": "Typed connection options and response projection; tenant-owned profile and callback are server inputs. Gateway validates provider limits and relevant Instagram restrictions.",
           "vitreumField": "ReadInstagramConnection: path.connectionId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -15703,8 +15979,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -15748,12 +16027,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49364483256,
-        "backendSha": "e18d790acc1c2857398d1d546871c445391e1e13",
-        "frontendRun": 49364126144,
-        "frontendSha": "f6f6c13068152fde453293bbdad551d040374b6e",
-        "reuseReason": "After frontend green only backend JSON Consumes attributes changed; public contract and frontend are unchanged. No live invitation creation, live Zernio drift or final acceptance is claimed.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -15782,9 +16060,11 @@
         "ZernioRestV2GatewayTests.FullConnectionSettingsKeepThemeFieldsAndExplicitFalse"
       ],
       "verification": {
-        "runId": 49511795248,
-        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
-        "scope": "backend"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -15835,11 +16115,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49353170066,
-        "frontendRun": 49352730629,
-        "backendSha": "f2155ffb4580878cdc0989f401a14a26e339495d",
-        "frontendSha": "6a6e480e2314ae3d2f7e0bbe924c8a1de2949737",
-        "reuseReason": "The later backend commit changes only Admin media test doubles. Frontend source is unchanged."
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -16018,7 +16298,14 @@
           "providerDescription": "Posts in each of topMedia and recentMedia, 1 to 50. Defaults to 24.",
           "vitreumField": "SocialPageRequest.Size"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "analytics",
@@ -16209,7 +16496,14 @@
           "providerDescription": "With groupBy=conversation: pagination.nextCursor of the previous page.",
           "vitreumField": "SocialPageRequest.Cursor"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "analytics",
@@ -16366,7 +16660,14 @@
           "providerDescription": "Last day of the window, YYYY-MM-DD, inclusive. Optional: without it, the source reads its default window, as v1 does (account insights: from 30 days before today through today, UTC, shorter where the platform caps the window). Each platform caps the window, and a longer one answers 422 naming the cap.",
           "vitreumField": "Insights.To"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "jobs",
@@ -16408,14 +16709,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -16454,7 +16752,14 @@
           "reason": "The authenticated product route validates the customer-visible upload-link identifier and binds it directly to the typed MediaUploadLink read.",
           "vitreumField": "InstagramPublishingController.GetMediaUploadLink.uploadLinkId -> MediaUploadLink.UploadLinkId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "inbox",
@@ -16516,7 +16821,14 @@
           "providerDescription": "The position of the attachment in the message attachments, from 0.",
           "vitreumField": "Attachment.Index"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -16553,7 +16865,14 @@
           "reason": "The provider route uses the connected tenant Instagram account from IInstagramOperatingPlane.",
           "vitreumField": "Bound Instagram account"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Conversations",
@@ -16663,7 +16982,14 @@
           "providerDescription": "Only the metrics, groupings and includes this platform reports.",
           "vitreumField": "InstagramRead"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -16710,7 +17036,14 @@
           "reason": "See the operation classification and bound identifier rules.",
           "vitreumField": "Selected queue ID"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -16738,8 +17071,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -16790,14 +17126,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -17135,7 +17468,14 @@
           "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
           "vitreumField": "ZernioOperatingCapabilities.cs:getPostMetrics"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Posts",
@@ -17185,7 +17525,14 @@
           "providerDescription": "The Instagram account whose copy to read, when the post went to more than one.",
           "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "analytics",
@@ -17222,7 +17569,14 @@
           "reason": "Requires an exact, bound Instagram window before returning metrics.",
           "vitreumField": "PostWindow.WindowId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "profile",
@@ -17254,8 +17608,11 @@
         "ZernioRestV2GatewayTests"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -17346,7 +17703,14 @@
           "providerDescription": "Instagram: pagination.nextCursor of the previous lookup, sent with the same username and limit, to read the older media.",
           "vitreumField": "SocialPageRequest.Cursor"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -17396,7 +17760,14 @@
           "reason": "Zernio explicitly scopes mediaType to TikTok. Instagram returns the rolling quota independent of media type.",
           "providerDescription": "TikTok only: the privacy levels and limits for a video (default) or a photo post."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -17443,7 +17814,14 @@
           "reason": "See the operation classification and bound identifier rules.",
           "vitreumField": "Selected queue ID"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -17492,7 +17870,14 @@
           "reason": "See the operation classification and bound identifier rules.",
           "vitreumField": "AccountSound.SoundId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "webhooks",
@@ -17524,14 +17909,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -17575,14 +17957,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -17632,7 +18011,14 @@
           "reason": "The provider account and expected platform identity come from the tenant binding.",
           "vitreumField": "InstagramAccountBinding.ProviderAccountId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "WhatsApp",
@@ -17694,7 +18080,14 @@
           "reason": "The customer can permanently hide a provider post record from publishing history. A hidden scheduled post retains its schedule.",
           "vitreumField": "postId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Creators",
@@ -18066,12 +18459,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49361590667,
-        "backendSha": "fb1400cfd04097f598b6cbf4b834dd5ddfd7c2f7",
-        "frontendRun": 49362021917,
-        "frontendSha": "bd40e07680bda7e9e31728d23fefe76e531227f5",
-        "reuseReason": "Follow-up changes only frontend test mocks and awaiting asynchronous pagination; backend source and generated OpenAPI are unchanged. No live Zernio drift or production acceptance is claimed by these focused scopes.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -18226,7 +18618,14 @@
           "providerDescription": "tagged (default): posts that tag the account. visitor: posts others published on a Facebook Page.",
           "vitreumField": "AccountMentions selects tagged"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -18286,7 +18685,14 @@
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
           "vitreumField": "SocialPageRequest.Cursor"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -18296,7 +18702,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountStories"
@@ -18364,8 +18770,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -18532,12 +18941,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49361590667,
-        "backendSha": "fb1400cfd04097f598b6cbf4b834dd5ddfd7c2f7",
-        "frontendRun": 49362021917,
-        "frontendSha": "bd40e07680bda7e9e31728d23fefe76e531227f5",
-        "reuseReason": "Follow-up changes only frontend test mocks and awaiting asynchronous pagination; backend source and generated OpenAPI are unchanged. No live Zernio drift or production acceptance is claimed by these focused scopes.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -19283,7 +19691,14 @@
           "providerDescription": "Oldest first, kept 90 days.",
           "vitreumField": "AutomationRunEvents:query.limit"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "automation_primitives",
@@ -19395,7 +19810,14 @@
           "providerDescription": "acted lists checks that acted or tried to; all also includes checks that did nothing with exit reasons.",
           "vitreumField": "CommentAutomationRuns:query.checks"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Automations",
@@ -19465,14 +19887,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -19608,7 +20027,14 @@
           "reason": "Typed backend filter, validated and bound to the existing Instagram account; profile-wide equivalent intentionally narrows tenant scope.",
           "vitreumField": "ZernioOperatingCapabilities.cs:listAutomations"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Accounts",
@@ -19652,14 +20078,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -19726,14 +20149,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -19796,7 +20216,14 @@
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
           "vitreumField": "SocialPageRequest.Cursor"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "comments",
@@ -19924,7 +20351,14 @@
           "reason": "InstagramComments passes the customer input or uses the bound account, and the typed operating plane checks the provider scope.",
           "vitreumField": "CommentedPosts.Sort"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Ads",
@@ -20001,14 +20435,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -20037,9 +20468,11 @@
         "ZernioRestV2GatewayTests.OperatorConfigurationPaginationPreservesFiltersAndExpansion"
       ],
       "verification": {
-        "runId": 49511795248,
-        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
-        "scope": "backend"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -20105,12 +20538,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49364483256,
-        "backendSha": "e18d790acc1c2857398d1d546871c445391e1e13",
-        "frontendRun": 49364126144,
-        "frontendSha": "f6f6c13068152fde453293bbdad551d040374b6e",
-        "reuseReason": "After frontend green only backend JSON Consumes attributes changed; public contract and frontend are unchanged. No live invitation creation, live Zernio drift or final acceptance is claimed.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -20219,14 +20651,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -20408,14 +20837,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -20486,7 +20912,14 @@
           "reason": "Requests total counts on the first page, preserving the provider's precision indicator.",
           "vitreumField": "ExternalPosts.IncludeTotal"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "mentions",
@@ -20570,7 +21003,14 @@
           "providerDescription": "desc (default): newest first. asc: oldest first.",
           "vitreumField": "Mentions.OldestFirst"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -20598,9 +21038,11 @@
         "ZernioRestV2GatewayTests.OperatorConfigurationPaginationPreservesFiltersAndExpansion"
       ],
       "verification": {
-        "runId": 49511795248,
-        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
-        "scope": "backend"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -20667,14 +21109,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -20843,7 +21282,14 @@
           "providerDescription": "The Instagram media id of a post of this account.",
           "vitreumField": "PostCollaborators.PlatformPostId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "comments",
@@ -20965,7 +21411,14 @@
           "providerDescription": "Lists the replies of this comment (its id or its platformCommentId), answered in parentComment.",
           "vitreumField": "Comments.ParentCommentId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "analytics",
@@ -21039,7 +21492,14 @@
           "reason": "Maps the four window states to the documented provider values.",
           "vitreumField": "PostWindows.Status"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -21201,14 +21661,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -21237,9 +21694,11 @@
         "ZernioRestV2GatewayTests.OperatorConfigurationPaginationPreservesFiltersAndExpansion"
       ],
       "verification": {
-        "runId": 49511795248,
-        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
-        "scope": "backend"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -21298,7 +21757,14 @@
           "reason": "See the operation classification and bound identifier rules.",
           "vitreumField": "PublishingQueueSlots.Count"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -21358,7 +21824,14 @@
           "providerDescription": "pagination.nextCursor of the previous page, sent with the same query.",
           "vitreumField": "SocialPageRequest.Cursor"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "account",
@@ -21433,7 +21906,14 @@
           "reason": "The Zernio OpenAPI parameter is TikTok-only.",
           "providerDescription": "TikTok only: the country of the trending chart."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "webhooks",
@@ -21465,14 +21945,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -21609,14 +22086,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -21752,14 +22226,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -21834,7 +22305,14 @@
           "reason": "For Instagram comment automations. Admin validates the identifier and the operating plane checks the bound profile and account.",
           "vitreumField": "AutomationId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "inbox",
@@ -21908,14 +22386,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -22100,7 +22575,14 @@
           "providerDescription": "Required. Each page looks at up to 5,000 conversations of the account, newest first, so a page can hold fewer matches than limit, or none, while hasMore is true. Follow nextCursor until hasMore is false to search the whole account.",
           "vitreumField": "Bound Instagram account"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "inbox",
@@ -22219,7 +22701,14 @@
           "reason": "The customer search passes through the typed request for the bound Instagram account.",
           "vitreumField": "FindMessages.Direction"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "inbox",
@@ -22229,7 +22718,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "sendMessage"
@@ -25822,8 +26311,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -25921,7 +26413,14 @@
           "providerDescription": "The message the run starts from, as if the person had just sent it.",
           "vitreumField": "StartAutomationManualRun:text"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "automation_primitives",
@@ -25931,7 +26430,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "startAutomationRun",
@@ -26011,8 +26510,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -26072,7 +26574,14 @@
           "reason": "Vitreum connects one Instagram account per tenant. The exact account scope provides the tenant result and prevents the documented first-page text fill from reaching every account visible to the team key.",
           "vitreumField": "Bound Instagram account ID"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "Automations",
@@ -26119,7 +26628,14 @@
           "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
           "vitreumField": "TakeOverAutomation:path.automationId"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "comments",
@@ -26240,12 +26756,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49356277034,
-        "backendSha": "c132d2a59eb6eb6b9d51597b744bba5e513d461e",
-        "frontendRun": 49356654144,
-        "frontendSha": "74e13448958b6f18f46b8f2bd1f658ee05765676",
-        "reuseReason": "The follow-up commit changes only optional frontend request typing and a test mock index; backend source and its generated OpenAPI contract are unchanged.",
-        "providerOpenApiVersion": "2.20261214.174954"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -26256,7 +26771,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAutomation",
@@ -26398,8 +26913,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -26437,19 +26955,17 @@
           "schema": {
             "type": "boolean"
           },
-          "status": "provider_operator_not_customer",
-          "reason": "Updates the Zernio workspace-wide click tracking default for links in comment automation DMs. Zernio restricts updates to workspace owners or admins. A tenant-authorized customer must not change the setting for other customers."
+          "status": "implemented",
+          "reason": "Already implemented in the authorized host/operator settings path and covered by OperatorAutomationTrackingSettingsPreserveExplicitFalse. Workspace owner/admin prerequisite prevents tenant-wide authority bypass; no new customer UI is required.",
+          "vitreumField": "ZernioRestV2Gateway.UpdateAutomationSettings → InstagramProviderUpdateAutomationSettingsRequest.CommentLinkTrackingEnabled"
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -26598,7 +27114,14 @@
           "reason": "The current v2 provider contract restricts comment text editing to Reddit, so it does not change the Instagram customer capability.",
           "providerDescription": "Reddit: the new text of the comment."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -26626,8 +27149,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -26656,9 +27182,11 @@
         "ZernioRestV2GatewayTests.FullConnectionSettingsKeepThemeFieldsAndExplicitFalse"
       ],
       "verification": {
-        "runId": 49511795248,
-        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
-        "scope": "backend"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -26712,7 +27240,14 @@
           "providerDescription": "Gmail and Outlook threads are archived or reopened in the mailbox first, so a provider refusal leaves the conversation unchanged. To mark a conversation read, use POST /conversations/{conversationId}/reads.",
           "vitreumField": "SetConversationStatus.Status"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "inbox",
@@ -27295,7 +27830,14 @@
           "reason": "Typed localized menu mapping; native Meta Page allowlist prerequisite for Messenger extensions and fallback. Empty button lists support disabling composer/surfaces.",
           "vitreumField": "InstagramPersistentMenu / InstagramMenuButton → MessagingProfileBody"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "connection",
@@ -27323,8 +27865,11 @@
         "ProviderAdministrationCoversOAuthInvitesAndBrandedDomains"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -27335,7 +27880,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePost",
@@ -28463,8 +29008,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -28532,7 +29080,14 @@
           "reason": "The provider supports toggling comments on published Instagram posts, Reels and carousels for Instagram Login and Facebook Login.",
           "vitreumField": "InstagramPostAction.EnableComments / DisableComments"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -28694,7 +29249,14 @@
           "reason": "The typed Admin endpoint passes this setting to the tenant-bound post recycling command.",
           "vitreumField": "CaptionVariations[]"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "profile",
@@ -28726,8 +29288,11 @@
         "ZernioRestV2GatewayTests"
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -28885,7 +29450,14 @@
           "reason": "No verified customer-to-provider field mapping in this inventory.",
           "vitreumField": "InstagramQueueChanges.MakeDefault"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "webhooks",
@@ -28917,14 +29489,11 @@
         "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       },
       "payload": [
         {
@@ -29073,14 +29642,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -29627,7 +30193,14 @@
           "reason": "Absolute HTTP or HTTPS URL with no embedded credentials. The provider enforces public address checks when fetching it.",
           "vitreumField": "ValidateMedia.Url"
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "publishing",
@@ -29637,7 +30210,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePost",
@@ -30725,8 +31298,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -30737,7 +31313,7 @@
       "providerStatus": "current_openapi",
       "customerUsable": true,
       "status": "implemented",
-      "reason": "Executable typed backend mapping is committed; representative contract/scope tests are part of the pending final focused Zernio gate. Further frontend work is deferred by owner; this is not live operational acceptance.",
+      "reason": "Executable typed backend mapping is committed; representative contract/scope tests passed hosted backend/contract/projection run 49519270751. Further frontend work is deferred by owner; this is not live operational acceptance.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePostJob",
@@ -30781,8 +31357,11 @@
         }
       ],
       "verification": {
-        "status": "pending_focused_hosted_gate",
-        "sourceLineage": "abf790806d1a36d904a9c77ffdfc8351c79d97a8"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -30857,7 +31436,14 @@
           "vitreumField": "EnrollAutomationContacts.ChannelIds",
           "reason": "Sequence-kind and account ownership preflight; bounded nonblank contact/channel lists, deterministic command identity and a confirmed typed job receipt."
         }
-      ]
+      ],
+      "verification": {
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
+      }
     },
     {
       "area": "mentions",
@@ -30939,14 +31525,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -30978,14 +31561,11 @@
       ],
       "payload": [],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -31117,14 +31697,11 @@
         }
       ],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -31156,14 +31733,11 @@
       ],
       "payload": [],
       "verification": {
-        "backendRun": 49510882298,
-        "sourceSha": "2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8",
-        "projectionRuns": [
-          49509132612,
-          49510293355
-        ],
-        "scope": "backend",
-        "liveAcceptance": "not_yet_proven"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
@@ -31235,9 +31809,11 @@
         }
       ],
       "verification": {
-        "runId": 49511795248,
-        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
-        "scope": "backend"
+        "status": "verified_backend",
+        "runId": 49519270751,
+        "sha": "aac6087e3d2f8f623aa74e6c5c533914d9eb3b7e",
+        "scope": "full/backend",
+        "evidence": "Backend build/tests, canonical OpenAPI equality, live Zernio request drift and typed projection completeness all passed; live account-specific execution is separate."
       }
     },
     {
