@@ -166,6 +166,8 @@ internal sealed record ZernioConnectionBranding(
     }
 }
 
+internal sealed record ZernioCsvExport(byte[] Content, bool Truncated) : IInstagramProviderPayload;
+
 internal sealed class ZernioV2Client
 {
     internal const string HttpClientName = "ZernioV2";
@@ -202,7 +204,7 @@ internal sealed class ZernioV2Client
         using var client = _httpClientFactory.CreateClient(HttpClientName);
         using var request = new HttpRequestMessage(method, $"{_contract.BaseUrl}{relativePath}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _contract.ApiKey);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(typeof(T) == typeof(ZernioCsvExport) ? "text/csv" : "application/json"));
         request.Headers.TryAddWithoutValidation("User-Agent", "Vitreum-Zernio-v2/1.0");
         if (!string.IsNullOrWhiteSpace(idempotencyKey))
         {
@@ -240,6 +242,14 @@ internal sealed class ZernioV2Client
         {
             _budget?.Observe(response.Headers, DateTimeOffset.UtcNow);
             SocialProviderCallContext.RequestId = response.Headers.TryGetValues("X-Request-Id", out var requestIds) ? requestIds.FirstOrDefault() : response.Headers.TryGetValues("Request-Id", out var requestIdFallback) ? requestIdFallback.FirstOrDefault() : null;
+            if (response.IsSuccessStatusCode && typeof(T) == typeof(ZernioCsvExport))
+            {
+                if (response.Content.Headers.ContentType?.MediaType != "text/csv")
+                    throw new ZernioGatewayException("provider_contract", providerCode: "invalid_export_content_type");
+                var bytes = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+                var truncated = response.Headers.TryGetValues("X-Export-Truncated", out var flags) && flags.Contains("1");
+                return (T)(object)new ZernioCsvExport(bytes, truncated);
+            }
             var payload = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
             if (!response.IsSuccessStatusCode)
             {

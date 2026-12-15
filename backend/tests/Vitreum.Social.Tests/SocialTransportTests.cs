@@ -6,6 +6,20 @@ namespace Vitreum.Social.Tests;
 public sealed class SocialTransportTests
 {
     [Fact]
+    public void InstagramStandaloneMessageShapesPreserveMediaAndStickerWithoutMixedBodies()
+    {
+        var media = ZernioOperatingPort.Map("bound", "profile", new SendMessage("thread", "", Options: new(SharedMediaId: "12345")));
+        var body = JsonSerializer.SerializeToElement(media.Body, ZernioV2Client.JsonOptions);
+        Assert.Equal("sendMessage", media.Operation);
+        Assert.Equal("12345", body.GetProperty("sharedMediaId").GetString());
+        Assert.False(body.TryGetProperty("message", out _));
+        var sticker = ZernioOperatingPort.Map("bound", "profile", new SendMessage("thread", "", Options: new(HeartSticker: true)));
+        Assert.Equal("like_heart", JsonSerializer.SerializeToElement(sticker.Body, ZernioV2Client.JsonOptions).GetProperty("sticker").GetString());
+        Assert.Throws<SocialProviderException>(() => ZernioOperatingPort.Map("bound", "profile", new SendMessage("thread", "mixed", Options: new(HeartSticker: true))));
+        Assert.Throws<SocialProviderException>(() => ZernioOperatingPort.Map("bound", "profile", new SendMessage("thread", "", Options: new(SharedMediaId: "foreign/id"))));
+    }
+
+    [Fact]
     public void BusinessSharingPreservesExistingPermissionsAndRequiresProviderConfirmation()
     {
         var response = """
@@ -189,6 +203,27 @@ public sealed class SocialTransportTests
         Assert.Null(handler.Body);
         Assert.Null(handler.Key);
         Assert.EndsWith("/billing/credits", handler.Path);
+    }
+
+    [Fact]
+    public void ContactExportPreservesBomAndSignalsProviderTruncation()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes("collected_at,handle\n2026-12-15,test\n")).ToArray();
+        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) } };
+        handler.Response.Content.Headers.ContentType = new("text/csv");
+        handler.Response.Headers.TryAddWithoutValidation("X-Export-Truncated", "1");
+        var request = SocialProviderReportCommand.Parse(["contacts", "private.csv", "--automationId", "owned/id",
+            "--from", "2026-12-01T00:00:00Z", "--to", "2026-12-15T00:00:00Z"]);
+        var result = Assert.IsType<ZernioCsvExport>(SocialProviderReportCommand.Read(Client(handler, new(new())), request.Operation, request.Path));
+        Assert.Equal(bytes, result.Content);
+        Assert.True(result.Truncated);
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        Assert.Contains("automationId=owned%2Fid", handler.Path);
+        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["contacts", "private.csv", "--from", "2026-12-01"]));
+        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["contacts", "private.csv", "--from", "2026-12-15T00:00:00Z", "--to", "2026-12-01T00:00:00Z"]));
+        var invalid = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent("{\"error\":\"not a CSV\"}") } };
+        Assert.Equal("provider_contract", Assert.Throws<ZernioGatewayException>(() =>
+            SocialProviderReportCommand.Read(Client(invalid, new(new())), request.Operation, request.Path)).Code);
     }
 
     [Fact]

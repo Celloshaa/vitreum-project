@@ -111,7 +111,9 @@ public sealed record InstagramMessageOptions(
     InstagramInteractiveMessage? Interactive = null,
     IReadOnlyList<InstagramMessageCard>? Cards = null,
     string? AttachmentName = null,
-    bool? HumanAgent = null);
+    bool? HumanAgent = null,
+    string? SharedMediaId = null,
+    bool HeartSticker = false);
 
 public enum InstagramWebviewHeight { Compact, Tall, Full }
 public sealed record InstagramMenuButton(InstagramMessageButtonType Type, string Title, string? Url = null,

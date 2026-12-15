@@ -212,11 +212,21 @@ internal sealed partial class ZernioOperatingPort
         return body;
     }
 
+    // Zernio: sendMessage — POST /messages. Sends Instagram text/media, quick replies, buttons, carousel, own-media share or heart sticker.
+    // Use: the existing bound operating-plane command; sharedMediaId and sticker are standalone body shapes, Meta enforces media ownership.
+    // HUMAN_AGENT is only for human replies within Meta's window, never automated sends.
+    // Ref: https://docs.zernio.com/messages/send-inbox-message — operationId=sendMessage
     private static object MessageBody(string? conversationId, string? accountId, string? platformConversationId,
         string text, string? attachmentUrl, string? attachmentType, InstagramMessageOptions? options)
     {
         var interactive = options?.Interactive;
         var cards = options?.Cards;
+        if (options?.SharedMediaId is { } mediaId && (string.IsNullOrWhiteSpace(mediaId) || !mediaId.All(char.IsAsciiDigit)) ||
+            options is { HeartSticker: true, SharedMediaId: not null } ||
+            (options?.SharedMediaId is not null || options?.HeartSticker == true) &&
+                (!string.IsNullOrEmpty(text) || attachmentUrl is not null || attachmentType is not null ||
+                 options.AttachmentName is not null || interactive is not null || cards is not null))
+            throw Refused("instagram_invalid_message_body");
         ValidateInteractive(interactive);
         if (cards is { Count: < 1 or > 10 } || cards is not null && interactive?.Buttons is not null ||
             interactive?.Buttons is not null && (string.IsNullOrWhiteSpace(text) || text.Length > 640))
@@ -239,6 +249,8 @@ internal sealed partial class ZernioOperatingPort
             attachmentUrl,
             attachmentType,
             attachmentName = options?.AttachmentName,
+            sharedMediaId = options?.SharedMediaId,
+            sticker = options?.HeartSticker == true ? "like_heart" : null,
             quickReplies = interactive?.QuickReplies,
             buttons = interactive?.Buttons?.Select(Button),
             template = cards is null ? null : new

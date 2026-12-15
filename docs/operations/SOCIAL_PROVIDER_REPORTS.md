@@ -20,3 +20,8 @@ Spend also accepts `--period previous`, or paired `--fromDate YYYY-MM-DD --toDat
 Output must be a new file under an operator-controlled private directory. Existing files are never replaced. Unix creation permissions are owner read/write only. Typed reports contain private team/financial information: retain them according to operator policy and do not attach their contents to public logs. Errors print only a normalized provider code or a fixed command/output error. Billing/credit amounts are minor currency units; spend reports use the provider's USD units.
 
 Canonical mappings and official references: `backend/src/Vitreum.Social/SocialProviderReportCommand.cs` (`getUsage`, `getUsageSpend`, `getBilling`, `getBillingCredits`, all GET). This is an operator execution path, not another integration or permanent raw-data store. Product frontend work is deferred by the 2026-12-15 owner instruction.
+
+
+### Contact export
+
+The existing host-only `--social-provider-report contacts /new/private/contacts.csv` writes the provider UTF-8 CSV bytes unchanged, including the BOM. Optional `--automationId`, `--from` and `--to` (ISO 8601 timestamps with timezone; inclusive/exclusive) narrow the workspace-authorized export. This is an operator export of personal data, not a tenant HTTP endpoint. Output is created exclusively with owner-only permissions; existing files are refused. Provider truncation is preserved in the typed result and CLI exit code **3**, with a fixed non-sensitive diagnostic: narrow the dates or automation and export again. No contact values are logged. This read does not send messages or modify automations.

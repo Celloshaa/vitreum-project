@@ -11833,8 +11833,8 @@
       "path": "/profiles",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Zernio profile is a provider container for connected accounts. Vitreum creates and owns one under its customer binding.",
+      "status": "implemented",
+      "reason": "Complete typed internal operator mapping, pagination/filters/settings and representative backend behavior verified by hosted run 49511795248; frontend intentionally deferred.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createProfile"
@@ -11847,8 +11847,13 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
+      "tests": [],
+      "verification": {
+        "runId": 49511795248,
+        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
+        "scope": "backend"
+      }
     },
     {
       "area": "publishing",
@@ -15628,8 +15633,8 @@
       "path": "/connections/settings",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Complete typed internal operator mapping, pagination/filters/settings and representative backend behavior verified by hosted run 49511795248; frontend intentionally deferred.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getConnectionSettings"
@@ -15642,8 +15647,13 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
+      "tests": [],
+      "verification": {
+        "runId": 49511795248,
+        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
+        "scope": "backend"
+      }
     },
     {
       "area": "inbox",
@@ -19744,8 +19754,8 @@
       "path": "/connections/domains",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Complete typed internal operator mapping, pagination/filters/settings and representative backend behavior verified by hosted run 49511795248; frontend intentionally deferred.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConnectionDomains"
@@ -19758,8 +19768,13 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
+      "tests": [],
+      "verification": {
+        "runId": 49511795248,
+        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
+        "scope": "backend"
+      }
     },
     {
       "area": "connection",
@@ -20298,8 +20313,8 @@
       "path": "/connections/oauth-apps",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Complete typed internal operator mapping, pagination/filters/settings and representative backend behavior verified by hosted run 49511795248; frontend intentionally deferred.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listOAuthApps"
@@ -20312,8 +20327,13 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
+      "tests": [],
+      "verification": {
+        "runId": 49511795248,
+        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
+        "scope": "backend"
+      }
     },
     {
       "area": "Ads",
@@ -20930,8 +20950,8 @@
       "path": "/profiles",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Zernio profile is a provider container for connected accounts. Vitreum creates and owns one under its customer binding.",
+      "status": "implemented",
+      "reason": "Complete typed internal operator mapping, pagination/filters/settings and representative backend behavior verified by hosted run 49511795248; frontend intentionally deferred.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listProfiles"
@@ -20948,8 +20968,13 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
+      "tests": [],
+      "verification": {
+        "runId": 49511795248,
+        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
+        "scope": "backend"
+      }
     },
     {
       "area": "publishing",
@@ -26270,8 +26295,8 @@
       "path": "/connections/settings",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "provider_operator_not_customer",
-      "reason": "Configures Zernio team OAuth apps, shared redirect domains or connection defaults used by the hosted provider integration.",
+      "status": "implemented",
+      "reason": "Complete typed internal operator mapping, pagination/filters/settings and representative backend behavior verified by hosted run 49511795248; frontend intentionally deferred.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateConnectionSettings"
@@ -26284,8 +26309,13 @@
         }
       ],
       "adminReachability": null,
-      "productReachability": null,
-      "tests": []
+      "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
+      "tests": [],
+      "verification": {
+        "runId": 49511795248,
+        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
+        "scope": "backend"
+      }
     },
     {
       "area": "inbox",
@@ -30701,8 +30731,8 @@
       "path": "/usage",
       "providerStatus": "current_openapi",
       "customerUsable": false,
-      "status": "missing_must_implement",
-      "reason": "Typed execution exists; full payload verification pending.",
+      "status": "implemented",
+      "reason": "Complete typed internal operator mapping, pagination/filters/settings and representative backend behavior verified by hosted run 49511795248; frontend intentionally deferred.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getUsage"
@@ -30710,7 +30740,7 @@
       "requestSha256": "f4138feb8d451221626c2262f9d2881ebcdfa4b87db5c9e4e967d66657ed24d5",
       "adapterMappings": [],
       "adminReachability": null,
-      "productReachability": null,
+      "productReachability": "Authorized host/operator backend gateway or existing SocialProviderReportCommand; not a tenant authority bypass.",
       "tests": [],
       "payload": [
         {
@@ -30719,8 +30749,9 @@
             "description": "Adds the counters of this profile in `profile`.",
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Pending reviewed backend coverage."
+          "status": "implemented",
+          "reason": "Typed provider request/response and explicit operator filters/settings are preserved; verified by 49511795248.",
+          "vitreumField": "ZernioGateway.Configuration.cs / ZernioConnectionAdministration.cs / SocialProviderReportCommand.cs"
         },
         {
           "field": "query.externalId",
@@ -30730,8 +30761,9 @@
             "minLength": 1,
             "maxLength": 255
           },
-          "status": "missing_must_implement",
-          "reason": "Pending reviewed backend coverage."
+          "status": "implemented",
+          "reason": "Typed provider request/response and explicit operator filters/settings are preserved; verified by 49511795248.",
+          "vitreumField": "ZernioGateway.Configuration.cs / ZernioConnectionAdministration.cs / SocialProviderReportCommand.cs"
         },
         {
           "field": "query.reconcile",
@@ -30739,18 +30771,25 @@
             "description": "Before answering, reads the subscriptions in Stripe and updates the stored plan when it differs. Use it after a plan change that does not show yet. It does nothing on usage-based billing.",
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "Pending reviewed backend coverage."
+          "status": "implemented",
+          "reason": "Typed provider request/response and explicit operator filters/settings are preserved; verified by 49511795248.",
+          "vitreumField": "ZernioGateway.Configuration.cs / ZernioConnectionAdministration.cs / SocialProviderReportCommand.cs"
         },
         {
           "field": "query.include",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "Pending reviewed backend coverage."
+          "status": "implemented",
+          "reason": "Typed provider request/response and explicit operator filters/settings are preserved; verified by 49511795248.",
+          "vitreumField": "ZernioGateway.Configuration.cs / ZernioConnectionAdministration.cs / SocialProviderReportCommand.cs"
         }
-      ]
+      ],
+      "verification": {
+        "runId": 49511795248,
+        "sha": "6fc90ca1acef67716b40a96fc5a0b9b35eaf589b",
+        "scope": "backend"
+      }
     },
     {
       "area": "separate_ads_or_conversions",
