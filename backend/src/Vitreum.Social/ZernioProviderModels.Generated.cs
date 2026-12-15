@@ -1512,6 +1512,41 @@ public readonly record struct InstagramProviderConversionsSendJobStatusValue(str
     public static readonly InstagramProviderConversionsSendJobStatusValue Failed = new("failed");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderCreateBusinessPartnerRequestTasksItemValue>))]
+public readonly record struct InstagramProviderCreateBusinessPartnerRequestTasksItemValue(string Value) : IInstagramProviderOpenValue<InstagramProviderCreateBusinessPartnerRequestTasksItemValue>
+{
+    public static InstagramProviderCreateBusinessPartnerRequestTasksItemValue From(string value) => new(value);
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue MANAGE = new("MANAGE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue CREATECONTENT = new("CREATE_CONTENT");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue MODERATE = new("MODERATE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue MESSAGING = new("MESSAGING");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue ADVERTISE = new("ADVERTISE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue ANALYZE = new("ANALYZE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue MODERATECOMMUNITY = new("MODERATE_COMMUNITY");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue MANAGEJOBS = new("MANAGE_JOBS");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PAGESMESSAGING = new("PAGES_MESSAGING");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PAGESMESSAGINGSUBSCRIPTIONS = new("PAGES_MESSAGING_SUBSCRIPTIONS");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue READPAGEMAILBOXES = new("READ_PAGE_MAILBOXES");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue VIEWMONETIZATIONINSIGHTS = new("VIEW_MONETIZATION_INSIGHTS");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue MANAGELEADS = new("MANAGE_LEADS");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue CASHIERROLE = new("CASHIER_ROLE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue GLOBALSTRUCTUREMANAGEMENT = new("GLOBAL_STRUCTURE_MANAGEMENT");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSFULLCONTROL = new("PROFILE_PLUS_FULL_CONTROL");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSMANAGE = new("PROFILE_PLUS_MANAGE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSFACEBOOKACCESS = new("PROFILE_PLUS_FACEBOOK_ACCESS");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSCREATECONTENT = new("PROFILE_PLUS_CREATE_CONTENT");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSMODERATE = new("PROFILE_PLUS_MODERATE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSMODERATEDELEGATECOMMUNITY = new("PROFILE_PLUS_MODERATE_DELEGATE_COMMUNITY");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSMESSAGING = new("PROFILE_PLUS_MESSAGING");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSADVERTISE = new("PROFILE_PLUS_ADVERTISE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSANALYZE = new("PROFILE_PLUS_ANALYZE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSREVENUE = new("PROFILE_PLUS_REVENUE");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSMANAGELEADS = new("PROFILE_PLUS_MANAGE_LEADS");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSCREATIVEMANAGEMENT = new("PROFILE_PLUS_CREATIVE_MANAGEMENT");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSCREATORMANAGEMENT = new("PROFILE_PLUS_CREATOR_MANAGEMENT");
+    public static readonly InstagramProviderCreateBusinessPartnerRequestTasksItemValue PROFILEPLUSGLOBALSTRUCTUREMANAGEMENT = new("PROFILE_PLUS_GLOBAL_STRUCTURE_MANAGEMENT");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderCreateCollaborationInviteResponseRequestActionValue>))]
 public readonly record struct InstagramProviderCreateCollaborationInviteResponseRequestActionValue(string Value) : IInstagramProviderOpenValue<InstagramProviderCreateCollaborationInviteResponseRequestActionValue>
 {
@@ -3732,6 +3767,24 @@ public readonly record struct InstagramProviderLinkedinPostLegStatusValue(string
     public static readonly InstagramProviderLinkedinPostLegStatusValue Failed = new("failed");
     public static readonly InstagramProviderLinkedinPostLegStatusValue Cancelled = new("cancelled");
     public static readonly InstagramProviderLinkedinPostLegStatusValue Uploading = new("uploading");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderListConnectionAdAccountsItemBillingStatusValue>))]
+public readonly record struct InstagramProviderListConnectionAdAccountsItemBillingStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderListConnectionAdAccountsItemBillingStatusValue>
+{
+    public static InstagramProviderListConnectionAdAccountsItemBillingStatusValue From(string value) => new(value);
+    public static readonly InstagramProviderListConnectionAdAccountsItemBillingStatusValue Ok = new("ok");
+    public static readonly InstagramProviderListConnectionAdAccountsItemBillingStatusValue Missing = new("missing");
+    public static readonly InstagramProviderListConnectionAdAccountsItemBillingStatusValue Unknown = new("unknown");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue>))]
+public readonly record struct InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue>
+{
+    public static InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue From(string value) => new(value);
+    public static readonly InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue Ok = new("ok");
+    public static readonly InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue Missing = new("missing");
+    public static readonly InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue Unknown = new("unknown");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderListConversationMessagesResponseSortAppliedValue>))]
@@ -13008,6 +13061,89 @@ public sealed class InstagramProviderCreateAutomationRequest : InstagramProvider
 
 }
 
+public sealed class InstagramProviderCreateBusinessPartnerRequest : InstagramProviderObject
+{
+    [JsonPropertyName("businessId")]
+    [JsonRequired]
+    public string BusinessId { get; init; } = default!;
+
+    [JsonPropertyName("tasks")]
+    public List<InstagramProviderCreateBusinessPartnerRequestTasksItemValue>? Tasks { get; init; }
+
+}
+
+public sealed class InstagramProviderCreateBusinessPartnerResponse : InstagramProviderObject
+{
+    [JsonPropertyName("page")]
+    [JsonRequired]
+    public InstagramProviderCreateBusinessPartnerResponsePage Page { get; init; } = default!;
+
+    [JsonPropertyName("partner")]
+    [JsonRequired]
+    public InstagramProviderCreateBusinessPartnerResponsePartner Partner { get; init; } = default!;
+
+    [JsonPropertyName("alreadyShared")]
+    [JsonRequired]
+    public bool AlreadyShared { get; init; }
+
+}
+
+public sealed class InstagramProviderCreateBusinessPartnerResponsePage : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("business")]
+    [JsonRequired]
+    public InstagramProviderCreateBusinessPartnerResponsePageBusiness? Business { get; init; }
+
+    [JsonPropertyName("instagramAccount")]
+    [JsonRequired]
+    public InstagramProviderCreateBusinessPartnerResponsePageInstagramAccount? InstagramAccount { get; init; }
+
+}
+
+public sealed class InstagramProviderCreateBusinessPartnerResponsePageBusiness : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+}
+
+public sealed class InstagramProviderCreateBusinessPartnerResponsePageInstagramAccount : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    [JsonRequired]
+    public string? Username { get; init; }
+
+}
+
+public sealed class InstagramProviderCreateBusinessPartnerResponsePartner : InstagramProviderObject
+{
+    [JsonPropertyName("businessId")]
+    [JsonRequired]
+    public string BusinessId { get; init; } = default!;
+
+    [JsonPropertyName("tasks")]
+    [JsonRequired]
+    public List<string> Tasks { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderCreateCollaborationInviteResponseRequest : InstagramProviderObject
 {
     [JsonPropertyName("action")]
@@ -19467,6 +19603,166 @@ public sealed class InstagramProviderListAutomationsResponsePagination : Instagr
 
 }
 
+public sealed class InstagramProviderListBusinessPartnersItem : InstagramProviderObject
+{
+    [JsonPropertyName("businessId")]
+    [JsonRequired]
+    public string BusinessId { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("tasks")]
+    [JsonRequired]
+    public List<string> Tasks { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderListBusinessPartnersResponse : InstagramProviderObject
+{
+    [JsonPropertyName("page")]
+    [JsonRequired]
+    public InstagramProviderListBusinessPartnersResponsePage Page { get; init; } = default!;
+
+    [JsonPropertyName("data")]
+    [JsonRequired]
+    public List<InstagramProviderListBusinessPartnersResponseDataItem> Data { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderListBusinessPartnersResponseDataItem : InstagramProviderObject
+{
+    [JsonPropertyName("businessId")]
+    [JsonRequired]
+    public string BusinessId { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("tasks")]
+    [JsonRequired]
+    public List<string> Tasks { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderListBusinessPartnersResponsePage : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("business")]
+    [JsonRequired]
+    public InstagramProviderListBusinessPartnersResponsePageBusiness? Business { get; init; }
+
+    [JsonPropertyName("instagramAccount")]
+    [JsonRequired]
+    public InstagramProviderListBusinessPartnersResponsePageInstagramAccount? InstagramAccount { get; init; }
+
+}
+
+public sealed class InstagramProviderListBusinessPartnersResponsePageBusiness : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+}
+
+public sealed class InstagramProviderListBusinessPartnersResponsePageInstagramAccount : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    [JsonRequired]
+    public string? Username { get; init; }
+
+}
+
+public sealed class InstagramProviderListBusinessesItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("verificationStatus")]
+    [JsonRequired]
+    public string? VerificationStatus { get; init; }
+
+    [JsonPropertyName("createdAt")]
+    [JsonRequired]
+    public string? CreatedAt { get; init; }
+
+    [JsonPropertyName("advertiserCount")]
+    [JsonRequired]
+    public decimal? AdvertiserCount { get; init; }
+
+}
+
+public sealed class InstagramProviderListBusinessesResponse : InstagramProviderObject
+{
+    [JsonPropertyName("data")]
+    [JsonRequired]
+    public List<InstagramProviderListBusinessesResponseDataItem> Data { get; init; } = default!;
+
+    [JsonPropertyName("pagination")]
+    [JsonRequired]
+    public InstagramProviderListBusinessesResponsePagination Pagination { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderListBusinessesResponseDataItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("verificationStatus")]
+    [JsonRequired]
+    public string? VerificationStatus { get; init; }
+
+    [JsonPropertyName("createdAt")]
+    [JsonRequired]
+    public string? CreatedAt { get; init; }
+
+    [JsonPropertyName("advertiserCount")]
+    [JsonRequired]
+    public decimal? AdvertiserCount { get; init; }
+
+}
+
+public sealed class InstagramProviderListBusinessesResponsePagination : InstagramProviderObject
+{
+    [JsonPropertyName("nextCursor")]
+    [JsonRequired]
+    public string? NextCursor { get; init; }
+
+    [JsonPropertyName("hasMore")]
+    [JsonRequired]
+    public bool HasMore { get; init; }
+
+}
+
 public sealed class InstagramProviderListCollaborationInvitesResponse : InstagramProviderObject
 {
     [JsonPropertyName("data")]
@@ -19535,6 +19831,100 @@ public sealed class InstagramProviderListCommentedPostsResponsePagination : Inst
     [JsonPropertyName("hasMore")]
     [JsonRequired]
     public bool HasMore { get; init; }
+
+}
+
+public sealed class InstagramProviderListConnectionAdAccountsItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("platformAdAccountId")]
+    [JsonRequired]
+    public string PlatformAdAccountId { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("currency")]
+    public string? Currency { get; init; }
+
+    [JsonPropertyName("selected")]
+    [JsonRequired]
+    public bool Selected { get; init; }
+
+    [JsonPropertyName("selectable")]
+    public bool? Selectable { get; init; }
+
+    [JsonPropertyName("unusableReason")]
+    public string? UnusableReason { get; init; }
+
+    [JsonPropertyName("billingStatus")]
+    public InstagramProviderListConnectionAdAccountsItemBillingStatusValue? BillingStatus { get; init; }
+
+}
+
+public sealed class InstagramProviderListConnectionAdAccountsResponse : InstagramProviderObject
+{
+    [JsonPropertyName("data")]
+    [JsonRequired]
+    public List<InstagramProviderListConnectionAdAccountsResponseDataItem> Data { get; init; } = default!;
+
+    [JsonPropertyName("meta")]
+    [JsonRequired]
+    public InstagramProviderListConnectionAdAccountsResponseMeta Meta { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderListConnectionAdAccountsResponseDataItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("platformAdAccountId")]
+    [JsonRequired]
+    public string PlatformAdAccountId { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("currency")]
+    public string? Currency { get; init; }
+
+    [JsonPropertyName("selected")]
+    [JsonRequired]
+    public bool Selected { get; init; }
+
+    [JsonPropertyName("selectable")]
+    public bool? Selectable { get; init; }
+
+    [JsonPropertyName("unusableReason")]
+    public string? UnusableReason { get; init; }
+
+    [JsonPropertyName("billingStatus")]
+    public InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue? BillingStatus { get; init; }
+
+}
+
+public sealed class InstagramProviderListConnectionAdAccountsResponseMeta : InstagramProviderObject
+{
+    [JsonPropertyName("cachedAt")]
+    [JsonRequired]
+    public string? CachedAt { get; init; }
+
+    [JsonPropertyName("platformStale")]
+    [JsonRequired]
+    public bool PlatformStale { get; init; }
+
+    [JsonPropertyName("stale")]
+    [JsonRequired]
+    public bool Stale { get; init; }
+
+    [JsonPropertyName("staleSince")]
+    [JsonRequired]
+    public string? StaleSince { get; init; }
 
 }
 
@@ -19798,6 +20188,46 @@ public sealed class InstagramProviderListOAuthAppsResponsePagination : Instagram
     [JsonPropertyName("hasMore")]
     [JsonRequired]
     public bool HasMore { get; init; }
+
+}
+
+public sealed class InstagramProviderListPageUsersItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("tasks")]
+    [JsonRequired]
+    public List<string> Tasks { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderListPageUsersResponse : InstagramProviderObject
+{
+    [JsonPropertyName("data")]
+    [JsonRequired]
+    public List<InstagramProviderListPageUsersResponseDataItem> Data { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderListPageUsersResponseDataItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("tasks")]
+    [JsonRequired]
+    public List<string> Tasks { get; init; } = default!;
 
 }
 
@@ -35642,6 +36072,7 @@ internal static class InstagramProviderResponseRegistry
             ["createAutomation"] = new(typeof(InstagramProviderAutomation), typeof(InstagramProviderAutomation)),
             ["createAutomationDryRun"] = new(typeof(InstagramProviderCreateAutomationDryRunResponse), typeof(InstagramProviderCreateAutomationDryRunResponse)),
             ["createAutomationEnrollment"] = new(typeof(InstagramProviderSequenceEnrollmentJob), typeof(InstagramProviderSequenceEnrollmentJob)),
+            ["createBusinessPartner"] = new(typeof(InstagramProviderCreateBusinessPartnerResponse), typeof(InstagramProviderCreateBusinessPartnerResponse)),
             ["createCollaborationInviteResponse"] = new(typeof(InstagramProviderInstagramCollaborationInviteResponse), typeof(InstagramProviderInstagramCollaborationInviteResponse)),
             ["createComment"] = new(typeof(InstagramProviderCreatedComment), typeof(InstagramProviderCreatedComment)),
             ["createCommentPrivateReply"] = new(typeof(InstagramProviderSentPrivateReply), typeof(InstagramProviderSentPrivateReply)),
@@ -35745,8 +36176,11 @@ internal static class InstagramProviderResponseRegistry
             ["listAutomationRunEvents"] = new(typeof(InstagramProviderListAutomationRunEventsResponse), typeof(InstagramProviderAutomationRunEvent)),
             ["listAutomationRuns"] = new(typeof(InstagramProviderListAutomationRunsResponse), typeof(InstagramProviderAutomationRunOutput)),
             ["listAutomations"] = new(typeof(InstagramProviderListAutomationsResponse), typeof(InstagramProviderAutomation)),
+            ["listBusinessPartners"] = new(typeof(InstagramProviderListBusinessPartnersResponse), typeof(InstagramProviderListBusinessPartnersItem)),
+            ["listBusinesses"] = new(typeof(InstagramProviderListBusinessesResponse), typeof(InstagramProviderListBusinessesItem)),
             ["listCollaborationInvites"] = new(typeof(InstagramProviderListCollaborationInvitesResponse), typeof(InstagramProviderInstagramCollaborationInvite)),
             ["listCommentedPosts"] = new(typeof(InstagramProviderListCommentedPostsResponse), typeof(InstagramProviderCommentedPost)),
+            ["listConnectionAdAccounts"] = new(typeof(InstagramProviderListConnectionAdAccountsResponse), typeof(InstagramProviderListConnectionAdAccountsItem)),
             ["listConnectionDomains"] = new(typeof(InstagramProviderListConnectionDomainsResponse), typeof(InstagramProviderConnectionDomain)),
             ["listConnectionInvites"] = new(typeof(InstagramProviderListConnectionInvitesResponse), typeof(InstagramProviderConnectInvite)),
             ["listConversationMessages"] = new(typeof(InstagramProviderListConversationMessagesResponse), typeof(InstagramProviderMessageOutput)),
@@ -35754,6 +36188,7 @@ internal static class InstagramProviderResponseRegistry
             ["listExternalPosts"] = new(typeof(InstagramProviderListExternalPostsResponse), typeof(InstagramProviderExternalPost)),
             ["listMentions"] = new(typeof(InstagramProviderListMentionsResponse), typeof(InstagramProviderStoredMention)),
             ["listOAuthApps"] = new(typeof(InstagramProviderListOAuthAppsResponse), typeof(InstagramProviderOAuthApp)),
+            ["listPageUsers"] = new(typeof(InstagramProviderListPageUsersResponse), typeof(InstagramProviderListPageUsersItem)),
             ["listPostCollaborators"] = new(typeof(InstagramProviderListPostCollaboratorsResponse), typeof(InstagramProviderInstagramCollaborator)),
             ["listPostComments"] = new(typeof(InstagramProviderListPostCommentsResponse), typeof(InstagramProviderComment)),
             ["listPostWindows"] = new(typeof(InstagramProviderListPostWindowsResponse), typeof(InstagramProviderPostWindow)),

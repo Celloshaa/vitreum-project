@@ -6,10 +6,10 @@
     "server": "https://api.zernio.com/v2",
     "sha256": "c9b96ade33cbe288dcb49810ccf218468a407a3315add3a19b5ad7394019bea0"
   },
-  "includedOperationCount": 159,
+  "includedOperationCount": 164,
   "generatedModelCount": {
-    "objects": 1113,
-    "openEnums": 474,
+    "objects": 1136,
+    "openEnums": 477,
     "unions": 38
   },
   "unknownFieldPreservation": {
@@ -695,6 +695,20 @@
       "itemType": "InstagramProviderSequenceEnrollmentJob",
       "responseSchemaSha256": "209f6833f78dd9496f3131e284c1ac1defda10a6df9c31828c0e0d187eef3488",
       "responseSchemaClosureSha256": "70bd1c230c43778565f504ac9d8185e657f9ef7842c3ddf4ab789b0f024bd322",
+      "itemSchemaSha256": null,
+      "itemSchemaClosureSha256": null
+    },
+    {
+      "operationId": "createBusinessPartner",
+      "method": "POST",
+      "path": "/accounts/{accountId}/business-partners",
+      "requestBodyType": "InstagramProviderCreateBusinessPartnerRequest",
+      "requestBodySchemaSha256": "9f87529900ef52b5426cabb0d5ce7398616e4e0f31dce9ad016d3c9588d649c1",
+      "requestBodySchemaClosureSha256": "6b7c05af96b2ca98c887dbf05af12779b7c5c20145a373e6d22ef16dc805c2cf",
+      "responseType": "InstagramProviderCreateBusinessPartnerResponse",
+      "itemType": "InstagramProviderCreateBusinessPartnerResponse",
+      "responseSchemaSha256": "286b20079fc47c5ab37c6ff34cc1430c22dfd64f4720fa3fed83e8aee107f1c7",
+      "responseSchemaClosureSha256": "e172eefc99cb3e426370f120b0f83f5d016596824d42bfdb39c8515849cc2803",
       "itemSchemaSha256": null,
       "itemSchemaClosureSha256": null
     },
@@ -2141,6 +2155,34 @@
       "itemSchemaClosureSha256": "db2098415df5d379c1c88c4a1b839417b939988ec513a69290f191d4591a4b86"
     },
     {
+      "operationId": "listBusinessPartners",
+      "method": "GET",
+      "path": "/accounts/{accountId}/business-partners",
+      "requestBodyType": null,
+      "requestBodySchemaSha256": null,
+      "requestBodySchemaClosureSha256": null,
+      "responseType": "InstagramProviderListBusinessPartnersResponse",
+      "itemType": "InstagramProviderListBusinessPartnersItem",
+      "responseSchemaSha256": "2c639f5843f4ee493a02770061a521f24365403be515445d3517081a7ddea95c",
+      "responseSchemaClosureSha256": "424322bee5805c33bf515e2d8b5a7f7fa59a9d85d82d7acc886386e6f6c0a86f",
+      "itemSchemaSha256": "83c3df3e80f1a4f3018fa475a23770e60d81905f748f34d5050f5982ba7cf438",
+      "itemSchemaClosureSha256": "6e72cfa61d07c63acc566ebaa9c7055ce19e3a11dc88f7107c54b9ea963f720a"
+    },
+    {
+      "operationId": "listBusinesses",
+      "method": "GET",
+      "path": "/accounts/{accountId}/businesses",
+      "requestBodyType": null,
+      "requestBodySchemaSha256": null,
+      "requestBodySchemaClosureSha256": null,
+      "responseType": "InstagramProviderListBusinessesResponse",
+      "itemType": "InstagramProviderListBusinessesItem",
+      "responseSchemaSha256": "ad0f30d6a875b7579e4fe0f4ca78c94b5874215be4483768e2f09fe8120c5892",
+      "responseSchemaClosureSha256": "bcb388c7fa088a9a7c0b0b60dbe11ec8408253818ea00da1afaaca089a7f4e8c",
+      "itemSchemaSha256": "fe9c21d9fc3bb5420c85a8dcd04482cfa1e45f311dac39379cead0ff93f423c7",
+      "itemSchemaClosureSha256": "1fe6f7aecc7f78dc463cd682c57e3dc8e41c4ec377105c863cb2e3278e39ea94"
+    },
+    {
       "operationId": "listCollaborationInvites",
       "method": "GET",
       "path": "/accounts/{accountId}/collaboration-invites",
@@ -2167,6 +2209,20 @@
       "responseSchemaClosureSha256": "f6ec8209fe8ec8a3c7c0e2fc8a62166805b012ddd470db020ba795f9a610a75a",
       "itemSchemaSha256": "6bc04514de2b67d3abba619c81afc9a663729562e48938a5f69bad4525522f68",
       "itemSchemaClosureSha256": "8f100b0a3cce4673b22f00e26249bce77c2800ba647d12c770d180177aa095f6"
+    },
+    {
+      "operationId": "listConnectionAdAccounts",
+      "method": "GET",
+      "path": "/accounts/{accountId}/ad-accounts",
+      "requestBodyType": null,
+      "requestBodySchemaSha256": null,
+      "requestBodySchemaClosureSha256": null,
+      "responseType": "InstagramProviderListConnectionAdAccountsResponse",
+      "itemType": "InstagramProviderListConnectionAdAccountsItem",
+      "responseSchemaSha256": "fd19790c660e1dc85bdb9929920b5183bd0520b0677c76fd80b33f1dd12d32ef",
+      "responseSchemaClosureSha256": "9a17a87f37a315d62771e68ec8ae4a8417d9ed8fa824292577b69301537105a8",
+      "itemSchemaSha256": "10ccddd42cfe14329c01e7aaf5d7b2e182a7a01685fa83fcc8539ec0293c19ef",
+      "itemSchemaClosureSha256": "f07f13601c08672e2aa639bd969a99489b55535711fd2a29f104450ff5df7584"
     },
     {
       "operationId": "listConnectionDomains",
@@ -2265,6 +2321,20 @@
       "responseSchemaClosureSha256": "d2293d6cb9f2796c5d9fe181c1aa88c4f6410a4e4d1c9035888d2307215a03a1",
       "itemSchemaSha256": "03bfe58602711515aebc7af13736b220744f3baedd5b672d43cb8875b486365f",
       "itemSchemaClosureSha256": "3eea416f3fc42ba9131c923e608eba1680932fe30e9864bc73cb556ca51de1cf"
+    },
+    {
+      "operationId": "listPageUsers",
+      "method": "GET",
+      "path": "/accounts/{accountId}/pages/{pageId}/users",
+      "requestBodyType": null,
+      "requestBodySchemaSha256": null,
+      "requestBodySchemaClosureSha256": null,
+      "responseType": "InstagramProviderListPageUsersResponse",
+      "itemType": "InstagramProviderListPageUsersItem",
+      "responseSchemaSha256": "8024ab0235d8026179a986a4b1a7cf6ae1d8b63c48b8ba28b1518673ce8cf6f7",
+      "responseSchemaClosureSha256": "00b391e2706ab4da33240f3a1b1a21cb5fb917504caf42088fdf18ba1889d710",
+      "itemSchemaSha256": "1549247a8dcc17924a2f2c46c4901d07e699fff0c5d89cec0f37a71641f33e39",
+      "itemSchemaClosureSha256": "2bc8a50fe2e6cf4fc2fffcb8252fcb40e09ebda779a9ae8b7396bd915f7240c3"
     },
     {
       "operationId": "listPostCollaborators",
@@ -47159,6 +47229,171 @@
       "rawFallback": false
     },
     {
+      "sourceSchema": "#/operations/createBusinessPartner/request",
+      "jsonField": "businessId",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerRequest",
+      "vitreumProperty": "BusinessId",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "10fcb707e73183e8310957138195a165feb0ed68b1794e8cdf8e149ba12e0274",
+      "schemaClosureSha256": "ec67863abe9baf42d664dbb744ca44fcf92f77ba8c75bbd5bfcfce2fdd072ed1",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/request",
+      "jsonField": "tasks",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerRequest",
+      "vitreumProperty": "Tasks",
+      "csharpType": "List<InstagramProviderCreateBusinessPartnerRequestTasksItemValue>?",
+      "required": false,
+      "schemaSha256": "b2a02eaecd1f4dd6f3ce0a4bb1aabd325e9b5a923690c07bbe8e2d892137592b",
+      "schemaClosureSha256": "37f1a0248b36fe94a6c6baad1f7c745fb01d5af9758365f34f7bf85b591afb6d",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response",
+      "jsonField": "alreadyShared",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponse",
+      "vitreumProperty": "AlreadyShared",
+      "csharpType": "bool",
+      "required": true,
+      "schemaSha256": "2c6e0f55f4ec16b0c99c2fde35ee436cff1abb74dd7949abc6bb3e4f2cc8710b",
+      "schemaClosureSha256": "b76398b68a85a0730b9e1f29b65e3e5fe7826bd82797f22e83e4dd9c120f3214",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response",
+      "jsonField": "page",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponse",
+      "vitreumProperty": "Page",
+      "csharpType": "InstagramProviderCreateBusinessPartnerResponsePage",
+      "required": true,
+      "schemaSha256": "fa275c4b9940e90bc665a02af653b8cc78f81edae7d022311e62e4fa3995719d",
+      "schemaClosureSha256": "3485366d166ca0bb122927b808c091f910d3bf8784fd8e015ad5f0098cca4436",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response",
+      "jsonField": "partner",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponse",
+      "vitreumProperty": "Partner",
+      "csharpType": "InstagramProviderCreateBusinessPartnerResponsePartner",
+      "required": true,
+      "schemaSha256": "a8d310f5720f160c9b79f191403d258072456467e4b8f1c90c77b324f11bee6a",
+      "schemaClosureSha256": "03ce75e153c326d57cfca4b5aeb8ab18dff75f451669819b88c446a6d1ed1cb4",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/page",
+      "jsonField": "business",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePage",
+      "vitreumProperty": "Business",
+      "csharpType": "InstagramProviderCreateBusinessPartnerResponsePageBusiness?",
+      "required": true,
+      "schemaSha256": "fa84d361c4fdf2da096355e1fc0159fbd5cec8d2c6caf7e97218971ebc6b8493",
+      "schemaClosureSha256": "53fdd6d59970442ef9268630b3bc218fca0810b8c2364b30bd0f0fe121ddd682",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/page",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePage",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/page",
+      "jsonField": "instagramAccount",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePage",
+      "vitreumProperty": "InstagramAccount",
+      "csharpType": "InstagramProviderCreateBusinessPartnerResponsePageInstagramAccount?",
+      "required": true,
+      "schemaSha256": "c8cccb5e42d39f589bf388b1750be5ddfba8d8cd93340c6baca28b3b7278f804",
+      "schemaClosureSha256": "23fd8db6c8bfb1b1683d007df8801715a30aabfab1da795b3e1fc5d86ac0bb27",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/page",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePage",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/page/properties/business/nullable",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePageBusiness",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/page/properties/business/nullable",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePageBusiness",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/page/properties/instagramAccount/nullable",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePageInstagramAccount",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/page/properties/instagramAccount/nullable",
+      "jsonField": "username",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePageInstagramAccount",
+      "vitreumProperty": "Username",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/partner",
+      "jsonField": "businessId",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePartner",
+      "vitreumProperty": "BusinessId",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/createBusinessPartner/response/properties/partner",
+      "jsonField": "tasks",
+      "vitreumType": "InstagramProviderCreateBusinessPartnerResponsePartner",
+      "vitreumProperty": "Tasks",
+      "csharpType": "List<string>",
+      "required": true,
+      "schemaSha256": "9623c560346e661fdc0a5268ee134a6e8c4d454478b424f994138eb28954362b",
+      "schemaClosureSha256": "711f8fd79e5be1f8c30f8b2aa8d9bec75b6e712cec714a362a365d83be29cea4",
+      "rawFallback": false
+    },
+    {
       "sourceSchema": "#/operations/createCollaborationInviteResponse/request",
       "jsonField": "action",
       "vitreumType": "InstagramProviderCreateCollaborationInviteResponseRequest",
@@ -58511,6 +58746,336 @@
       "rawFallback": false
     },
     {
+      "sourceSchema": "#/operations/listBusinessPartners/response",
+      "jsonField": "data",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponse",
+      "vitreumProperty": "Data",
+      "csharpType": "List<InstagramProviderListBusinessPartnersResponseDataItem>",
+      "required": true,
+      "schemaSha256": "dc4e945a5440a713c1846b979e4dbe81b4d3901cd3fc2e2ac1dcef86199a1266",
+      "schemaClosureSha256": "b3234070e166e4ff35ef3b25fddc008dc0b7a5fb703f55cf05158654ff2151e8",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response",
+      "jsonField": "page",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponse",
+      "vitreumProperty": "Page",
+      "csharpType": "InstagramProviderListBusinessPartnersResponsePage",
+      "required": true,
+      "schemaSha256": "fa275c4b9940e90bc665a02af653b8cc78f81edae7d022311e62e4fa3995719d",
+      "schemaClosureSha256": "3485366d166ca0bb122927b808c091f910d3bf8784fd8e015ad5f0098cca4436",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/data/items",
+      "jsonField": "businessId",
+      "vitreumType": "InstagramProviderListBusinessPartnersItem",
+      "vitreumProperty": "BusinessId",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/data/items",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListBusinessPartnersItem",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/data/items",
+      "jsonField": "tasks",
+      "vitreumType": "InstagramProviderListBusinessPartnersItem",
+      "vitreumProperty": "Tasks",
+      "csharpType": "List<string>",
+      "required": true,
+      "schemaSha256": "681004346c78d5f384b654c986b4eda8fea28010db3be7da70b19aa0080f3ff9",
+      "schemaClosureSha256": "b7faf8c85c3d562205a76f61ec3891c582699ffee4283889b58dcbe0099d0520",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/data/items",
+      "jsonField": "businessId",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponseDataItem",
+      "vitreumProperty": "BusinessId",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/data/items",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponseDataItem",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/data/items",
+      "jsonField": "tasks",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponseDataItem",
+      "vitreumProperty": "Tasks",
+      "csharpType": "List<string>",
+      "required": true,
+      "schemaSha256": "681004346c78d5f384b654c986b4eda8fea28010db3be7da70b19aa0080f3ff9",
+      "schemaClosureSha256": "b7faf8c85c3d562205a76f61ec3891c582699ffee4283889b58dcbe0099d0520",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/page",
+      "jsonField": "business",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponsePage",
+      "vitreumProperty": "Business",
+      "csharpType": "InstagramProviderListBusinessPartnersResponsePageBusiness?",
+      "required": true,
+      "schemaSha256": "fa84d361c4fdf2da096355e1fc0159fbd5cec8d2c6caf7e97218971ebc6b8493",
+      "schemaClosureSha256": "53fdd6d59970442ef9268630b3bc218fca0810b8c2364b30bd0f0fe121ddd682",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/page",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponsePage",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/page",
+      "jsonField": "instagramAccount",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponsePage",
+      "vitreumProperty": "InstagramAccount",
+      "csharpType": "InstagramProviderListBusinessPartnersResponsePageInstagramAccount?",
+      "required": true,
+      "schemaSha256": "c8cccb5e42d39f589bf388b1750be5ddfba8d8cd93340c6baca28b3b7278f804",
+      "schemaClosureSha256": "23fd8db6c8bfb1b1683d007df8801715a30aabfab1da795b3e1fc5d86ac0bb27",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/page",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponsePage",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/page/properties/business/nullable",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponsePageBusiness",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/page/properties/business/nullable",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponsePageBusiness",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/page/properties/instagramAccount/nullable",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponsePageInstagramAccount",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinessPartners/response/properties/page/properties/instagramAccount/nullable",
+      "jsonField": "username",
+      "vitreumType": "InstagramProviderListBusinessPartnersResponsePageInstagramAccount",
+      "vitreumProperty": "Username",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response",
+      "jsonField": "data",
+      "vitreumType": "InstagramProviderListBusinessesResponse",
+      "vitreumProperty": "Data",
+      "csharpType": "List<InstagramProviderListBusinessesResponseDataItem>",
+      "required": true,
+      "schemaSha256": "397111913f406628c93e3b17efee11fbf69dde8695b20882c62f936b12bd9061",
+      "schemaClosureSha256": "863c945a82bc2a4d399a2d948eb7e0eb9aa49cb73609253b3b7eb404ddc31c19",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response",
+      "jsonField": "pagination",
+      "vitreumType": "InstagramProviderListBusinessesResponse",
+      "vitreumProperty": "Pagination",
+      "csharpType": "InstagramProviderListBusinessesResponsePagination",
+      "required": true,
+      "schemaSha256": "94437d737db4155a075544cedfcc77a0e0f296e55862d6cf4f7850b564068bb7",
+      "schemaClosureSha256": "422f29e489d1f7fdd88d97bbe58264c2f140bb880d04f822a853f6f71a77644d",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/data/items",
+      "jsonField": "advertiserCount",
+      "vitreumType": "InstagramProviderListBusinessesItem",
+      "vitreumProperty": "AdvertiserCount",
+      "csharpType": "decimal?",
+      "required": true,
+      "schemaSha256": "01b81783f0ad072ca1e44b4fbc57b618ab1dcc308603cbead3e7ef228be3625e",
+      "schemaClosureSha256": "81d1853c94c6da79d163b2399fe7f6508e8dbb2d2ee9b6b70fc4654430b7a16a",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/data/items",
+      "jsonField": "createdAt",
+      "vitreumType": "InstagramProviderListBusinessesItem",
+      "vitreumProperty": "CreatedAt",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "e86c0125fadea7cde3691dae2747e86d8097d654319b55aab2db4cc7fe9e4d26",
+      "schemaClosureSha256": "579e0fd78e297173fc911c8b6d62fed6dd8cc401d287058109025e0ad0daa29f",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/data/items",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListBusinessesItem",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "e2fdbe64493c44499f1576533896a27dbba1181e869455795095425dc2e5e833",
+      "schemaClosureSha256": "46c1230c6c57b29806de485f7bb94b3d39551c8cf8d3996a01bc78672817e8a6",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/data/items",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListBusinessesItem",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/data/items",
+      "jsonField": "verificationStatus",
+      "vitreumType": "InstagramProviderListBusinessesItem",
+      "vitreumProperty": "VerificationStatus",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "9ebe33d3723272847892c72b90f391b4970a1d7d86e51f6aca1146c61cfb0005",
+      "schemaClosureSha256": "0e518d479f8a5a4655eb7f6afca6578277633df4d2561bb42a1ef4757eea6e1e",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/properties/data/items",
+      "jsonField": "advertiserCount",
+      "vitreumType": "InstagramProviderListBusinessesResponseDataItem",
+      "vitreumProperty": "AdvertiserCount",
+      "csharpType": "decimal?",
+      "required": true,
+      "schemaSha256": "01b81783f0ad072ca1e44b4fbc57b618ab1dcc308603cbead3e7ef228be3625e",
+      "schemaClosureSha256": "81d1853c94c6da79d163b2399fe7f6508e8dbb2d2ee9b6b70fc4654430b7a16a",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/properties/data/items",
+      "jsonField": "createdAt",
+      "vitreumType": "InstagramProviderListBusinessesResponseDataItem",
+      "vitreumProperty": "CreatedAt",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "e86c0125fadea7cde3691dae2747e86d8097d654319b55aab2db4cc7fe9e4d26",
+      "schemaClosureSha256": "579e0fd78e297173fc911c8b6d62fed6dd8cc401d287058109025e0ad0daa29f",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/properties/data/items",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListBusinessesResponseDataItem",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "e2fdbe64493c44499f1576533896a27dbba1181e869455795095425dc2e5e833",
+      "schemaClosureSha256": "46c1230c6c57b29806de485f7bb94b3d39551c8cf8d3996a01bc78672817e8a6",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/properties/data/items",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListBusinessesResponseDataItem",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/properties/data/items",
+      "jsonField": "verificationStatus",
+      "vitreumType": "InstagramProviderListBusinessesResponseDataItem",
+      "vitreumProperty": "VerificationStatus",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "9ebe33d3723272847892c72b90f391b4970a1d7d86e51f6aca1146c61cfb0005",
+      "schemaClosureSha256": "0e518d479f8a5a4655eb7f6afca6578277633df4d2561bb42a1ef4757eea6e1e",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/properties/pagination",
+      "jsonField": "hasMore",
+      "vitreumType": "InstagramProviderListBusinessesResponsePagination",
+      "vitreumProperty": "HasMore",
+      "csharpType": "bool",
+      "required": true,
+      "schemaSha256": "7cb541e84f226754a46c21c79f131fa2898354e1242456e6fd1c162bce319553",
+      "schemaClosureSha256": "49a9f59f9d9860c80460acf7c18750b6792b7473158d5883898ed1610c46077b",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listBusinesses/response/properties/pagination",
+      "jsonField": "nextCursor",
+      "vitreumType": "InstagramProviderListBusinessesResponsePagination",
+      "vitreumProperty": "NextCursor",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "de2fb8632b8b2507cd350b8a5fe37f8ac24fe69ce64d47ca3bdb4d0a320626c0",
+      "schemaClosureSha256": "b56fb400ad4400fc3014f53bda3d3674b754062bedf6e668cd1e3e9032942444",
+      "rawFallback": false
+    },
+    {
       "sourceSchema": "#/operations/listCollaborationInvites/response",
       "jsonField": "data",
       "vitreumType": "InstagramProviderListCollaborationInvitesResponse",
@@ -58651,6 +59216,248 @@
       "required": true,
       "schemaSha256": "de2fb8632b8b2507cd350b8a5fe37f8ac24fe69ce64d47ca3bdb4d0a320626c0",
       "schemaClosureSha256": "b56fb400ad4400fc3014f53bda3d3674b754062bedf6e668cd1e3e9032942444",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response",
+      "jsonField": "data",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponse",
+      "vitreumProperty": "Data",
+      "csharpType": "List<InstagramProviderListConnectionAdAccountsResponseDataItem>",
+      "required": true,
+      "schemaSha256": "bf889d63ade24f67d3cde16651f17380810d684a6375271e6e641b81c75b424a",
+      "schemaClosureSha256": "1865ffa48da96e4ca18aefa223243dc858ed23844fb93c281225c4f35ed5b2bb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response",
+      "jsonField": "meta",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponse",
+      "vitreumProperty": "Meta",
+      "csharpType": "InstagramProviderListConnectionAdAccountsResponseMeta",
+      "required": true,
+      "schemaSha256": "2c72c19ae64fe73d9cb7711a828bab1d1aa736345fe616832f31430664e52884",
+      "schemaClosureSha256": "cbadbe246a5279be41c7743bcd4bc0f38d0976c3f66f0c963af12d11d34196d0",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/data/items",
+      "jsonField": "billingStatus",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsItem",
+      "vitreumProperty": "BillingStatus",
+      "csharpType": "InstagramProviderListConnectionAdAccountsItemBillingStatusValue?",
+      "required": false,
+      "schemaSha256": "d5fa9c6aff8250b6a23a9803078fafe4d78a679fdf697da7e6da4ffd96682558",
+      "schemaClosureSha256": "f7423372eb1f7c046a8ca432fe0b0424fcbc015d7214c7acdc1bc10f282669ed",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/data/items",
+      "jsonField": "currency",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsItem",
+      "vitreumProperty": "Currency",
+      "csharpType": "string?",
+      "required": false,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/data/items",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsItem",
+      "vitreumProperty": "Id",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "514985ba21650b4e917e79a4eecb97427af49bfbebc916503fea70fbb9b49488",
+      "schemaClosureSha256": "76975d0a57ddc43de0001735e91774c65c797bb973517f8912fbbe1c5c262226",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/data/items",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsItem",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": false,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/data/items",
+      "jsonField": "platformAdAccountId",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsItem",
+      "vitreumProperty": "PlatformAdAccountId",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/data/items",
+      "jsonField": "selectable",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsItem",
+      "vitreumProperty": "Selectable",
+      "csharpType": "bool?",
+      "required": false,
+      "schemaSha256": "106ec7bd38b369fd0a93637be2643bd22430d7cef3e8973a01051ac010a80930",
+      "schemaClosureSha256": "8ada52a6ad50a8060bb5615324d95f6bff53728325625b473e0946d65dbc4344",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/data/items",
+      "jsonField": "selected",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsItem",
+      "vitreumProperty": "Selected",
+      "csharpType": "bool",
+      "required": true,
+      "schemaSha256": "ddb364c00c8e0356ddd115a890e1994724e88fedc824fdfae0d98c3d9790f6e3",
+      "schemaClosureSha256": "675fe7e444944e6cba0b827799f09095fa21da1bddb2e5962a46ee7e8048fa42",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/data/items",
+      "jsonField": "unusableReason",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsItem",
+      "vitreumProperty": "UnusableReason",
+      "csharpType": "string?",
+      "required": false,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/data/items",
+      "jsonField": "billingStatus",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseDataItem",
+      "vitreumProperty": "BillingStatus",
+      "csharpType": "InstagramProviderListConnectionAdAccountsResponseDataItemBillingStatusValue?",
+      "required": false,
+      "schemaSha256": "d5fa9c6aff8250b6a23a9803078fafe4d78a679fdf697da7e6da4ffd96682558",
+      "schemaClosureSha256": "f7423372eb1f7c046a8ca432fe0b0424fcbc015d7214c7acdc1bc10f282669ed",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/data/items",
+      "jsonField": "currency",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseDataItem",
+      "vitreumProperty": "Currency",
+      "csharpType": "string?",
+      "required": false,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/data/items",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseDataItem",
+      "vitreumProperty": "Id",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "514985ba21650b4e917e79a4eecb97427af49bfbebc916503fea70fbb9b49488",
+      "schemaClosureSha256": "76975d0a57ddc43de0001735e91774c65c797bb973517f8912fbbe1c5c262226",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/data/items",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseDataItem",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": false,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/data/items",
+      "jsonField": "platformAdAccountId",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseDataItem",
+      "vitreumProperty": "PlatformAdAccountId",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/data/items",
+      "jsonField": "selectable",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseDataItem",
+      "vitreumProperty": "Selectable",
+      "csharpType": "bool?",
+      "required": false,
+      "schemaSha256": "106ec7bd38b369fd0a93637be2643bd22430d7cef3e8973a01051ac010a80930",
+      "schemaClosureSha256": "8ada52a6ad50a8060bb5615324d95f6bff53728325625b473e0946d65dbc4344",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/data/items",
+      "jsonField": "selected",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseDataItem",
+      "vitreumProperty": "Selected",
+      "csharpType": "bool",
+      "required": true,
+      "schemaSha256": "ddb364c00c8e0356ddd115a890e1994724e88fedc824fdfae0d98c3d9790f6e3",
+      "schemaClosureSha256": "675fe7e444944e6cba0b827799f09095fa21da1bddb2e5962a46ee7e8048fa42",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/data/items",
+      "jsonField": "unusableReason",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseDataItem",
+      "vitreumProperty": "UnusableReason",
+      "csharpType": "string?",
+      "required": false,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/meta",
+      "jsonField": "cachedAt",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseMeta",
+      "vitreumProperty": "CachedAt",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "da04fb5b70ec613ddf3f71eeab4037ef5537744623b0e7e40dd355ba1c090dc9",
+      "schemaClosureSha256": "b91c681c3363b44bc7f3bd090bfc0b0f2b1c65052df2d77b2f876c68ee4fff8a",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/meta",
+      "jsonField": "platformStale",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseMeta",
+      "vitreumProperty": "PlatformStale",
+      "csharpType": "bool",
+      "required": true,
+      "schemaSha256": "343dfc77726578869102d88531a9463c9151f1f41da7c79868c8d40702ced265",
+      "schemaClosureSha256": "0cd78f701bc3b469d167f6e3ba1c0882e1bad90beb03f0e9dce318931a64985a",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/meta",
+      "jsonField": "stale",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseMeta",
+      "vitreumProperty": "Stale",
+      "csharpType": "bool",
+      "required": true,
+      "schemaSha256": "2def530e769497af5286b11b7b18296f1addccb40d53d668454ce3f7f49aaa23",
+      "schemaClosureSha256": "b175a0c66879460565abba110425f8e56b5be3e1b60f72cb89237350592e01a1",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listConnectionAdAccounts/response/properties/meta",
+      "jsonField": "staleSince",
+      "vitreumType": "InstagramProviderListConnectionAdAccountsResponseMeta",
+      "vitreumProperty": "StaleSince",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "f8643075bb687d6039b6e643a1d0e1ee55d82da7abfff3af57c8c38949d8afe1",
+      "schemaClosureSha256": "01eea0020262aecba086b54b6cf7555c17d6d2569d75d119c14a1a8ef23bf876",
       "rawFallback": false
     },
     {
@@ -59179,6 +59986,83 @@
       "required": true,
       "schemaSha256": "de2fb8632b8b2507cd350b8a5fe37f8ac24fe69ce64d47ca3bdb4d0a320626c0",
       "schemaClosureSha256": "b56fb400ad4400fc3014f53bda3d3674b754062bedf6e668cd1e3e9032942444",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listPageUsers/response",
+      "jsonField": "data",
+      "vitreumType": "InstagramProviderListPageUsersResponse",
+      "vitreumProperty": "Data",
+      "csharpType": "List<InstagramProviderListPageUsersResponseDataItem>",
+      "required": true,
+      "schemaSha256": "218ae094595f74cb7f60a58c6727273275e10a1a3077983041149f02b0fedbe6",
+      "schemaClosureSha256": "01ef6a5a4bce738317c3c9d192e330db1e2295c44805faa12d948bf382dbe5c8",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listPageUsers/response/data/items",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListPageUsersItem",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listPageUsers/response/data/items",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListPageUsersItem",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listPageUsers/response/data/items",
+      "jsonField": "tasks",
+      "vitreumType": "InstagramProviderListPageUsersItem",
+      "vitreumProperty": "Tasks",
+      "csharpType": "List<string>",
+      "required": true,
+      "schemaSha256": "681004346c78d5f384b654c986b4eda8fea28010db3be7da70b19aa0080f3ff9",
+      "schemaClosureSha256": "b7faf8c85c3d562205a76f61ec3891c582699ffee4283889b58dcbe0099d0520",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listPageUsers/response/properties/data/items",
+      "jsonField": "id",
+      "vitreumType": "InstagramProviderListPageUsersResponseDataItem",
+      "vitreumProperty": "Id",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listPageUsers/response/properties/data/items",
+      "jsonField": "name",
+      "vitreumType": "InstagramProviderListPageUsersResponseDataItem",
+      "vitreumProperty": "Name",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/operations/listPageUsers/response/properties/data/items",
+      "jsonField": "tasks",
+      "vitreumType": "InstagramProviderListPageUsersResponseDataItem",
+      "vitreumProperty": "Tasks",
+      "csharpType": "List<string>",
+      "required": true,
+      "schemaSha256": "681004346c78d5f384b654c986b4eda8fea28010db3be7da70b19aa0080f3ff9",
+      "schemaClosureSha256": "b7faf8c85c3d562205a76f61ec3891c582699ffee4283889b58dcbe0099d0520",
       "rawFallback": false
     },
     {
@@ -63505,6 +64389,6 @@
       "rawFallback": false
     }
   ],
-  "generatedSourceSha256": "c4d1265d1488a3e7888a293ad774baad9a7b699b0ab94be0b988d5f7c6045643",
-  "selectedSchemaAggregateSha256": "12428cf38124b2ea2cfa37843735a5d2cf46e70cd3fd31ed32a19ea207c9e9cf"
+  "generatedSourceSha256": "12341fe32c43c0be001083241c22b9c9fbad1b0c665e4f6e50d1da575aacb067",
+  "selectedSchemaAggregateSha256": "212bc5469224cc2627503f1123fd889f7834f27aa7a80059cb62247e5db5ebfe"
 }

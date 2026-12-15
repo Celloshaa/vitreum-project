@@ -169,11 +169,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
     {
         try
         {
-            _client.Send<JsonElement>(
-                HttpMethod.Delete,
-                $"/accounts/{Uri.EscapeDataString(accountId)}",
-                "deleteAccount",
-                idempotencyKey: $"vitreum-disconnect-v2:{accountId}");
+            DisconnectAccountWithReceipt(accountId);
         }
         catch (ZernioGatewayException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
         {

@@ -53,7 +53,7 @@ public sealed class SocialTransportTests
     [Fact]
     public void BusinessDiscoveryUsesOnlyTheBoundConnectionAndSupportedFilters()
     {
-        var handler = new Handler { Response = new(HttpStatusCode.NotFound) { Content = new StringContent("{}") } };
+        var handler = new Handler { Respond = _ => new(HttpStatusCode.NotFound) { Content = new StringContent("{}") } };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         Assert.Throws<SocialProviderException>(() => adapter.Read("bound-account", "profile", new Businesses(), new("next page", 10)));
         Assert.Contains("/accounts/bound-account/businesses?", handler.Path);

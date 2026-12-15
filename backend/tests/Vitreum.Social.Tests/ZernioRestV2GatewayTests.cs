@@ -676,6 +676,49 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Equal(HttpMethod.Patch, f.Handler.Requests.Last().Method);
     }
 
+    [Fact]
+    public void WorkspaceHistoryCleanupRequiresConfirmationAndPreservesScope()
+    {
+        var f = CreateFixture();
+        Assert.Throws<ArgumentException>(() => f.Gateway.PurgeConversations(new() { Confirm = false }, "identity"));
+        Assert.Empty(f.Handler.Requests);
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"purged\":true,\"accountsPurged\":1,\"deletedConversations\":2,\"deletedMessages\":3}");
+        var result = f.Gateway.PurgeConversations(new() { Confirm = true, ProfileId = "profile", AccountId = "account" }, "identity")
+            .RequirePayload<InstagramProviderPurgedConversations>();
+        Assert.Equal(3, result.DeletedMessages);
+        using var request = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.Equal("account", request.RootElement.GetProperty("accountId").GetString());
+        Assert.Equal("profile", request.RootElement.GetProperty("profileId").GetString());
+        Assert.Equal("identity", f.Handler.Requests.Last().IdempotencyKey);
+    }
+
+    [Fact]
+    public void WorkspaceSyncRequiresExactProviderConfirmation()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"workspaceId\":\"workspace\",\"enabled\":false}");
+        Assert.False(f.Gateway.UpdateWorkspaceInboxSync("workspace", false).RequirePayload<InstagramProviderWorkspaceInboxSync>().Enabled);
+        using var request = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.False(request.RootElement.GetProperty("enabled").GetBoolean());
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"workspaceId\":\"other\",\"enabled\":false}");
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.UpdateWorkspaceInboxSync("workspace", false));
+    }
+
+    [Fact]
+    public void AccountDisconnectReturnsAsyncReceiptAndOnlyLegacyRepeatNormalizesNotFound()
+    {
+        var f = CreateFixture();
+        const string job = "{\"id\":\"disconnect-job\",\"type\":\"account_disconnect\",\"status\":\"queued\",\"progress\":{\"done\":0,\"total\":1},\"result\":null,\"errors\":[]}";
+        f.Handler.Enqueue(HttpStatusCode.Accepted, job);
+        Assert.Equal("disconnect-job", f.Gateway.DisconnectAccountWithReceipt("account", purge: true)
+            .RequirePayload<InstagramProviderAccountDisconnectJob>().Id);
+        Assert.EndsWith("/accounts/account?purge=true", f.Handler.Requests.Last().Url);
+        f.Handler.Enqueue(HttpStatusCode.NotFound, "{\"error\":\"account_not_found\"}");
+        f.Gateway.DisconnectAccount("account");
+        f.Handler.Enqueue(HttpStatusCode.NotFound, "{\"error\":\"account_not_found\"}");
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.DisconnectAccountWithReceipt("account", purge: true));
+    }
+
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
     {
         var configuration = BuildConfiguration(overrides);
