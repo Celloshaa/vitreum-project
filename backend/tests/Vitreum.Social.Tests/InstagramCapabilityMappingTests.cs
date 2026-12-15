@@ -318,7 +318,7 @@ public sealed class InstagramCapabilityMappingTests
         Assert.Equal("customer_chat_plugin", mappedMenu.GetProperty("menu")[0].GetProperty("disabledSurfaces")[0].GetString());
         Assert.True(mappedMenu.GetProperty("menu")[0].GetProperty("buttons")[0].GetProperty("messengerExtensions").GetBoolean());
         Assert.Equal("hide", mappedMenu.GetProperty("menu")[0].GetProperty("buttons")[0].GetProperty("webviewShareButton").GetString());
-        Assert.Equal("compact", mappedMenu.GetProperty("menu")[1].GetProperty("buttons")[0].GetProperty("webviewHeightRatio").GetString());
+        Assert.Equal("compact", mappedMenu.GetProperty("menu")[0].GetProperty("buttons")[0].GetProperty("webviewHeightRatio").GetString());
     }
 
     [Fact]
