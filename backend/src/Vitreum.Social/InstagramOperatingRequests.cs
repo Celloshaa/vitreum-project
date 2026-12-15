@@ -10,6 +10,11 @@ public sealed record AccountCapabilities() : InstagramRead;
 public sealed record AccountHealth(string? Status = null, bool IncludeSummary = false) : InstagramRead;
 public sealed record BoundAccountHealth() : InstagramRead;
 public sealed record CheckAccountHealth() : InstagramRead;
+public sealed record BusinessPartners() : InstagramRead;
+public sealed record Businesses() : InstagramRead;
+public sealed record PageUsers(string PageId, string BusinessId) : InstagramRead;
+public sealed record ConnectionAdAccounts(bool? SelectedOnly = null, string? AdAccountId = null, int? Limit = null) : InstagramRead;
+public sealed record ShareBusinessPartner(string BusinessId, IReadOnlyList<string>? Tasks = null) : InstagramCommand;
 public sealed record AccountPosts() : InstagramRead;
 public enum InstagramStoryFeed { Story, Live }
 public sealed record AccountStories(InstagramStoryFeed Feed = InstagramStoryFeed.Story, bool IncludeExpired = false,

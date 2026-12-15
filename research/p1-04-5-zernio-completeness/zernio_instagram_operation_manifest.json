@@ -1764,6 +1764,61 @@
       "idempotency": "header",
       "pagination": "none",
       "runtimeRole": "core"
+    },
+    {
+      "operationId": "listBusinessPartners",
+      "method": "GET",
+      "path": "/accounts/{accountId}/business-partners",
+      "summary": "List the partner businesses the Facebook Page of an account is shared with, and the business that owns it, live",
+      "area": "business",
+      "costClass": "read",
+      "idempotency": "not_applicable",
+      "pagination": "none",
+      "runtimeRole": "core"
+    },
+    {
+      "operationId": "createBusinessPartner",
+      "method": "POST",
+      "path": "/accounts/{accountId}/business-partners",
+      "summary": "Share the Facebook Page of an account with a partner business. A Page already shared with it keeps its tasks: to change them, delete the partner and share again",
+      "area": "business",
+      "costClass": "write",
+      "idempotency": "not_applicable",
+      "pagination": "none",
+      "runtimeRole": "core"
+    },
+    {
+      "operationId": "listConnectionAdAccounts",
+      "method": "GET",
+      "path": "/accounts/{accountId}/ad-accounts",
+      "summary": "Read live the ad accounts a connection reaches, to choose which ones to use",
+      "area": "business",
+      "costClass": "read",
+      "idempotency": "not_applicable",
+      "pagination": "none",
+      "runtimeRole": "core"
+    },
+    {
+      "operationId": "listBusinesses",
+      "method": "GET",
+      "path": "/accounts/{accountId}/businesses",
+      "summary": "List the Meta business portfolios the user of an ads connection belongs to, or the TikTok Business Centers a TikTok Ads connection reaches",
+      "area": "business",
+      "costClass": "read",
+      "idempotency": "not_applicable",
+      "pagination": "cursor",
+      "runtimeRole": "core"
+    },
+    {
+      "operationId": "listPageUsers",
+      "method": "GET",
+      "path": "/accounts/{accountId}/pages/{pageId}/users",
+      "summary": "List the users of a business portfolio assigned to a Facebook Page it owns or has as a partner, live",
+      "area": "business",
+      "costClass": "read",
+      "idempotency": "not_applicable",
+      "pagination": "none",
+      "runtimeRole": "core"
     }
   ],
   "excludedOperations": [

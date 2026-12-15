@@ -37,6 +37,11 @@ internal sealed partial class ZernioOperatingPort
         CompleteUpload c => (new HttpMethod("POST"), $"/media/uploads/{Escape(c.UploadId)}/complete", "completeMediaUpload", null),
         PrepareMedia c => (new HttpMethod("POST"), $"/media/preparations", "createMediaPreparation", new { url = c.Url, target = c.Kind == InstagramPostKind.Story ? "instagram_story" : "instagram" }),
         CreatePost c => (new HttpMethod("POST"), $"/posts", "createPost", PostBody(accountId, profileId, c.Post)),
+        // Zernio: createBusinessPartner — POST /accounts/{accountId}/business-partners. Shares the linked Facebook Page with a Meta portfolio.
+        // Use: explicit bound Instagram business delegation. Requires Facebook Login, business-owned Page and business_management/admin permission.
+        // An existing share is unchanged; changing tasks requires removing that share first. Instagram itself has no direct sharing API.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=createBusinessPartner
+        ShareBusinessPartner c => (HttpMethod.Post, $"/accounts/{Escape(accountId)}/business-partners", "createBusinessPartner", new { c.BusinessId, c.Tasks }),
         UpdatePost c => (HttpMethod.Patch, $"/posts/{Escape(c.PostId)}", "updatePost", UpdateBody(accountId, profileId, c)),
         ReviewPost c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/reviews", "createPostReview",
             new { decision = c.Approve ? "approve" : "reject", comment = c.Comment }),
@@ -287,6 +292,10 @@ internal sealed partial class ZernioOperatingPort
                 throw Refused("instagram_post_not_found");
             command = create with { PostId = platformPostId };
         }
+        if (command is ShareBusinessPartner share &&
+            (!ValidMetaIdentifier(share.BusinessId) || share.Tasks is { Count: 0 } ||
+             share.Tasks?.Any(task => !InstagramPageTasks.Contains(task)) == true))
+            throw Refused("instagram_business_share_invalid");
         if (command is ReplyMediaMention mediaMention &&
             (string.IsNullOrWhiteSpace(mediaMention.MediaId) || mediaMention.MediaId.Length > 255 ||
              mediaMention.CommentId is { } mentionCommentId && (string.IsNullOrWhiteSpace(mentionCommentId) || mentionCommentId.Length > 255) ||
@@ -428,6 +437,13 @@ internal sealed partial class ZernioOperatingPort
             return new(removed.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId,
                 Inbox: new(DeletedMessages: removed.DeletedMessages));
         }
+        if (command is ShareBusinessPartner shared)
+        {
+            if (!response.TryGetProperty("partner", out var partner) || Read(partner, "businessId") != shared.BusinessId)
+                throw new SocialProviderException("instagram_business_share_unconfirmed");
+            // alreadyShared deliberately retains Meta's current tasks; never claim that a repeated share changed permissions.
+            return new(shared.BusinessId, "succeeded", projection, SocialProviderCallContext.RequestId);
+        }
         if (command is UpdatePost updatedPost)
         {
             var updated = projection.RequirePayload<InstagramProviderPost>();
@@ -537,6 +553,22 @@ internal sealed partial class ZernioOperatingPort
         AccountHealth => ("/account-health", "listAccountHealth"),
         BoundAccountHealth => ($"/accounts/{Escape(accountId)}/health", "getAccountHealth"),
         CheckAccountHealth => ($"/accounts/{Escape(accountId)}/health-checks", "createAccountHealthCheck"),
+        // Zernio: listBusinessPartners — GET /accounts/{accountId}/business-partners. Reads Page ownership and partner permissions.
+        // Use: inspect the bound Instagram account's linked Page; Facebook Login and a linked Page are required (422 otherwise).
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listBusinessPartners
+        BusinessPartners => ($"/accounts/{Escape(accountId)}/business-partners", "listBusinessPartners"),
+        // Zernio: listBusinesses — GET /accounts/{accountId}/businesses. Reads the connecting user's Meta portfolios.
+        // Use: bound Instagram business administration; Meta business permissions are required, cursor retained.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listBusinesses
+        Businesses => ($"/accounts/{Escape(accountId)}/businesses", "listBusinesses"),
+        // Zernio: listPageUsers — GET /accounts/{accountId}/pages/{pageId}/users. Reads portfolio users assigned to a Page.
+        // Use: inspect only the Page verified as linked to the bound Instagram account; businessId selects its owning/partner portfolio.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listPageUsers
+        PageUsers c => ($"/accounts/{Escape(accountId)}/pages/{Escape(c.PageId)}/users", "listPageUsers"),
+        // Zernio: listConnectionAdAccounts — GET /accounts/{accountId}/ad-accounts. Discovers ad accounts reachable through this connection.
+        // Use: bound Instagram business diagnostics/selection, not an Ads connection or ad creation; Meta may return selectable=false.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=listConnectionAdAccounts
+        ConnectionAdAccounts => ($"/accounts/{Escape(accountId)}/ad-accounts", "listConnectionAdAccounts"),
         AccountPosts => ($"/accounts/{Escape(accountId)}/posts", "listAccountPosts"),
         AccountStories => ($"/accounts/{Escape(accountId)}/stories", "listAccountStories"),
         // Zernio: getAccountRelationship — GET /accounts/{accountId}/relationships/{userId}.
@@ -663,6 +695,19 @@ internal sealed partial class ZernioOperatingPort
                 (string.IsNullOrWhiteSpace(invitationId) || invitationId.Length > 255))
                 throw Refused("instagram_invitation_invalid");
         }
+        if (request is PageUsers users)
+        {
+            if (!ValidMetaIdentifier(users.PageId) || !ValidMetaIdentifier(users.BusinessId))
+                throw Refused("instagram_business_page_invalid");
+            var partners = client.Send<JsonElement>(HttpMethod.Get, $"/accounts/{Escape(accountId)}/business-partners", "listBusinessPartners");
+            // Validate the contract as well as the Page relationship before allowing a team-key read by arbitrary Page id.
+            ProjectResponse("listBusinessPartners", partners);
+            if (!partners.TryGetProperty("page", out var linkedPage) || Read(linkedPage, "id") != users.PageId)
+                throw Refused("instagram_business_page_not_found");
+        }
+        if (request is ConnectionAdAccounts { } discovery &&
+            (discovery.Limit is < 1 or > 1000 || discovery.AdAccountId is { } adId && (string.IsNullOrWhiteSpace(adId) || adId.Length > 200)))
+            throw Refused("instagram_business_ad_filter_invalid");
         var mapped = MapRead(accountId, profileId, request);
         var query = new Dictionary<string, string?> { ["accountId"] = accountId, ["platform"] = "instagram", ["limit"] = page.Size.ToString(System.Globalization.CultureInfo.InvariantCulture), ["cursor"] = page.Cursor };
         if (request is ConnectionInvitations) query["profileId"] = profileId;
@@ -678,6 +723,13 @@ internal sealed partial class ZernioOperatingPort
             query["sort"] = publishingPosts.OldestFirst ? "scheduled-asc" : "scheduled-desc";
             query["include"] = IncludeFields((publishingPosts.IncludeMetadata, "metadata"),
                 (publishingPosts.IncludePlatformOptions, "platformOptions"), (publishingPosts.IncludeTotal, "total"));
+        }
+        if (request is PageUsers pageUsers) query["businessId"] = pageUsers.BusinessId;
+        if (request is ConnectionAdAccounts adAccounts)
+        {
+            query["selectedOnly"] = adAccounts.SelectedOnly?.ToString().ToLowerInvariant();
+            query["adAccountId"] = adAccounts.AdAccountId;
+            query["limit"] = (adAccounts.Limit ?? page.Size).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         if (request is Post postDetails)
             query["include"] = IncludeFields((postDetails.IncludeMetadata, "metadata"), (postDetails.IncludePlatformOptions, "platformOptions"));
@@ -1143,6 +1195,41 @@ internal sealed partial class ZernioOperatingPort
             edges = Array.Empty<object>()
         },
         limits = new { repeat = new { mode = "once" } }
+    };
+
+    private static bool ValidMetaIdentifier(string? value) => value is { Length: >= 1 and <= 200 } &&
+        value[0] != '0' && value.All(char.IsAsciiDigit);
+    private static readonly HashSet<string> InstagramPageTasks = new(StringComparer.Ordinal)
+    {
+        "MANAGE",
+        "CREATE_CONTENT",
+        "MODERATE",
+        "MESSAGING",
+        "ADVERTISE",
+        "ANALYZE",
+        "MODERATE_COMMUNITY",
+        "MANAGE_JOBS",
+        "PAGES_MESSAGING",
+        "PAGES_MESSAGING_SUBSCRIPTIONS",
+        "READ_PAGE_MAILBOXES",
+        "VIEW_MONETIZATION_INSIGHTS",
+        "MANAGE_LEADS",
+        "CASHIER_ROLE",
+        "GLOBAL_STRUCTURE_MANAGEMENT",
+        "PROFILE_PLUS_FULL_CONTROL",
+        "PROFILE_PLUS_MANAGE",
+        "PROFILE_PLUS_FACEBOOK_ACCESS",
+        "PROFILE_PLUS_CREATE_CONTENT",
+        "PROFILE_PLUS_MODERATE",
+        "PROFILE_PLUS_MODERATE_DELEGATE_COMMUNITY",
+        "PROFILE_PLUS_MESSAGING",
+        "PROFILE_PLUS_ADVERTISE",
+        "PROFILE_PLUS_ANALYZE",
+        "PROFILE_PLUS_REVENUE",
+        "PROFILE_PLUS_MANAGE_LEADS",
+        "PROFILE_PLUS_CREATIVE_MANAGEMENT",
+        "PROFILE_PLUS_CREATOR_MANAGEMENT",
+        "PROFILE_PLUS_GLOBAL_STRUCTURE_MANAGEMENT",
     };
 
     private static string? IncludeFields(params (bool Enabled, string Field)[] fields)

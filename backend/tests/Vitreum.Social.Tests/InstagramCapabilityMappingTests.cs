@@ -27,6 +27,7 @@ public sealed class InstagramCapabilityMappingTests
     {
         InstagramRead[] reads =
         [
+            new BusinessPartners(), new Businesses(), new PageUsers("123", "456"), new ConnectionAdAccounts(),
             new AccountConnection(), new AccountConnections(), new ConnectionInvitations(), new ConnectionInvitation("invite"), new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(), new PublishingQueueJob("job"),
             new BoundAccountHealth(), new CheckAccountHealth(),
             new AccountRelationship("person"), new AccountMention("mention", InstagramMentionKind.Comment), new AccountMentions(),
@@ -47,7 +48,7 @@ public sealed class InstagramCapabilityMappingTests
         var post = new InstagramPost("caption", InstagramPostKind.Feed, [new("https://media.example/photo.jpg", "image/jpeg")]);
         InstagramCommand[] commands =
         [
-            new CreateConnectionInvitation(), new RevokeConnectionInvitation("invite"), new RepairWebhookSubscription(), new UpdateAccountSettings(DisplayName: "Brand"),
+            new ShareBusinessPartner("123"), new CreateConnectionInvitation(), new RevokeConnectionInvitation("invite"), new RepairWebhookSubscription(), new UpdateAccountSettings(DisplayName: "Brand"),
             new UpdateMessagingProfileSettings(ClearMenu: true), new CreateMediaUploadLink(), new SetPostCommentSettings("post", true),
             new BeginUpload("photo.jpg", "image/jpeg"),
             new CompleteUpload("upload"), new PrepareMedia("https://media.example/photo.jpg"),

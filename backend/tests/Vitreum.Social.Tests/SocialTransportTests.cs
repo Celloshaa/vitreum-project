@@ -5,6 +5,69 @@ using Xunit;
 namespace Vitreum.Social.Tests;
 public sealed class SocialTransportTests
 {
+    [Fact]
+    public void BusinessSharingPreservesExistingPermissionsAndRequiresProviderConfirmation()
+    {
+        var response = """
+            {"page":{"id":"123","name":"Page","business":null,"instagramAccount":null},
+             "partner":{"businessId":"456","tasks":["ANALYZE"]},"alreadyShared":true}
+            """;
+        var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(response) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var result = adapter.Execute("bound-account", "profile", new ShareBusinessPartner("456", ["ADVERTISE"]), "share-key");
+        Assert.Equal("456", result.ResourceId);
+        Assert.EndsWith("/accounts/bound-account/business-partners", handler.Path);
+        using var request = JsonDocument.Parse(handler.Body!);
+        Assert.Equal("456", request.RootElement.GetProperty("businessId").GetString());
+        Assert.Equal("ADVERTISE", request.RootElement.GetProperty("tasks")[0].GetString());
+        response = response.Replace("\"businessId\":\"456\"", "\"businessId\":\"789\"", StringComparison.Ordinal);
+        Assert.Equal("instagram_business_share_unconfirmed", Assert.Throws<SocialProviderException>(() =>
+            adapter.Execute("bound-account", "profile", new ShareBusinessPartner("456"), "mismatch")).Code);
+        var calls = handler.Calls;
+        foreach (var invalid in new[] { new ShareBusinessPartner("0"), new ShareBusinessPartner("456", []),
+                     new ShareBusinessPartner("456", ["INVENTED_PERMISSION"]) })
+            Assert.Throws<SocialProviderException>(() => adapter.Execute("bound-account", "profile", invalid, "invalid"));
+        Assert.Equal(calls, handler.Calls);
+    }
+
+    [Fact]
+    public void BusinessPageUserReadsCannotNameAnUnrelatedPage()
+    {
+        var handler = new Handler
+        {
+            Respond = request => request.RequestUri!.AbsolutePath.EndsWith("/business-partners", StringComparison.Ordinal)
+                ? new(HttpStatusCode.OK) { Content = new StringContent("""
+                    {"page":{"id":"123","name":"Page","business":null,"instagramAccount":null},"data":[]}
+                    """) }
+                : new(HttpStatusCode.NotFound) { Content = new StringContent("{}") }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Equal("instagram_business_page_not_found", Assert.Throws<SocialProviderException>(() =>
+            adapter.Read("bound-account", "profile", new PageUsers("999", "456"), new())).Code);
+        Assert.Equal(1, handler.Calls);
+        Assert.Throws<SocialProviderException>(() => adapter.Read("bound-account", "profile", new PageUsers("123", "456"), new()));
+        Assert.Contains("/accounts/bound-account/pages/123/users?businessId=456", handler.Path);
+        Assert.DoesNotContain("platform=", handler.Path);
+    }
+
+    [Fact]
+    public void BusinessDiscoveryUsesOnlyTheBoundConnectionAndSupportedFilters()
+    {
+        var handler = new Handler { Response = new(HttpStatusCode.NotFound) { Content = new StringContent("{}") } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        Assert.Throws<SocialProviderException>(() => adapter.Read("bound-account", "profile", new Businesses(), new("next page", 10)));
+        Assert.Contains("/accounts/bound-account/businesses?", handler.Path);
+        Assert.Contains("cursor=next%20page", handler.Path);
+        Assert.Throws<SocialProviderException>(() => adapter.Read("bound-account", "profile", new ConnectionAdAccounts(true, "act_123", 1000), new()));
+        Assert.Contains("selectedOnly=true", handler.Path);
+        Assert.Contains("adAccountId=act_123", handler.Path);
+        Assert.Contains("limit=1000", handler.Path);
+        Assert.DoesNotContain("cursor=", handler.Path);
+        var calls = handler.Calls;
+        Assert.Throws<SocialProviderException>(() => adapter.Read("bound-account", "profile", new ConnectionAdAccounts(Limit: 1001), new()));
+        Assert.Equal(calls, handler.Calls);
+    }
+
     [Theory]
     [InlineData("post", "metadata,platformOptions")]
     [InlineData("posts", "metadata,platformOptions,total")]
@@ -151,7 +214,7 @@ public sealed class SocialTransportTests
         var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
         handler.Response = new(HttpStatusCode.OK)
         {
-            Content = new StringContent("""{"data":[],"pagination":{"nextCursor":null,"hasMore":false}}""")
+            Content = new StringContent("""{"data":[],"pagination":{"nextCursor":null,"hasMore":false},"meta":{"accountsSearched":1,"accountsSkipped":[],"failedAccounts":[]}}""")
         };
         adapter.Read("account",string.Empty,new FindConversations("contact user"),new("opaque",25));
         Assert.Contains("/conversations/search?participant=contact%20user",handler.Path);
@@ -1419,7 +1482,7 @@ public sealed class SocialTransportTests
     [Fact]
     public void JobReadUsesCuratedPathWithoutUnsupportedPagination()
     {
-        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"job/x\"}") } };
+        var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"job/x\"}") } };
         var adapter = new ZernioOperatingPort(Client(handler,new(new())));
         adapter.Read("account",string.Empty,new Job("job/x"),new("opaque+/=",25));
         Assert.EndsWith("/jobs/job%2Fx",handler.Path);

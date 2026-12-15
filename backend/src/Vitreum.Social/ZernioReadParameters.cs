@@ -3,6 +3,10 @@ internal static class ZernioReadParameters
 {
     internal static string[] For(string operation) => operation switch
     {
+        "listBusinessPartners" => [],
+        "listBusinesses" => ["limit", "cursor"],
+        "listPageUsers" => ["businessId"],
+        "listConnectionAdAccounts" => ["selectedOnly", "adAccountId", "limit"],
         "getConnectionSettings" => [],
         "listOAuthApps" => ["limit", "cursor"],
         "getOAuthApp" => [],

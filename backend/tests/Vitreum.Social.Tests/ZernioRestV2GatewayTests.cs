@@ -256,10 +256,10 @@ public sealed class ZernioRestV2GatewayTests
     {
         var fixture = CreateFixture();
         const string profile =
-            """{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"contentRetention":"all","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureProfileField":{"retained":true}}""";
+            """{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureProfileField":{"retained":true}}""";
         fixture.Handler.Enqueue(
             HttpStatusCode.OK,
-            """{"data":[{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"contentRetention":"all","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureListedField":"kept"}],"pagination":{"nextCursor":"cursor-2","hasMore":true}}""");
+            """{"data":[{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureListedField":"kept"}],"pagination":{"nextCursor":"cursor-2","hasMore":true}}""");
         fixture.Handler.Enqueue(HttpStatusCode.OK, profile);
         fixture.Handler.Enqueue(HttpStatusCode.OK, profile);
         fixture.Handler.Enqueue(
@@ -616,7 +616,7 @@ public sealed class ZernioRestV2GatewayTests
         f.Handler.Enqueue(HttpStatusCode.OK, "{\"data\":[],\"pagination\":{\"nextCursor\":\"next\",\"hasMore\":true}}");
         Assert.Equal("next", f.Gateway.ListWebhooks(new("cursor & owner", 5))
             .RequirePayload<InstagramProviderListWebhooksResponse>().Pagination.NextCursor);
-        Assert.Contains("cursor=cursor%20%26%20owner", f.Handler.Requests.Last().Url);
+        Assert.Contains("cursor=cursor%20%26%20owner", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
         f.Handler.Enqueue(HttpStatusCode.OK, "{\"secret\":\"test-only-signing-key\",\"customHeaders\":{\"X-Owner\":\"test-only-header\"}}");
         var credentials = f.Gateway.GetWebhookCredentials("hook/a").RequirePayload<InstagramProviderWebhookCredentials>();
         Assert.Equal("test-only-signing-key", credentials.Secret);
@@ -651,8 +651,8 @@ public sealed class ZernioRestV2GatewayTests
         f.Handler.Enqueue(HttpStatusCode.OK, page);
         f.Gateway.ListTeamWebhookDeliveries(new("opaque cursor", 10), filter);
         var request = f.Handler.Requests.Last();
-        Assert.Contains("eventId=event%20%26%20original", request.Url);
-        Assert.Contains("cursor=opaque%20cursor", request.Url);
+        Assert.Contains("eventId=event%20%26%20original", new Uri(request.Url).AbsoluteUri);
+        Assert.Contains("cursor=opaque%20cursor", new Uri(request.Url).AbsoluteUri);
         Assert.Contains("include=payload", request.Url);
         Assert.Contains("webhookId=hook", request.Url);
         Assert.Throws<ArgumentException>(() => f.Gateway.ListWebhookDeliveries("hook", new(), filter));
