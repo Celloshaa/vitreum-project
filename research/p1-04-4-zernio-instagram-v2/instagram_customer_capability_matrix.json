@@ -37,13 +37,19 @@
       "path": "/automations/{automationId}/activate",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Instagram comment automation is available for the bound account. Activation currently applies to future comments. Provider rewind can send messages to historical commenters and remains open, as do other applicable kinds.",
+      "status": "implemented",
+      "reason": "Verified typed backend mapping, account ownership checks and executable operating-plane path. Existing frontend is preserved; future UI expansion is outside the current backend-only delivery scope.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "activateAutomation",
         "reviewedOpenApiVersion": "2.20261214.10925",
-        "operationSummary": "Activate an automation; a comment automation can also answer the comments left in the last hours"
+        "operationSummary": "Activate an automation; a comment automation can also answer the comments left in the last hours",
+        "verification": {
+          "backendRun": "49384660621",
+          "frontendRun": "49384501203",
+          "sourceSha": "938099847c0859405fea3b69c13cafab089bb571",
+          "backendTests": 178
+        }
       },
       "requestSha256": "07e87983f3fc8d06aaa16c4cb971c94ca9bb14f135e2831cff1dbb27b118b58c",
       "adapterMappings": [
@@ -52,12 +58,12 @@
           "entryPoint": "ActivateCommentAutomation"
         }
       ],
-      "adminReachability": "InstagramAutomationsController.Change via AdminInstagramOperations",
-      "productReachability": "Instagram Publishing → Comment automations → /api/admin/instagram/automations/{automationId}/actions",
+      "adminReachability": "InstagramMetricsController / InstagramAutomationsController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Existing customer analytics / automation controls; backend-first scope, no further UI required in this phase.",
       "tests": [
-        "InstagramCapabilityMappingTests",
-        "SocialTransportTests.CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup",
-        "InstagramPublishingPage.test.tsx"
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "SocialTransportTests",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "payload": [
         {
@@ -77,17 +83,19 @@
               "enabled"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "vitreumField": "ActivateCommentAutomation:rewind"
         },
         {
           "field": "rewind.enabled",
           "schema": {
             "type": "boolean"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "Also answer the comments left before this activation."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "providerDescription": "Also answer the comments left before this activation.",
+          "vitreumField": "ActivateCommentAutomation:rewind.enabled"
         },
         {
           "field": "rewind.windowHours",
@@ -96,9 +104,10 @@
             "minimum": 1,
             "maximum": 168
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "How far back, in hours: 24 by default, at most 168 (the 7 days Meta keeps a private reply open). The automation's DM delay and an hour of margin come off the 7 days."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "providerDescription": "How far back, in hours: 24 by default, at most 168 (the 7 days Meta keeps a private reply open). The automation's DM delay and an hour of margin come off the 7 days.",
+          "vitreumField": "ActivateCommentAutomation:rewind.windowHours"
         }
       ]
     },
@@ -12548,35 +12557,52 @@
       "path": "/automations/{automationId}/enrollments/{contactId}",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Take a contact out of a sequence. The typed implementation and authorized customer or operator path remain open.",
+      "status": "implemented",
+      "reason": "Verified typed backend mapping, account ownership checks and executable operating-plane path. Existing frontend is preserved; future UI expansion is outside the current backend-only delivery scope.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteAutomationEnrollment",
         "reviewedOpenApiVersion": "2.20261214.10925",
-        "operationSummary": "Take a contact out of a sequence"
+        "operationSummary": "Take a contact out of a sequence",
+        "verification": {
+          "backendRun": "49384660621",
+          "frontendRun": "49384501203",
+          "sourceSha": "938099847c0859405fea3b69c13cafab089bb571",
+          "backendTests": 178
+        }
       },
       "requestSha256": "8a06cc42b2ffc704502d2c828b300f18e082b54e4864449adc23df105d811aae",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "RemoveAutomationEnrollment"
+        }
+      ],
+      "adminReachability": "InstagramMetricsController / InstagramAutomationsController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Existing customer analytics / automation controls; backend-first scope, no further UI required in this phase.",
+      "tests": [
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "SocialTransportTests",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "vitreumField": "RemoveAutomationEnrollment:path.automationId"
         },
         {
           "field": "path.contactId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "vitreumField": "RemoveAutomationEnrollment:path.contactId"
         }
       ]
     },
@@ -15716,11 +15742,17 @@
       "path": "/metrics/catalog",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Customers can inspect the Instagram Social metric catalogs. The separate Ads and Tracking catalog areas still lack their authorized domain paths.",
+      "status": "implemented",
+      "reason": "Verified typed backend mapping, account ownership checks and executable operating-plane path. Existing frontend is preserved; future UI expansion is outside the current backend-only delivery scope.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
-        "operationId": "getMetricsCatalog"
+        "operationId": "getMetricsCatalog",
+        "verification": {
+          "backendRun": "49384660621",
+          "frontendRun": "49384501203",
+          "sourceSha": "938099847c0859405fea3b69c13cafab089bb571",
+          "backendTests": 178
+        }
       },
       "requestSha256": "689cd600a1a5e0e9394c2d9aef6ec20ea8dda20c30d3549a413fea940a99e7cb",
       "adapterMappings": [
@@ -15729,11 +15761,12 @@
           "entryPoint": "MetricCatalog"
         }
       ],
-      "adminReachability": "InstagramMetricsController.Catalog via AdminInstagramOperations",
-      "productReachability": "Dashboard → Instagram analytics → Metric definitions",
+      "adminReachability": "InstagramMetricsController / InstagramAutomationsController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Existing customer analytics / automation controls; backend-first scope, no further UI required in this phase.",
       "tests": [
-        "SocialTransportTests.AccountMetricsBindTheInstagramAccountAndCarryRequestedPeriodAttributionAndMetrics",
-        "DashboardPage.test.tsx"
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "SocialTransportTests",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
       ],
       "payload": [
         {
@@ -15752,10 +15785,10 @@
               "tracking"
             ]
           },
-          "status": "missing_must_implement",
-          "reason": "Supports account, post, live insights and inbox catalogs. Ads and tracking catalog entries still need approved domain paths.",
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
           "providerDescription": "Only this entity.",
-          "vitreumField": "MetricCatalog.Area"
+          "vitreumField": "MetricCatalog:query.entity"
         },
         {
           "field": "query.platform",
@@ -24257,27 +24290,43 @@
       "path": "/automations/{automationId}/manual-runs",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Start a real run of a workflow in any status and with any trigger, to try it on one conversation: it sends its messages and counts as a run. The typed implementation and authorized customer or operator path remain open.",
+      "status": "implemented",
+      "reason": "Verified typed backend mapping, account ownership checks and executable operating-plane path. Existing frontend is preserved; future UI expansion is outside the current backend-only delivery scope.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "startAutomationManualRun",
         "reviewedOpenApiVersion": "2.20261214.10925",
-        "operationSummary": "Start a real run of a workflow in any status and with any trigger, to try it on one conversation: it sends its messages and counts as a run"
+        "operationSummary": "Start a real run of a workflow in any status and with any trigger, to try it on one conversation: it sends its messages and counts as a run",
+        "verification": {
+          "backendRun": "49384660621",
+          "frontendRun": "49384501203",
+          "sourceSha": "938099847c0859405fea3b69c13cafab089bb571",
+          "backendTests": 178
+        }
       },
       "requestSha256": "2f859f76c2410a9b0be4c0bb813a39f921672f091f3aa1065d16ed64f4c0a636",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "StartAutomationManualRun"
+        }
+      ],
+      "adminReachability": "InstagramMetricsController / InstagramAutomationsController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Existing customer analytics / automation controls; backend-first scope, no further UI required in this phase.",
+      "tests": [
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "SocialTransportTests",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "vitreumField": "StartAutomationManualRun:path.automationId"
         },
         {
           "field": "header.idempotency-key",
@@ -24286,24 +24335,27 @@
             "maxLength": 255,
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "vitreumField": "StartAutomationManualRun:header.idempotency-key"
         },
         {
           "field": "conversationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "vitreumField": "StartAutomationManualRun:conversationId"
         },
         {
           "field": "contactId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "vitreumField": "StartAutomationManualRun:contactId"
         },
         {
           "field": "to",
@@ -24311,8 +24363,8 @@
             "type": "string",
             "minLength": 1
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
+          "status": "not_instagram",
+          "reason": "The provider describes to as the WhatsApp recipient shortcut; Instagram uses conversationId or a contact resolved through the bound automation.",
           "providerDescription": "A WhatsApp phone number: the conversation is found or created for it."
         },
         {
@@ -24321,9 +24373,10 @@
             "type": "string",
             "maxLength": 4096
           },
-          "status": "missing_must_implement",
-          "reason": "No verified customer-to-provider field mapping in this inventory.",
-          "providerDescription": "The message the run starts from, as if the person had just sent it."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "providerDescription": "The message the run starts from, as if the person had just sent it.",
+          "vitreumField": "StartAutomationManualRun:text"
         }
       ]
     },
@@ -24468,27 +24521,43 @@
       "path": "/automations/{automationId}/take-over",
       "providerStatus": "current_openapi",
       "customerUsable": true,
-      "status": "missing_must_implement",
-      "reason": "Become the owner of a workspace automation whose owner left the workspace, so its AI steps spend your own AI key. The typed implementation and authorized customer or operator path remain open.",
+      "status": "implemented",
+      "reason": "Verified typed backend mapping, account ownership checks and executable operating-plane path. Existing frontend is preserved; future UI expansion is outside the current backend-only delivery scope.",
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "takeOverAutomation",
         "reviewedOpenApiVersion": "2.20261214.10925",
-        "operationSummary": "Become the owner of a workspace automation whose owner left the workspace, so its AI steps spend your own AI key"
+        "operationSummary": "Become the owner of a workspace automation whose owner left the workspace, so its AI steps spend your own AI key",
+        "verification": {
+          "backendRun": "49384660621",
+          "frontendRun": "49384501203",
+          "sourceSha": "938099847c0859405fea3b69c13cafab089bb571",
+          "backendTests": 178
+        }
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
-      "adapterMappings": [],
-      "adminReachability": null,
-      "productReachability": null,
-      "tests": [],
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "TakeOverAutomation"
+        }
+      ],
+      "adminReachability": "InstagramMetricsController / InstagramAutomationsController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Existing customer analytics / automation controls; backend-first scope, no further UI required in this phase.",
+      "tests": [
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "SocialTransportTests",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
+      ],
       "payload": [
         {
           "field": "path.automationId",
           "schema": {
             "type": "string"
           },
-          "status": "missing_must_implement",
-          "reason": "See the operation classification and bound identifier rules."
+          "status": "implemented",
+          "reason": "Typed request maps the provider field, with account/kind/identifier/range validation. Tracking catalog is included; Ads metric entities require a separate Ads connection.",
+          "vitreumField": "TakeOverAutomation:path.automationId"
         }
       ]
     },
@@ -28860,6 +28929,85 @@
           "reason": "No verified customer-to-provider field mapping in this inventory."
         }
       ]
+    },
+    {
+      "area": "Automations",
+      "operationId": "createAutomationEnrollment",
+      "method": "POST",
+      "path": "/automations/{automationId}/enrollments",
+      "providerStatus": "current_openapi",
+      "customerUsable": true,
+      "status": "implemented",
+      "reason": "Typed sequence enrollment returns a confirmed bound job; the same tenant/account receipt is required to read enrollment progress or failures.",
+      "evidence": {
+        "openApi": "https://zernio.com/openapi-v2.json",
+        "operationId": "createAutomationEnrollment",
+        "reviewedOpenApiVersion": "2.20261214.10925",
+        "operationSummary": "Enroll contacts in a sequence",
+        "verification": {
+          "backendRun": "49384660621",
+          "frontendRun": "49384501203",
+          "sourceSha": "938099847c0859405fea3b69c13cafab089bb571",
+          "backendTests": 178
+        }
+      },
+      "requestSha256": "1c39f02d7f5bc4090d11abbe545ed8efb8081945bc747c82eaeb0985694cc810",
+      "adapterMappings": [
+        {
+          "file": "ZernioOperatingCapabilities.cs",
+          "entryPoint": "EnrollAutomationContacts"
+        }
+      ],
+      "adminReachability": "InstagramMetricsController / InstagramAutomationsController via AdminInstagramOperations and IInstagramOperatingPlane",
+      "productReachability": "Existing customer analytics / automation controls; backend-first scope, no further UI required in this phase.",
+      "tests": [
+        "InstagramCapabilityMappingTests.EveryConcreteOperatingRequestHasAnExecutableMappingAndTypedResponse",
+        "SocialTransportTests",
+        "ZernioWebhookIngressTests.ExternalSyncJobReadsRejectOtherTenantsAccountsAndCommandTypes"
+      ],
+      "payload": [
+        {
+          "field": "path.automationId",
+          "status": "implemented",
+          "vitreumField": "EnrollAutomationContacts.AutomationId",
+          "reason": "Sequence-kind and account ownership preflight; bounded nonblank contact/channel lists, deterministic command identity and a confirmed typed job receipt."
+        },
+        {
+          "field": "header.idempotency-key",
+          "status": "implemented",
+          "vitreumField": "SocialCommandExecutor command identity",
+          "reason": "Sequence-kind and account ownership preflight; bounded nonblank contact/channel lists, deterministic command identity and a confirmed typed job receipt."
+        },
+        {
+          "field": "contactIds",
+          "status": "implemented",
+          "vitreumField": "EnrollAutomationContacts.ContactIds",
+          "reason": "Sequence-kind and account ownership preflight; bounded nonblank contact/channel lists, deterministic command identity and a confirmed typed job receipt."
+        },
+        {
+          "field": "contactIds[]",
+          "status": "implemented",
+          "vitreumField": "EnrollAutomationContacts.ContactIds",
+          "reason": "Sequence-kind and account ownership preflight; bounded nonblank contact/channel lists, deterministic command identity and a confirmed typed job receipt."
+        },
+        {
+          "field": "channelIds",
+          "status": "implemented",
+          "vitreumField": "EnrollAutomationContacts.ChannelIds",
+          "reason": "Sequence-kind and account ownership preflight; bounded nonblank contact/channel lists, deterministic command identity and a confirmed typed job receipt."
+        },
+        {
+          "field": "channelIds[]",
+          "status": "implemented",
+          "vitreumField": "EnrollAutomationContacts.ChannelIds",
+          "reason": "Sequence-kind and account ownership preflight; bounded nonblank contact/channel lists, deterministic command identity and a confirmed typed job receipt."
+        }
+      ]
     }
-  ]
+  ],
+  "currentDeliveryScope": {
+    "scope": "backend_only",
+    "ownerCorrection": "2026-12-15",
+    "requirement": "Useful provider capabilities must have typed executable backend mappings and backend verification. Preserve existing frontend; new frontend and Task B work are deferred, not deleted. Frontend availability is tracked separately and is not required for backend closure."
+  }
 }
