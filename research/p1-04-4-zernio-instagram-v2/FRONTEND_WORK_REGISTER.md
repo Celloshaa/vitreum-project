@@ -10,7 +10,7 @@ Earlier instructions explicitly required supported capabilities to be consumable
 
 | Area | Existing frontend purpose | Canonical paths |
 | --- | --- | --- |
-| Official connection sessions and invitations | Connect using the provider's account-selection/code/invitation flow | `frontend/src/api/instagramConnections.ts` and existing connection components |
+| Official connection sessions and invitations | Connect using the provider's account-selection/code/invitation flow | `frontend/src/api/instagram.ts` and existing connection components |
 | Publishing and media | Upload/preparation, validation, compose/edit/history and supported publishing options | `frontend/src/features/instagram/InstagramPublishing*` and corresponding API modules |
 | Inbox and engagement | Read conversations, inspect referrals, invoke typing/thread routing and supported messaging/comment actions | Existing Instagram inbox components and API modules |
 | Analytics | Account/post/inbox metrics, tracking and metric definitions, including the tracking catalog | `frontend/src/features/instagram/InstagramMetrics.tsx` and related metric components |

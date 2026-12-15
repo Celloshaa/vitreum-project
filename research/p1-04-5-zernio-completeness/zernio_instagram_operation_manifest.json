@@ -1709,6 +1709,50 @@
       "idempotency": "header",
       "pagination": "none",
       "runtimeRole": "core"
+    },
+    {
+      "operationId": "getUsage",
+      "method": "GET",
+      "path": "/usage",
+      "summary": "Get the usage counters of the team",
+      "area": "provider_operations",
+      "costClass": "read",
+      "idempotency": "not_applicable",
+      "pagination": "none",
+      "runtimeRole": "provider_operator"
+    },
+    {
+      "operationId": "getUsageSpend",
+      "method": "GET",
+      "path": "/usage/spend",
+      "summary": "Get the billed spend of a window, by product, profile or account",
+      "area": "provider_operations",
+      "costClass": "read",
+      "idempotency": "not_applicable",
+      "pagination": "none",
+      "runtimeRole": "provider_operator"
+    },
+    {
+      "operationId": "getBilling",
+      "method": "GET",
+      "path": "/billing",
+      "summary": "Get the billing snapshot of the account",
+      "area": "provider_operations",
+      "costClass": "read",
+      "idempotency": "not_applicable",
+      "pagination": "none",
+      "runtimeRole": "provider_operator"
+    },
+    {
+      "operationId": "getBillingCredits",
+      "method": "GET",
+      "path": "/billing/credits",
+      "summary": "Get what is left of the monthly free credit and of one-time credits",
+      "area": "provider_operations",
+      "costClass": "read",
+      "idempotency": "not_applicable",
+      "pagination": "none",
+      "runtimeRole": "provider_operator"
     }
   ],
   "excludedOperations": [

@@ -5,6 +5,62 @@ using Xunit;
 namespace Vitreum.Social.Tests;
 public sealed class SocialTransportTests
 {
+    [Theory]
+    [InlineData("usage", "getUsage", "/usage")]
+    [InlineData("spend", "getUsageSpend", "/usage/spend")]
+    [InlineData("billing", "getBilling", "/billing")]
+    [InlineData("credits", "getBillingCredits", "/billing/credits")]
+    public void OperatorReportsMapOnlyExplicitReadOperations(string kind, string operation, string path)
+    {
+        var mapped = SocialProviderReportCommand.Parse([kind, "private-report.json"]);
+        Assert.Equal(operation, mapped.Operation);
+        Assert.Equal(path, mapped.Path);
+    }
+
+    [Theory]
+    [InlineData("--period", "future")]
+    [InlineData("--profileId", "a", "--accountId", "b")]
+    [InlineData("--fromDate", "2026-01-01")]
+    [InlineData("--fromDate", "2026-01-01", "--toDate", "2028-01-01")]
+    [InlineData("--period", "current", "--fromDate", "2026-01-01", "--toDate", "2026-01-02")]
+    [InlineData("--purchase", "credits")]
+    public void OperatorSpendReportsRejectAmbiguousScopesAndBillingMutations(params string[] fields)
+    {
+        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["spend", "report.json", .. fields]));
+    }
+
+    [Fact]
+    public void OperatorSpendReportPreservesSupportedWindowAndEscapesAttribution()
+    {
+        var mapped = SocialProviderReportCommand.Parse(["spend", "report.json", "--fromDate", "2026-12-01",
+            "--toDate", "2026-12-15", "--granularity", "month", "--groupBy", "profile", "--externalId", "qa & owner"]);
+        Assert.Contains("fromDate=2026-12-01", mapped.Path);
+        Assert.Contains("toDate=2026-12-15", mapped.Path);
+        Assert.Contains("externalId=qa%20%26%20owner", mapped.Path);
+        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["billing", "report.json", "--period", "current"]));
+        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["purchase", "report.json"]));
+    }
+
+    [Fact]
+    public void OperatorCreditsReportUsesTypedMinorUnitsAndNeverWritesToProvider()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent("""
+                {"recurringCreditRemaining":{"amountMinor":120.25,"currency":"USD"},
+                 "oneTimeCreditRemaining":{"amountMinor":50,"currency":"USD"}}
+                """) }
+        };
+        var result = Assert.IsType<InstagramProviderBillingCredits>(SocialProviderReportCommand.Read(
+            Client(handler, new(new())), "getBillingCredits", "/billing/credits"));
+        Assert.Equal(120.25m, result.RecurringCreditRemaining.AmountMinor);
+        Assert.Equal("USD", result.OneTimeCreditRemaining.Currency);
+        Assert.Equal(HttpMethod.Get, handler.Method);
+        Assert.Null(handler.Body);
+        Assert.Null(handler.Key);
+        Assert.EndsWith("/billing/credits", handler.Path);
+    }
+
     [Fact]
     public void RateFailureCarriesSafeMetadataAndBlocksNextOperatorCall()
     {

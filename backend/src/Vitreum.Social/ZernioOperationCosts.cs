@@ -3,6 +3,10 @@ internal static class ZernioOperationCosts
 {
     internal static int Get(string operation) => operation switch
     {
+        "getUsage" => 1,
+        "getUsageSpend" => 1,
+        "getBilling" => 1,
+        "getBillingCredits" => 1,
         "listProfiles" => 2,
         "createProfile" => 2,
         "getProfile" => 1,
