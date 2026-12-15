@@ -1819,6 +1819,61 @@
       "idempotency": "not_applicable",
       "pagination": "none",
       "runtimeRole": "core"
+    },
+    {
+      "operationId": "createAccountLeadForm",
+      "method": "POST",
+      "path": "/accounts/{accountId}/lead-forms",
+      "summary": "Create a lead form on the Page of a Meta connection or on a LinkedIn ad account",
+      "area": "lead_forms",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "provider_operator"
+    },
+    {
+      "operationId": "createLeadFormTestLead",
+      "method": "POST",
+      "path": "/lead-forms/{formId}/test-leads",
+      "summary": "Submit a test lead to a Meta lead form. Meta keeps one test lead per form: delete it before submitting another",
+      "area": "lead_forms",
+      "costClass": "write",
+      "idempotency": "required",
+      "pagination": "none",
+      "runtimeRole": "provider_operator"
+    },
+    {
+      "operationId": "listAutomationTemplates",
+      "method": "GET",
+      "path": "/automations/templates",
+      "summary": "List the team's automation templates, newest first, or Zernio's",
+      "area": "automations",
+      "costClass": "list",
+      "idempotency": "none",
+      "pagination": "cursor",
+      "runtimeRole": "provider_operator"
+    },
+    {
+      "operationId": "getAutomationTemplate",
+      "method": "GET",
+      "path": "/automations/templates/{templateId}",
+      "summary": "Get an automation template",
+      "area": "automations",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator"
+    },
+    {
+      "operationId": "getAutomationDryRunSample",
+      "method": "GET",
+      "path": "/automations/{automationId}/dry-runs/sample",
+      "summary": "A sample body to dry-run this automation with",
+      "area": "automations",
+      "costClass": "readById",
+      "idempotency": "none",
+      "pagination": "none",
+      "runtimeRole": "provider_operator"
     }
   ],
   "excludedOperations": [
@@ -1861,16 +1916,6 @@
       ],
       "summary": "Create a label on a Facebook Page, to put on its Messenger conversations",
       "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
-    },
-    {
-      "operationId": "createAccountLeadForm",
-      "method": "POST",
-      "path": "/accounts/{accountId}/lead-forms",
-      "tags": [
-        "Ads"
-      ],
-      "summary": "Create a lead form on the Page of a Meta connection or on a LinkedIn ad account",
-      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
     },
     {
       "operationId": "createAdAccountBoost",
@@ -1931,16 +1976,6 @@
       ],
       "summary": "Put one of the Page's labels on a Facebook Messenger conversation",
       "exclusionReason": "Operation is platform-specific to Facebook/Messenger rather than Instagram."
-    },
-    {
-      "operationId": "createLeadFormTestLead",
-      "method": "POST",
-      "path": "/lead-forms/{formId}/test-leads",
-      "tags": [
-        "Ads"
-      ],
-      "summary": "Submit a test lead to a Meta lead form. Meta keeps one test lead per form: delete it before submitting another",
-      "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
     },
     {
       "operationId": "createPartnershipAdCode",
@@ -2133,26 +2168,6 @@
       "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
     },
     {
-      "operationId": "getAutomationDryRunSample",
-      "method": "GET",
-      "path": "/automations/{automationId}/dry-runs/sample",
-      "tags": [
-        "Automations"
-      ],
-      "summary": "A sample body to dry-run this automation with",
-      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
-    },
-    {
-      "operationId": "getAutomationTemplate",
-      "method": "GET",
-      "path": "/automations/templates/{templateId}",
-      "tags": [
-        "Automations"
-      ],
-      "summary": "Get an automation template",
-      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
-    },
-    {
       "operationId": "getCampaignMetrics",
       "method": "GET",
       "path": "/metrics/campaigns",
@@ -2281,16 +2296,6 @@
       ],
       "summary": "List the ad accounts the team uses, with their Zernio ids",
       "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
-    },
-    {
-      "operationId": "listAutomationTemplates",
-      "method": "GET",
-      "path": "/automations/templates",
-      "tags": [
-        "Automations"
-      ],
-      "summary": "List the team's automation templates, newest first, or Zernio's",
-      "exclusionReason": "Provider-native automation management is not a direct Instagram Social primitive; only the already-reviewed narrow provider-operator subset is in runtime scope."
     },
     {
       "operationId": "listBusinessPartners",
