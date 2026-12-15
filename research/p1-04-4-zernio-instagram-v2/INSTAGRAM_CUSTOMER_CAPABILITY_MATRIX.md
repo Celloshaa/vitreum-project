@@ -12,12 +12,12 @@ The current provider contract confirms Facebook Login restrictions on sounds, co
 
 | Matrix status | Operations |
 | --- | ---: |
-| Implemented in source | 83 |
-| Missing customer or operator coverage | 47 |
-| Deferred outside the intended Instagram setup | 32 |
-| Operator scope, disposition open | 30 |
-| Other platforms | 17 |
-| Provider-restricted | 3 |
+| deferred_outside_instagram_plan | 33 |
+| implemented | 135 |
+| missing_must_implement | 12 |
+| not_instagram | 26 |
+| provider_operator_not_customer | 18 |
+| provider_restricted | 3 |
 
 The customer paths include the publishing composer, hashtag and Reel audio discovery, collaboration invites, post review, organic comments, and the Instagram inbox. The inbox path covers conversation search, message search, interactive replies, download-link refresh, reactions, archive, reopen, read receipts, and messaging-profile settings. Organic comment moderation respects the provider’s per-comment affordances. The publishing history offers retry on the existing Instagram destination, permanent hide, removal of unpublished provider posts, and comment controls on published posts. The provider says removing a live Instagram post returns HTTP 400, even though its shared request enum includes Instagram. Customers can inspect the bytes behind a public media URL before publishing, with Instagram size-limit feedback. The inbox additionally supports tag filters, oldest-first sorting, unread and total counts, and an Admin incremental read. Inbox ad attribution still needs a typed projection. Meta ad comments are still open.
 
@@ -56,3 +56,8 @@ The current official OpenAPI (`2.20261214.190819`, https://zernio.com/openapi-v2
 Automation diagnostics checkpoint (2026-12-14): `listAutomations`, `getAutomation`, `listAutomationRuns`, `getAutomationRun`, `listAutomationRunEvents`, `pauseAutomation`, `deleteAutomation`, and `duplicateAutomation` now use kind-specific single-account ownership and committed Admin/product paths. Backend [49380331584](https://github.com/Celloshaa/vitreum-project/actions/runs/49380331584) passed at `765002fd6c905f130c37639207b16e3a2e7d36dc`; frontend [49379102953](https://github.com/Celloshaa/vitreum-project/actions/runs/49379102953) passed on the unchanged frontend lineage. Customer status totals: **93 implemented / 36 missing / 33 deferred**. Thirty separate operator rows remain open; this is not Task A completion. Execution controls in the next working batch are not counted.
 
 2026-12-15 backend-first owner correction: preserve existing frontend; further UI and Task B work are deferred. See [frontend work register](FRONTEND_WORK_REGISTER.md). Verified execution/recovery/enrollment and tracking catalog close `activateAutomation`, `startAutomationManualRun`, `deleteAutomationEnrollment`, `takeOverAutomation`, `createAutomationEnrollment`, and `getMetricsCatalog`. Backend **49384660621** and frontend **49384501203** are green. Matrix: **99 implemented / 31 missing / 33 deferred**; 30 operator classifications remain open. No full parity, live acceptance or deployment is claimed.
+
+
+## Backend-only continuation evidence — 2026-12-15
+
+Hosted backend run **49510882298** passed at `2a1f6f5629c1e9c32e619bc96a3071ec25ef56a8`, following green run **49510067552**. This records typed mapping and representative backend behavior, not live operational acceptance. The expanded workspace configuration/usage batch is pending separate evidence. Frontend and Advanced Browser were not changed. See `FRONTEND_WORK_REGISTER.md` for retained UI and later UI scope.

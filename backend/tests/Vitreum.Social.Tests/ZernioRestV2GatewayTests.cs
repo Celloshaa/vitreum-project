@@ -829,7 +829,7 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Contains("includeOverLimit=true", url);
         Assert.Contains("include=accounts%2Cqueues", url);
         f.Handler.Enqueue(HttpStatusCode.OK, empty);
-        f.Gateway.ListConnectionDomains(new("domain cursor", 5));
+        f.Gateway.ListConnectionDomains(new SocialPageRequest("domain cursor", 5));
         Assert.Contains("limit=5", f.Handler.Requests.Last().Url);
         Assert.Contains("cursor=domain%20cursor", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
         f.Handler.Enqueue(HttpStatusCode.OK, "{\"data\":[],\"pagination\":{\"nextCursor\":null,\"hasMore\":false},\"meta\":{\"platforms\":[]}}");
