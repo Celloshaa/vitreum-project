@@ -88,6 +88,10 @@ internal sealed partial class ZernioOperatingPort
         LikePost c => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/posts/{Escape(c.PostId)}/like", "likePost", null),
         UnlikePost c => (new HttpMethod("DELETE"), $"/accounts/{Escape(accountId)}/posts/{Escape(c.PostId)}/like", "unlikePost", null),
         SyncMentions => (HttpMethod.Post, "/mentions/syncs", "syncMentions", new { accountId }),
+        // Zernio: createMediaMentionReply — POST /mentions/replies. Reply using Instagram media/comment IDs, including old/webhook-only mentions.
+        // Use: inject the bound mentioned account; Inbox access required (legacy plans need Inbox add-on); story mentions unsupported.
+        // Ref: https://zernio.com/openapi-v2.json — operationId=createMediaMentionReply
+        ReplyMediaMention c => (HttpMethod.Post, "/mentions/replies", "createMediaMentionReply", new { accountId, c.MediaId, c.CommentId, c.Text }),
         ReplyMention c => (new HttpMethod("POST"), $"/mentions/{Escape(c.MentionId)}/replies", "createMentionReply", new { text = c.Text }),
         CreatePostWindow c => (HttpMethod.Post, "/metrics/post-windows", "createPostWindow",
             new { postId = c.PostId, accountId = c.Url is not null ? accountId : null, url = c.Url, trackingDays = c.TrackingDays, requestedBy = c.RequestedBy }),
@@ -283,6 +287,11 @@ internal sealed partial class ZernioOperatingPort
                 throw Refused("instagram_post_not_found");
             command = create with { PostId = platformPostId };
         }
+        if (command is ReplyMediaMention mediaMention &&
+            (string.IsNullOrWhiteSpace(mediaMention.MediaId) || mediaMention.MediaId.Length > 255 ||
+             mediaMention.CommentId is { } commentId && (string.IsNullOrWhiteSpace(commentId) || commentId.Length > 255) ||
+             string.IsNullOrWhiteSpace(mediaMention.Text) || mediaMention.Text.Length > 2200))
+            throw Refused("instagram_mention_invalid_reply");
         if (command is ReplyMention mention)
         {
             if (string.IsNullOrWhiteSpace(mention.Text) || mention.Text.Length > 2200)

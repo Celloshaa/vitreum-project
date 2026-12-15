@@ -160,6 +160,7 @@ public sealed record DeleteComment(string CommentId) : InstagramCommand;
 public sealed record LikePost(string PostId) : InstagramCommand;
 public sealed record UnlikePost(string PostId) : InstagramCommand;
 public sealed record SyncMentions() : InstagramCommand;
+public sealed record ReplyMediaMention(string MediaId, string Text, string? CommentId = null) : InstagramCommand;
 public sealed record ReplyMention(string MentionId, string Text, string? Cursor = null, bool OldestFirst = false, int Limit = 50) : InstagramCommand;
 public sealed record CreatePostWindow(string? PostId = null, string? Url = null, int? TrackingDays = null,
     string RequestedBy = "api", bool NativeId = false) : InstagramCommand;

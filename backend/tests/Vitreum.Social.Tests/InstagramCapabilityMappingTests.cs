@@ -65,7 +65,7 @@ public sealed class InstagramCapabilityMappingTests
             new Comment("post", "Comment"), new ReplyComment("account:post:comment", "Reply"),
             new PrivateReply("account:post:comment", "Reply"), new ModerateComment("account:post:comment", Hidden: true),
             new DeleteComment("account:post:comment"), new LikePost("post"), new UnlikePost("post"),
-            new SyncMentions(), new ReplyMention("mention", "Reply"), new CreatePostWindow(),
+            new SyncMentions(), new ReplyMediaMention("media", "Reply"), new ReplyMention("mention", "Reply"), new CreatePostWindow(),
             new DeletePostWindow("window"), new ActivateCommentAutomation("automation"), new StartAutomationManualRun("automation", "conversation"),
             new EnrollAutomationContacts("automation", ["contact"]), new RemoveAutomationEnrollment("automation", "contact"), new TakeOverAutomation("automation"), new PauseCommentAutomation("automation"),
             new DeleteCommentAutomation("automation"), new DuplicateCommentAutomation("automation"),

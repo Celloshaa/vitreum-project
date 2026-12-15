@@ -6,6 +6,31 @@ namespace Vitreum.Social.Tests;
 public sealed class SocialTransportTests
 {
     [Theory]
+    [InlineData(null)]
+    [InlineData("instagram-comment")]
+    public void DirectMentionReplyUsesBoundAccountAndOriginalPlatformIds(string? commentId)
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK) { Content = new StringContent("""{"id":"reply-comment"}""") }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var reply = adapter.Execute("bound-account", "profile", new ReplyMediaMention("instagram-media", "Thanks", commentId), "mention-key");
+        Assert.Equal("reply-comment", reply.ResourceId);
+        Assert.Equal(1, handler.Calls); // Must not require a stored mention from the last seven days.
+        Assert.EndsWith("/mentions/replies", handler.Path);
+        Assert.Equal(HttpMethod.Post, handler.Method);
+        Assert.Equal("mention-key", handler.Key);
+        using var body = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
+        Assert.Equal("bound-account", body.RootElement.GetProperty("accountId").GetString());
+        Assert.Equal("instagram-media", body.RootElement.GetProperty("mediaId").GetString());
+        if (commentId is not null) Assert.Equal(commentId, body.RootElement.GetProperty("commentId").GetString());
+        Assert.Equal("instagram_mention_invalid_reply", Assert.Throws<SocialProviderException>(() =>
+            adapter.Execute("bound-account", "profile", new ReplyMediaMention("", "Thanks"), "bad")).Code);
+        Assert.Equal(1, handler.Calls);
+    }
+
+    [Theory]
     [InlineData("usage", "getUsage", "/usage")]
     [InlineData("spend", "getUsageSpend", "/usage/spend")]
     [InlineData("billing", "getBilling", "/billing")]

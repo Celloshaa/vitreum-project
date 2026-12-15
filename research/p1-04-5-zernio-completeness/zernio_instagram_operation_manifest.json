@@ -1753,6 +1753,17 @@
       "idempotency": "not_applicable",
       "pagination": "none",
       "runtimeRole": "provider_operator"
+    },
+    {
+      "operationId": "createMediaMentionReply",
+      "method": "POST",
+      "path": "/mentions/replies",
+      "summary": "Reply to an Instagram mention by its media id and comment id, also one Zernio does not hold",
+      "area": "mentions",
+      "costClass": "write",
+      "idempotency": "header",
+      "pagination": "none",
+      "runtimeRole": "core"
     }
   ],
   "excludedOperations": [
@@ -2395,6 +2406,46 @@
         "Ads"
       ],
       "exclusionReason": "Requires a separately connected advertising account and platform ad resource, not the Instagram Social connection. Current official OpenAPI POST /ads/{adId}/review-checks describes network ad management."
+    },
+    {
+      "operationId": "updateAdUrlTags",
+      "method": "PATCH",
+      "path": "/ads/{adId}/url-tags",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Change the URL parameters an ad adds to its landing page; on Meta this rebuilds the creative, whose fields are then required",
+      "exclusionReason": "Changes creatives/URL attribution on Meta, Google or LinkedIn ads; requires the separate Ads connection."
+    },
+    {
+      "operationId": "createAdCopy",
+      "method": "POST",
+      "path": "/ads/{adId}/copies",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Duplicate an ad, paused",
+      "exclusionReason": "Copies Meta ads into ad sets; requires a separately connected Ads account and published ad, outside the intended Instagram Social setup."
+    },
+    {
+      "operationId": "getCampaign",
+      "method": "GET",
+      "path": "/campaigns/{campaignId}",
+      "tags": [
+        "Ads"
+      ],
+      "summary": "Read a campaign as Zernio last synced it: status, objective, budget, schedule and bidding",
+      "exclusionReason": "Campaign reads require an Ads connection/ad account, not the bound Instagram Social account."
+    },
+    {
+      "operationId": "listTrackingDestinations",
+      "method": "GET",
+      "path": "/tracking/destinations",
+      "tags": [
+        "Tracking"
+      ],
+      "summary": "List the destinations conversions can be sent to through one ad account, read live from the platform, every destination a connection reaches, or the Meta dataset of a WhatsApp account",
+      "exclusionReason": "Conversion-destination discovery requires Ads access or a WhatsApp account; the provider explicitly returns 422 for an Instagram account. This is not post-metrics tracking."
     }
   ]
 }

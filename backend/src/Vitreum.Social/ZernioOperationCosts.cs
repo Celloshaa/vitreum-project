@@ -106,6 +106,7 @@ internal static class ZernioOperationCosts
         "createExternalPostsSync" => 10,
         "listMentions" => 2,
         "syncMentions" => 10,
+        "createMediaMentionReply" => 3,
         "createMentionReply" => 3,
         "getMetricsCatalog" => 1,
         "getPostMetrics" => 5,
