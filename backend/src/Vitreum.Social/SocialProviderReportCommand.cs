@@ -7,6 +7,8 @@ namespace Vitreum.Social;
 /// <summary>Read-only provider diagnostics for the host operator, never a tenant HTTP endpoint.</summary>
 public static class SocialProviderReportCommand
 {
+    private static readonly JsonSerializerOptions ReportJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    private static readonly string[] AttributionFields = ["profileId", "externalId", "accountId"];
     public static async Task<int> RunAsync(IServiceProvider services, string[] arguments,
         CancellationToken cancellationToken = default)
     {
@@ -17,7 +19,7 @@ public static class SocialProviderReportCommand
             // Read/validate before creating output. Refuse replacement, symlink following and shared access.
             var report = Read(client, request.Operation, request.Path);
             var bytes = JsonSerializer.SerializeToUtf8Bytes(report, report.GetType(),
-                new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true });
+                ReportJson);
             var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
             if (!OperatingSystem.IsWindows())
                 options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -75,7 +77,7 @@ public static class SocialProviderReportCommand
         if (fields.TryGetValue("period", out var period) && period is not ("current" or "previous") ||
             fields.TryGetValue("granularity", out var granularity) && granularity is not ("day" or "month" or "total") ||
             fields.TryGetValue("groupBy", out var grouping) && grouping is not ("profile" or "account") ||
-            new[] { "profileId", "externalId", "accountId" }.Count(fields.ContainsKey) > 1)
+            AttributionFields.Count(fields.ContainsKey) > 1)
             throw new ArgumentException("Invalid report scope.");
         var hasFrom = fields.TryGetValue("fromDate", out var fromText);
         var hasTo = fields.TryGetValue("toDate", out var toText);
