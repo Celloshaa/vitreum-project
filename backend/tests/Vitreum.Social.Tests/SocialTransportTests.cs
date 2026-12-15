@@ -124,6 +124,17 @@ public sealed class SocialTransportTests
         Assert.Equal(1, handler.Calls);
     }
 
+    [Fact]
+    public void UsageReportSupportsProfileCountersAndExplicitReconciliationOnly()
+    {
+        var report = SocialProviderReportCommand.Parse(["usage", "private.json", "--externalId", "tenant/one", "--reconcile", "false", "--include", "profiles"]);
+        Assert.Contains("externalId=tenant%2Fone", report.Path);
+        Assert.Contains("reconcile=false", report.Path);
+        Assert.Contains("include=profiles", report.Path);
+        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["usage", "private.json", "--reconcile", "yes"]));
+        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["usage", "private.json", "--externalId", "tenant", "--profileId", "profile"]));
+    }
+
     [Theory]
     [InlineData("usage", "getUsage", "/usage")]
     [InlineData("spend", "getUsageSpend", "/usage/spend")]

@@ -8,7 +8,7 @@ internal interface IZernioConnectionAdministration
     ZernioConnectionState CompleteConnection(string connectionId, IReadOnlyList<string> optionIds);
     ZernioAccountCapabilities GetAccountCapabilities(string accountId);
 
-    InstagramProviderResult ListProfiles(SocialPageRequest page);
+    InstagramProviderResult ListProfiles(SocialPageRequest page, ZernioProfileFilter? filter = null);
     InstagramProviderResult GetProfile(string profileId);
     InstagramProviderResult UpdateProfile(string profileId, InstagramProviderUpdateProfileRequest request);
     InstagramProviderResult ListAccounts(string profileId, SocialPageRequest page);

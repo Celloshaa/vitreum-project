@@ -228,12 +228,18 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             dto.Analytics.Available);
     }
 
-    public InstagramProviderResult ListProfiles(SocialPageRequest page)
+    // Zernio: listProfiles — GET /profiles. Lists team profiles with optional identity, plan-limit and account/queue expansions.
+    // Use: operator isolation/capacity diagnostics; queues require provider queue permission.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=listProfiles
+    public InstagramProviderResult ListProfiles(SocialPageRequest page, ZernioProfileFilter? filter = null)
     {
         page.Validate();
         var response = _client.Send<JsonElement>(
             HttpMethod.Get,
-            WithPage("/profiles", page),
+            WithPage("/profiles", page, ("name", filter?.Name), ("externalId", filter?.ExternalId),
+                ("includeOverLimit", filter?.IncludeOverLimit == true ? "true" : null),
+                ("include", filter is null ? null : string.Join(",",
+                    new[] { filter.IncludeAccounts ? "accounts" : null, filter.IncludeQueues ? "queues" : null }.OfType<string>()))),
             "listProfiles");
         return ProjectProviderResponse("listProfiles", response);
     }

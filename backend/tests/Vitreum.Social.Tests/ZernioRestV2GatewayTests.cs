@@ -788,6 +788,56 @@ public sealed class ZernioRestV2GatewayTests
         Assert.EndsWith("/automations/automation/dry-runs", f.Handler.Requests.Last().Url);
     }
 
+    [Fact]
+    public void FullConnectionSettingsKeepThemeFieldsAndExplicitFalse()
+    {
+        var f = CreateFixture();
+        const string settings = "{\"welcomeScreen\":{\"showByDefault\":false,\"brandName\":\"Vitreum\",\"logoUrl\":null,\"theme\":{\"heading\":\"Connect\",\"cornerRadius\":8}}}";
+        f.Handler.Enqueue(HttpStatusCode.OK, settings);
+        Assert.Equal(8, f.Gateway.ReadConnectionSettings().RequirePayload<InstagramProviderConnectionSettings>().WelcomeScreen.Theme?.CornerRadius);
+        f.Handler.Enqueue(HttpStatusCode.OK, settings);
+        f.Gateway.UpdateConnectionSettings(new() { WelcomeScreen = new() { ShowByDefault = false,
+            BrandName = "Vitreum", Theme = new() { Heading = "Connect", CornerRadius = 8 } } });
+        using var request = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.False(request.RootElement.GetProperty("welcomeScreen").GetProperty("showByDefault").GetBoolean());
+        Assert.Equal(8, request.RootElement.GetProperty("welcomeScreen").GetProperty("theme").GetProperty("cornerRadius").GetInt32());
+    }
+
+    [Fact]
+    public void OperatorProfileCreationCarriesIsolationIdentityAndRetentionSettings()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.Created, """{"id":"profile-1","name":"Vitreum","description":"Workspace","color":"#123456","timezone":"UTC","externalId":"tenant-1","isDefault":false,"contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-15T00:00:00Z","updatedAt":"2026-12-15T00:00:00Z"}""");
+        var profile = f.Gateway.CreateProfile(new InstagramProviderCreateProfileRequest { Name = "Vitreum", Description = "Workspace", Color = "#123456", Timezone = "UTC", ExternalId = "tenant-1", ContentRetention = new InstagramProviderCreateProfileRequestContentRetentionValue("all") }, "profile-command").RequirePayload<InstagramProviderProfile>();
+        Assert.Equal("tenant-1", profile.ExternalId);
+        Assert.Equal("profile-command", f.Handler.Requests.Last().IdempotencyKey);
+        using var body = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.Equal("all", body.RootElement.GetProperty("contentRetention").GetString());
+        Assert.Equal("tenant-1", body.RootElement.GetProperty("externalId").GetString());
+    }
+
+    [Fact]
+    public void OperatorConfigurationPaginationPreservesFiltersAndExpansion()
+    {
+        var f = CreateFixture();
+        const string empty = "{\"data\":[],\"pagination\":{\"nextCursor\":null,\"hasMore\":false}}";
+        f.Handler.Enqueue(HttpStatusCode.OK, empty);
+        f.Administration.ListProfiles(new("opaque cursor", 10), new(Name: "Workspace", ExternalId: "tenant-1", IncludeOverLimit: true, IncludeAccounts: true, IncludeQueues: true));
+        var url = new Uri(f.Handler.Requests.Last().Url).AbsoluteUri;
+        Assert.Contains("name=Workspace", url);
+        Assert.Contains("externalId=tenant-1", url);
+        Assert.Contains("includeOverLimit=true", url);
+        Assert.Contains("include=accounts%2Cqueues", url);
+        f.Handler.Enqueue(HttpStatusCode.OK, empty);
+        f.Gateway.ListConnectionDomains(new("domain cursor", 5));
+        Assert.Contains("limit=5", f.Handler.Requests.Last().Url);
+        Assert.Contains("cursor=domain%20cursor", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"data\":[],\"pagination\":{\"nextCursor\":null,\"hasMore\":false},\"meta\":{\"platforms\":[]}}");
+        f.Gateway.ListOAuthApps(new SocialPageRequest("app cursor", 7));
+        Assert.Contains("limit=7", f.Handler.Requests.Last().Url);
+        Assert.Contains("cursor=app%20cursor", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
+    }
+
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
     {
         var configuration = BuildConfiguration(overrides);

@@ -67,9 +67,10 @@ public static class SocialProviderReportCommand
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
         for (var index = 2; index < arguments.Length; index += 2)
         {
-            if (arguments[0] != "spend" || index + 1 == arguments.Length ||
-                arguments[index] is not ("--period" or "--fromDate" or "--toDate" or "--granularity" or
+            if (index + 1 == arguments.Length ||
+                !(arguments[0] == "spend" && arguments[index] is ("--period" or "--fromDate" or "--toDate" or "--granularity" or
                     "--groupBy" or "--profileId" or "--externalId" or "--accountId") ||
+                  arguments[0] == "usage" && arguments[index] is ("--profileId" or "--externalId" or "--reconcile" or "--include")) ||
                 string.IsNullOrWhiteSpace(arguments[index + 1]) || arguments[index + 1].Length > 255 ||
                 !fields.TryAdd(arguments[index][2..], arguments[index + 1]))
                 throw new ArgumentException("Invalid or repeated report field.");
@@ -77,7 +78,8 @@ public static class SocialProviderReportCommand
         if (fields.TryGetValue("period", out var period) && period is not ("current" or "previous") ||
             fields.TryGetValue("granularity", out var granularity) && granularity is not ("day" or "month" or "total") ||
             fields.TryGetValue("groupBy", out var grouping) && grouping is not ("profile" or "account") ||
-            AttributionFields.Count(fields.ContainsKey) > 1)
+            AttributionFields.Count(fields.ContainsKey) > 1 ||
+            fields.TryGetValue("reconcile", out var reconcile) && reconcile is not ("true" or "false"))
             throw new ArgumentException("Invalid report scope.");
         var hasFrom = fields.TryGetValue("fromDate", out var fromText);
         var hasTo = fields.TryGetValue("toDate", out var toText);
