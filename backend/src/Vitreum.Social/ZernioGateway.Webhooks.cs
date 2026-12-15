@@ -9,6 +9,13 @@ internal partial interface IZernioGateway
     InstagramProviderResult UpdateWebhook(string webhookId, InstagramProviderUpdateWebhookRequest request);
     InstagramProviderResult DeleteWebhook(string webhookId);
     InstagramProviderResult GetWebhookCredentials(string webhookId);
+    InstagramProviderResult CreateWebhookTest(string webhookId, InstagramProviderCreateWebhookTestRequest request);
+    InstagramProviderResult CreateWebhookRedelivery(string webhookId, string deliveryId, string commandIdentity);
+    InstagramProviderResult ListTeamWebhookDeliveries(SocialPageRequest page, ZernioWebhookDeliveryFilter? filter = null);
+    InstagramProviderResult ListWebhookDeliveries(string webhookId, SocialPageRequest page, ZernioWebhookDeliveryFilter? filter = null);
+    InstagramProviderResult GetAutomationSettings();
+    InstagramProviderResult UpdateAutomationSettings(bool commentLinkTrackingEnabled);
+
 }
 
 internal sealed partial class ZernioRestV2Gateway
@@ -71,9 +78,75 @@ internal sealed partial class ZernioRestV2Gateway
         return ProjectProviderResponse("getWebhookCredentials", response);
     }
 
+    // Zernio: createWebhookTest — POST /webhooks/{webhookId}/tests. Sends one signed test, without retries.
+    // Use: operator ingress diagnostics. v2 always sends webhook.test; delivered=false is a failed delivery even with HTTP 200.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=createWebhookTest
+    public InstagramProviderResult CreateWebhookTest(string webhookId, InstagramProviderCreateWebhookTestRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return ProjectProviderResponse("createWebhookTest", _client.Send<System.Text.Json.JsonElement>(HttpMethod.Post,
+            $"/webhooks/{OperatorResourceId(webhookId)}/tests", "createWebhookTest", request));
+    }
+
+    // Zernio: createWebhookRedelivery — POST /webhooks/{webhookId}/deliveries/{deliveryId}/redeliveries.
+    // Use: replay a retained failed delivery after repair; identity includes both webhook and delivery, plus a stable retry key.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=createWebhookRedelivery
+    public InstagramProviderResult CreateWebhookRedelivery(string webhookId, string deliveryId, string commandIdentity)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(commandIdentity);
+        return ProjectProviderResponse("createWebhookRedelivery", _client.Send<System.Text.Json.JsonElement>(HttpMethod.Post,
+            $"/webhooks/{OperatorResourceId(webhookId)}/deliveries/{OperatorResourceId(deliveryId)}/redeliveries",
+            "createWebhookRedelivery", idempotencyKey: commandIdentity));
+    }
+
+    // Zernio: listTeamWebhookDeliveries — GET /webhook-deliveries. Reads team-wide attempts, filters and optional payloads.
+    // Use: authorized owner/admin ingress recovery; 30-day maximum window, restricted keys omit inaccessible groups.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=listTeamWebhookDeliveries
+    public InstagramProviderResult ListTeamWebhookDeliveries(SocialPageRequest page, ZernioWebhookDeliveryFilter? filter = null) =>
+        ReadWebhookDeliveries("/webhook-deliveries", "listTeamWebhookDeliveries", page, filter, 30);
+
+    // Zernio: listWebhookDeliveries — GET /webhooks/{webhookId}/deliveries. Reads one subscription's attempts.
+    // Use: authorized owner/admin repair evidence; 7-day maximum query window, retain the same filters with the cursor.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=listWebhookDeliveries
+    public InstagramProviderResult ListWebhookDeliveries(string webhookId, SocialPageRequest page, ZernioWebhookDeliveryFilter? filter = null)
+    {
+        if (filter?.WebhookId is not null) throw new ArgumentException("Webhook filter belongs to the team-wide read.");
+        return ReadWebhookDeliveries($"/webhooks/{OperatorResourceId(webhookId)}/deliveries", "listWebhookDeliveries", page, filter, 7);
+    }
+
+    // Zernio: getAutomationSettings — GET /automations/settings. Reads comment DM link-click tracking policy.
+    // Use: workspace automation diagnostics; team/workspace credential determines the settings scope.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=getAutomationSettings
+    public InstagramProviderResult GetAutomationSettings() => ProjectProviderResponse("getAutomationSettings",
+        _client.Send<System.Text.Json.JsonElement>(HttpMethod.Get, "/automations/settings", "getAutomationSettings"));
+
+    // Zernio: updateAutomationSettings — PATCH /automations/settings. Toggles tracked redirects in comment automation DMs.
+    // Use: explicit owner/admin automation policy changes; does not send a message or rewrite existing messages.
+    // Ref: https://zernio.com/openapi-v2.json — operationId=updateAutomationSettings
+    public InstagramProviderResult UpdateAutomationSettings(bool commentLinkTrackingEnabled) => ProjectProviderResponse("updateAutomationSettings",
+        _client.Send<System.Text.Json.JsonElement>(HttpMethod.Patch, "/automations/settings", "updateAutomationSettings",
+            new InstagramProviderUpdateAutomationSettingsRequest { CommentLinkTrackingEnabled = commentLinkTrackingEnabled }));
+
+    private InstagramProviderResult ReadWebhookDeliveries(string path, string operation, SocialPageRequest page,
+        ZernioWebhookDeliveryFilter? filter, int maximumDays)
+    {
+        page.Validate();
+        filter ??= new();
+        if (filter.Status is not (null or "success" or "failed") || filter.Event?.Length > 100 || filter.EventId?.Length > 200 ||
+            filter.From is { } from && filter.To is { } to && (to <= from || to - from > TimeSpan.FromDays(maximumDays)))
+            throw new ArgumentException("Invalid webhook delivery filter or retention window.");
+        var url = WithPage(path, page, ("fromDate", filter.From?.ToString("O")), ("toDate", filter.To?.ToString("O")),
+            ("status", filter.Status), ("event", filter.Event), ("eventId", filter.EventId),
+            ("include", filter.IncludePayload ? "payload" : null), ("webhookId", filter.WebhookId));
+        return ProjectProviderResponse(operation, _client.Send<System.Text.Json.JsonElement>(HttpMethod.Get, url, operation));
+    }
+
     private static string OperatorResourceId(string id)
     {
         if (string.IsNullOrWhiteSpace(id) || id.Length > 255) throw new ArgumentException("Invalid provider resource identifier.");
         return Uri.EscapeDataString(id);
     }
 }
+
+internal sealed record ZernioWebhookDeliveryFilter(DateTimeOffset? From = null, DateTimeOffset? To = null,
+    string? Status = null, string? Event = null, string? EventId = null, bool IncludePayload = false, string? WebhookId = null);

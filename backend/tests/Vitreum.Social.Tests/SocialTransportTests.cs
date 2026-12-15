@@ -16,7 +16,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.NotFound) { Content = new StringContent("{}") }
         };
-        handler.Respond = request => request.RequestUri!.AbsolutePath.EndsWith("/conversations/owned-thread")
+        handler.Respond = request => request.RequestUri!.AbsolutePath.EndsWith("/conversations/owned-thread", StringComparison.Ordinal)
             ? new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"owned-thread\",\"accountId\":\"mine\",\"platform\":\"instagram\"}") }
             : new(HttpStatusCode.NotFound) { Content = new StringContent("{}") };
         InstagramRead request = kind switch

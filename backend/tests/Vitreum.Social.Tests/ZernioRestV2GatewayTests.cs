@@ -624,6 +624,58 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Null(f.Handler.Requests.Last().Body);
     }
 
+    [Fact]
+    public void OperatorWebhookDiagnosticsRetainFailureAndRedeliveryIdentity()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"webhookId\":\"hook\",\"event\":\"webhook.test\",\"delivered\":false}");
+        Assert.False(f.Gateway.CreateWebhookTest("hook", new()).RequirePayload<InstagramProviderWebhookTest>().Delivered);
+        f.Handler.Enqueue(HttpStatusCode.Created, "{\"deliveryId\":\"new-delivery\",\"eventId\":\"original-event\"}");
+        var replay = f.Gateway.CreateWebhookRedelivery("hook/a", "delivery/b", "repair-identity")
+            .RequirePayload<InstagramProviderCreateWebhookRedeliveryResponse>();
+        Assert.Equal("original-event", replay.EventId);
+        Assert.EndsWith("/webhooks/hook%2Fa/deliveries/delivery%2Fb/redeliveries", f.Handler.Requests.Last().Url);
+        Assert.Equal("repair-identity", f.Handler.Requests.Last().IdempotencyKey);
+        Assert.Throws<ArgumentException>(() => f.Gateway.CreateWebhookRedelivery("hook", "delivery", ""));
+        Assert.Equal(2, f.Handler.Requests.Count);
+    }
+
+    [Fact]
+    public void OperatorDeliveryReadsKeepFiltersWithCursorAndEnforceDifferentRetentionWindows()
+    {
+        var f = CreateFixture();
+        var from = DateTimeOffset.Parse("2026-12-01T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        var filter = new ZernioWebhookDeliveryFilter(from, from.AddDays(10), "failed", "message.received",
+            "event & original", IncludePayload: true, WebhookId: "hook");
+        const string page = "{\"data\":[],\"pagination\":{\"nextCursor\":null,\"hasMore\":false}}";
+        f.Handler.Enqueue(HttpStatusCode.OK, page);
+        f.Gateway.ListTeamWebhookDeliveries(new("opaque cursor", 10), filter);
+        var request = f.Handler.Requests.Last();
+        Assert.Contains("eventId=event%20%26%20original", request.Url);
+        Assert.Contains("cursor=opaque%20cursor", request.Url);
+        Assert.Contains("include=payload", request.Url);
+        Assert.Contains("webhookId=hook", request.Url);
+        Assert.Throws<ArgumentException>(() => f.Gateway.ListWebhookDeliveries("hook", new(), filter));
+        Assert.Throws<ArgumentException>(() => f.Gateway.ListWebhookDeliveries("hook", new(), filter with { WebhookId = null }));
+        Assert.Throws<ArgumentException>(() => f.Gateway.ListTeamWebhookDeliveries(new(), filter with { To = from.AddDays(31) }));
+        f.Handler.Enqueue(HttpStatusCode.OK, page);
+        f.Gateway.ListWebhookDeliveries("hook", new(), filter with { WebhookId = null, To = from.AddDays(2) });
+        Assert.EndsWith("/webhooks/hook/deliveries", new Uri(f.Handler.Requests.Last().Url).AbsolutePath.Replace("/v2", "", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OperatorAutomationTrackingSettingsPreserveExplicitFalse()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"commentLinkTrackingEnabled\":true}");
+        Assert.True(f.Gateway.GetAutomationSettings().RequirePayload<InstagramProviderAutomationSettings>().CommentLinkTrackingEnabled);
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"commentLinkTrackingEnabled\":false}");
+        Assert.False(f.Gateway.UpdateAutomationSettings(false).RequirePayload<InstagramProviderAutomationSettings>().CommentLinkTrackingEnabled);
+        using var request = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.False(request.RootElement.GetProperty("commentLinkTrackingEnabled").GetBoolean());
+        Assert.Equal(HttpMethod.Patch, f.Handler.Requests.Last().Method);
+    }
+
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
     {
         var configuration = BuildConfiguration(overrides);
