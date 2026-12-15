@@ -3,6 +3,11 @@ internal static class ZernioOperationCosts
 {
     internal static int Get(string operation) => operation switch
     {
+        "createAccountLeadForm" => 5,
+        "createLeadFormTestLead" => 3,
+        "listAutomationTemplates" => 1,
+        "getAutomationTemplate" => 1,
+        "getAutomationDryRunSample" => 1,
         "createBusinessPartner" => 3,
         "listBusinessPartners" => 1,
         "listBusinesses" => 1,

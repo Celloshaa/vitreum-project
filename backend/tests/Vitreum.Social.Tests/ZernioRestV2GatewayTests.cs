@@ -710,13 +710,82 @@ public sealed class ZernioRestV2GatewayTests
         var f = CreateFixture();
         const string job = "{\"id\":\"disconnect-job\",\"type\":\"account_disconnect\",\"status\":\"queued\",\"progress\":{\"done\":0,\"total\":1},\"result\":null,\"errors\":[]}";
         f.Handler.Enqueue(HttpStatusCode.Accepted, job);
-        Assert.Equal("disconnect-job", f.Gateway.DisconnectAccountWithReceipt("account", purge: true)
+        Assert.Equal("disconnect-job", f.Gateway.DisconnectAccountWithReceipt("account", "disconnect-command", purge: true)
             .RequirePayload<InstagramProviderAccountDisconnectJob>().Id);
         Assert.EndsWith("/accounts/account?purge=true", f.Handler.Requests.Last().Url);
+        Assert.Equal("disconnect-command", f.Handler.Requests.Last().IdempotencyKey);
         f.Handler.Enqueue(HttpStatusCode.NotFound, "{\"error\":\"account_not_found\"}");
         f.Gateway.DisconnectAccount("account");
         f.Handler.Enqueue(HttpStatusCode.NotFound, "{\"error\":\"account_not_found\"}");
-        Assert.Throws<ZernioGatewayException>(() => f.Gateway.DisconnectAccountWithReceipt("account", purge: true));
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.DisconnectAccountWithReceipt("account", "disconnect-command", purge: true));
+    }
+
+    [Fact]
+    public void InstagramLeadFormCreationPreservesMetaOptionsAndCommandIdentity()
+    {
+        var f = CreateFixture();
+        var request = new InstagramProviderLeadFormRequestOption1
+        {
+            Platform = "meta", Name = "Instagram enquiries", PrivacyPolicyUrl = "https://example.test/privacy", PageId = "123",
+            Questions = [new() { Type = "EMAIL", Key = "email", InlineContext = "Work email" }],
+            ShouldEnforceWorkEmail = true, IsOptimizedForQuality = false,
+            ContextCard = new() { Title = "Enquiries", Style = new InstagramProviderLeadFormRequestOption1ContextCardStyleValue("PARAGRAPH_STYLE"), Content = ["Details"] },
+            CustomDisclaimer = new() { Title = "Consent", Body = "Contact permission", Checkboxes = [new() { Key = "consent", Text = "Contact me", IsRequired = true, IsCheckedByDefault = false }] }
+        };
+        f.Handler.Enqueue(HttpStatusCode.Created, "{\"id\":\"form-1\",\"name\":\"Instagram enquiries\",\"platform\":\"meta\",\"pageId\":\"123\",\"adAccountId\":null}");
+        var form = f.Gateway.CreateAccountLeadForm("instagram-account", request, "form-command").RequirePayload<InstagramProviderCreateAccountLeadFormResponseUnion>().Option1;
+        Assert.Equal("form-1", form?.Id);
+        var sent = Assert.Single(f.Handler.Requests);
+        Assert.EndsWith("/accounts/instagram-account/lead-forms?stage=false", sent.Url);
+        Assert.Equal("form-command", sent.IdempotencyKey);
+        using var body = JsonDocument.Parse(sent.Body!);
+        Assert.False(body.RootElement.GetProperty("isOptimizedForQuality").GetBoolean());
+        Assert.Equal("Work email", body.RootElement.GetProperty("questions")[0].GetProperty("inline_context").GetString());
+        Assert.False(body.RootElement.GetProperty("customDisclaimer").GetProperty("checkboxes")[0].GetProperty("isCheckedByDefault").GetBoolean());
+        f.Handler.Enqueue(HttpStatusCode.Created, "{\"id\":\"form-1\",\"name\":\"Instagram enquiries\",\"platform\":\"linkedin\",\"pageId\":null,\"adAccountId\":\"foreign\"}");
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.CreateAccountLeadForm("instagram-account", request, "wrong-platform"));
+    }
+
+    [Fact]
+    public void LeadFormSampleLeadRequiresMatchingFormAndRetainsAnswerValues()
+    {
+        var f = CreateFixture();
+        var request = new InstagramProviderCreateLeadFormTestLeadRequest
+        {
+            AccountId = "instagram-account", FieldData = [new() { Name = "email", Values = ["qa@example.test"] }]
+        };
+        f.Handler.Enqueue(HttpStatusCode.Created, "{\"id\":\"test-lead\",\"formId\":\"form-1\"}");
+        Assert.Equal("test-lead", f.Gateway.CreateLeadFormTestLead("form-1", request, "lead-command").RequirePayload<InstagramProviderCreateLeadFormTestLeadResponse>().Id);
+        Assert.Equal("lead-command", f.Handler.Requests.Last().IdempotencyKey);
+        using var body = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
+        Assert.Equal("instagram-account", body.RootElement.GetProperty("accountId").GetString());
+        Assert.Equal("qa@example.test", body.RootElement.GetProperty("fieldData")[0].GetProperty("values")[0].GetString());
+        f.Handler.Enqueue(HttpStatusCode.Created, "{\"id\":\"test-lead\",\"formId\":\"foreign-form\"}");
+        Assert.Throws<ZernioGatewayException>(() => f.Gateway.CreateLeadFormTestLead("form-1", request, "mismatch"));
+        Assert.Throws<ArgumentException>(() => f.Gateway.CreateLeadFormTestLead("form-1", new() { AccountId = "instagram-account", FieldData = [] }, "invalid"));
+        Assert.Equal(2, f.Handler.Requests.Count);
+    }
+
+    [Fact]
+    public void AutomationQualificationReadsAndDryRunsRetainProviderDecisionsWithoutExecutingSteps()
+    {
+        var f = CreateFixture();
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"schema\":{\"type\":\"object\"},\"triggers\":[]}");
+        Assert.Equal("object", f.Gateway.GetAutomationCatalog().RequirePayload<InstagramProviderAutomationCatalog>().Schema.GetProperty("type").GetString());
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"data\":[],\"pagination\":{\"nextCursor\":\"next\",\"hasMore\":true}}");
+        Assert.True(f.Gateway.ListAutomationTemplates(new("cursor value", 10), providerTemplates: true).RequirePayload<InstagramProviderListAutomationTemplatesResponse>().Pagination.HasMore);
+        Assert.Contains("cursor=cursor%20value", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
+        Assert.Contains("source=zernio", f.Handler.Requests.Last().Url);
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"id\":\"comment-keyword-dm\",\"name\":\"Comment\",\"description\":\"Instagram comment\",\"publisher\":{\"type\":\"zernio\"},\"version\":1,\"inputs\":[],\"automations\":[]}");
+        Assert.Equal("comment-keyword-dm", f.Gateway.GetAutomationTemplate("comment-keyword-dm").RequirePayload<InstagramProviderAutomationTemplate>().Id);
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"kind\":\"comment\",\"sample\":{\"description\":\"Keyword comment\",\"event\":{\"text\":\"price\"}}}");
+        var sample = f.Gateway.GetAutomationDryRunSample("automation").RequirePayload<InstagramProviderGetAutomationDryRunSampleResponse>();
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"decision\":{\"wouldRun\":false,\"reason\":\"paused\",\"matched\":[],\"plannedSteps\":[]}}");
+        var decision = f.Gateway.CreateAutomationDryRun("automation", new() { Event = sample.Sample.Event }).RequirePayload<InstagramProviderCreateAutomationDryRunResponse>().Decision;
+        Assert.False(decision.WouldRun);
+        Assert.Equal("paused", decision.Reason);
+        Assert.Single(f.Handler.Requests, request => request.Method == HttpMethod.Post);
+        Assert.EndsWith("/automations/automation/dry-runs", f.Handler.Requests.Last().Url);
     }
 
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)

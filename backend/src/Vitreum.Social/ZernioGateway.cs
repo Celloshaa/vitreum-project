@@ -169,7 +169,7 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
     {
         try
         {
-            DisconnectAccountWithReceipt(accountId);
+            DisconnectAccountWithReceipt(accountId, $"vitreum-disconnect:{Guid.NewGuid():N}");
         }
         catch (ZernioGatewayException exception) when (exception.StatusCode == HttpStatusCode.NotFound)
         {
