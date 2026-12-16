@@ -11229,6 +11229,9 @@ public sealed class InstagramProviderBlueskyPostLeg : InstagramProviderObject
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -17768,6 +17771,9 @@ public sealed class InstagramProviderDiscordPostLeg : InstagramProviderObject
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -18271,6 +18277,9 @@ public sealed class InstagramProviderFacebookPostLeg : InstagramProviderObject
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
 
     [JsonPropertyName("profileId")]
     [JsonRequired]
@@ -19016,6 +19025,9 @@ public sealed class InstagramProviderGooglebusinessPostLeg : InstagramProviderOb
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -19711,6 +19723,9 @@ public sealed class InstagramProviderInstagramPostLeg : InstagramProviderObject
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -20304,6 +20319,9 @@ public sealed class InstagramProviderLinkedinPostLeg : InstagramProviderObject
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
 
     [JsonPropertyName("profileId")]
     [JsonRequired]
@@ -23448,6 +23466,9 @@ public sealed class InstagramProviderPinterestPostLeg : InstagramProviderObject
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -26311,6 +26332,9 @@ public sealed class InstagramProviderRedditPostLeg : InstagramProviderObject
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -27165,6 +27189,9 @@ public sealed class InstagramProviderSlackPostLeg : InstagramProviderObject
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -27352,6 +27379,9 @@ public sealed class InstagramProviderSnapchatPostLeg : InstagramProviderObject
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
 
     [JsonPropertyName("profileId")]
     [JsonRequired]
@@ -28042,6 +28072,9 @@ public sealed class InstagramProviderTelegramPostLeg : InstagramProviderObject
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -28271,6 +28304,9 @@ public sealed class InstagramProviderThreadsPostLeg : InstagramProviderObject
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
 
     [JsonPropertyName("profileId")]
     [JsonRequired]
@@ -28552,6 +28588,9 @@ public sealed class InstagramProviderTiktokPostLeg : InstagramProviderObject
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
 
     [JsonPropertyName("profileId")]
     [JsonRequired]
@@ -29166,6 +29205,9 @@ public sealed class InstagramProviderTwitterPostLeg : InstagramProviderObject
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
 
     [JsonPropertyName("profileId")]
     [JsonRequired]
@@ -30898,6 +30940,9 @@ public sealed class InstagramProviderWhatsappPostLeg : InstagramProviderObject
     [JsonRequired]
     public string AccountId { get; init; } = default!;
 
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
+
     [JsonPropertyName("profileId")]
     [JsonRequired]
     public string? ProfileId { get; init; }
@@ -31327,6 +31372,9 @@ public sealed class InstagramProviderYoutubePostLeg : InstagramProviderObject
     [JsonPropertyName("accountId")]
     [JsonRequired]
     public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    public string? Username { get; init; }
 
     [JsonPropertyName("profileId")]
     [JsonRequired]
