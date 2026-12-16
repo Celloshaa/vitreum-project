@@ -67,7 +67,8 @@ public sealed class InstagramCommentsController(
                 return StatusCode(503);
             return new SocialPage<InstagramCommentRow>(page.Data.Select(item =>
                 new InstagramCommentRow(item.Id, item.Message, item.CreatedTime, item.FromValue.Username ?? item.FromValue.Name,
-                    item.ReplyCount, item.IsHidden, item.CanReply, item.CanHide, item.CanDelete, item.CanLike, item.IsLiked)).ToArray(),
+                    item.ReplyCount, item.IsHidden ?? false, item.CanReply ?? false, item.CanHide ?? false,
+                    item.CanDelete ?? false, item.CanLike ?? false, item.IsLiked ?? false)).ToArray(),
                 page.Pagination.HasMore ? page.Pagination.NextCursor : null);
         }
         catch (SocialProviderException error)

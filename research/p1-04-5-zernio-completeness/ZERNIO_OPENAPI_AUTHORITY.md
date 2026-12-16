@@ -3,14 +3,14 @@
 ## Current authority snapshot
 
 - OpenAPI URL: `https://zernio.com/openapi-v2.json`
-- API version: `2.20261212.171027`
-- Retrieval time: `2026-12-12T17:51:51Z`
-- SHA-256: `c9b96ade33cbe288dcb49810ccf218468a407a3315add3a19b5ad7394019bea0`
+- API version: `2.20261216.131309`
+- Retrieval time: `2026-12-16T13:16:20Z`
+- SHA-256: `ea462f96ea2ad4be8acdb149d43b0bd0d54c388ae39633fe9d0c6e1fa9a5381c`
 - Server: `https://api.zernio.com/v2`
-- Live operation count: **1262**
-- Live path count: **897**
-- Reviewed Instagram Social operations: **136**
-- Explicitly reviewed/excluded operations: **65**
+- Live operation count: **1292**
+- Live path count: **921**
+- Reviewed Instagram Social operations: **170**
+- Explicitly reviewed/excluded operations: **64**
 
 The reviewed manifest is
 `research/p1-04-5-zernio-completeness/zernio_instagram_operation_manifest.json`.
@@ -73,6 +73,17 @@ The exact hosted refresh on `2.20261212.171027` reports **no method/path/operati
 `getAd` remains explicitly excluded because Paid Ads is outside the P1-04.5 Instagram Social operating-plane scope. The resulting reviewed surface is **136 included operations** with **65 explicit exclusions**.
 
 The provider changed selected schema metadata/closures without changing the emitted Vitreum C# type surface. `ZERNIO_FULL_PROJECTION_COVERAGE.json` therefore refreshes the current schema and closure hashes while `ZernioProviderModels.Generated.cs` remains byte-identical.
+
+### 2026-12-16 live refresh
+
+The provider revision `2.20261216.131309` / SHA-256 `ea462f96ea2ad4be8acdb149d43b0bd0d54c388ae39633fe9d0c6e1fa9a5381c` contains 1292 live operations across 921 paths. Two new Ads-tagged operations were detected and explicitly excluded from the Instagram Social surface:
+
+- `createAdAccountRfPrediction` — `POST /ad-accounts/{adAccountId}/rf-predictions`
+- `listPartnershipContent` — `GET /accounts/{accountId}/partnership-content`
+
+Both are Paid Ads/add-on capabilities and are recorded as deferred outside the connected-Instagram-account implementation scope. All curated Social operation method/path tuples remained unchanged.
+
+The reviewed request/response projection regenerated `ZernioProviderModels.Generated.cs` and `ZERNIO_FULL_PROJECTION_COVERAGE.json` for additive provider schema fields (including creative-test job variants, automation-run workflow/start details, additional CommentedPost/PostDeleteFilters/WebhookTest fields, and additional createWebhookTest event values). Newly optional `InstagramProviderComment` flags/replies are defaulted safely at the two existing consumer boundaries. Both `ops/verification/zernio_v2_contract_drift.py` and `ops/verification/zernio_v2_projection.py` now exclude documentation-only schema prose/examples from semantic hashes so provider wording edits are reported as revision churn rather than false contract drift.
 
 ## Relevant semantic/prerequisite findings
 
