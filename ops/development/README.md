@@ -5,6 +5,7 @@ This directory defines the target-side activation contract for the isolated Deve
 ## Environment
 
 - current public Development/Test hostname: `https://vitreum-dev.7x0.ir`
+- hosted Instagram connect domain: `connect.vitreum-dev.7x0.ir` (`ZERNIO_CONNECT_DOMAIN`; must exist in Zernio as an active, ownership-verified, connect-enabled custom domain with its DNS CNAME/TXT records)
 - `7x0.ir` is test/development infrastructure only; it is not the Production product domain. Production will use a different domain supplied through environment/provider configuration.
 - source branch: `dev`
 - Development state root: `/var/lib/developer/runtime/vitreum-development`
