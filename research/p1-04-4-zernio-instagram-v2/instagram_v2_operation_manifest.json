@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "openapi": {
     "url": "https://zernio.com/openapi-v2.json",
-    "apiVersion": "2.20261216.131309",
+    "apiVersion": "2.20261216.142720",
     "server": "https://api.zernio.com/v2",
-    "sha256": "ea462f96ea2ad4be8acdb149d43b0bd0d54c388ae39633fe9d0c6e1fa9a5381c"
+    "sha256": "d5e9843fe439b3142cfcdcd2bcbc68ad321067d60c4aafd0e360f1570b8a944e"
   },
   "scope": "Instagram account operating plane only; provider-wide groups are deliberately curated, not mirrored.",
   "operations": [

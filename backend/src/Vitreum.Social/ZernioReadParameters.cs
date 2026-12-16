@@ -66,7 +66,7 @@ internal static class ZernioReadParameters
         "getWebhookCredentials" => [],
         "listTeamWebhookDeliveries" => ["limit", "cursor", "fromDate", "toDate", "status", "event", "eventId", "include", "webhookId"],
         "listWebhookDeliveries" => ["limit", "cursor", "fromDate", "toDate", "status", "event", "eventId", "include"],
-        "listPosts" => ["limit", "cursor", "status", "profileId", "accountId", "fromDate", "toDate", "externalId", "platform", "sort", "include"],
+        "listPosts" => ["limit", "cursor", "status", "profileId", "accountId", "fromDate", "toDate", "externalId", "platform", "sort", "include", "createdBy", "includeHidden", "fields"],
         "getPost" => ["include"],
         "getPostPoll" => ["accountId"],
         "getJob" => [],

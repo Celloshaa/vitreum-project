@@ -3,9 +3,9 @@
 ## Current authority snapshot
 
 - OpenAPI URL: `https://zernio.com/openapi-v2.json`
-- API version: `2.20261216.131309`
-- Retrieval time: `2026-12-16T13:16:20Z`
-- SHA-256: `ea462f96ea2ad4be8acdb149d43b0bd0d54c388ae39633fe9d0c6e1fa9a5381c`
+- API version: `2.20261216.142720`
+- Retrieval time: `2026-12-16T14:42:18Z`
+- SHA-256: `d5e9843fe439b3142cfcdcd2bcbc68ad321067d60c4aafd0e360f1570b8a944e`
 - Server: `https://api.zernio.com/v2`
 - Live operation count: **1292**
 - Live path count: **921**
@@ -14,6 +14,8 @@
 
 The reviewed manifest is
 `research/p1-04-5-zernio-completeness/zernio_instagram_operation_manifest.json`.
+
+Revision `2.20261216.142720` is a same-day additive refresh over `2.20261216.131309`: operation and path counts are unchanged, `listPosts` gained optional `createdBy`, `includeHidden` and `fields` query filters (wired into the typed operating request), deferred `listAdAccountAds` gained optional `accountId`, and the shared platform `PostLeg` response schemas gained `username` (including `instagramPostLeg`), which is regenerated into the typed projection.
 
 ## Authorities checked
 

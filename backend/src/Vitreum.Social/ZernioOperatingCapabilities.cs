@@ -727,6 +727,10 @@ internal sealed partial class ZernioOperatingPort
             query["sort"] = publishingPosts.OldestFirst ? "scheduled-asc" : "scheduled-desc";
             query["include"] = IncludeFields((publishingPosts.IncludeMetadata, "metadata"),
                 (publishingPosts.IncludePlatformOptions, "platformOptions"), (publishingPosts.IncludeTotal, "total"));
+            query["createdBy"] = publishingPosts.CreatedBy;
+            query["includeHidden"] = publishingPosts.IncludeHidden ? "true" : null;
+            query["fields"] = publishingPosts.Fields is { Count: > 0 }
+                ? string.Join(',', publishingPosts.Fields.Distinct(StringComparer.Ordinal)) : null;
         }
         if (request is PageUsers pageUsers) query["businessId"] = pageUsers.BusinessId;
         if (request is ConnectionAdAccounts adAccounts)

@@ -42,11 +42,24 @@ public sealed record Post(string PostId, bool IncludeMetadata = false, bool Incl
 public sealed record PostPoll(string PostId) : InstagramRead;
 public enum InstagramPostStatus { Draft, PendingApproval, Scheduled, Publishing, Published, Partial, Failed, Cancelled }
 public sealed record Posts(InstagramPostStatus? Status = null, DateTimeOffset? From = null, DateTimeOffset? To = null,
-    bool OldestFirst = false, bool IncludeMetadata = false, bool IncludePlatformOptions = false, bool IncludeTotal = false) : InstagramRead
+    bool OldestFirst = false, bool IncludeMetadata = false, bool IncludePlatformOptions = false, bool IncludeTotal = false,
+    string? CreatedBy = null, bool IncludeHidden = false, IReadOnlyList<string>? Fields = null) : InstagramRead
 {
-    public bool Valid() => (Status is null || Enum.IsDefined(Status.Value)) &&
-        !(From is { } from && To is { } to && from > to) &&
-        (Status is null || (From is { } start && To is { } end && end - start <= TimeSpan.FromDays(31)));
+    private static readonly HashSet<string> AvailableFields = new(StringComparer.Ordinal)
+    {
+        "id", "status", "title", "content", "contentNotRetained", "profileId", "createdBy", "queueId", "fromQueue",
+        "externalId", "scheduledFor", "timezone", "visibility", "tags", "hashtags", "mentions", "mediaItems",
+        "platforms", "recycling", "recycledFromPostId", "createdAt", "updatedAt", "metadata"
+    };
+    public bool Valid()
+    {
+        var datesValid = !(From is { } from && To is { } to && from > to);
+        var bounded = From is { } start && To is { } end && end - start <= TimeSpan.FromDays(31);
+        return (Status is null || Enum.IsDefined(Status.Value)) && datesValid && (Status is null || bounded) &&
+            (CreatedBy is null || (!string.IsNullOrWhiteSpace(CreatedBy) && CreatedBy.Length <= 200 &&
+                From is not null && To is not null && bounded)) &&
+            (Fields is null || (Fields.Count <= AvailableFields.Count && Fields.All(AvailableFields.Contains)));
+    }
 }
 public sealed record ExternalPosts(bool IncludeTotal = false) : InstagramRead;
 public sealed record ExternalPostsSyncStatus(string JobId) : InstagramRead;
