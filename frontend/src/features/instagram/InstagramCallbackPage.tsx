@@ -85,7 +85,8 @@ export default function InstagramCallbackPage() {
     );
   }
 
-  if (connectionId) {
+  const directComplete = !providerError && Boolean(providerProfileId && providerAccountId);
+  if (connectionId && !directComplete) {
     return (
       <main className="grid min-h-screen place-items-center px-4 py-12">
         <InstagramConnectionSession connectionId={connectionId} code={code} state={state} />
