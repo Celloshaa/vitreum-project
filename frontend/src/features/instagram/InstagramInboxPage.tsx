@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate } from "react-router";
 import {
   changeInstagramConversation, listInstagramInbox, listInstagramMessages, readInstagramInboxContact, removeInstagramInboxCopy,
   sendInstagramMessage, type InstagramInboxConversationAction, type InstagramInboxSend
 } from "@/api/instagramInbox";
 import { useInstagramStatus, useSession } from "@/api/queries";
+import { signedInInstagramGate } from "@/features/session/routeState";
+import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { InstagramConversationDetails } from "./InstagramConversationDetails";
@@ -181,7 +182,9 @@ function InstagramConversation({ id, archived, onClose }: {
 
 export default function InstagramInboxPage() {
   const session = useSession();
-  const status = useInstagramStatus();
+  const status = useInstagramStatus(Boolean(session.data?.authenticated));
+  const sessionState = readSessionState(session);
+  const connectionState = readInstagramStatusState(status);
   const [cursor, setCursor] = useState<string>();
   const [unread, setUnread] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -190,7 +193,7 @@ export default function InstagramInboxPage() {
   const [selected, setSelected] = useState<string>();
   const [selectedArchived, setSelectedArchived] = useState<boolean>();
   const [notice, setNotice] = useState<string>();
-  const connected = session.data?.authenticated === true && status.data?.state === "connected";
+  const connected = sessionState === "signed_in" && connectionState === "connected";
   const inbox = useQuery({
     queryKey: [...inboxKey, "threads", cursor, unread, archived, tags, oldestFirst],
     queryFn: () => listInstagramInbox(cursor, unread, archived, tags, oldestFirst),
@@ -198,10 +201,8 @@ export default function InstagramInboxPage() {
   });
   const nextCursor = inbox.data?.nextCursor;
 
-  if ((!session.isPending && !session.data?.authenticated) ||
-      (session.data?.authenticated && !status.isPending && !connected)) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  const gate = signedInInstagramGate(sessionState, connectionState);
+  if (gate) return gate;
 
   return <ProductShell instagramConnected={connected}>
     <h1 className="mb-4 text-3xl font-semibold">Instagram inbox</h1>

@@ -57,7 +57,7 @@ export function InstagramPostMetrics({ fieldClass, catalog, username }: {
       </select></label>}
       {account && <>
         <label>Origin<select name="origin" className={fieldClass}>
-          <option value="0">All posts</option><option value="1">Through Zernio</option><option value="2">Outside Zernio</option>
+          <option value="0">All posts</option><option value="1">Published through Vitreum</option><option value="2">Published outside Vitreum</option>
         </select></label>
         <label>Publication tags (comma-separated)<input name="tags" maxLength={4020} className={fieldClass} /></label>
         <label>Post sort<select name="sort" className={fieldClass}><option value="">Newest first</option>

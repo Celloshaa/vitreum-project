@@ -14,7 +14,7 @@ public sealed class ZernioRestV2GatewayTests
     {
         const string post = """
             {"id":"editable","status":"draft","title":null,"content":"Updated caption","contentNotRetained":false,
-             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"original-command",
+             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"queuedFromProfile":null,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"original-command",
              "scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],
              "mediaItems":[],"platforms":[{"id":"destination","accountId":"mine","profileId":"profile","status":"pending",
              "scheduledFor":null,"publishedAt":null,"platformPostId":null,"platformPostUrl":null,"customContent":null,
@@ -80,7 +80,7 @@ public sealed class ZernioRestV2GatewayTests
         fixture.Handler.Enqueue(HttpStatusCode.OK,
             """{"welcomeScreen":{"showByDefault":true,"brandName":"Vitreum","logoUrl":"https://vitreum.7x0.ir/logo.svg"}}""");
         fixture.Handler.Enqueue(HttpStatusCode.Created,
-            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=test"}""");
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=test"}""");
 
         var url = fixture.Gateway.GetInstagramAuthorizationUrl(
             "profile-1",
@@ -133,7 +133,7 @@ public sealed class ZernioRestV2GatewayTests
         fixture.Handler.Enqueue(HttpStatusCode.OK,
             """{"welcomeScreen":{"showByDefault":false,"brandName":"Vitreum","logoUrl":null}}""");
         fixture.Handler.Enqueue(HttpStatusCode.Created,
-            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=reconnect"}""");
+            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=reconnect"}""");
 
         _ = fixture.Gateway.GetInstagramAuthorizationUrl(
             "profile-1",
@@ -157,7 +157,7 @@ public sealed class ZernioRestV2GatewayTests
         fixture.Handler.Enqueue(HttpStatusCode.OK,
             """{"welcomeScreen":{"showByDefault":false,"brandName":"Vitreum","logoUrl":null}}""");
         fixture.Handler.Enqueue(HttpStatusCode.Created,
-            """{"id":"conn-fb","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.facebook.com/v25.0/dialog/oauth?client_id=test"}""");
+            """{"id":"conn-fb","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.facebook.com/v25.0/dialog/oauth?client_id=test"}""");
 
         _ = fixture.Gateway.GetInstagramAuthorizationUrl(
             "profile-1",
@@ -289,7 +289,7 @@ public sealed class ZernioRestV2GatewayTests
     {
         var fixture = CreateFixture();
         fixture.Handler.Enqueue(HttpStatusCode.OK,
-            """{"id":"conn-fb","platform":"instagram","profileId":"profile-1","status":"connected","accountIds":["account-1"],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":null}""");
+            """{"id":"conn-fb","platform":"instagram","profileId":"profile-1","status":"connected","accountIds":["account-1"],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":null}""");
 
         var result = fixture.Administration.CompleteConnection("conn-fb", ["page-option-1"]);
 
@@ -316,7 +316,7 @@ public sealed class ZernioRestV2GatewayTests
             """{"data":[{"id":"account-1","platform":"instagram","profileId":"profile-1","platformUserId":"ig-1","username":"vitreum","displayName":null,"profilePicture":null,"profileUrl":null,"status":"connected","parkedAt":null,"platformStatus":"active","parentAccountId":null,"isActive":true,"needsReconnection":false,"tokenExpiresAt":null,"isEnabled":true,"managedByZernio":true,"requestedScopeAreas":[],"oauthAppId":null,"rateLimitedUntil":null,"messagingRestriction":null,"xCapabilities":null,"xCapabilitiesAutoDisabled":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z"}],"pagination":{"nextCursor":null,"hasMore":false}}""");
         fixture.Handler.Enqueue(
             HttpStatusCode.Created,
-            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-11T00:00:00Z","expiresAt":"2026-12-11T01:00:00Z","authUrl":"https://connect.example/start","futureConnectionField":42}""");
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-11T00:00:00Z","expiresAt":"2026-12-11T01:00:00Z","authUrl":"https://connect.example/start","futureConnectionField":42}""");
 
         var profiles = fixture.Administration
             .ListProfiles(new SocialPageRequest("cursor-1", 25))
@@ -390,10 +390,10 @@ public sealed class ZernioRestV2GatewayTests
             """{"welcomeScreen":{"showByDefault":false,"brandName":"Vitreum","logoUrl":null}}""");
         fixture.Handler.Enqueue(
             HttpStatusCode.Created,
-            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=test"}""");
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=test"}""");
         fixture.Handler.Enqueue(
             HttpStatusCode.Created,
-            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=test"}""");
+            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=test"}""");
 
         var first = fixture.Gateway.GetInstagramAuthorizationUrl(
             "profile-1",
@@ -432,10 +432,10 @@ public sealed class ZernioRestV2GatewayTests
             """{"welcomeScreen":{"showByDefault":false,"brandName":"Vitreum","logoUrl":null}}""");
         fixture.Handler.Enqueue(
             HttpStatusCode.Created,
-            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=first"}""");
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=first"}""");
         fixture.Handler.Enqueue(
             HttpStatusCode.Created,
-            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=second"}""");
+            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=second"}""");
 
         var first = fixture.Gateway.GetInstagramAuthorizationUrl(
             "profile-1",
@@ -491,7 +491,7 @@ public sealed class ZernioRestV2GatewayTests
             """{"welcomeScreen":{"showByDefault":false,"brandName":"Vitreum","logoUrl":null}}""");
         fixture.Handler.Enqueue(
             HttpStatusCode.Created,
-            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://connect.vitreum.example/connect/1"}""");
+            """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"userProfile":null,"slackWorkspace":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://connect.vitreum.example/connect/1"}""");
 
         var error = Assert.Throws<ZernioGatewayException>(() =>
             fixture.Gateway.GetInstagramAuthorizationUrl(
@@ -544,6 +544,7 @@ public sealed class ZernioRestV2GatewayTests
             options = new[] { new { id = "option-1", name = "Instagram account", kind = "profile", detail = (string?)null,
                 pictureUrl = (string?)null, metadata = new { username = "vitreum_test", instagramAccountId = "ig-user", followers = 42, tasks = ConnectionTasks } } },
             error = status == "awaiting_selection" ? new { code = "options_truncated", message = "Choose an available account" } : null,
+            userProfile = (object?)null, slackWorkspace = (object?)null,
             createdAt = "2026-12-14T00:00:00Z", expiresAt = "2026-12-14T03:00:00Z", authUrl = "https://www.instagram.com/oauth/authorize?client_id=test"
         });
 

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Chip } from "@heroui/react";
-import { Navigate } from "react-router";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
 import { AppError } from "@/api/errors";
@@ -10,7 +9,10 @@ import {
   usePrepareInstagramConnect,
   useSession
 } from "@/api/queries";
+import { signedInGate } from "@/features/session/routeState";
+import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
+import { LoadingScreen } from "@/shared/LoadingState";
 import { ProductShell } from "@/shared/ProductShell";
 import { InstagramAccountHealth } from "@/features/instagram/InstagramAccountHealth";
 import { InstagramMetrics } from "@/features/instagram/InstagramMetrics";
@@ -35,15 +37,43 @@ export default function DashboardPage() {
   const prepare = usePrepareInstagramConnect();
   const disconnect = useDisconnectInstagram();
   const [localError, setLocalError] = useState<unknown>(null);
+  const sessionState = readSessionState(session);
+  const instagramState = readInstagramStatusState(instagram);
 
-  if (!session.isPending && !session.data?.authenticated) {
-    return <Navigate replace to="/" />;
+  const gate = signedInGate(sessionState);
+  if (gate) return gate;
+
+  if (instagramState === "loading") {
+    return <LoadingScreen message="Loading your Instagram connection…" />;
   }
 
-  const state = instagram.data?.state;
-  const connected = state === "connected";
-  const needsReconnect = state === "needs_reconnect";
-  const errorMessage = connectionMessage(localError ?? instagram.error ?? prepare.error ?? disconnect.error);
+  if (instagramState === "error") {
+    return (
+      <ProductShell instagramConnected={false}>
+        <div className="mx-auto max-w-xl">
+          <SurfaceCard>
+            <SurfaceCard.Header>
+              <div className="space-y-3 text-center">
+                <SurfaceCard.Title className="text-2xl">
+                  We couldn’t load your Instagram connection
+                </SurfaceCard.Title>
+                <SurfaceCard.Description className="mx-auto mt-2 max-w-md leading-6">
+                  Check your connection and try again.
+                </SurfaceCard.Description>
+              </div>
+            </SurfaceCard.Header>
+            <SurfaceCard.Content className="text-center">
+              <ActionButton onClick={() => void instagram.refetch()}>Try again</ActionButton>
+            </SurfaceCard.Content>
+          </SurfaceCard>
+        </div>
+      </ProductShell>
+    );
+  }
+
+  const connected = instagramState === "connected";
+  const needsReconnect = instagramState === "needs_reconnect";
+  const errorMessage = connectionMessage(localError ?? prepare.error ?? disconnect.error);
 
   async function startInstagramConnect() {
     setLocalError(null);
@@ -69,9 +99,7 @@ export default function DashboardPage() {
           <SurfaceCard.Header>
             <div className="w-full space-y-4 text-center">
               <div className="flex justify-center">
-                {instagram.isPending ? (
-                  <Chip color="warning" variant="soft">Checking your account</Chip>
-                ) : connected ? (
+                {connected ? (
                   <Chip color="success" variant="soft">Connected</Chip>
                 ) : needsReconnect ? (
                   <Chip color="warning" variant="soft">Reconnect needed</Chip>

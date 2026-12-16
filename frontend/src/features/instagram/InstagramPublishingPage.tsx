@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate } from "react-router";
 
 import {
   getInstagramReelSound,
@@ -18,6 +17,8 @@ import {
   type InstagramReelSound
 } from "@/api/instagramPublishing";
 import { useInstagramStatus, useSession } from "@/api/queries";
+import { signedInInstagramGate } from "@/features/session/routeState";
+import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
@@ -217,7 +218,9 @@ function InstagramPostReview({ postId }: { postId: string }) {
 export default function InstagramPublishingPage() {
   const session = useSession();
   const status = useInstagramStatus(Boolean(session.data?.authenticated));
-  const connected = status.data?.state === "connected";
+  const sessionState = readSessionState(session);
+  const connectionState = readInstagramStatusState(status);
+  const connected = connectionState === "connected";
   const [kind, setKind] = useState("feed");
   const [mode, setMode] = useState("draft");
   const [reelSound, setReelSound] = useState<InstagramReelSound>();
@@ -378,10 +381,8 @@ export default function InstagramPublishingPage() {
     }
   }
 
-  if ((!session.isPending && !session.data?.authenticated) ||
-    (session.data?.authenticated && !status.isPending && !connected)) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  const gate = signedInInstagramGate(sessionState, connectionState);
+  if (gate) return gate;
 
   return (
     <ProductShell instagramConnected={connected}>

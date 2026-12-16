@@ -1,7 +1,10 @@
 import { Link, Navigate } from "react-router";
 
 import { useSession } from "@/api/queries";
+import { LoadingScreen } from "@/shared/LoadingState";
 import { SurfaceCard } from "@/shared/SurfaceCard";
+
+import { readSessionState } from "./sessionState";
 
 function authMessage(sessionError: unknown) {
   const code = new URLSearchParams(window.location.search).get("auth_error");
@@ -27,8 +30,13 @@ function authMessage(sessionError: unknown) {
 
 export default function EntryPage() {
   const session = useSession();
+  const sessionState = readSessionState(session);
 
-  if (session.data?.authenticated) {
+  if (sessionState === "loading") {
+    return <LoadingScreen />;
+  }
+
+  if (sessionState === "signed_in") {
     return <Navigate replace to="/dashboard" />;
   }
 

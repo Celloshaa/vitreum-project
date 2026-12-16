@@ -1,6 +1,6 @@
 import { Chip } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import {
   useAdvancedViewerStatus,
@@ -9,7 +9,10 @@ import {
   useStartAdvancedViewer,
   useStopAdvancedViewer
 } from "@/api/queries";
+import { signedInInstagramGate } from "@/features/session/routeState";
+import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
+import { LoadingScreen } from "@/shared/LoadingState";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
@@ -57,8 +60,10 @@ export default function AdvancedPage() {
   const navigate = useNavigate();
   const session = useSession();
   const instagram = useInstagramStatus(Boolean(session.data?.authenticated));
-  const officialReady = instagram.data?.state === "connected";
-  const viewer = useAdvancedViewerStatus(Boolean(session.data?.authenticated && officialReady));
+  const sessionState = readSessionState(session);
+  const connectionState = readInstagramStatusState(instagram);
+  const officialReady = connectionState === "connected";
+  const viewer = useAdvancedViewerStatus(Boolean(sessionState === "signed_in" && officialReady));
   const startViewer = useStartAdvancedViewer();
   const stopViewer = useStopAdvancedViewer();
 
@@ -98,12 +103,11 @@ export default function AdvancedPage() {
     setSuccessDismissed(true);
   };
 
-  if (!session.isPending && !session.data?.authenticated) {
-    return <Navigate replace to="/" />;
-  }
+  const gate = signedInInstagramGate(sessionState, connectionState);
+  if (gate) return gate;
 
-  if (!instagram.isPending && !officialReady) {
-    return <Navigate replace to="/dashboard" />;
+  if (viewer.isPending) {
+    return <LoadingScreen message="Loading Advanced Interaction…" />;
   }
 
   if (showSuccessHandoff) {

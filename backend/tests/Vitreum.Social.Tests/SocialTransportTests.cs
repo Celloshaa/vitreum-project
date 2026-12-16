@@ -264,7 +264,7 @@ public sealed class SocialTransportTests
         var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
         handler.Response = new(HttpStatusCode.OK)
         {
-            Content = new StringContent("""{"id":"resource","status":"published","title":null,"content":"hello","contentNotRetained":false,"profileId":"p","createdBy":"test","queueId":null,"fromQueue":false,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"stable-key","scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],"mediaItems":[],"platforms":[],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}""")
+            Content = new StringContent("""{"id":"resource","status":"published","title":null,"content":"hello","contentNotRetained":false,"profileId":"p","createdBy":"test","queueId":null,"fromQueue":false,"queuedFromProfile":null,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"stable-key","scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],"mediaItems":[],"platforms":[],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}""")
         };
         adapter.Execute("a","p",new CreatePost(new("hello",InstagramPostKind.Story,[new("https://example.test/a.jpg","image/jpeg")])),"stable-key");
         Assert.Equal("stable-key",handler.Key);
@@ -1062,7 +1062,8 @@ public sealed class SocialTransportTests
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         var from = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
         var filters = new Posts(InstagramPostStatus.PendingApproval, from, from.AddDays(7), OldestFirst: true,
-            CreatedBy: "member", IncludeHidden: true, Fields: ["id", "status", "createdBy"]);
+            CreatedBy: "member", IncludeHidden: true, Fields: ["id", "status", "createdBy", "queuedFromProfile"],
+            Search: "launch", Tags: ["winter", "sale"], UpdatedSince: from);
         var result = adapter.Read("mine", "profile", filters, new("previous", 25))
             .RequirePayload<InstagramProviderListPostsResponse>();
         Assert.Equal("next", result.Pagination.NextCursor);
@@ -1076,7 +1077,10 @@ public sealed class SocialTransportTests
         Assert.Contains("sort=scheduled-asc", handler.Path);
         Assert.Contains("createdBy=member", handler.Path);
         Assert.Contains("includeHidden=true", handler.Path);
-        Assert.Contains("fields=id%2Cstatus%2CcreatedBy", handler.Path);
+        Assert.Contains("fields=id%2Cstatus%2CcreatedBy%2CqueuedFromProfile", handler.Path);
+        Assert.Contains("search=launch", handler.Path);
+        Assert.Contains("tags=winter%2Csale", handler.Path);
+        Assert.Contains("updatedSince=2026-12-01T00%3A00%3A00.0000000%2B00%3A00", handler.Path);
         handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(foreign) };
         Assert.Equal("instagram_post_not_found", Assert.Throws<SocialProviderException>(
             () => adapter.Read("mine", "profile", filters, new())).Code);
@@ -1086,6 +1090,10 @@ public sealed class SocialTransportTests
             () => adapter.Read("mine", "profile", filters with { CreatedBy = "member", From = null, To = null }, new())).Code);
         Assert.Equal("instagram_post_filter_invalid", Assert.Throws<SocialProviderException>(
             () => adapter.Read("mine", "profile", filters with { Fields = ["id", "unknown"] }, new())).Code);
+        Assert.Equal("instagram_post_filter_invalid", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("mine", "profile", filters with { Search = " " }, new())).Code);
+        Assert.Equal("instagram_post_filter_invalid", Assert.Throws<SocialProviderException>(
+            () => adapter.Read("mine", "profile", filters with { Tags = ["winter,sale"] }, new())).Code);
     }
 
     [Fact]
@@ -1129,7 +1137,7 @@ public sealed class SocialTransportTests
     {
         const string draft = """
             {"id":"editable","status":"draft","title":null,"content":"Updated caption","contentNotRetained":false,
-             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"original-command",
+             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"queuedFromProfile":null,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"original-command",
              "scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],
              "mediaItems":[],"platforms":[{"id":"destination","accountId":"mine","profileId":"profile","status":"pending",
              "scheduledFor":null,"publishedAt":null,"platformPostId":null,"platformPostUrl":null,"customContent":null,

@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
+import { LoadingScreen } from "@/shared/LoadingState";
+
 const EntryPage = lazy(() => import("@/features/session/EntryPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const InstagramCallbackPage = lazy(() => import("@/features/instagram/InstagramCallbackPage"));
@@ -10,11 +12,7 @@ const AdvancedPage = lazy(() => import("@/features/advanced/AdvancedPage"));
 const LegalPage = lazy(() => import("@/features/legal/LegalPage"));
 
 function RouteFallback() {
-  return (
-    <main className="grid min-h-screen place-items-center p-6 text-sm text-foreground/60">
-      Loading Vitreum…
-    </main>
-  );
+  return <LoadingScreen />;
 }
 
 export function App() {

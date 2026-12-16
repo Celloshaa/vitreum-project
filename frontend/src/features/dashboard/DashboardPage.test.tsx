@@ -100,6 +100,36 @@ describe("DashboardPage", () => {
     hooks.logout.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
   });
 
+  it("waits for session and Instagram status before rendering dashboard actions", () => {
+    hooks.session.mockReturnValue({ isPending: true, data: undefined });
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading Vitreum…");
+    expect(screen.queryByRole("button", { name: "Connect Instagram" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Connect your Instagram account")).not.toBeInTheDocument();
+    cleanup();
+
+    hooks.session.mockReturnValue({ isPending: false, data: { authenticated: true } });
+    hooks.instagram.mockReturnValue({ isPending: true, data: undefined, error: null });
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your Instagram connection…");
+    expect(screen.queryByRole("button", { name: "Connect Instagram" })).not.toBeInTheDocument();
+  });
+
+  it("shows a retryable status error instead of disconnected actions", () => {
+    const refetch = vi.fn();
+    hooks.instagram.mockReturnValue({
+      isPending: false, data: undefined, isError: true, error: new AppError("social.instagram_status_failed", "failed", 503), refetch
+    });
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+
+    expect(screen.getByText("We couldn’t load your Instagram connection")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Connect Instagram" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("shows the connected Instagram account and unlocks Advanced Interaction in the menu", () => {
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
 

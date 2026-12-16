@@ -6,6 +6,8 @@ import { InstagramConnectionSession } from "./InstagramConnectionSession";
 
 import { AppError } from "@/api/errors";
 import { useCompleteInstagramConnect, useSession } from "@/api/queries";
+import { signedInGate } from "@/features/session/routeState";
+import { readSessionState } from "@/features/session/sessionState";
 
 function firstPresent(params: URLSearchParams, names: string[]) {
   for (const name of names) {
@@ -52,9 +54,9 @@ export default function InstagramCallbackPage() {
       .then(() => navigate("/dashboard", { replace: true }));
   }, [complete, navigate, providerAccountId, providerError, providerProfileId, session.data?.authenticated]);
 
-  if (!session.isPending && !session.data?.authenticated) {
-    return <Navigate replace to="/" />;
-  }
+  const sessionState = readSessionState(session);
+  const gate = signedInGate(sessionState);
+  if (gate) return gate;
 
   if (!connectionId && !providerError && !providerProfileId && !providerAccountId) {
     return <Navigate replace to="/dashboard" />;
