@@ -9,7 +9,7 @@ const getInstagramConnection = vi.fn();
 const session = vi.hoisted(() => ({
   value: { isPending: false, data: { authenticated: true } } as {
     isPending: boolean;
-    data?: { authenticated?: boolean };
+    data?: { authenticated?: boolean } | undefined;
   }
 }));
 

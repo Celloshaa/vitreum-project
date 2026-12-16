@@ -647,6 +647,11 @@ public readonly record struct InstagramProviderAdChangeTargetTypeValue(string Va
     public static readonly InstagramProviderAdChangeTargetTypeValue HighDemandPeriod = new("high_demand_period");
     public static readonly InstagramProviderAdChangeTargetTypeValue LeadForm = new("lead_form");
     public static readonly InstagramProviderAdChangeTargetTypeValue ValueRuleSet = new("value_rule_set");
+    public static readonly InstagramProviderAdChangeTargetTypeValue Label = new("label");
+    public static readonly InstagramProviderAdChangeTargetTypeValue NegativeKeywordList = new("negative_keyword_list");
+    public static readonly InstagramProviderAdChangeTargetTypeValue BidStrategy = new("bid_strategy");
+    public static readonly InstagramProviderAdChangeTargetTypeValue SharedBudget = new("shared_budget");
+    public static readonly InstagramProviderAdChangeTargetTypeValue AdAccount = new("ad_account");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAdCopyJobResultDiscoveryValue>))]
@@ -7941,6 +7946,10 @@ public sealed class InstagramProviderAdChange : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderAdChangeStatusValue Status { get; init; }
 
+    [JsonPropertyName("stale")]
+    [JsonRequired]
+    public bool Stale { get; init; }
+
     [JsonPropertyName("adAccountId")]
     [JsonRequired]
     public string? AdAccountId { get; init; }
@@ -11600,6 +11609,12 @@ public sealed class InstagramProviderCampaignCopyJobResult : InstagramProviderOb
     [JsonRequired]
     public Dictionary<string, string> AdIdMap { get; init; } = default!;
 
+    [JsonPropertyName("copiedAdSetIds")]
+    public List<string>? CopiedAdSetIds { get; init; }
+
+    [JsonPropertyName("copiedAdIds")]
+    public List<string>? CopiedAdIds { get; init; }
+
     [JsonPropertyName("discovery")]
     [JsonRequired]
     public InstagramProviderCampaignCopyJobResultDiscoveryValue Discovery { get; init; }
@@ -12414,6 +12429,14 @@ public sealed class InstagramProviderConnection : InstagramProviderObject
     [JsonRequired]
     public InstagramProviderConnectionError? Error { get; init; }
 
+    [JsonPropertyName("userProfile")]
+    [JsonRequired]
+    public InstagramProviderConnectionUserProfile? UserProfile { get; init; }
+
+    [JsonPropertyName("slackWorkspace")]
+    [JsonRequired]
+    public InstagramProviderConnectionSlackWorkspace? SlackWorkspace { get; init; }
+
     [JsonPropertyName("createdAt")]
     [JsonRequired]
     public string CreatedAt { get; init; } = default!;
@@ -12531,6 +12554,9 @@ public sealed class InstagramProviderConnectionError : InstagramProviderObject
     [JsonRequired]
     public string Message { get; init; } = default!;
 
+    [JsonPropertyName("failed")]
+    public List<InstagramProviderConnectionRefusedOption>? Failed { get; init; }
+
 }
 
 public sealed class InstagramProviderConnectionOption : InstagramProviderObject
@@ -12629,6 +12655,9 @@ public sealed class InstagramProviderConnectionOptionMetadata : InstagramProvide
     [JsonPropertyName("connectedOnProfile")]
     public bool? ConnectedOnProfile { get; init; }
 
+    [JsonPropertyName("isMember")]
+    public bool? IsMember { get; init; }
+
 }
 
 public sealed class InstagramProviderConnectionPhoneHandoff : InstagramProviderObject
@@ -12639,6 +12668,22 @@ public sealed class InstagramProviderConnectionPhoneHandoff : InstagramProviderO
     [JsonPropertyName("openedAt")]
     [JsonRequired]
     public string? OpenedAt { get; init; }
+
+}
+
+public sealed class InstagramProviderConnectionRefusedOption : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public string Code { get; init; } = default!;
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string Message { get; init; } = default!;
 
 }
 
@@ -12737,6 +12782,46 @@ public sealed class InstagramProviderConnectionSettingsWelcomeScreenTheme : Inst
 
     [JsonPropertyName("privacyUrl")]
     public string? PrivacyUrl { get; init; }
+
+}
+
+public sealed class InstagramProviderConnectionSlackWorkspace : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("iconUrl")]
+    [JsonRequired]
+    public string? IconUrl { get; init; }
+
+}
+
+public sealed class InstagramProviderConnectionUserProfile : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("username")]
+    [JsonRequired]
+    public string? Username { get; init; }
+
+    [JsonPropertyName("displayName")]
+    [JsonRequired]
+    public string? DisplayName { get; init; }
+
+    [JsonPropertyName("profilePicture")]
+    [JsonRequired]
+    public string? ProfilePicture { get; init; }
+
+    [JsonPropertyName("profileUrl")]
+    [JsonRequired]
+    public string? ProfileUrl { get; init; }
 
 }
 
@@ -23630,6 +23715,10 @@ public sealed class InstagramProviderPost : InstagramProviderObject
     [JsonPropertyName("fromQueue")]
     [JsonRequired]
     public bool FromQueue { get; init; }
+
+    [JsonPropertyName("queuedFromProfile")]
+    [JsonRequired]
+    public string? QueuedFromProfile { get; init; }
 
     [JsonPropertyName("externalId")]
     [JsonRequired]
