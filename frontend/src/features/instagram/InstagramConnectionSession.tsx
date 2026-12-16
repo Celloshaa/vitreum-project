@@ -27,9 +27,14 @@ export function InstagramConnectionSession({ connectionId, code, state }: { conn
       if (accountIds.length === 0) setFailed(true);
       return;
     }
+    const accountId = accountIds[0];
+    if (!accountId) {
+      setFailed(true);
+      return;
+    }
     binding.current = true;
     setBusy(true);
-    void bindInstagramConnection(connectionId, accountIds[0])
+    void bindInstagramConnection(connectionId, accountId)
       .then(() => navigate("/dashboard", { replace: true }))
       .catch(() => { setFailed(true); setBusy(false); });
   }, [connection, connectionId, navigate]);
