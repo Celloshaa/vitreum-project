@@ -9,6 +9,7 @@ public sealed record InstagramMentionRow(string Id, string? Type, string? Conten
     string? Permalink, string? Author, string? AuthorPicture, string PublishedAt, string? MediaId, string? CommentId);
 public sealed record InstagramMentionSyncRequest(Guid RequestId);
 public sealed record InstagramMentionReplyRequest(Guid RequestId, string Text, string? Cursor, bool OldestFirst = false, int Limit = 50);
+public sealed record InstagramMediaMentionReplyRequest(Guid RequestId, string Text, string? CommentId = null);
 public sealed record InstagramMentionReceipt(string State, string? ResourceId);
 public sealed record InstagramMentionSyncReport(string State, decimal Done, decimal Total, IReadOnlyList<string> ErrorCodes);
 
@@ -46,6 +47,14 @@ public sealed class InstagramMentionsController(VitreumRequestSession sessions, 
             !string.IsNullOrWhiteSpace(request.Text) && request.Text.Length <= 2200,
             new ReplyMention(mentionId, request.Text, request.Cursor, request.OldestFirst, request.Limit), cancellationToken);
 
+    [HttpPost("media/{mediaId}/replies")]
+    [Consumes("application/json")]
+    public Task<ActionResult<InstagramMentionReceipt>> CreateMediaMentionReply(string mediaId,
+        [FromBody] InstagramMediaMentionReplyRequest request, CancellationToken cancellationToken) =>
+        WriteMediaMention(request.RequestId, ValidId(mediaId) && !string.IsNullOrWhiteSpace(request.Text) &&
+            request.Text.Length <= 2200 && (request.CommentId is null || ValidId(request.CommentId)),
+            new ReplyMediaMention(mediaId, request.Text, request.CommentId), cancellationToken);
+
     [HttpPost("syncs")]
     [Consumes("application/json")]
     public Task<ActionResult<InstagramMentionReceipt>> Sync([FromBody] InstagramMentionSyncRequest request,
@@ -65,6 +74,14 @@ public sealed class InstagramMentionsController(VitreumRequestSession sessions, 
         ForTenant(valid && id != Guid.Empty, async tenantId =>
         {
             var result = await operations.ExecuteAsync(tenantId, $"admin.customer.mentions:{id:N}", command, cancellationToken);
+            return new InstagramMentionReceipt(result.State, result.ResourceId);
+        }, cancellationToken);
+
+    private Task<ActionResult<InstagramMentionReceipt>> WriteMediaMention(Guid id, bool valid, InstagramCommand command,
+        CancellationToken cancellationToken) =>
+        ForTenant(valid && id != Guid.Empty, async tenantId =>
+        {
+            var result = await operations.ExecuteAsync(tenantId, $"admin.customer.media-mentions:{id:N}", command, cancellationToken);
             return new InstagramMentionReceipt(result.State, result.ResourceId);
         }, cancellationToken);
 

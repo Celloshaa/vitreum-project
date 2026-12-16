@@ -100,6 +100,122 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
     }
 
     [Fact]
+    public async Task BusinessConnectionsExposeTypedReadsAndConfirmedPartnerShare()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramConnectionsController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        Assert.IsType<UnauthorizedResult>((await controller.ListBusinessPartners(ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.ListBusinessPartners(ct)).Result).StatusCode);
+        Assert.Null(probe.Read);
+
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        probe.Result = new("listBusinessPartners", new InstagramProviderListBusinessPartnersResponse
+        {
+            Page = new()
+            {
+                Id = "page-1", Name = "Page",
+                Business = new() { Id = "biz-1", Name = "Business" },
+                InstagramAccount = new() { Id = "ig-1", Username = "shop" }
+            },
+            Data = [new() { BusinessId = "biz-1", Name = "Business", Tasks = ["ADVERTISE"] }]
+        });
+        var partners = (await controller.ListBusinessPartners(ct)).Value!;
+        Assert.Equal(new BusinessPartners(), probe.Read);
+        Assert.Equal("page-1", partners.Page.Id);
+        Assert.Equal("biz-1", partners.Page.BusinessId);
+        Assert.Equal("shop", partners.Page.InstagramUsername);
+        Assert.Equal("biz-1", Assert.Single(partners.Items).BusinessId);
+
+        probe.Result = new("listBusinesses", new InstagramProviderListBusinessesResponse
+        {
+            Data = [new() { Id = "biz-1", Name = "Business", VerificationStatus = "verified", CreatedAt = "2026-12-10T00:00:00Z", AdvertiserCount = 2 }],
+            Pagination = new() { NextCursor = "next", HasMore = true }
+        });
+        var businesses = (await controller.ListBusinesses("cursor", 7, ct)).Value!;
+        Assert.Equal(new Businesses(), probe.Read);
+        Assert.Equal(new SocialPageRequest("cursor", 7), probe.Page);
+        Assert.Equal("next", businesses.NextCursor);
+        Assert.Equal(2, Assert.Single(businesses.Items).AdvertiserCount);
+
+        Assert.IsType<BadRequestResult>((await controller.ListBusinessPageUsers("biz-1", "0", ct)).Result);
+        probe.Result = new("listPageUsers", new InstagramProviderListPageUsersResponse
+        {
+            Data = [new() { Id = "user-1", Name = "Owner", Tasks = ["MANAGE"] }]
+        });
+        var users = (await controller.ListBusinessPageUsers("biz-1", "page-1", ct)).Value!;
+        Assert.Equal(new PageUsers("page-1", "biz-1"), probe.Read);
+        Assert.Equal("user-1", Assert.Single(users).Id);
+
+        Assert.IsType<BadRequestResult>((await controller.ListConnectionAdAccounts(limit: 1001, cancellationToken: ct)).Result);
+        probe.Result = new("listConnectionAdAccounts", new InstagramProviderListConnectionAdAccountsResponse
+        {
+            Data = [new() { Id = "ad-link", PlatformAdAccountId = "act_1", Name = "Ads", Currency = "USD", Selected = true, Selectable = true }],
+            Meta = new() { CachedAt = "2026-12-10T00:00:00Z", PlatformStale = false, Stale = true, StaleSince = "2026-12-09T00:00:00Z" }
+        });
+        var adAccounts = (await controller.ListConnectionAdAccounts(true, "act_1", 10, ct)).Value!;
+        Assert.Equal(new ConnectionAdAccounts(true, "act_1", 10), probe.Read);
+        Assert.Equal("act_1", Assert.Single(adAccounts.Items).PlatformAdAccountId);
+        Assert.True(adAccounts.Meta.Stale);
+
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        var share = new InstagramBusinessPartnerShareRequest(Guid.NewGuid(), "biz-1", ["ADVERTISE"]);
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.CreateBusinessPartnerShare(share, ct)).Result).StatusCode);
+        Assert.Null(probe.Command);
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        Assert.IsType<BadRequestResult>((await controller.CreateBusinessPartnerShare(share with { BusinessId = "not-meta" }, ct)).Result);
+        probe.Write = new("biz-1", "succeeded");
+        var receipt = (await controller.CreateBusinessPartnerShare(share, ct)).Value!;
+        Assert.Equal("biz-1", receipt.Id);
+        Assert.Equal(new ShareBusinessPartner("biz-1", ["ADVERTISE"]), probe.Command);
+        Assert.Equal($"admin.customer.business-partner:{share.RequestId:N}", probe.CommandIdentity);
+        var commandIdentity = probe.CommandIdentity;
+        await controller.CreateBusinessPartnerShare(share, ct);
+        Assert.Equal(commandIdentity, probe.CommandIdentity);
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl);
+    }
+
+    [Fact]
+    public async Task MediaMentionRepliesUseAuthenticatedTenantAndDistinctIdempotencyScope()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var session = await identity.StartSessionAsync(principal.UserId, ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
+        var controller = new InstagramMentionsController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
+        { ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() } };
+        var request = new InstagramMediaMentionReplyRequest(Guid.NewGuid(), "Thanks for tagging us", "comment-1");
+        Assert.IsType<UnauthorizedResult>((await controller.CreateMediaMentionReply("media-1", request, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.CreateMediaMentionReply("media-1", request, ct)).Result).StatusCode);
+        Assert.Null(probe.Command);
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        Assert.IsType<BadRequestResult>((await controller.CreateMediaMentionReply("../media", request, ct)).Result);
+        Assert.IsType<BadRequestResult>((await controller.CreateMediaMentionReply("media-1", request with { Text = " " }, ct)).Result);
+        Assert.IsType<BadRequestResult>((await controller.CreateMediaMentionReply("media-1", request with { CommentId = "" }, ct)).Result);
+        probe.Write = new("comment-1", "succeeded");
+        var receipt = (await controller.CreateMediaMentionReply("media-1", request, ct)).Value!;
+        Assert.Equal("succeeded", receipt.State);
+        Assert.Equal("comment-1", receipt.ResourceId);
+        Assert.Equal(new ReplyMediaMention("media-1", "Thanks for tagging us", "comment-1"), probe.Command);
+        Assert.Equal($"admin.customer.media-mentions:{request.RequestId:N}", probe.CommandIdentity);
+        var commandIdentity = probe.CommandIdentity;
+        await controller.CreateMediaMentionReply("media-1", request, ct);
+        Assert.Equal(commandIdentity, probe.CommandIdentity);
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl);
+    }
+
+    [Fact]
     public async Task AccountLabelsAndStandaloneContactsUseTheSessionBoundOperatingPlane()
     {
         var ct = TestContext.Current.CancellationToken;
