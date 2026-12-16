@@ -684,7 +684,7 @@ public sealed class ZernioRestV2GatewayTests
     public void OperatorWebhookDiagnosticsRetainFailureAndRedeliveryIdentity()
     {
         var f = CreateFixture();
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"webhookId\":\"hook\",\"event\":\"webhook.test\",\"delivered\":false}");
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"webhookId\":\"hook\",\"event\":\"webhook.test\",\"delivered\":false,\"errorMessage\":null,\"statusCode\":200}");
         Assert.False(f.Gateway.CreateWebhookTest("hook", new()).RequirePayload<InstagramProviderWebhookTest>().Delivered);
         f.Handler.Enqueue(HttpStatusCode.Created, "{\"deliveryId\":\"new-delivery\",\"eventId\":\"original-event\"}");
         var replay = f.Gateway.CreateWebhookRedelivery("hook/a", "delivery/b", "repair-identity")
