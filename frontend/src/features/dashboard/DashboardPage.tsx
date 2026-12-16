@@ -92,6 +92,15 @@ export default function DashboardPage() {
     }
   }
 
+  async function handleDisconnect() {
+    setLocalError(null);
+    try {
+      await disconnect.mutateAsync();
+    } catch {
+      // The mutation error is surfaced below through connectionMessage.
+    }
+  }
+
   return (
     <ProductShell instagramConnected={connected}>
       <div className="mx-auto max-w-xl">
@@ -149,7 +158,7 @@ export default function DashboardPage() {
                 <ActionButton
                   quiet
                   disabled={disconnect.isPending}
-                  onClick={() => void disconnect.mutateAsync()}
+                  onClick={() => void handleDisconnect()}
                 >
                   {disconnect.isPending ? "Disconnecting…" : "Disconnect account"}
                 </ActionButton>

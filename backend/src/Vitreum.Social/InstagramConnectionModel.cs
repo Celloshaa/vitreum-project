@@ -30,6 +30,12 @@ internal sealed class InstagramConnectAttempt : Entity<Guid>, IMultiTenant
     public string? ExpectedProviderAccountId { get; private set; }
 
     public string? ExpectedPlatformUserId { get; private set; }
+
+    internal void ClearExpectedIdentity()
+    {
+        ExpectedProviderAccountId = null;
+        ExpectedPlatformUserId = null;
+    }
 }
 
 internal sealed class InstagramAccountBinding : Entity<Guid>, IMultiTenant
