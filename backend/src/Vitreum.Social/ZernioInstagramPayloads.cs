@@ -35,9 +35,9 @@ internal sealed partial class ZernioOperatingPort
             string.Equals(account, accountId, StringComparison.Ordinal);
     }
 
-    private static bool AreOwnedInstagramComments(IEnumerable<InstagramProviderComment> comments, string accountId) =>
-        comments.All(comment => comment.Platform == "instagram" && BelongsToInstagramAccount(comment.Id, accountId) &&
-            AreOwnedInstagramComments(comment.Replies, accountId));
+    private static bool AreOwnedInstagramComments(IEnumerable<InstagramProviderComment>? comments, string accountId) =>
+        comments?.All(comment => comment.Platform == "instagram" && BelongsToInstagramAccount(comment.Id, accountId) &&
+            AreOwnedInstagramComments(comment.Replies, accountId)) ?? true;
 
     // The v2 operation replaces the documented v1 Instagram media/comment lookups.
     private static InstagramLiveMention ProjectLiveMention(JsonElement source, InstagramMentionKind kind, string id)

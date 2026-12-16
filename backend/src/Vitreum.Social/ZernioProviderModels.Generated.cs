@@ -646,6 +646,7 @@ public readonly record struct InstagramProviderAdChangeTargetTypeValue(string Va
     public static readonly InstagramProviderAdChangeTargetTypeValue Creative = new("creative");
     public static readonly InstagramProviderAdChangeTargetTypeValue HighDemandPeriod = new("high_demand_period");
     public static readonly InstagramProviderAdChangeTargetTypeValue LeadForm = new("lead_form");
+    public static readonly InstagramProviderAdChangeTargetTypeValue ValueRuleSet = new("value_rule_set");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAdCopyJobResultDiscoveryValue>))]
@@ -1012,6 +1013,17 @@ public readonly record struct InstagramProviderAutomationRunDetailCommentOutcome
     public static readonly InstagramProviderAutomationRunDetailCommentOutcomeValue Gated = new("gated");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunDetailCommentSourceValue>))]
+public readonly record struct InstagramProviderAutomationRunDetailCommentSourceValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunDetailCommentSourceValue>
+{
+    public static InstagramProviderAutomationRunDetailCommentSourceValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunDetailCommentSourceValue Comment = new("comment");
+    public static readonly InstagramProviderAutomationRunDetailCommentSourceValue LiveComment = new("live_comment");
+    public static readonly InstagramProviderAutomationRunDetailCommentSourceValue StoryReply = new("story_reply");
+    public static readonly InstagramProviderAutomationRunDetailCommentSourceValue StoryMention = new("story_mention");
+    public static readonly InstagramProviderAutomationRunDetailCommentSourceValue Dm = new("dm");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunDetailKindValue>))]
 public readonly record struct InstagramProviderAutomationRunDetailKindValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunDetailKindValue>
 {
@@ -1033,6 +1045,14 @@ public readonly record struct InstagramProviderAutomationRunDetailStatusValue(st
     public static readonly InstagramProviderAutomationRunDetailStatusValue Completed = new("completed");
     public static readonly InstagramProviderAutomationRunDetailStatusValue Exited = new("exited");
     public static readonly InstagramProviderAutomationRunDetailStatusValue Failed = new("failed");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunDetailWorkflowStateValue>))]
+public readonly record struct InstagramProviderAutomationRunDetailWorkflowStateValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunDetailWorkflowStateValue>
+{
+    public static InstagramProviderAutomationRunDetailWorkflowStateValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunDetailWorkflowStateValue Running = new("running");
+    public static readonly InstagramProviderAutomationRunDetailWorkflowStateValue Waiting = new("waiting");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunDetailWorkflowWaitingForKindValue>))]
@@ -1075,6 +1095,17 @@ public readonly record struct InstagramProviderAutomationRunOutputCommentOutcome
     public static readonly InstagramProviderAutomationRunOutputCommentOutcomeValue Gated = new("gated");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunOutputCommentSourceValue>))]
+public readonly record struct InstagramProviderAutomationRunOutputCommentSourceValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunOutputCommentSourceValue>
+{
+    public static InstagramProviderAutomationRunOutputCommentSourceValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunOutputCommentSourceValue Comment = new("comment");
+    public static readonly InstagramProviderAutomationRunOutputCommentSourceValue LiveComment = new("live_comment");
+    public static readonly InstagramProviderAutomationRunOutputCommentSourceValue StoryReply = new("story_reply");
+    public static readonly InstagramProviderAutomationRunOutputCommentSourceValue StoryMention = new("story_mention");
+    public static readonly InstagramProviderAutomationRunOutputCommentSourceValue Dm = new("dm");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunOutputKindValue>))]
 public readonly record struct InstagramProviderAutomationRunOutputKindValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunOutputKindValue>
 {
@@ -1096,6 +1127,14 @@ public readonly record struct InstagramProviderAutomationRunOutputStatusValue(st
     public static readonly InstagramProviderAutomationRunOutputStatusValue Completed = new("completed");
     public static readonly InstagramProviderAutomationRunOutputStatusValue Exited = new("exited");
     public static readonly InstagramProviderAutomationRunOutputStatusValue Failed = new("failed");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunOutputWorkflowStateValue>))]
+public readonly record struct InstagramProviderAutomationRunOutputWorkflowStateValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationRunOutputWorkflowStateValue>
+{
+    public static InstagramProviderAutomationRunOutputWorkflowStateValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationRunOutputWorkflowStateValue Running = new("running");
+    public static readonly InstagramProviderAutomationRunOutputWorkflowStateValue Waiting = new("waiting");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue>))]
@@ -3303,112 +3342,149 @@ public readonly record struct InstagramProviderCreateWebhookTestRequestEventValu
 {
     public static InstagramProviderCreateWebhookTestRequestEventValue From(string value) => new(value);
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostScheduled = new("post.scheduled");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostPendingApproval = new("post.pending_approval");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostPublished = new("post.published");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostFailed = new("post.failed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostPartial = new("post.partial");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostCancelled = new("post.cancelled");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostPendingApproval = new("post.pending_approval");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostRecycled = new("post.recycled");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostPlatformPublished = new("post.platform.published");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostPlatformFailed = new("post.platform.failed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostPlatformDeleted = new("post.platform.deleted");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostTiktokUrlResolved = new("post.tiktok.url_resolved");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostExternalCreated = new("post.external.created");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostExternalUpdated = new("post.external.updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostExternalDeleted = new("post.external.deleted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BlogArticlePublished = new("blog.article.published");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BlogArticleFailed = new("blog.article.failed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountConnected = new("account.connected");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountDisconnected = new("account.disconnected");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountPermissionsChanged = new("account.permissions_changed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountRateLimited = new("account.rate_limited");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountRestricted = new("account.restricted");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountRecovered = new("account.recovered");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountRestricted = new("account.restricted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountRateLimited = new("account.rate_limited");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountPermissionsChanged = new("account.permissions_changed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountPrivacyRequest = new("account.privacy_request");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountAdsInitialSyncCompleted = new("account.ads.initial_sync_completed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountAdsSyncFailed = new("account.ads.sync_failed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AccountAdsSyncRecovered = new("account.ads.sync_recovered");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CalendarEventCreated = new("calendar.event.created");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CalendarEventUpdated = new("calendar.event.updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CalendarEventDeleted = new("calendar.event.deleted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue FileCreated = new("file.created");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue FileUpdated = new("file.updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue FileDeleted = new("file.deleted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue FilePicked = new("file.picked");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailSent = new("email.sent");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailOpened = new("email.opened");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailLinkClicked = new("email.link_clicked");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailThreadReplied = new("email.thread_replied");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailSendFailed = new("email.send_failed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailBounced = new("email.bounced");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailUpdated = new("email.updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailDeleted = new("email.deleted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactUpdated = new("contact.updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactDeleted = new("contact.deleted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AnalyticsSynced = new("analytics.synced");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostTrackingCompleted = new("post.tracking_completed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostAuthenticityChanged = new("post.authenticity_changed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageReceived = new("message.received");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageSent = new("message.sent");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageEdited = new("message.edited");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageDeleted = new("message.deleted");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageDelivered = new("message.delivered");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageRead = new("message.read");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageFailed = new("message.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageEdited = new("message.edited");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageDeleted = new("message.deleted");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessagePlayed = new("message.played");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageHeld = new("message.held");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue MessageFailed = new("message.failed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ReactionReceived = new("reaction.received");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ReferralReceived = new("referral.received");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversationStarted = new("conversation.started");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversationControlChanged = new("conversation.control_changed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactTagAdded = new("contact.tag_added");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactTagRemoved = new("contact.tag_removed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactFieldChanged = new("contact.field_changed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue SequenceEnrolled = new("sequence.enrolled");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue SequenceExited = new("sequence.exited");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunStarted = new("workflow.run.started");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunCompleted = new("workflow.run.completed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunFailed = new("workflow.run.failed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationCheckCompleted = new("automation.check.completed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionApplied = new("automation.action.applied");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionFailed = new("automation.action.failed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionUnknown = new("automation.action.unknown");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertOpened = new("automation.alert.opened");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertEscalated = new("automation.alert.escalated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertResolved = new("automation.alert.resolved");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue SupportRunCompleted = new("support.run.completed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue SupportRunFailed = new("support.run.failed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallReceived = new("call.received");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallEnded = new("call.ended");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallFailed = new("call.failed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallPermissionRequest = new("call.permission_request");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallTranscriptSegment = new("call.transcript_segment");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallRecordingReady = new("call.recording_ready");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue CommentReceived = new("comment.received");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ReactionReceived = new("reaction.received");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ReferralReceived = new("referral.received");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue MentionReceived = new("mention.received");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AnalyticsSynced = new("analytics.synced");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostExternalCreated = new("post.external.created");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostExternalUpdated = new("post.external.updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostExternalDeleted = new("post.external.deleted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostTrackingCompleted = new("post.tracking_completed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PostAuthenticityChanged = new("post.authenticity_changed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ReviewNew = new("review.new");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ReviewUpdated = new("review.updated");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ReviewDeleted = new("review.deleted");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ReviewRestored = new("review.restored");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdStatusChanged = new("ad.status_changed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue LeadReceived = new("lead.received");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BlogArticlePublished = new("blog.article.published");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BlogArticleFailed = new("blog.article.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignCreated = new("campaign.created");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignUpdated = new("campaign.updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignStatusChanged = new("campaign.status_changed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdSetCreated = new("ad_set.created");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdSetUpdated = new("ad_set.updated");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdCreated = new("ad.created");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdUpdated = new("ad.updated");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdReviewApproved = new("ad.review.approved");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdReviewRejected = new("ad.review.rejected");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdDeliveryIssue = new("ad.delivery_issue");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignCreated = new("campaign.created");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignUpdated = new("campaign.updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdSetCreated = new("ad_set.created");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdSetUpdated = new("ad_set.updated");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignBudgetDepleted = new("campaign.budget.depleted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdAccountStatusChanged = new("ad_account.status_changed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignStatusChanged = new("campaign.status_changed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdVideoProcessed = new("ad.video.processed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdStatusChanged = new("ad.status_changed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdAccountStatusChanged = new("ad_account.status_changed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdRuleTriggered = new("ad_rule.triggered");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue LeadReceived = new("lead.received");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversionReceived = new("conversion.received");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue TrackingSiteReady = new("tracking_site.ready");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue TrackingSiteStatusChanged = new("tracking_site.status_changed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappTemplateStatusUpdated = new("whatsapp.template.status_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappTemplateCategoryUpdated = new("whatsapp.template.category_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAutomaticEvent = new("whatsapp.automatic_event");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappContactIdentityChanged = new("whatsapp.contact.identity_changed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountStatusUpdated = new("whatsapp.account.status_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountQualityUpdated = new("whatsapp.account.quality_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountHealthUpdated = new("whatsapp.account.health_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountAlertReceived = new("whatsapp.account.alert_received");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountNameStatusUpdated = new("whatsapp.account.name_status_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberKycSubmitted = new("whatsapp.number.kyc_submitted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberActivated = new("whatsapp.number.activated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberDeclined = new("whatsapp.number.declined");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberActionRequired = new("whatsapp.number.action_required");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberVerificationRequired = new("whatsapp.number.verification_required");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberSuspended = new("whatsapp.number.suspended");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberReactivated = new("whatsapp.number.reactivated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberReleased = new("whatsapp.number.released");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue FileCreated = new("file.created");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue FileUpdated = new("file.updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue FileDeleted = new("file.deleted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue FilePicked = new("file.picked");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CalendarEventCreated = new("calendar.event.created");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CalendarEventUpdated = new("calendar.event.updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CalendarEventDeleted = new("calendar.event.deleted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactUpdated = new("contact.updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactDeleted = new("contact.deleted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactTagAdded = new("contact.tag_added");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactTagRemoved = new("contact.tag_removed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ContactFieldChanged = new("contact.field_changed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue SequenceEnrolled = new("sequence.enrolled");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue SequenceExited = new("sequence.exited");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallReceived = new("call.received");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallEnded = new("call.ended");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallFailed = new("call.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallTranscriptSegment = new("call.transcript_segment");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallRecordingReady = new("call.recording_ready");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CallPermissionRequest = new("call.permission_request");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailSent = new("email.sent");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailUpdated = new("email.updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailDeleted = new("email.deleted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailSendFailed = new("email.send_failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailOpened = new("email.opened");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailLinkClicked = new("email.link_clicked");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailThreadReplied = new("email.thread_replied");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue EmailBounced = new("email.bounced");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunStarted = new("workflow.run.started");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunCompleted = new("workflow.run.completed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunFailed = new("workflow.run.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertOpened = new("automation.alert.opened");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertEscalated = new("automation.alert.escalated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertResolved = new("automation.alert.resolved");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CreatorCampaignBudgetExhausted = new("creator_campaign.budget_exhausted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CreatorCampaignClosed = new("creator_campaign.closed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantJoined = new("campaign_participant.joined");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantPending = new("campaign_participant.pending");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantApproved = new("campaign_participant.approved");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantDenied = new("campaign_participant.denied");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantSuspended = new("campaign_participant.suspended");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantRemoved = new("campaign_participant.removed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionReceived = new("campaign_submission.received");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionFlagged = new("campaign_submission.flagged");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionPendingReview = new("campaign_submission.pending_review");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionApproved = new("campaign_submission.approved");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionRejected = new("campaign_submission.rejected");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignDraftSubmitted = new("campaign_draft.submitted");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignDraftApproved = new("campaign_draft.approved");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignDraftRevisionRequested = new("campaign_draft.revision_requested");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignDraftRejected = new("campaign_draft.rejected");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignPayoutPayable = new("campaign_payout.payable");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignPayoutSettled = new("campaign_payout.settled");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignPayoutFailed = new("campaign_payout.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSampleRequested = new("campaign_sample.requested");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSampleApproved = new("campaign_sample.approved");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSampleShipped = new("campaign_sample.shipped");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSampleDeclined = new("campaign_sample.declined");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BalanceCharged = new("balance.charged");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BalanceLow = new("balance.low");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BalanceEmpty = new("balance.empty");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BillingPublishingBlocked = new("billing.publishing_blocked");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BillingPublishingUnblocked = new("billing.publishing_unblocked");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsApplicationSubmitted = new("managed_ads.application.submitted");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsApplicationNeedsInfo = new("managed_ads.application.needs_info");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsApplicationApproved = new("managed_ads.application.approved");
@@ -3419,71 +3495,56 @@ public readonly record struct InstagramProviderCreateWebhookTestRequestEventValu
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsAccountResumed = new("managed_ads.account.resumed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsVerificationActionNeeded = new("managed_ads.verification.action_needed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsVerificationVerified = new("managed_ads.verification.verified");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsBalanceLow = new("managed_ads.balance.low");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsAdReview = new("managed_ads.ad.review");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappTemplateStatusUpdated = new("whatsapp.template.status_updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappTemplateCategoryUpdated = new("whatsapp.template.category_updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountNameStatusUpdated = new("whatsapp.account.name_status_updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountQualityUpdated = new("whatsapp.account.quality_updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountHealthUpdated = new("whatsapp.account.health_updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountStatusUpdated = new("whatsapp.account.status_updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAccountAlertReceived = new("whatsapp.account.alert_received");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappContactIdentityChanged = new("whatsapp.contact.identity_changed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberActivated = new("whatsapp.number.activated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberDeclined = new("whatsapp.number.declined");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberActionRequired = new("whatsapp.number.action_required");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappAutomaticEvent = new("whatsapp.automatic_event");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberVerificationRequired = new("whatsapp.number.verification_required");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberSuspended = new("whatsapp.number.suspended");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberReactivated = new("whatsapp.number.reactivated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberReleased = new("whatsapp.number.released");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue WhatsappNumberKycSubmitted = new("whatsapp.number.kyc_submitted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PhoneNumberStockAvailable = new("phone_number.stock_available");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue SmsRegistrationActionRequired = new("sms.registration.action_required");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue SmsRegistrationStatusUpdated = new("sms.registration.status_updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BrandedCallingIdentityStatusUpdated = new("branded_calling.identity.status_updated");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BrandedCallingIdentityActionRequired = new("branded_calling.identity.action_required");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BrandedCallingNumberStatusUpdated = new("branded_calling.number.status_updated");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue RcsAgentStatusUpdated = new("rcs.agent.status_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BrandedCallingIdentityActionRequired = new("branded_calling.identity.action_required");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BrandedCallingIdentityStatusUpdated = new("branded_calling.identity.status_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BrandedCallingNumberStatusUpdated = new("branded_calling.number.status_updated");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue PhoneNumberStockAvailable = new("phone_number.stock_available");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue TrackingSiteReady = new("tracking_site.ready");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue TrackingSiteStatusChanged = new("tracking_site.status_changed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversionReceived = new("conversion.received");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue VerificationApproved = new("verification.approved");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue VerificationFailed = new("verification.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue SupportRunCompleted = new("support.run.completed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue SupportRunFailed = new("support.run.failed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue CommerceProductCreated = new("commerce.product.created");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue CommerceProductUpdated = new("commerce.product.updated");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue CommerceProductDeleted = new("commerce.product.deleted");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue CommerceOrderCreated = new("commerce.order.created");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue CommerceOrderUpdated = new("commerce.order.updated");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue CommerceOrderRefunded = new("commerce.order.refunded");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionReceived = new("campaign_submission.received");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionFlagged = new("campaign_submission.flagged");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionPendingReview = new("campaign_submission.pending_review");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionApproved = new("campaign_submission.approved");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSubmissionRejected = new("campaign_submission.rejected");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CreatorCampaignBudgetExhausted = new("creator_campaign.budget_exhausted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CreatorCampaignClosed = new("creator_campaign.closed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignPayoutPayable = new("campaign_payout.payable");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignPayoutSettled = new("campaign_payout.settled");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignPayoutFailed = new("campaign_payout.failed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantJoined = new("campaign_participant.joined");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantPending = new("campaign_participant.pending");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantApproved = new("campaign_participant.approved");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantDenied = new("campaign_participant.denied");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantSuspended = new("campaign_participant.suspended");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignParticipantRemoved = new("campaign_participant.removed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignDraftSubmitted = new("campaign_draft.submitted");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignDraftApproved = new("campaign_draft.approved");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignDraftRevisionRequested = new("campaign_draft.revision_requested");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignDraftRejected = new("campaign_draft.rejected");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSampleRequested = new("campaign_sample.requested");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSampleApproved = new("campaign_sample.approved");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSampleShipped = new("campaign_sample.shipped");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue CampaignSampleDeclined = new("campaign_sample.declined");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BalanceLow = new("balance.low");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BalanceEmpty = new("balance.empty");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BalanceCharged = new("balance.charged");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BillingPublishingBlocked = new("billing.publishing_blocked");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue BillingPublishingUnblocked = new("billing.publishing_unblocked");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue NotificationSent = new("notification.sent");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ApiChangelogPublished = new("api.changelog.published");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue NotificationSent = new("notification.sent");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue JobSucceeded = new("job.succeeded");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue JobFailed = new("job.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationRunCompleted = new("automation.run.completed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationRunExited = new("automation.run.exited");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationRunFailed = new("automation.run.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationRunClicked = new("automation.run.clicked");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdChangeStaged = new("ad_change.staged");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdChangeConfirmed = new("ad_change.confirmed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AdChangeFailed = new("ad_change.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversationReferred = new("conversation.referred");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversionDeliveryFailed = new("conversion.delivery_failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversionDelivered = new("conversion.delivered");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationCheckCompleted = new("automation.check.completed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionApplied = new("automation.action.applied");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionFailed = new("automation.action.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionUnknown = new("automation.action.unknown");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsBalanceLow = new("managed_ads.balance.low");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderCreativeTestJobStatusValue>))]
+public readonly record struct InstagramProviderCreativeTestJobStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderCreativeTestJobStatusValue>
+{
+    public static InstagramProviderCreativeTestJobStatusValue From(string value) => new(value);
+    public static readonly InstagramProviderCreativeTestJobStatusValue Queued = new("queued");
+    public static readonly InstagramProviderCreativeTestJobStatusValue Running = new("running");
+    public static readonly InstagramProviderCreativeTestJobStatusValue Succeeded = new("succeeded");
+    public static readonly InstagramProviderCreativeTestJobStatusValue Failed = new("failed");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderCreatorAdsLaunchJobResultResultsItemIdentityValue>))]
@@ -4323,6 +4384,28 @@ public readonly record struct InstagramProviderPostBulkValidationJobStatusValue(
     public static readonly InstagramProviderPostBulkValidationJobStatusValue Failed = new("failed");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPostDeleteFiltersPlatformItemValue>))]
+public readonly record struct InstagramProviderPostDeleteFiltersPlatformItemValue(string Value) : IInstagramProviderOpenValue<InstagramProviderPostDeleteFiltersPlatformItemValue>
+{
+    public static InstagramProviderPostDeleteFiltersPlatformItemValue From(string value) => new(value);
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Tiktok = new("tiktok");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Instagram = new("instagram");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Facebook = new("facebook");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Youtube = new("youtube");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Linkedin = new("linkedin");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Twitter = new("twitter");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Threads = new("threads");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Pinterest = new("pinterest");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Reddit = new("reddit");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Bluesky = new("bluesky");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Googlebusiness = new("googlebusiness");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Telegram = new("telegram");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Snapchat = new("snapchat");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Whatsapp = new("whatsapp");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Discord = new("discord");
+    public static readonly InstagramProviderPostDeleteFiltersPlatformItemValue Slack = new("slack");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPostDeleteFiltersStatusValue>))]
 public readonly record struct InstagramProviderPostDeleteFiltersStatusValue(string Value) : IInstagramProviderOpenValue<InstagramProviderPostDeleteFiltersStatusValue>
 {
@@ -4335,6 +4418,20 @@ public readonly record struct InstagramProviderPostDeleteFiltersStatusValue(stri
     public static readonly InstagramProviderPostDeleteFiltersStatusValue Partial = new("partial");
     public static readonly InstagramProviderPostDeleteFiltersStatusValue Failed = new("failed");
     public static readonly InstagramProviderPostDeleteFiltersStatusValue Cancelled = new("cancelled");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPostDeleteFiltersStatusesItemValue>))]
+public readonly record struct InstagramProviderPostDeleteFiltersStatusesItemValue(string Value) : IInstagramProviderOpenValue<InstagramProviderPostDeleteFiltersStatusesItemValue>
+{
+    public static InstagramProviderPostDeleteFiltersStatusesItemValue From(string value) => new(value);
+    public static readonly InstagramProviderPostDeleteFiltersStatusesItemValue Draft = new("draft");
+    public static readonly InstagramProviderPostDeleteFiltersStatusesItemValue PendingApproval = new("pending_approval");
+    public static readonly InstagramProviderPostDeleteFiltersStatusesItemValue Scheduled = new("scheduled");
+    public static readonly InstagramProviderPostDeleteFiltersStatusesItemValue Publishing = new("publishing");
+    public static readonly InstagramProviderPostDeleteFiltersStatusesItemValue Published = new("published");
+    public static readonly InstagramProviderPostDeleteFiltersStatusesItemValue Partial = new("partial");
+    public static readonly InstagramProviderPostDeleteFiltersStatusesItemValue Failed = new("failed");
+    public static readonly InstagramProviderPostDeleteFiltersStatusesItemValue Cancelled = new("cancelled");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderPostEditJobStatusValue>))]
@@ -7577,6 +7674,9 @@ public sealed class InstagramProviderActivatedAutomation : InstagramProviderObje
     [JsonRequired]
     public string UpdatedAt { get; init; } = default!;
 
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
     [JsonPropertyName("contactGate")]
     public InstagramProviderActivatedAutomationContactGate? ContactGate { get; init; }
 
@@ -8831,6 +8931,9 @@ public sealed class InstagramProviderAutomation : InstagramProviderObject
     [JsonRequired]
     public string UpdatedAt { get; init; } = default!;
 
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
     [JsonPropertyName("contactGate")]
     public InstagramProviderAutomationContactGate? ContactGate { get; init; }
 
@@ -9708,6 +9811,9 @@ public sealed class InstagramProviderAutomationRunDetail : InstagramProviderObje
     [JsonRequired]
     public InstagramProviderAutomationRunDetailSteps Steps { get; init; } = default!;
 
+    [JsonPropertyName("startedBy")]
+    public InstagramProviderAutomationRunDetailStartedBy? StartedBy { get; init; }
+
     [JsonPropertyName("comment")]
     public InstagramProviderAutomationRunDetailComment? Comment { get; init; }
 
@@ -9962,7 +10068,7 @@ public sealed class InstagramProviderAutomationRunDetailComment : InstagramProvi
 
     [JsonPropertyName("source")]
     [JsonRequired]
-    public string? Source { get; init; }
+    public InstagramProviderAutomationRunDetailCommentSourceValue? Source { get; init; }
 
     [JsonPropertyName("outcome")]
     [JsonRequired]
@@ -10071,6 +10177,18 @@ public sealed class InstagramProviderAutomationRunDetailSequence : InstagramProv
 
 }
 
+public sealed class InstagramProviderAutomationRunDetailStartedBy : InstagramProviderObject
+{
+    [JsonPropertyName("automationId")]
+    [JsonRequired]
+    public string AutomationId { get; init; } = default!;
+
+    [JsonPropertyName("eventId")]
+    [JsonRequired]
+    public string EventId { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderAutomationRunDetailSteps : InstagramProviderObject
 {
     [JsonPropertyName("done")]
@@ -10133,6 +10251,10 @@ public sealed class InstagramProviderAutomationRunDetailTraceItem : InstagramPro
 
 public sealed class InstagramProviderAutomationRunDetailWorkflow : InstagramProviderObject
 {
+    [JsonPropertyName("state")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunDetailWorkflowStateValue? State { get; init; }
+
     [JsonPropertyName("waitingFor")]
     [JsonRequired]
     public InstagramProviderAutomationRunDetailWorkflowWaitingFor? WaitingFor { get; init; }
@@ -10243,6 +10365,9 @@ public sealed class InstagramProviderAutomationRunOutput : InstagramProviderObje
     [JsonPropertyName("steps")]
     [JsonRequired]
     public InstagramProviderAutomationRunOutputSteps Steps { get; init; } = default!;
+
+    [JsonPropertyName("startedBy")]
+    public InstagramProviderAutomationRunOutputStartedBy? StartedBy { get; init; }
 
     [JsonPropertyName("comment")]
     public InstagramProviderAutomationRunOutputComment? Comment { get; init; }
@@ -10494,7 +10619,7 @@ public sealed class InstagramProviderAutomationRunOutputComment : InstagramProvi
 
     [JsonPropertyName("source")]
     [JsonRequired]
-    public string? Source { get; init; }
+    public InstagramProviderAutomationRunOutputCommentSourceValue? Source { get; init; }
 
     [JsonPropertyName("outcome")]
     [JsonRequired]
@@ -10603,6 +10728,18 @@ public sealed class InstagramProviderAutomationRunOutputSequence : InstagramProv
 
 }
 
+public sealed class InstagramProviderAutomationRunOutputStartedBy : InstagramProviderObject
+{
+    [JsonPropertyName("automationId")]
+    [JsonRequired]
+    public string AutomationId { get; init; } = default!;
+
+    [JsonPropertyName("eventId")]
+    [JsonRequired]
+    public string EventId { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderAutomationRunOutputSteps : InstagramProviderObject
 {
     [JsonPropertyName("done")]
@@ -10637,6 +10774,10 @@ public sealed class InstagramProviderAutomationRunOutputSubject : InstagramProvi
 
 public sealed class InstagramProviderAutomationRunOutputWorkflow : InstagramProviderObject
 {
+    [JsonPropertyName("state")]
+    [JsonRequired]
+    public InstagramProviderAutomationRunOutputWorkflowStateValue? State { get; init; }
+
     [JsonPropertyName("waitingFor")]
     [JsonRequired]
     public InstagramProviderAutomationRunOutputWorkflowWaitingFor? WaitingFor { get; init; }
@@ -11925,39 +12066,31 @@ public sealed class InstagramProviderComment : InstagramProviderObject
     public decimal ReplyCount { get; init; }
 
     [JsonPropertyName("platform")]
-    [JsonRequired]
-    public string Platform { get; init; } = default!;
+    public string? Platform { get; init; }
 
     [JsonPropertyName("url")]
     public string? Url { get; init; }
 
     [JsonPropertyName("replies")]
-    [JsonRequired]
-    public List<InstagramProviderComment> Replies { get; init; } = default!;
+    public List<InstagramProviderComment>? Replies { get; init; }
 
     [JsonPropertyName("isHidden")]
-    [JsonRequired]
-    public bool IsHidden { get; init; }
+    public bool? IsHidden { get; init; }
 
     [JsonPropertyName("canReply")]
-    [JsonRequired]
-    public bool CanReply { get; init; }
+    public bool? CanReply { get; init; }
 
     [JsonPropertyName("canDelete")]
-    [JsonRequired]
-    public bool CanDelete { get; init; }
+    public bool? CanDelete { get; init; }
 
     [JsonPropertyName("canHide")]
-    [JsonRequired]
-    public bool CanHide { get; init; }
+    public bool? CanHide { get; init; }
 
     [JsonPropertyName("canLike")]
-    [JsonRequired]
-    public bool CanLike { get; init; }
+    public bool? CanLike { get; init; }
 
     [JsonPropertyName("isLiked")]
-    [JsonRequired]
-    public bool IsLiked { get; init; }
+    public bool? IsLiked { get; init; }
 
     [JsonPropertyName("canPin")]
     public bool? CanPin { get; init; }
@@ -12135,6 +12268,9 @@ public sealed class InstagramProviderCommentedPost : InstagramProviderObject
     [JsonRequired]
     public string Content { get; init; } = default!;
 
+    [JsonPropertyName("contentTruncated")]
+    public bool? ContentTruncated { get; init; }
+
     [JsonPropertyName("createdTime")]
     [JsonRequired]
     public string CreatedTime { get; init; } = default!;
@@ -12144,7 +12280,6 @@ public sealed class InstagramProviderCommentedPost : InstagramProviderObject
     public string? Permalink { get; init; }
 
     [JsonPropertyName("picture")]
-    [JsonRequired]
     public string? Picture { get; init; }
 
     [JsonPropertyName("commentCount")]
@@ -17042,6 +17177,100 @@ public sealed class InstagramProviderCreatedWebhook : InstagramProviderObject
 
 }
 
+public sealed class InstagramProviderCreativeTestJob : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("status")]
+    [JsonRequired]
+    public InstagramProviderCreativeTestJobStatusValue Status { get; init; }
+
+    [JsonPropertyName("progress")]
+    [JsonRequired]
+    public InstagramProviderCreativeTestJobProgress Progress { get; init; } = default!;
+
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("result")]
+    [JsonRequired]
+    public InstagramProviderCreativeTestJobResult? Result { get; init; }
+
+    [JsonPropertyName("errors")]
+    [JsonRequired]
+    public List<InstagramProviderCreativeTestJobErrorsItem> Errors { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderCreativeTestJobErrorsItem : InstagramProviderObject
+{
+    [JsonPropertyName("code")]
+    [JsonRequired]
+    public string Code { get; init; } = default!;
+
+    [JsonPropertyName("message")]
+    [JsonRequired]
+    public string Message { get; init; } = default!;
+
+    [JsonPropertyName("details")]
+    public InstagramProviderCreativeTestJobErrorsItemDetails? Details { get; init; }
+
+}
+
+public sealed class InstagramProviderCreativeTestJobErrorsItemDetails : InstagramProviderObject
+{
+    [JsonPropertyName("platformError")]
+    public Dictionary<string, JsonElement>? PlatformError { get; init; }
+
+}
+
+public sealed class InstagramProviderCreativeTestJobProgress : InstagramProviderObject
+{
+    [JsonPropertyName("done")]
+    [JsonRequired]
+    public decimal Done { get; init; }
+
+    [JsonPropertyName("total")]
+    [JsonRequired]
+    public decimal Total { get; init; }
+
+}
+
+public sealed class InstagramProviderCreativeTestJobResult : InstagramProviderObject
+{
+    [JsonPropertyName("testId")]
+    [JsonRequired]
+    public string TestId { get; init; } = default!;
+
+    [JsonPropertyName("adIds")]
+    [JsonRequired]
+    public List<string> AdIds { get; init; } = default!;
+
+    [JsonPropertyName("cells")]
+    [JsonRequired]
+    public List<InstagramProviderCreativeTestJobResultCellsItem> Cells { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderCreativeTestJobResultCellsItem : InstagramProviderObject
+{
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("adId")]
+    [JsonRequired]
+    public string AdId { get; init; } = default!;
+
+    [JsonPropertyName("treatmentPercentage")]
+    [JsonRequired]
+    public decimal TreatmentPercentage { get; init; }
+
+}
+
 public sealed class InstagramProviderCreatorAdsLaunchJob : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -20343,6 +20572,9 @@ public sealed class InstagramProviderListAutomationRunsResponsePagination : Inst
     [JsonRequired]
     public bool HasMore { get; init; }
 
+    [JsonPropertyName("total")]
+    public InstagramProviderListTotal? Total { get; init; }
+
 }
 
 public sealed class InstagramProviderListAutomationTemplatesResponse : InstagramProviderObject
@@ -22310,6 +22542,9 @@ public sealed class InstagramProviderMessageOutputStoryReply : InstagramProvider
     [JsonPropertyName("storyUrl")]
     public string? StoryUrl { get; init; }
 
+    [JsonPropertyName("linkStickerUrl")]
+    public string? LinkStickerUrl { get; init; }
+
 }
 
 public sealed class InstagramProviderMessageReaction : InstagramProviderObject
@@ -23483,6 +23718,15 @@ public sealed class InstagramProviderPostBulkDeleteJobErrorsItemDetails : Instag
     [JsonPropertyName("platformError")]
     public Dictionary<string, JsonElement>? PlatformError { get; init; }
 
+    [JsonPropertyName("unauthorizedPosts")]
+    public List<string>? UnauthorizedPosts { get; init; }
+
+    [JsonPropertyName("publishedPosts")]
+    public List<string>? PublishedPosts { get; init; }
+
+    [JsonPropertyName("validPosts")]
+    public List<string>? ValidPosts { get; init; }
+
 }
 
 public sealed class InstagramProviderPostBulkDeleteJobProgress : InstagramProviderObject
@@ -23510,6 +23754,9 @@ public sealed class InstagramProviderPostBulkDeleteJobResult : InstagramProvider
     [JsonPropertyName("complete")]
     [JsonRequired]
     public bool Complete { get; init; }
+
+    [JsonPropertyName("skippedCount")]
+    public decimal? SkippedCount { get; init; }
 
 }
 
@@ -23735,11 +23982,23 @@ public sealed class InstagramProviderPostDeleteFilters : InstagramProviderObject
     [JsonPropertyName("status")]
     public InstagramProviderPostDeleteFiltersStatusValue? Status { get; init; }
 
+    [JsonPropertyName("statuses")]
+    public List<InstagramProviderPostDeleteFiltersStatusesItemValue>? Statuses { get; init; }
+
     [JsonPropertyName("profileId")]
     public string? ProfileId { get; init; }
 
+    [JsonPropertyName("profileIds")]
+    public List<string>? ProfileIds { get; init; }
+
     [JsonPropertyName("accountId")]
     public string? AccountId { get; init; }
+
+    [JsonPropertyName("platform")]
+    public List<InstagramProviderPostDeleteFiltersPlatformItemValue>? Platform { get; init; }
+
+    [JsonPropertyName("createdBy")]
+    public string? CreatedBy { get; init; }
 
     [JsonPropertyName("fromDate")]
     public DateTimeOffset? FromDate { get; init; }
@@ -28476,6 +28735,9 @@ public sealed class InstagramProviderTwitterPlatformOptions : InstagramProviderO
     [JsonPropertyName("quoteTweetId")]
     public string? QuoteTweetId { get; init; }
 
+    [JsonPropertyName("communityId")]
+    public string? CommunityId { get; init; }
+
     [JsonPropertyName("replySettings")]
     public InstagramProviderTwitterPlatformOptionsReplySettingsValue? ReplySettings { get; init; }
 
@@ -30564,6 +30826,14 @@ public sealed class InstagramProviderWebhookTest : InstagramProviderObject
     [JsonPropertyName("delivered")]
     [JsonRequired]
     public bool Delivered { get; init; }
+
+    [JsonPropertyName("errorMessage")]
+    [JsonRequired]
+    public string? ErrorMessage { get; init; }
+
+    [JsonPropertyName("statusCode")]
+    [JsonRequired]
+    public long? StatusCode { get; init; }
 
 }
 
@@ -34098,6 +34368,7 @@ public sealed class InstagramProviderJob : IInstagramProviderPayload
     public InstagramProviderManagedAdReviewRecheckJob? Option49 { get; private init; }
     public InstagramProviderCommentAutomationRewindJob? Option50 { get; private init; }
     public InstagramProviderLogExportJob? Option51 { get; private init; }
+    public InstagramProviderCreativeTestJob? Option52 { get; private init; }
     [JsonIgnore]
     public InstagramProviderPublishJob? PublishJob => Option1;
     [JsonIgnore]
@@ -34200,6 +34471,8 @@ public sealed class InstagramProviderJob : IInstagramProviderPayload
     public InstagramProviderCommentAutomationRewindJob? CommentAutomationRewindJob => Option50;
     [JsonIgnore]
     public InstagramProviderLogExportJob? LogExportJob => Option51;
+    [JsonIgnore]
+    public InstagramProviderCreativeTestJob? CreativeTestJob => Option52;
     public JsonElement? Unknown { get; private init; }
 
     internal static InstagramProviderJob FromOption1(InstagramProviderPublishJob value) => new() { Option1 = value };
@@ -34253,6 +34526,7 @@ public sealed class InstagramProviderJob : IInstagramProviderPayload
     internal static InstagramProviderJob FromOption49(InstagramProviderManagedAdReviewRecheckJob value) => new() { Option49 = value };
     internal static InstagramProviderJob FromOption50(InstagramProviderCommentAutomationRewindJob value) => new() { Option50 = value };
     internal static InstagramProviderJob FromOption51(InstagramProviderLogExportJob value) => new() { Option51 = value };
+    internal static InstagramProviderJob FromOption52(InstagramProviderCreativeTestJob value) => new() { Option52 = value };
     internal static InstagramProviderJob FromUnknown(JsonElement value) => new() { Unknown = value };
 }
 
@@ -34368,6 +34642,8 @@ internal sealed class InstagramProviderJobJsonConverter : JsonConverter<Instagra
                     return InstagramProviderJob.FromOption50(JsonSerializer.Deserialize<InstagramProviderCommentAutomationRewindJob>(evidence.GetRawText(), options) ?? throw new JsonException());
                 case "log_export":
                     return InstagramProviderJob.FromOption51(JsonSerializer.Deserialize<InstagramProviderLogExportJob>(evidence.GetRawText(), options) ?? throw new JsonException());
+                case "creative_test_create":
+                    return InstagramProviderJob.FromOption52(JsonSerializer.Deserialize<InstagramProviderCreativeTestJob>(evidence.GetRawText(), options) ?? throw new JsonException());
             }
         }
         if (evidence.ValueKind is JsonValueKind.Object)
@@ -34829,6 +35105,15 @@ internal sealed class InstagramProviderJobJsonConverter : JsonConverter<Instagra
             }
             catch (JsonException) { }
         }
+        if (evidence.ValueKind is JsonValueKind.Object)
+        {
+            try
+            {
+                var value = JsonSerializer.Deserialize<InstagramProviderCreativeTestJob>(evidence.GetRawText(), options);
+                if (value is not null) return InstagramProviderJob.FromOption52(value);
+            }
+            catch (JsonException) { }
+        }
         return InstagramProviderJob.FromUnknown(evidence);
     }
 
@@ -35087,6 +35372,11 @@ internal sealed class InstagramProviderJobJsonConverter : JsonConverter<Instagra
         if (value.Option51 is { } option51)
         {
             JsonSerializer.Serialize(writer, option51, options);
+            return;
+        }
+        if (value.Option52 is { } option52)
+        {
+            JsonSerializer.Serialize(writer, option52, options);
             return;
         }
         if (value.Unknown is { } unknown)

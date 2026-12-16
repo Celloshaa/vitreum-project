@@ -42,12 +42,27 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+DOCUMENTATION_ONLY_KEYS = {"description", "example", "examples", "title", "summary"}
+
+
 def canonical(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+def semantic(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: semantic(child)
+            for key, child in value.items()
+            if key not in DOCUMENTATION_ONLY_KEYS
+        }
+    if isinstance(value, list):
+        return [semantic(child) for child in value]
+    return value
+
+
 def sha(value: Any) -> str:
-    return hashlib.sha256(canonical(value).encode("utf-8")).hexdigest()
+    return hashlib.sha256(canonical(semantic(value)).encode("utf-8")).hexdigest()
 
 
 def fetch_json(url: str, timeout: float) -> tuple[bytes, dict[str, Any]]:

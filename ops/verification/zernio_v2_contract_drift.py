@@ -83,8 +83,27 @@ def live_operations(spec: dict[str, Any]) -> tuple[dict[str, tuple[str, str]], l
     return operations, sorted(set(duplicates))
 
 
+DOCUMENTATION_ONLY_KEYS = {"description", "example", "examples", "title", "summary"}
+
+
+def semantic(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: semantic(child)
+            for key, child in value.items()
+            if key not in DOCUMENTATION_ONLY_KEYS
+        }
+    if isinstance(value, list):
+        return [semantic(child) for child in value]
+    return value
+
+
 def request_fingerprint(spec: dict[str, Any], operation: dict[str, Any]) -> str:
-    """Include referenced request schemas without expanding recursive definitions."""
+    """Include referenced request schemas without expanding recursive definitions.
+
+    Documentation-only prose/examples are excluded so provider wording updates do not
+    masquerade as request contract drift.
+    """
     roots = {key: operation[key] for key in ("parameters", "requestBody") if key in operation}
     definitions: dict[str, Any] = {}
 
@@ -104,7 +123,12 @@ def request_fingerprint(spec: dict[str, Any], operation: dict[str, Any]) -> str:
                 collect(child)
 
     collect(roots)
-    request = json.dumps([roots, definitions], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    request = json.dumps(
+        semantic([roots, definitions]),
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
     return hashlib.sha256(request.encode()).hexdigest()
 
 
