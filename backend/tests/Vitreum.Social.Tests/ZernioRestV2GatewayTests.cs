@@ -827,7 +827,7 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Contains("cursor=cursor%20value", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
         Assert.Contains("source=zernio", f.Handler.Requests.Last().Url);
         f.Handler.Enqueue(HttpStatusCode.OK, "{\"id\":\"comment-keyword-dm\",\"name\":\"Comment\",\"description\":\"Instagram comment\",\"publisher\":{\"type\":\"zernio\"},\"version\":1,\"inputs\":[],\"automations\":[]}");
-        Assert.Equal("comment-keyword-dm", f.Gateway.GetAutomationTemplate("comment-keyword-dm").RequirePayload<InstagramProviderAutomationTemplate>().Id);
+        Assert.Equal("comment-keyword-dm", f.Gateway.GetAutomationTemplate("comment-keyword-dm").RequirePayload<InstagramProviderAutomationTemplate7D7D3768>().Id);
         f.Handler.Enqueue(HttpStatusCode.OK, "{\"kind\":\"comment\",\"sample\":{\"description\":\"Keyword comment\",\"event\":{\"text\":\"price\"}}}");
         var sample = f.Gateway.GetAutomationDryRunSample("automation").RequirePayload<InstagramProviderGetAutomationDryRunSampleResponse>();
         f.Handler.Enqueue(HttpStatusCode.OK, "{\"decision\":{\"wouldRun\":false,\"reason\":\"paused\",\"matched\":[],\"plannedSteps\":[]}}");

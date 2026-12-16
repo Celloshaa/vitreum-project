@@ -1150,22 +1150,22 @@ public readonly record struct InstagramProviderAutomationRunOutputWorkflowWaitin
     public static readonly InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue Reply = new("reply");
 }
 
-[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplateGoalValue>))]
-public readonly record struct InstagramProviderAutomationTemplateGoalValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTemplateGoalValue>
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplate7D7D3768GoalValue>))]
+public readonly record struct InstagramProviderAutomationTemplate7D7D3768GoalValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTemplate7D7D3768GoalValue>
 {
-    public static InstagramProviderAutomationTemplateGoalValue From(string value) => new(value);
-    public static readonly InstagramProviderAutomationTemplateGoalValue Protect = new("protect");
-    public static readonly InstagramProviderAutomationTemplateGoalValue Scale = new("scale");
-    public static readonly InstagramProviderAutomationTemplateGoalValue Schedule = new("schedule");
-    public static readonly InstagramProviderAutomationTemplateGoalValue Alert = new("alert");
+    public static InstagramProviderAutomationTemplate7D7D3768GoalValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationTemplate7D7D3768GoalValue Protect = new("protect");
+    public static readonly InstagramProviderAutomationTemplate7D7D3768GoalValue Scale = new("scale");
+    public static readonly InstagramProviderAutomationTemplate7D7D3768GoalValue Schedule = new("schedule");
+    public static readonly InstagramProviderAutomationTemplate7D7D3768GoalValue Alert = new("alert");
 }
 
-[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplatePublisherTypeValue>))]
-public readonly record struct InstagramProviderAutomationTemplatePublisherTypeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTemplatePublisherTypeValue>
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue>))]
+public readonly record struct InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue>
 {
-    public static InstagramProviderAutomationTemplatePublisherTypeValue From(string value) => new(value);
-    public static readonly InstagramProviderAutomationTemplatePublisherTypeValue Team = new("team");
-    public static readonly InstagramProviderAutomationTemplatePublisherTypeValue Zernio = new("zernio");
+    public static InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue Team = new("team");
+    public static readonly InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue Zernio = new("zernio");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplateSummaryGoalValue>))]
@@ -7688,6 +7688,12 @@ public sealed class InstagramProviderActivatedAutomation : InstagramProviderObje
     [JsonPropertyName("keywordMisses")]
     public InstagramProviderActivatedAutomationKeywordMisses? KeywordMisses { get; init; }
 
+    [JsonPropertyName("profileId")]
+    public string? ProfileId { get; init; }
+
+    [JsonPropertyName("template")]
+    public InstagramProviderActivatedAutomationTemplate? Template { get; init; }
+
     [JsonPropertyName("runCounts")]
     public InstagramProviderActivatedAutomationRunCounts? RunCounts { get; init; }
 
@@ -7790,6 +7796,26 @@ public sealed class InstagramProviderActivatedAutomationRunCounts : InstagramPro
     [JsonPropertyName("exited")]
     [JsonRequired]
     public long Exited { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationTemplate : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("version")]
+    [JsonRequired]
+    public decimal Version { get; init; }
+
+    [JsonPropertyName("latestVersion")]
+    [JsonRequired]
+    public decimal? LatestVersion { get; init; }
 
 }
 
@@ -8948,6 +8974,12 @@ public sealed class InstagramProviderAutomation : InstagramProviderObject
 
     [JsonPropertyName("keywordMisses")]
     public InstagramProviderAutomationKeywordMisses? KeywordMisses { get; init; }
+
+    [JsonPropertyName("profileId")]
+    public string? ProfileId { get; init; }
+
+    [JsonPropertyName("template")]
+    public InstagramProviderAutomationTemplate? Template { get; init; }
 
     [JsonPropertyName("runCounts")]
     public InstagramProviderAutomationRunCounts? RunCounts { get; init; }
@@ -10837,6 +10869,26 @@ public sealed class InstagramProviderAutomationTemplate : InstagramProviderObjec
 
     [JsonPropertyName("name")]
     [JsonRequired]
+    public string? Name { get; init; }
+
+    [JsonPropertyName("version")]
+    [JsonRequired]
+    public decimal Version { get; init; }
+
+    [JsonPropertyName("latestVersion")]
+    [JsonRequired]
+    public decimal? LatestVersion { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationTemplate7D7D3768 : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("name")]
+    [JsonRequired]
     public string Name { get; init; } = default!;
 
     [JsonPropertyName("description")]
@@ -10845,7 +10897,7 @@ public sealed class InstagramProviderAutomationTemplate : InstagramProviderObjec
 
     [JsonPropertyName("publisher")]
     [JsonRequired]
-    public InstagramProviderAutomationTemplatePublisher Publisher { get; init; } = default!;
+    public InstagramProviderAutomationTemplate7D7D3768Publisher Publisher { get; init; } = default!;
 
     [JsonPropertyName("version")]
     [JsonRequired]
@@ -10860,7 +10912,7 @@ public sealed class InstagramProviderAutomationTemplate : InstagramProviderObjec
     public List<JsonElement> Automations { get; init; } = default!;
 
     [JsonPropertyName("goal")]
-    public InstagramProviderAutomationTemplateGoalValue? Goal { get; init; }
+    public InstagramProviderAutomationTemplate7D7D3768GoalValue? Goal { get; init; }
 
     [JsonPropertyName("platforms")]
     public List<string>? Platforms { get; init; }
@@ -10870,11 +10922,11 @@ public sealed class InstagramProviderAutomationTemplate : InstagramProviderObjec
 
 }
 
-public sealed class InstagramProviderAutomationTemplatePublisher : InstagramProviderObject
+public sealed class InstagramProviderAutomationTemplate7D7D3768Publisher : InstagramProviderObject
 {
     [JsonPropertyName("type")]
     [JsonRequired]
-    public InstagramProviderAutomationTemplatePublisherTypeValue Type { get; init; }
+    public InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue Type { get; init; }
 
 }
 
@@ -37642,7 +37694,7 @@ internal static class InstagramProviderResponseRegistry
             ["getAutomationDryRunSample"] = new(typeof(InstagramProviderGetAutomationDryRunSampleResponse), typeof(InstagramProviderGetAutomationDryRunSampleResponse)),
             ["getAutomationRun"] = new(typeof(InstagramProviderAutomationRunDetail), typeof(InstagramProviderAutomationRunDetail)),
             ["getAutomationSettings"] = new(typeof(InstagramProviderAutomationSettings), typeof(InstagramProviderAutomationSettings)),
-            ["getAutomationTemplate"] = new(typeof(InstagramProviderAutomationTemplate), typeof(InstagramProviderAutomationTemplate)),
+            ["getAutomationTemplate"] = new(typeof(InstagramProviderAutomationTemplate7D7D3768), typeof(InstagramProviderAutomationTemplate7D7D3768)),
             ["getBilling"] = new(typeof(InstagramProviderBilling), typeof(InstagramProviderBilling)),
             ["getBillingCredits"] = new(typeof(InstagramProviderBillingCredits), typeof(InstagramProviderBillingCredits)),
             ["getConnection"] = new(typeof(InstagramProviderConnection), typeof(InstagramProviderConnection)),
