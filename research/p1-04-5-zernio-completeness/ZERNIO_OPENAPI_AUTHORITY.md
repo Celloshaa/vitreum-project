@@ -3,19 +3,19 @@
 ## Current authority snapshot
 
 - OpenAPI URL: `https://zernio.com/openapi-v2.json`
-- API version: `2.20261216.172224`
-- Retrieval time: `2026-12-16T17:31:39Z`
-- SHA-256: `0241a3d9bb0fa91576295560b6efb56675c3c9843c9d9be92fb30bde2794d6be`
+- API version: `2.20261216.181225`
+- Retrieval time: `2026-12-16T18:24:30Z`
+- SHA-256: `abb2a9d51b58cc50e753d99314a6e2853f0097b247dd18880981c08805989373`
 - Server: `https://api.zernio.com/v2`
-- Live operation count: **1292**
-- Live path count: **921**
+- Live operation count: **1295**
+- Live path count: **923**
 - Reviewed Instagram Social operations: **170**
-- Explicitly reviewed/excluded operations: **64**
+- Explicitly reviewed/excluded operations: **65**
 
 The reviewed manifest is
 `research/p1-04-5-zernio-completeness/zernio_instagram_operation_manifest.json`.
 
-Revision `2.20261216.142720` is a same-day additive refresh over `2.20261216.131309`: operation and path counts are unchanged, `listPosts` gained optional `createdBy`, `includeHidden` and `fields` query filters (wired into the typed operating request), deferred `listAdAccountAds` gained optional `accountId`, and the shared platform `PostLeg` response schemas gained `username` (including `instagramPostLeg`), which is regenerated into the typed projection. Revision `2.20261216.172224` keeps the operation and path counts unchanged: `listPosts` gained optional `search`, `tags` and `updatedSince` query filters (wired into `Posts.Search`, `Posts.Tags`, `Posts.UpdatedSince`) while its `sort` enum gained `status-asc` and `platform-asc` (the typed request continues to expose account-scoped scheduled sorts), and the shared `Post` response schema gained `queuedFromProfile` (regenerated into `InstagramProviderPost` and accepted by `Posts.Fields`). Revision `2.20261216.172224` keeps operation and path counts unchanged and adds optional `OrderEditJob.result.lineItems` (with nested unit price fields) to the shared response schema, regenerated into `InstagramProviderOrderEditJobResult` and two nested models.
+Revision `2.20261216.142720` is a same-day additive refresh over `2.20261216.131309`: operation and path counts are unchanged, `listPosts` gained optional `createdBy`, `includeHidden` and `fields` query filters (wired into the typed operating request), deferred `listAdAccountAds` gained optional `accountId`, and the shared platform `PostLeg` response schemas gained `username` (including `instagramPostLeg`), which is regenerated into the typed projection. Revision `2.20261216.172224` keeps the operation and path counts unchanged: `listPosts` gained optional `search`, `tags` and `updatedSince` query filters (wired into `Posts.Search`, `Posts.Tags`, `Posts.UpdatedSince`) while its `sort` enum gained `status-asc` and `platform-asc` (the typed request continues to expose account-scoped scheduled sorts), and the shared `Post` response schema gained `queuedFromProfile` (regenerated into `InstagramProviderPost` and accepted by `Posts.Fields`). Revision `2.20261216.172224` keeps operation and path counts unchanged and adds optional `OrderEditJob.result.lineItems` (with nested unit price fields) to the shared response schema, regenerated into `InstagramProviderOrderEditJobResult` and two nested models. Revision `2.20261216.181225` adds one provider-global creator-campaign operation, `listCreatorCampaignSubmissionAds` (`GET /creator-campaigns/{campaignId}/submission-ads`, tag `Creators`), bringing the live provider to 1295 operations across 923 paths. It is explicitly excluded and owner-deferred as creator-campaign/extra creator-account surface outside the connected Instagram account scope; the reviewed Instagram Social included surface remains 170 operations with 65 explicit exclusions.
 
 ## Authorities checked
 
