@@ -1,6 +1,12 @@
 # CODEX HANDOFF — CLOSE TWO CRITICAL VITREUM GAPS
 
-## Status update — 2026-12-16 — Priority 1 closed; controlled-QA deferral; Priority 2 ready
+## Status update — 2026-12-16 15:35 UTC — Priority 2 deployed/accepted
+
+- `dev` = `9c6d7f230971f6f8a396ca40476addfaaad96f49` (PR #7) deployed as canonical host-built artifact `17014134220`; hosted run `49830421084` success; service active.
+- Real Instagram Advanced second login accepted live with persistent official-account binding, 0600 encrypted profile live checkpoint, Close-preserved source tab, restart-active status, and clean-target local encrypted artifact restore of the authenticated session without login. Evidence under `runtime/vitreum-development/acceptance/9c6d7f.../delivery-evidence.json`; P1-02.11 completed (score 92).
+- Open: P1-02.13 separate-host shared-mount/key provisioning; controlled provider writes; organic inbound Task A; broader P1-04.6 live acceptance; QA restriction observation Dec 13 2026–Jan 12 2027 (not bypassed). Next priority: Coach canonical-action proof tests.
+
+## Status update — 2026-12-16 — Priority 1 closed; controlled-QA deferral; Priority 2 ready (historical)
 
 This update supersedes the 2026-12-15 counts and acceptance below where they conflict.
 
