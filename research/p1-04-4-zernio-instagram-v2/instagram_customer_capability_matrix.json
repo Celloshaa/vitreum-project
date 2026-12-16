@@ -42,7 +42,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "activateAutomation",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Activate an automation; a comment automation can also answer the comments left in the last hours",
         "verification": {
           "backendRun": "49384660621",
@@ -130,7 +130,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "allowPostBoost",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Allow a brand to boost a post of the Instagram account"
       },
       "requestSha256": "ca9170e9b376409031003c1f6852d14231b769464001a236a68d703d1cd992be",
@@ -190,7 +190,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "approveCreator",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Let a creator tag the Instagram account in branded content without asking each time"
       },
       "requestSha256": "b856419b57cbd8ae7f218da7960614e63b570f9ada32ecae33c04d5b46296960",
@@ -240,7 +240,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "checkApprovedCreators",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Check which of these creators may tag the Instagram account in branded content, live from Instagram"
       },
       "requestSha256": "cd5cf2cd111b49ac45310050bc027d52a809d5929adaf927b7942846de82b394",
@@ -289,7 +289,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "completeConnection",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "061e322874eb65fd6617113e0141a22401945024ef373e705e760a33dd49da3a",
       "adapterMappings": [
@@ -371,7 +371,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "completeMediaUpload",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "8552919d4fa35b5551c98bb35cf750d253d2c6d8d46be2ee7b120acb5807c1a3",
       "adapterMappings": [
@@ -418,7 +418,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAccountConversationLabel",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create a label on a Facebook Page, to put on its Messenger conversations"
       },
       "requestSha256": "68c973bfaf0ed01ae0633ab87a0fd85b3a5e371f00837af5cd2f3e02658ac87e",
@@ -439,7 +439,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAccountHealthCheck",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
       "adapterMappings": [
@@ -486,7 +486,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAccountLeadForm",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create a lead form on the Page of a Meta connection or on a LinkedIn ad account"
       },
       "requestSha256": "788399c1cd0f6757a3eb9916e61580f7d7a63c303d49937cab879ebccff0139b",
@@ -1396,7 +1396,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountBoost",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Boost an existing post as an ad in an ad account"
       },
       "requestSha256": "acc28003515b4aa5b7770f115f8fcf259a479f2a2364552ffc4f1907c39e0f71",
@@ -2977,7 +2977,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountCreative",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create a creative in a Meta ad account's library without an ad, to reuse on ad creation"
       },
       "requestSha256": "6c8f49f248b05f15f7d39fcb30b9f960d4e47caa594409cbab63234f3356aecb",
@@ -3263,7 +3263,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountMessagingAd",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create a click-to-message or click-to-call ad in a Meta ad account",
         "contractDelta": "Provider adds pixel conversion fields only for WhatsApp-only destinations. Instagram remains eligible for conversation optimization."
       },
@@ -7451,7 +7451,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountPreview",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Render how a creative would look in each Meta placement before it is created, from a creative spec or an existing creative"
       },
       "requestSha256": "770f0cdaea580b31de2e34fe662eb7197f01ea3c29a14f613cb59820218dacd5",
@@ -7556,7 +7556,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAutomation",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create an automation of any kind"
       },
       "requestSha256": "0415f8a73771a41112dd12f11021868591f61f77d602eb380796657082ff8626",
@@ -7709,7 +7709,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAutomationDryRun",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Run one sample through a saved automation without acting: what it would match and the steps it would take"
       },
       "requestSha256": "60d0002f09cee5b55b43328ff29ce68a76d30945127652c2b215b4232b0782c5",
@@ -7779,7 +7779,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createBusinessPartner",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Share the Facebook Page of an account with a partner business. A Page already shared with it keeps its tasks: to change them, delete the partner and share again"
       },
       "requestSha256": "15df4286f942cd4e840ba554d6f2782a4f55376b20f579d2aa47b6f68672f39b",
@@ -7890,7 +7890,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createCollaborationInviteResponse",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "c3bc316175c70b2b5e73a7fd9e5ae87c9f8997a2d803237b516ca42fa60ea8e3",
       "adapterMappings": [
@@ -7961,7 +7961,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createComment",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "f302d790d1eb543184b529fbbdcec9af6419b8b1fc51318852f6696b8dfa357b",
       "adapterMappings": [
@@ -8062,7 +8062,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createCommentPrivateReply",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "1acd9e605600f3692ddc5aa39219409b59c36bb7984217f73eafe98742dd5ba8",
       "adapterMappings": [
@@ -8342,7 +8342,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createCommentReply",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "35d7461647e1a3519b272f037b0ec1eda847c884a877a52a0de3ac9e0a19ec71",
       "adapterMappings": [
@@ -8455,7 +8455,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnection",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Connect an account",
         "contractDelta": "This revision changes pageId on the Meta Ads connection variant. The Instagram connection request variant is unchanged."
       },
@@ -8982,7 +8982,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnectionCode",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "b1bdce7917108aa97f32ca5964dddd7ba9c2cacace46ebe022ff1d93ac56dcfd",
       "adapterMappings": [
@@ -9055,7 +9055,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnectionDomain",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9f2a496356c1d4dccab1743e2c2bd29acaee928f40f6738243d231a2df0a05b2",
       "adapterMappings": [
@@ -9089,7 +9089,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnectionDomainCheck",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "d8f6bd43d2f7404c19107f1e507520036d48444cc614c026f7f0b344fdd9778b",
       "adapterMappings": [
@@ -9123,7 +9123,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConnectionInvite",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "77088151b20a064eefb32e2996822351d711ff17a03895887f885012833c8534",
       "adapterMappings": [
@@ -9228,7 +9228,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConversationLabel",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Put one of the Page's labels on a Facebook Messenger conversation"
       },
       "requestSha256": "79ea8ceab28dcd183ec25a3a297115933cc798822799af28c4a3d7a675b04bee",
@@ -9249,7 +9249,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createConversationRead",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9579e378dff26b3c61d146ccedfda63dbc746a9dafff03b708e25698b28e1a6c",
       "adapterMappings": [
@@ -9296,7 +9296,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createExternalPostsSync",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "e60cd470e0805d6b62d0cf3261e3657343faddfb6d233794e76a9f759591fe38",
       "adapterMappings": [
@@ -9374,7 +9374,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createLeadFormTestLead",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Submit a test lead to a Meta lead form. Meta keeps one test lead per form: delete it before submitting another"
       },
       "requestSha256": "1eb43cc8dfc72949f4a5695bdded59605867d3c5af4ea8bb3ef2d44c2c823590",
@@ -9498,7 +9498,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaPreparation",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "4d98f9b2da64328334d3e7f832b573b8b10ccc6c16ad9fd3a06b41924f880480",
       "adapterMappings": [
@@ -9584,7 +9584,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaUpload",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "362727ed5d267568cb0aa254e60891ebe52f810eb5fe525a57551115f78ed3d6",
       "adapterMappings": [
@@ -9686,7 +9686,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaUploadLink",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "2229d9ac98d81c5f3ae3149b5d03ee436b94ae8eab4cf3121f2b6cca41f87742",
       "adapterMappings": [
@@ -9734,7 +9734,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMentionReply",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "7081b3a72bdcdef016adcb1de03af989a4fe66dfa9a16b3c3e237cce2a945132",
       "adapterMappings": [
@@ -9802,7 +9802,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMessageReaction",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "04bf465fe17c56bdf46c968f65e9930ddc53c4f5ec572a019e62b17f8ef12c18",
       "adapterMappings": [
@@ -9873,7 +9873,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMetricReport",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "f24b3ad478bdb86fbfbc427dd830a3a560e4057516cea3ba8af87d60e748dbe4",
       "adapterMappings": [
@@ -10150,7 +10150,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createOAuthApp",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "6f3f90103f5d106f72c0c8d376c06cfa42e975243f403934b45060208f2cb9d6",
       "adapterMappings": [
@@ -10184,7 +10184,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createOAuthAppCheck",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45602741a2892d93869cfb4db35c1e1042f6a5fffc2feb08d9081e5b6dbddf4b",
       "adapterMappings": [
@@ -10218,7 +10218,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPartnershipAdCode",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create the code a creator hands to a brand so it can run this post as a Partnership Ad"
       },
       "requestSha256": "9f9ee29f26bec00aa6ea5d31c7566c754c1ad1c91e159f041964f5c56039b96b",
@@ -10277,7 +10277,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPartnershipPermission",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Ask a creator for permission to run their posts as Partnership Ads, or revoke the permission with revoke: true"
       },
       "requestSha256": "582aac06c2fd588a10d978e1c20b83ccea6b895e3901a72341e00e23ac39b68c",
@@ -10358,7 +10358,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPost",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create a post",
         "contractDelta": "Provider adds optional caption polls on feed, carousel and Reel for Instagram accounts connected through Facebook Login."
       },
@@ -11472,7 +11472,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostEdit",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Edit a published post on its platform"
       },
       "requestSha256": "104f6693a912ee6af637f353cbdfa7eb1fbae2c96ca60ed4b7e1d001ead4d361",
@@ -11493,7 +11493,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostJob",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Import posts from a CSV, delete posts, or reshuffle a queue"
       },
       "requestSha256": "e47a5b8477cdb39a7a736d5b062d62d0982e7d194a5fa2c8c8750f9aaccf48a2",
@@ -11732,7 +11732,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostPin",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Pin a published post to the top of its Facebook Page"
       },
       "requestSha256": "b56ad1bdca2b0d4b215d1317bb5093b491591ba6fa579e7b602e6ab359bf68e9",
@@ -11753,7 +11753,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostPlatformDeletion",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "66109f69cf3fe0113c335cc7106afeaa75872f7d2f6a04b3e320e7cb45e1f381",
       "adapterMappings": [
@@ -11831,7 +11831,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostRetry",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "413fe451ad9eb29ad96e5c4a2f6a7ca1c5abe35db98f86cfab0bc7e77d3dffca",
       "adapterMappings": [
@@ -11919,7 +11919,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostReview",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "eb92a917fb02ed07430a11ee0b8af9712ea1ba1103bd4406955f2b902d3ceff6",
       "adapterMappings": [
@@ -11988,7 +11988,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createPostWindow",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "ebf5763086cac210cd382e1beb13318c07821deccf2630734a674d34043d183b",
       "adapterMappings": [
@@ -12089,7 +12089,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createProfile",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "8791720749664e022ced5974c79f31e6843b5146be12efd204f7e471636bf847",
       "adapterMappings": [
@@ -12123,7 +12123,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createQueue",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "6d891dec4bb55431b095fa9142cd48974cecfbc96359fb2658cbb59d97076aa7",
       "adapterMappings": [
@@ -12280,7 +12280,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createStoreCatalogSync",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Keep a Meta catalog in sync with the store; answers the job of the first run"
       },
       "requestSha256": "2baf519f1e75a7b234e9c6095a4069ddac5056b86b9dd70a10d3103ee0597d57",
@@ -12346,7 +12346,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createThreadControlChange",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "79beabd277083ad06eb9028aced72eb903a534124ae5b9c21dab8b6d1d5ed425",
       "adapterMappings": [
@@ -12440,7 +12440,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createTrackingDestination",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create a conversion destination on a Google Ads or LinkedIn ad account, or get or create the Meta dataset of a WhatsApp account, Facebook Page or Instagram account (200 with created false when it already had one, and always for a Page or Instagram account)"
       },
       "requestSha256": "1afa697c861ee2eebab3a20dfb79fd22490295d4fb65fae9fe2ae83ee0439090",
@@ -12716,7 +12716,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createTypingIndicator",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9579e378dff26b3c61d146ccedfda63dbc746a9dafff03b708e25698b28e1a6c",
       "adapterMappings": [
@@ -12764,7 +12764,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhook",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Create a webhook"
       },
       "requestSha256": "8bc09ba50add86ac22c3dff1ff252a7762cd08a5ff7be6dfe98c394a1bdba6fb",
@@ -12901,7 +12901,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhookRedelivery",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Send a delivery again"
       },
       "requestSha256": "6d94e759bdad03898f0ba193d548ea4142c872ea8a10f658f62697b7133a1ccc",
@@ -12970,7 +12970,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhookSubscriptionRepair",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
       "adapterMappings": [
@@ -13016,7 +13016,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhookTest",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Send a test event to a webhook"
       },
       "requestSha256": "7e89278512923451f6042e02bd29c657ac3a14b05e2ea10744ba16c8cd09e7bc",
@@ -13257,7 +13257,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createYouTubeVideoEdit",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Edit a YouTube video of the account, including one not published with Zernio"
       },
       "requestSha256": "b2c5c9cd2479c700104e91b78e9c2263228ae2a44214cfe18204938c118d337a",
@@ -13278,7 +13278,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteAccount",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "3fa2985c58c668d00990c83823656ceb7586df6950b6f648a8b854c40f86c8a0",
       "adapterMappings": [
@@ -13346,7 +13346,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteAccountConversationLabel",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Delete a label from a Facebook Page"
       },
       "requestSha256": "36cbbc5b82d1ee2b887aa30a3fe805f10464129a970458ce5320e4a000b6a4c5",
@@ -13367,7 +13367,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteAutomation",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Delete an automation",
         "verification": {
           "backendRun": "49380331584",
@@ -13422,7 +13422,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteAutomationEnrollment",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Take a contact out of a sequence",
         "verification": {
           "backendRun": "49384660621",
@@ -13485,7 +13485,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteComment",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "2bf94345b64e5baceb1198ac70e2b84bf3983bdd36bdedcf485beb451108e787",
       "adapterMappings": [
@@ -13545,7 +13545,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteConnectionDomain",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "d8f6bd43d2f7404c19107f1e507520036d48444cc614c026f7f0b344fdd9778b",
       "adapterMappings": [
@@ -13579,7 +13579,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteConnectionInvite",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "4c9fae886e56e4e34ab159a7d21e60a2f19d8b691976e0660e98f52fc3e99bff",
       "adapterMappings": [
@@ -13627,7 +13627,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteConversation",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9579e378dff26b3c61d146ccedfda63dbc746a9dafff03b708e25698b28e1a6c",
       "adapterMappings": [
@@ -13674,7 +13674,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteConversationLabel",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Take a label off a Facebook Messenger conversation"
       },
       "requestSha256": "2b5010837093a012ce6cb5543ae07cb904b7b31f3a9f2129a22af78f6ac6751a",
@@ -13695,7 +13695,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteMessage",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "c9e2ef027bec0567e99e0f6bf33f0ff0d5c4dd7cd6408364764b7fdaa30a3205",
       "adapterMappings": [
@@ -13742,7 +13742,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteMessageReaction",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "c9e2ef027bec0567e99e0f6bf33f0ff0d5c4dd7cd6408364764b7fdaa30a3205",
       "adapterMappings": [
@@ -13801,7 +13801,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteOAuthApp",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "a3f9909a960bfd7f643dbcfc800a04101634bf71e6604a9f57276e13175dcdec",
       "adapterMappings": [
@@ -13835,7 +13835,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePartnershipAdCode",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Delete the Partnership Ad code of a post"
       },
       "requestSha256": "d6928c774b0cf151428dbf8ccf026d48b81ac6fda6a7af9b361a5eab10b28286",
@@ -13884,7 +13884,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePost",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "d3747809ab9eac4ae218d02b681f42ebc429d28ce0387a400e13fab9ea7fdf08",
       "adapterMappings": [
@@ -13931,7 +13931,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePostPin",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Unpin a published post from its Facebook Page"
       },
       "requestSha256": "7d05d3e38215567467ac2f5e857dbef6b7242b4aec3409fd4938e6358dfc8553",
@@ -13952,7 +13952,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePostRecycling",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Stop recycling a post"
       },
       "requestSha256": "d3747809ab9eac4ae218d02b681f42ebc429d28ce0387a400e13fab9ea7fdf08",
@@ -14000,7 +14000,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deletePostWindow",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "1d9f156dc2492647e10b7b3ed71af1132c3b843af080f771cf89f2a9de00cedd",
       "adapterMappings": [
@@ -14045,7 +14045,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteQueue",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "da235213d0a2c35c67fea1bb8e51157493ff6fe0ed771ace8b123dff5f097c6e",
       "adapterMappings": [
@@ -14112,7 +14112,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteQueues",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "ddab772f637143622e11533b913802e78d5318a86511b6f2b2c02a4e34da03b1",
       "adapterMappings": [
@@ -14170,7 +14170,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteWebhook",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Delete a webhook"
       },
       "requestSha256": "ec85a1a38ec9f9f7b147aafebaa294f89d001dc5609a05aa24e114a0fc04a6f6",
@@ -14218,7 +14218,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "duplicateAutomation",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Copy an automation, paused (a workflow or a sequence as a draft)",
         "verification": {
           "backendRun": "49380331584",
@@ -14296,7 +14296,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "exportCollectedContacts",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Download, as CSV, the people your comment automations sent a DM to (at most 10,000 rows)"
       },
       "requestSha256": "f5d0616aa3e7173a31ac72c073eb511536622c12d820971ed38066eb115e8fdd",
@@ -14367,7 +14367,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccount",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "37130e3caca1fca45f5ab320c701f887ad30ccab64b8421622420890801e40f2",
       "adapterMappings": [
@@ -14425,7 +14425,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountCapabilities",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
       "adapterMappings": [
@@ -14471,7 +14471,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountDailyPostUsage",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45886877fbb112c95e5d7d32bda615eaac6ca5ab401a42e44d3f2f56d8fbb721",
       "adapterMappings": [
@@ -14528,7 +14528,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountHealth",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
       "adapterMappings": [
@@ -14574,7 +14574,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountMention",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "b76f2e9d63b4389db10f9c5af70ee23e010a9827837810509bc46e3f6cbd591b",
       "adapterMappings": [
@@ -14645,7 +14645,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "4197ed82c1aecd21685d9ed2cc6a67360dc87d904e7012ce213b7e20cbed45ee",
       "adapterMappings": [
@@ -14845,7 +14845,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAccountRelationship",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "1a09d9f0a59236f01925251b62d085cb26c263befc957f7cd406660812ab7056",
       "adapterMappings": [
@@ -14914,7 +14914,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAd",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read an ad as Zernio last synced it, with its creative and the rest of its stored fields on request"
       },
       "requestSha256": "94363407904f00bafbd53ab14560b34baea4087ccd9b5c2b8a3deb3d69c23143",
@@ -14972,7 +14972,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountHealth",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get a Meta ad account's stored health: account status, payment, spend limit, Page, Instagram, Lead Ads terms, pixel and WhatsApp"
       },
       "requestSha256": "7284d5108bc986270bf305e2f8795cb4927080cfe3744b34ce1d5ec742310482",
@@ -15020,7 +15020,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read the uploaded results summed across ad accounts over a range, and the daily delivery of one ad account"
       },
       "requestSha256": "d99564769b83688a2163d2a0e0262112e44b8e6a06b40c48956d3c3ef353f9d9",
@@ -15144,7 +15144,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdAccountPartnershipContent",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Check whether a creator's Instagram post can run as a Partnership Ad from this ad account, live from Meta",
         "contractDelta": "Provider adds Instagram brand account selection when the bound Meta Page has no linked Instagram account."
       },
@@ -15213,7 +15213,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdMedia",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read the images and videos a Meta ad shows, live from its creative"
       },
       "requestSha256": "1bc27be7b146e5b32468d69c5e40e14124f89776c190065d134b9c0c56fc2fc7",
@@ -15262,7 +15262,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read the metrics of ads by id, or one ad day by day with its breakdowns"
       },
       "requestSha256": "eba82859f0f4217d4b14aae4cea8f5074fe2d3c0f40b88d004983dd12eb189c1",
@@ -15357,7 +15357,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdSetMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read the delivery metrics of ad sets by id, or of the ad sets of one campaign"
       },
       "requestSha256": "aa9cfee0f78c1d7d0f6558fa8bc64b2e2f1893224e366df65cbb975ad55be08b",
@@ -15472,7 +15472,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdUrlTags",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read the URL parameters an ad adds to its landing page, live: Meta url_tags, the Google Ads tracking template, LinkedIn's value parameters"
       },
       "requestSha256": "9e18f10fed51404031e72b614efe909292f4d16a8bf8a03d6860a76f5263f5a8",
@@ -15513,7 +15513,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAutomation",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get an automation",
         "verification": {
           "backendRun": "49380331584",
@@ -15578,7 +15578,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAutomationCatalog",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "The JSON schema of an automation's definition, the triggers of each kind and the ad rule sections: changes only with a Zernio release"
       },
       "requestSha256": "233937846885e3e227157c7e73f54f7942820983507ebcda651796e34d19c80f",
@@ -15627,7 +15627,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAutomationDryRunSample",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "A sample body to dry-run this automation with"
       },
       "requestSha256": "e5484b014c327eb757a3fa4d250383d82f443adf6c3114e401582b1883306f1c",
@@ -15675,7 +15675,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAutomationRun",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get one run of an automation, with its steps",
         "verification": {
           "backendRun": "49380331584",
@@ -15739,7 +15739,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAutomationSettings",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get the automation settings of the account or the workspace"
       },
       "requestSha256": "3ffc7938a835b4eddcbd0106fd10bd4afd085af7f5b9952d754d12e1f0335205",
@@ -15777,7 +15777,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAutomationTemplate",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get an automation template"
       },
       "requestSha256": "70253584e51fce9f263c29b42fea7a4d8651764e4ad8a769efc2ec5bc5d96be2",
@@ -15827,7 +15827,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getCampaignMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read the delivery metrics or the uploaded results of each campaign over a range"
       },
       "requestSha256": "b79bfd1b7755911b8f05c208aa242c8a393661273e9984424a4ffff1c05526c1",
@@ -15960,7 +15960,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getConnection",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9c4a0aeed46da6009591c987e5680eed62d706adad178a187b3c2fc70dd4f17e",
       "adapterMappings": [
@@ -16009,7 +16009,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getConnectionDomain",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "d8f6bd43d2f7404c19107f1e507520036d48444cc614c026f7f0b344fdd9778b",
       "adapterMappings": [
@@ -16043,7 +16043,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getConnectionInvite",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "4c9fae886e56e4e34ab159a7d21e60a2f19d8b691976e0660e98f52fc3e99bff",
       "adapterMappings": [
@@ -16091,7 +16091,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getConnectionSettings",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "3ffc7938a835b4eddcbd0106fd10bd4afd085af7f5b9952d754d12e1f0335205",
       "adapterMappings": [
@@ -16125,7 +16125,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getConversation",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9579e378dff26b3c61d146ccedfda63dbc746a9dafff03b708e25698b28e1a6c",
       "adapterMappings": [
@@ -16181,7 +16181,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getCreatorCampaignMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read a creator campaign's spend, views, earnings and, on request, its ad results and store orders, in total, per participant or per post"
       },
       "requestSha256": "1a8843eea6b8fc6f292f27e3d157445520c456f7d29e094c1713fad3c79dfcf8",
@@ -16298,7 +16298,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getHashtag",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "1426911d2fb04953822b27b47eb22c4f3deae7a384467de40110834361f18131",
       "adapterMappings": [
@@ -16367,7 +16367,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getInboxMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "2134de516714ab4347e99a346a6ca37cbb5d455e39d2f93b876b4e3d897e9c6f",
       "adapterMappings": [
@@ -16566,7 +16566,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getInsightsMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "4a81198fee656e9d9957f22704d4fb067d22b3abff92f02abac8b505c211c3de",
       "adapterMappings": [
@@ -16731,7 +16731,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getJob",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "ddaf352d1b0ce87c3dc451b84a9835b2dfbc80aab56c9559796812a2e16d0122",
       "adapterMappings": [
@@ -16779,7 +16779,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMediaUploadLink",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9fe659accdce8f11f70ede40cfcc828672dc7f11096d659931b2ddfdac9c754c",
       "adapterMappings": [
@@ -16825,7 +16825,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMessageAttachment",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "96271809bd15e1b8bd2e486446878e4002b9a61bf623410bd69c0fd4f2d08419",
       "adapterMappings": [
@@ -16895,7 +16895,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMessagingProfile",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
       "adapterMappings": [
@@ -16940,7 +16940,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getMessengerContact",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get a Messenger contact's locale, time zone and gender"
       },
       "requestSha256": "9579e378dff26b3c61d146ccedfda63dbc746a9dafff03b708e25698b28e1a6c",
@@ -16967,7 +16967,7 @@
           "sourceSha": "938099847c0859405fea3b69c13cafab089bb571",
           "backendTests": 178
         },
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "91b6bff10d92add832e446d9778d4c77d26122d1a5b02440d0e3aed094532fbc",
       "adapterMappings": [
@@ -17058,7 +17058,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getNextQueueSlot",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "e8701e25b5e0fe1e4b0c8fdbdc5e9b7d97c7368664cdaa4e163111e52210b2de",
       "adapterMappings": [
@@ -17113,7 +17113,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getOAuthApp",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45602741a2892d93869cfb4db35c1e1042f6a5fffc2feb08d9081e5b6dbddf4b",
       "adapterMappings": [
@@ -17147,7 +17147,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPost",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "baa995a94b5c75bb7bb74fad3835f9582b0b2bf9327d4ab50c5cc28a3fef31d4",
       "adapterMappings": [
@@ -17203,7 +17203,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPostMetrics",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read the stored metrics of posts by id, one post day by day, or a list of posts by account or profile",
         "contractDelta": "Provider adds post-tag and sync-status filters, and documents additional metric/include values."
       },
@@ -17547,7 +17547,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPostPoll",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get the poll results of a published Instagram post"
       },
       "requestSha256": "a7d04a19404d68e13e029c837abe9cf25c119bdb8637dc3c59294e723af61a41",
@@ -17604,7 +17604,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPostWindow",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "1d9f156dc2492647e10b7b3ed71af1132c3b843af080f771cf89f2a9de00cedd",
       "adapterMappings": [
@@ -17649,7 +17649,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getProfile",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "244b5e63c972a0c0370a823b3cf07075990b0a0f53a5862bcabb2eae4e2f0c20",
       "adapterMappings": [
@@ -17687,7 +17687,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getProfileLookup",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "78bd3c4b56e803a277be8a65e48044bf810a58acfa6c783590ab747247ff9510",
       "adapterMappings": [
@@ -17785,7 +17785,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getPublishingLimits",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "4286ef4b991d8f8eb6648985f1c76dbe68daba342f8235713e3975f0fc33edac",
       "adapterMappings": [
@@ -17843,7 +17843,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getQueue",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "e8701e25b5e0fe1e4b0c8fdbdc5e9b7d97c7368664cdaa4e163111e52210b2de",
       "adapterMappings": [
@@ -17898,7 +17898,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getSound",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "3dc25c45d50cfd0650470a323937d51fd1daad52455a2601514e623430a9b7df",
       "adapterMappings": [
@@ -17955,7 +17955,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getWebhook",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get a webhook"
       },
       "requestSha256": "ec85a1a38ec9f9f7b147aafebaa294f89d001dc5609a05aa24e114a0fc04a6f6",
@@ -18003,7 +18003,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getWebhookCredentials",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Get the signing secret and custom header values of a webhook. The secret is null unless the caller is the owner or an admin"
       },
       "requestSha256": "ec85a1a38ec9f9f7b147aafebaa294f89d001dc5609a05aa24e114a0fc04a6f6",
@@ -18051,7 +18051,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getWebhookSubscription",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
       "adapterMappings": [
@@ -18097,7 +18097,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getWhatsAppCommerceSettings",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "The number's cart and catalog visibility switches, read live from Meta"
       },
       "requestSha256": "31dad29d0d7184cab7899be717821b3ae3ed1c7a6670b0919d968b24756d4efa",
@@ -18118,7 +18118,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "hidePost",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Hide a post from Zernio without deleting it from any platform"
       },
       "requestSha256": "d3747809ab9eac4ae218d02b681f42ebc429d28ce0387a400e13fab9ea7fdf08",
@@ -18166,7 +18166,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "launchCreatorCampaignAds",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Run approved campaign posts as ads, each on its own, as a job"
       },
       "requestSha256": "9bb159aeb7defc14a82071d94830183b28f08b1c103aa4c8fb6a57a1d065141e",
@@ -18349,7 +18349,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "likePost",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "d3e235a3c10636039bfd0a46174bef05f2d178fb8b7dc0fde2facd5c9fe52099",
       "adapterMappings": [
@@ -18374,7 +18374,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "linkWhatsAppCatalog",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Link a product catalog to the WhatsApp Business Account"
       },
       "requestSha256": "80b028c9cce04eb62d5f8d2d23d397b9385a49879274418ea6395928d536512d",
@@ -18395,7 +18395,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountConversationLabels",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "The labels a Facebook Page can put on its Messenger conversations, read live from Meta"
       },
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
@@ -18416,7 +18416,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountDestinations",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List where a connected account can publish: Facebook Pages (also those of a Meta Ads connection), Google Business locations, Pinterest boards, LinkedIn organizations, YouTube playlists or Discord channels, one platform page per call"
       },
       "requestSha256": "0dae0670ba6dfdffaf7ca1aa4a3c670ca6b49e438b10a58df0ae7d32ba97aa5b",
@@ -18437,7 +18437,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountHealth",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "6e75ae587bf0a117dad906a3d615c4a16e582281e1ed6ccd8f462d29738e7122",
       "adapterMappings": [
@@ -18544,7 +18544,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountInstagramPosts",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the Instagram posts a Meta ads connection can promote, live from Meta"
       },
       "requestSha256": "49193e04445fd994a3e131832d9d9f6ee290442c9514596aa59db3b7eee3dbdf",
@@ -18623,7 +18623,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountMentions",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "f7b8452522bf1038e0151543323350ad2fe64eba9d62a88e97962b64e72b2bd4",
       "adapterMappings": [
@@ -18706,7 +18706,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountPosts",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "1968d97620a7271a2ff3b1598c2105e02935d783692c509fd3f8011004ce64aa",
       "adapterMappings": [
@@ -18774,7 +18774,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccountStories",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "6cbe4dca464a1735d39361096f694540d6c19046a93d27a9d8e3181252a46409",
       "adapterMappings": [
@@ -18858,7 +18858,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAccounts",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List accounts",
         "contractDelta": "Provider adds multi-platform, account category and hidden-account filters. The product continues to use the exact Instagram binding."
       },
@@ -19029,7 +19029,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountAds",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the ads of an ad account, newest created first"
       },
       "requestSha256": "d25aa762dcf514c6e9631898d016f34a2a2f2e15f4e38da80fd2d3b860a77aba",
@@ -19261,7 +19261,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountCampaigns",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the campaigns of an ad account with their metrics, ad sets and ads"
       },
       "requestSha256": "8e1f45a0c83018e38599c5e3e10a7e6572795cdba3943ee91fbd2778e26eda7c",
@@ -19551,7 +19551,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccountInstagramIdentities",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the Instagram accounts and Pages a Meta ad account can run ads as, live from Meta, all in one answer"
       },
       "requestSha256": "7284d5108bc986270bf305e2f8795cb4927080cfe3744b34ce1d5ec742310482",
@@ -19599,7 +19599,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAdAccounts",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the ad accounts the team uses, with their Zernio ids"
       },
       "requestSha256": "2c568148484706c713ea2663fed0251243737aa59623f673247e8a79a3eab9fb",
@@ -19714,7 +19714,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomationRunEvents",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the step events of a workflow run",
         "verification": {
           "backendRun": "49380331584",
@@ -19790,7 +19790,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomationRuns",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the runs of an automation",
         "verification": {
           "backendRun": "49380331584",
@@ -19909,7 +19909,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomationTemplates",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the team's automation templates, newest first, or Zernio's"
       },
       "requestSha256": "56a874b8baa6a559028febf2fe98b796d021a069a81e59d55859fd66037abe85",
@@ -19984,7 +19984,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listAutomations",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List automations of one kind",
         "verification": {
           "backendRun": "49380331584",
@@ -20126,7 +20126,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listBusinessPartners",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the partner businesses the Facebook Page of an account is shared with, and the business that owns it, live"
       },
       "requestSha256": "45f86391b268a448da98a2e0b8fccacc07608f249663ee99de8c2a3145f537eb",
@@ -20175,7 +20175,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listBusinesses",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the Meta business portfolios the user of an ads connection belongs to, or the TikTok Business Centers a TikTok Ads connection reaches"
       },
       "requestSha256": "3095c04a206c13a80f84963cc972820964751369e86cd0b2f01640747627d8ed",
@@ -20246,7 +20246,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listCollaborationInvites",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "80cebb8d58871cd4412a46bd093afa30d342db541ae3273e4343a7fd80083c25",
       "adapterMappings": [
@@ -20316,7 +20316,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listCommentedPosts",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "bd67e237b12ed788ad5758904df7eff509a22d12edba3bde388ce0b54d09528c",
       "adapterMappings": [
@@ -20452,7 +20452,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConnectionAdAccounts",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Read live the ad accounts a connection reaches, to choose which ones to use"
       },
       "requestSha256": "fd950e7bf9d8219fb69e388b32207ec4f5a81067b4477d16db029dc4a7b80153",
@@ -20534,7 +20534,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConnectionDomains",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "81895d91aa9fbc4db6989ce58d7940c037e512646a36c636674aee45e7f40049",
       "adapterMappings": [
@@ -20568,7 +20568,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConnectionInvites",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "49c7338d86dc01f18044d1540169841ab06a4a673b00173167aba0e5bd0fd75b",
       "adapterMappings": [
@@ -20638,7 +20638,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConversationLabels",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "The labels on a Facebook Messenger conversation, read live from Meta"
       },
       "requestSha256": "9579e378dff26b3c61d146ccedfda63dbc746a9dafff03b708e25698b28e1a6c",
@@ -20659,7 +20659,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConversationMessages",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "fe04ea0a81345da9f67c2580f55eb503b54e8b6c8a462e941b76c8dbddf3a0d7",
       "adapterMappings": [
@@ -20752,7 +20752,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listConversations",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "7c23681b35ce5fd4cb0389823289e0f0a7c80c30c665ac093695334c7df4b0a0",
       "adapterMappings": [
@@ -20939,7 +20939,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listExternalPosts",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "803427baa10324ef3828dfa0986e7bff3e1684b2bcbb21b8695881ede0a1564a",
       "adapterMappings": [
@@ -21017,7 +21017,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listMentions",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "08063c56deb79687f92d107cd0168d0be319f70a4261150fcfeac55612d720df",
       "adapterMappings": [
@@ -21109,7 +21109,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listOAuthApps",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "81895d91aa9fbc4db6989ce58d7940c037e512646a36c636674aee45e7f40049",
       "adapterMappings": [
@@ -21143,7 +21143,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPageUsers",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the users of a business portfolio assigned to a Facebook Page it owns or has as a partner, live"
       },
       "requestSha256": "2151a01b337a203fe5b697cf177f555d845fc88328bc9b5d508b3d63f942ca2f",
@@ -21214,7 +21214,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPartnershipPermissions",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the Partnership Ads permissions the Instagram account asked creators for, live from Meta"
       },
       "requestSha256": "7dd14237d1ee57fe401d0696fdc6f1040f1ec4eabd85004a159a00f9414e45a4",
@@ -21283,7 +21283,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostBoostAccess",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the brands allowed to boost a post of the Instagram account, live from Instagram"
       },
       "requestSha256": "d6928c774b0cf151428dbf8ccf026d48b81ac6fda6a7af9b361a5eab10b28286",
@@ -21332,7 +21332,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostCollaborators",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "20a9552c3a6834b8f0892b7641f32d1bc1e6a4a19bfd02701b900c9cec09f89a",
       "adapterMappings": [
@@ -21390,7 +21390,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostComments",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "6a1fefc3a8b47b4130980267336afa62118b5b963aca91f5011a6d68e131ec05",
       "adapterMappings": [
@@ -21520,7 +21520,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPostWindows",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "421e5caa18ca1ebd34ca7617bebf7e930382d1626db89e9f282714fd89a1d0de",
       "adapterMappings": [
@@ -21602,7 +21602,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPosts",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "af512b61ff0d759792dbf86454a392f52b1742bd31b08e0d3107ab4587967755",
       "adapterMappings": [
@@ -21836,7 +21836,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listProfiles",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "136a5d157f684a48c64ebc2d3117725ceaf2bfdb360779be7203a32efe30e369",
       "adapterMappings": [
@@ -21870,7 +21870,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listQueueSlots",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "c6c0e7241cf1e8e94fc601b5f653c6ead278ea5d582196fe94ef17744005368e",
       "adapterMappings": [
@@ -21936,7 +21936,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listQueues",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "f18967459af5ce01c66c1bd4434176fa795c8185394ff631da7135235cea328c",
       "adapterMappings": [
@@ -22004,7 +22004,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listSounds",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "985f7c1020f0d07dc371c39c9660789df9b66b8b24a064aa9fdc28a8e63b199c",
       "adapterMappings": [
@@ -22087,7 +22087,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listTeamWebhookDeliveries",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List the deliveries of every webhook of the team"
       },
       "requestSha256": "fe113d5500a9b9b72fbcd0c84af26a46ff9827a81f4b2510a747d2af5ea63039",
@@ -22228,7 +22228,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listWebhookDeliveries",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List a webhook's deliveries"
       },
       "requestSha256": "bebe5b1c81ba2accf149b34642574688c3c045cf3961271bc50a211cd0ab5dc5",
@@ -22368,7 +22368,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listWebhooks",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List webhooks"
       },
       "requestSha256": "81895d91aa9fbc4db6989ce58d7940c037e512646a36c636674aee45e7f40049",
@@ -22431,7 +22431,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "pauseAutomation",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Pause an automation",
         "verification": {
           "backendRun": "49380331584",
@@ -22486,7 +22486,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "purgeConversations",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "e560a1e022e211c2ae917384d8060bcbc61fa143abd1af1e0b77e2c93d47aa19",
       "adapterMappings": [
@@ -22566,7 +22566,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "removeApprovedCreator",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Remove a creator from the approved creators of the Instagram account"
       },
       "requestSha256": "b856419b57cbd8ae7f218da7960614e63b570f9ada32ecae33c04d5b46296960",
@@ -22616,7 +22616,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "removePostBoostAccess",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Stop a brand from boosting a post of the Instagram account"
       },
       "requestSha256": "ca9170e9b376409031003c1f6852d14231b769464001a236a68d703d1cd992be",
@@ -22676,7 +22676,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "searchConversations",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "2526074d4b3dcf321e9d37a9a396e68b01ce364fb6627fb5c3a5d6cf594096e8",
       "adapterMappings": [
@@ -22758,7 +22758,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "searchMessages",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "c3ee20e6726f1c4e2be58d1b4d0868c0cf1b5316b924b49e5935946efe4b86e9",
       "adapterMappings": [
@@ -22885,7 +22885,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "sendMessage",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "b2da73693de85d07cab3ede9488c19fa40705aa970da3c3d8ad75c206dc045c4",
       "adapterMappings": [
@@ -26494,7 +26494,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "startAutomationManualRun",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Start a real run of a workflow in any status and with any trigger, to try it on one conversation: it sends its messages and counts as a run",
         "verification": {
           "backendRun": "49384660621",
@@ -26598,7 +26598,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "startAutomationRun",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Start a workflow run for one conversation, contact or phone number"
       },
       "requestSha256": "6a82da7af1cc9ee1e0d998c49cd79abad3c4d64f468e7703fa7170f8727bb906",
@@ -26693,7 +26693,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "syncMentions",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "f475810600af51347cdaa033c3b4e18982350013f0e82f789a956b6d55649fa7",
       "adapterMappings": [
@@ -26760,7 +26760,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "takeOverAutomation",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Become the owner of a workspace automation whose owner left the workspace, so its AI steps spend your own AI key",
         "verification": {
           "backendRun": "49384660621",
@@ -26814,7 +26814,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "unlikePost",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "26fa1df0df5d70d252d4631d1d1636dde84d451bca0395cf9341e8f17a3c96d3",
       "adapterMappings": [
@@ -26839,7 +26839,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAccount",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "cf0245057a2dec0c28674b2630899159310778d91a263089e290adae9712ce15",
       "adapterMappings": [
@@ -26942,7 +26942,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAutomation",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Change an automation"
       },
       "requestSha256": "089c0210954c8aa384daa42ba6654f48e76a7b0af1851e122fb4f9e26f6acd15",
@@ -27099,7 +27099,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAutomationSettings",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Turn click tracking of links sent by comment automations on or off"
       },
       "requestSha256": "0693fd1a04ec2d181b300b473c2f5a764fe677f6a92afa0f0dbbffe98c23c63d",
@@ -27147,7 +27147,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateComment",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "db5fccb4c34b985d3676b01d4d8477e2e3f7cbaab6332221cea48cd96baabb11",
       "adapterMappings": [
@@ -27303,7 +27303,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateConnectionDomain",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "ed0acc4dfaa22e06ff168d3e4cce6a3178597623cf5158ead569a2e5d171be32",
       "adapterMappings": [
@@ -27337,7 +27337,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateConnectionSettings",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "bed8a6e063ccba9a53f6dd132dc6647ec0b815ee4f37abce629db03508f262b2",
       "adapterMappings": [
@@ -27371,7 +27371,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateConversation",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "407ddb02a2eac9904dc76a05cc70cb43cd8f2b7d31e279179adf56c22c3c6b93",
       "adapterMappings": [
@@ -27432,7 +27432,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateMessage",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "02a2f05695f318ed48ff52907203501ab0e3b6c595c24cd49b8306051c587518",
       "adapterMappings": [
@@ -27564,7 +27564,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateMessagingProfile",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "a5044c95c831dd99e740eca728799c17e4d78678295e64994fd002dca1725b90",
       "adapterMappings": [
@@ -28024,7 +28024,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateOAuthApp",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "5b5748f8cbfe3ee994da034625925c239f4fb0cb2e856cb006c96238388b7717",
       "adapterMappings": [
@@ -28058,7 +28058,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePost",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Update a post",
         "contractDelta": "Provider adds caption polls before publication and Google Drive or OneDrive file references to the update schema."
       },
@@ -29201,7 +29201,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePostCommentSettings",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "ef44de8ccf19db1b4e1e6d25332b8f3c3705a0399d797d08655a97e7a4dd81f9",
       "adapterMappings": [
@@ -29276,7 +29276,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updatePostRecycling",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Change how a post recycles, in any status"
       },
       "requestSha256": "4b0ebd36909c17d9af593eb955c5dd5b9d818402b57ad4a607b93814c2e45719",
@@ -29445,7 +29445,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateProfile",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "94e64d189ccc6550b255364507a6dc2cd0ffd85679a15dd7f5b574c3e40fe0a4",
       "adapterMappings": [
@@ -29483,7 +29483,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateQueue",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "4fafd93f03e68ec42b6e1801686890f68fffacdc4f7273c17042abb09f28cd43",
       "adapterMappings": [
@@ -29648,7 +29648,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWebhook",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Update a webhook"
       },
       "requestSha256": "6b6980434d114873443be0ff41f713c75a67a5b03bcbd2250a850c28c26cb750",
@@ -29783,7 +29783,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWorkspaceInboxSync",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "fa457c848b9171df634fe44f04bb1f5a60e22fb6d56a246cf842a5a2abc41781",
       "adapterMappings": [
@@ -29839,7 +29839,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateAdAccountCampaign",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Check a campaign without creating it: Meta checks it on the network, OpenAI and AppLovin only get Zernio checks"
       },
       "requestSha256": "57ba5be28e27d9d41fe8ba345f91015dbdd332d39597356eb7f9e97f7ef51e01",
@@ -30346,7 +30346,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateMedia",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "5e3769194293be8479652d1ba9379010dbd1ab815efa585d6f3f61d8798a57f2",
       "adapterMappings": [
@@ -30393,7 +30393,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePost",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Check a post for each of its destinations without creating it",
         "contractDelta": "Provider adds Instagram caption-poll validation for feed, carousel and Reel with Facebook Login."
       },
@@ -31496,7 +31496,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validatePostJob",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Check a CSV of posts without creating any, answered by a job whose result has one outcome per row"
       },
       "requestSha256": "a02b299e5b3d42bc997cddf53fd96220899f264064ee63e20eb70fe819c3a9e6",
@@ -31555,7 +31555,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAutomationEnrollment",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Enroll contacts in a sequence",
         "verification": {
           "backendRun": "49384660621",
@@ -31636,7 +31636,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createMediaMentionReply",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "84e7a33ec7e5a2fdb215769e4082951443aaf52f7231a1589e33711ac4b3ad6c",
       "adapterMappings": [
@@ -31724,7 +31724,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getBilling",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "3ffc7938a835b4eddcbd0106fd10bd4afd085af7f5b9952d754d12e1f0335205",
       "adapterMappings": [
@@ -31761,7 +31761,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getUsageSpend",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "be87026d53351ba41ffccf0583619920ae12c0f00b19761b49729da995a3068d",
       "adapterMappings": [
@@ -31898,7 +31898,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getBillingCredits",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "3ffc7938a835b4eddcbd0106fd10bd4afd085af7f5b9952d754d12e1f0335205",
       "adapterMappings": [
@@ -31935,7 +31935,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getUsage",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9ddc8385b4aa1c362c2f0eaa55d93763ebf66c3168ce4caed8a2a4058c3ab84b",
       "adapterMappings": [
@@ -32013,7 +32013,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAd",
         "providerDescription": "Changes an ad on its network, then answers the ad as Zernio stores it after the change. Fields left out are kept. With `stage=true` the change is stored as an ad change to confirm later, with a preview and diff; `POST /ads/{adId}/validations` checks a Meta change without applying it.\n\nOn Meta, `adId` can also be the id of the ad's Facebook or Instagram post. When several of your ads share that post, the answer is 400 naming their Zernio ids.\n\n- `status` (`active` or `paused`) writes only the ad's own switch, never its ad set's or campaign's; on X the smallest switch is the line item. An ad activated under a paused campaign stays paused until the campaign is too. Ads that ended (rejected, completed, cancelled) are skipped.\n- Meta takes every field. TikTok: status, budget, `name`, targeting and creative. LinkedIn: status, budget, targeting (it replaces the campaign's whole targeting) and creative (a replacement creative). Reddit: status, budget, `name` and targeting. Pinterest, X and OpenAI: status and budget; `targeting` or `creative` answer 501.\n- Google: status, budget and targeting of keywords, devices, locations and languages; each list sent becomes the full new set of its kind. Creative fields follow the campaign type: `headlines`, `descriptions`, `finalUrls`, `path1` and `path2` for Search, `assetGroup` for Performance Max and `demandGen` for Demand Gen; the wrong one answers 422. Locations, languages and devices are campaign criteria, and keywords ad group criteria, so they change every ad there.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "a7e313d2650b4e9433bdcc45ec373150fee6f774159d7bd016116899a41f7a83",
       "adapterMappings": [],
@@ -32035,7 +32035,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "deleteAd",
         "providerDescription": "Deletes an ad on its network when it was published there, and marks it `cancelled` in Zernio, where its history is kept. OpenAI, Reddit, Pinterest and Amazon archive the ad instead; on The Trade Desk the creative is taken off its ad group and kept. With `stage=true` the delete is stored as an ad change to confirm later.\n\nOn Meta, LinkedIn and X, an ad set or campaign Zernio created is deleted too once the network lists nothing else in it, and parents created outside Zernio are kept. On OpenAI, deleting an ad also archives its ad group and campaign. On Microsoft, deleting an ad Zernio created from scratch (not a boost or an ad synced from the network) deletes its whole campaign, and AppLovin removes the creative set from its campaign. A refused delete does not always fail the request: Meta, Google and Pinterest, and TikTok on some errors, still mark the ad `cancelled` in Zernio, so check the ad on the network. To delete a whole campaign, use `DELETE /campaigns/{campaignId}`.\n\nOn Meta, `adId` can also be the id of the ad's Facebook or Instagram post. When several of your ads share that post, the answer is 400 naming their Zernio ids.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "1a5be47514dedeb30feec03d5c0c7282b0a42c24ca516bf562e08a67201ca6df",
       "adapterMappings": [],
@@ -32057,7 +32057,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdLiveStatus",
         "providerDescription": "Reads an ad from its network now, as `GET /v1/ads/{adId}?live=true` does: its own switch (`configuredStatus`), delivery status (`status`, `platformStatus`), review status and issues, and its ad set and campaign statuses, where the network returns them. On X it also reads the budgets, on TikTok the creative. Nothing is cached: every call reads the network. The rest of the ad is `GET /ads/{adId}`.\n\nOn Meta, `adId` can also be the id of the ad's Facebook or Instagram post. When several of your ads share that post, the answer is 400 naming their Zernio ids.\n\n- Zernio stores the statuses, review, issues and budgets it reads, so `GET /ads/{adId}` shows them afterwards. The TikTok creative is not stored, and neither is `configuredStatus` on a network whose sync does not read it. When the read finds that the stored switch changed on the network, Zernio sends `ad.updated`; on Meta a status change also sends the ad status events a sync would.\n- `statusReadAt` is null when nothing could be read: the ad has no network id yet, its connection has no usable credentials, the network has no live read (The Trade Desk) or the call failed. Every field then holds the value Zernio last stored, and so does any field a read did not return, except `platformAdSetStatus`, which is null unless this read returned it.\n- On X the read returns the ad set and campaign statuses and the budgets, not the ad's own status.\n- When an earlier call made Meta report that the ad account is throttled, this one answers 429 `rate_limited` with `Retry-After` and does not call Meta. If Meta refuses this read itself, the answer is 200 with `statusReadAt` null. An ad whose connection is parked answers 409 `account_parked`.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "b8b83ed48f5edfee9db0fe55ea080ffa942388cd939c3c1d6dda47cb91a5b48a",
       "adapterMappings": [],
@@ -32079,7 +32079,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "validateAdUpdate",
         "providerDescription": "Checks a change of a Meta ad with Meta without applying it: send the body you would send to `PATCH /ads/{adId}`. A creative change is checked only when it names `creative.existingCreativeId`. It answers 200 only when Meta accepted the change; a refusal is the error the change would answer. Ads on other networks answer 422 `platform_not_supported`.\n\nOn Meta, `adId` can also be the id of the ad's Facebook or Instagram post. When several of your ads share that post, the answer is 400 naming their Zernio ids.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "f13554eda3d01faea50de7482e755b5d25609fdd3f401b49e55c88f3c9b4852f",
       "adapterMappings": [],
@@ -32101,7 +32101,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdReviewCheck",
         "providerDescription": "Reads an ad's review verdict from its network now, without changing the ad, so it works on a paused ad too. Meta, Google Ads and TikTok; other networks answer 501. `review` is the network's review record as it reports it, with `readAt`: Meta's review feedback, effective status and issues, Google's policy summary (for Performance Max, the asset group's status and each asset's review), TikTok's review info with its rejection reasons and suggestions.\n\nThe `reviewStatus` stored on the ad (`GET /ads/{adId}`) is what the last sync or check saw.\n\nOn Meta, `adId` can also be the id of the ad's Facebook or Instagram post. When several of your ads share that post, the answer is 400 naming their Zernio ids.\n\nFor a Meta ad Zernio has not synced, send its Meta ad id with `accountId`, the Meta ads, Facebook or Instagram connection that reaches it. Zernio reads the review through that connection and stores nothing, and answers `synced: false` with the id you sent as `adId`. The ad must be in an ad account selected for the connection. `accountId` is ignored when Zernio stores the ad.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "9d752890dc57b8b3f323ba268a24d58de48d2f5e9c3b64c5f73669d8ca89a7fd",
       "adapterMappings": [],
@@ -32123,7 +32123,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateAdUrlTags",
         "providerDescription": "Changes the URL parameters an ad adds to its landing page, without rebuilding the rest of the ad. Send only the fields of the ad's platform; any platform other than Meta, Google Ads and LinkedIn answers 405 `platform_not_supported`.\n\n- Meta: `urlTags` (a list of `key` and `value`) is required. Meta creatives cannot be edited, so Zernio creates a new creative and points the ad at it. Sent alone, `urlTags` keeps the existing creative's content. Shared posts, page posts, dark posts and dynamic (asset feed) creatives cannot be copied that way and answer 422 asking for `creative` (`headline`, `body`, `callToAction`, `linkUrl`, `imageUrl`), which rebuilds the creative from those fields. Zernio then reads the ad back: when its creative does not carry the requested `urlTags`, the call answers 502 `platform_api_error` and no tags were applied (retry, or send `creative`). A 502 with `platformError.reason` means Meta failed to produce the creative's media.\n- Google Ads: `trackingUrlTemplate` and `finalUrlSuffix` are written on the campaign, so they apply to every ad in the ad's campaign.\n- LinkedIn: `dynamicValueParameters` and `customValueParameters` are written on the campaign.\n\nAn ad account that is not in its connection's selection answers 403 `ad_account_not_selected`. With `stage=true` the change is stored for review and confirmed later with `POST /ads/changes/{changeId}/confirm`.\n\nOn Meta, `adId` can also be the id of the ad's Facebook or Instagram post. When several of your ads share that post, the answer is 400 naming their Zernio ids.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "869621fb1949fc6684a6323a0622da6a639821c62b4b2ab77552e6fe95c316b2",
       "adapterMappings": [],
@@ -32145,7 +32145,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdCopy",
         "providerDescription": "Duplicates a Meta ad, created paused, into its own ad set or into `adSetId`. `adId` is the Zernio ad id or Meta's ad id; only published ads can be copied. It can also be the id of the ad's Facebook or Instagram post: when several of your ads share that post, the answer is 400 naming their Zernio ids. Answers 202 with a job (follow it with `Location` or `GET /jobs/{jobId}`); its `result.copiedAdId` is Meta's id of the copy. Send an `Idempotency-Key`; with `stage=true` the copy is stored as an ad change to confirm later instead.\n\nThe copy uses Meta's own copy. When Meta refuses it for a creative built by another tool, the ad is rebuilt from the source's creative instead. `renameStrategy`, `renamePrefix` and `renameSuffix` name the copy.\n\nA sync starts after the copy (`syncAfter: false` skips it), and the copy is readable through Zernio once it finishes, usually within a few minutes; until then, operations that take the copied id answer 404, so retry them.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "f229ab73da13822534563be6ab5cf0721ab0a8a55ee0cd3a86418022f56a0261",
       "adapterMappings": [],
@@ -32167,7 +32167,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getCampaign",
         "providerDescription": "Reads a campaign by its Zernio id as Zernio last synced it (`syncedAt`): status, objective, budget, schedule, bidding and delivery status, not a live read. Campaigns created in the network's own ads manager are included (`origin: external`). `reviewStatus` sums up the review of the campaign and all its ads, Facebook and Instagram together, so it can differ from the one of `GET /ad-accounts/{adAccountId}/campaigns`, which lists a Meta campaign once per platform. `issuesInfo` holds the issues Meta reported and `promotedObject` what the campaign promotes, taken from its newest ad. Its spend and delivery metrics are in `GET /ad-accounts/{adAccountId}/campaigns` and `GET /metrics/campaigns`.\n\nA Meta campaign Zernio has not synced yet can be read by its numeric Meta campaign id with `accountId`, the Meta ads connection that reaches it. Zernio reads the campaign from Meta through that connection, stores it as the ads sync would, and answers the stored campaign with its new Zernio `id`. Later calls find it stored. `campaign.created` fires for it as the sync fires it: only in an ad account Zernio already tracks, for a campaign created in the last 7 days and not removed. When Zernio already stores the campaign and you send no `fields`, `accountId` is ignored. An `accountId` outside the key's scope answers 404 `account_not_found`; a campaign Meta does not return to that connection, or a deleted one, answers 404 `resource_not_found`; one in an ad account not selected on the connection answers 403 `ad_account_not_selected`; an account that does not sync Meta ads answers 422 `ads_connection_required`, with what to do, as on `GET /ads/{adId}`.\n\n`fields` reads Meta fields of the campaign from Meta now, whatever Zernio stores, as `GET /v1/ads/campaigns/{campaignId}?fields=` does: Graph API field names such as `name,effective_status,spend_cap`, answered as Meta names them in `platformFields`. Only for Meta: another network answers 501 `feature_not_available`. A field Meta refuses answers 400 with Meta's message. Zernio reads through the connection that synced the campaign, or through `accountId` when you send it. While Meta throttles the ad account of a stored campaign the answer is 429 `rate_limited` with `Retry-After`, without a call to Meta.\n\nWith `fields` and `accountId`, a campaign Zernio has not stored is first read from Meta and stored, as above, and then its fields are read.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "30b5a807e4c39177f3fe6ef0e6a5ac6311ff2c1902bfff5e83cc0be760699535",
       "adapterMappings": [],
@@ -32189,7 +32189,7 @@
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listTrackingDestinations",
         "providerDescription": "Lists where an account can receive conversion events, so you can send to them or save a forwarding rule: send `adAccountId` (a Zernio ad account) or `accountId` (a connection, or a WhatsApp account). Needs ads access, except for a WhatsApp account.\n\n`accountId` lists every destination the connection reaches, on any platform that takes conversions: TikTok pixels (`pixel:{code}`) and offline event sets, OpenAI Ads, Reddit and Snapchat pixels, X events, Microsoft conversion goals, a Google Analytics web stream, a custom endpoint, a CRM and the rest. `adAccountId` in the answer is then null and `platformAdAccountId` is the platform's own id, where it says one. Each page reads the platform again, so ask for `limit=100`. A connection that takes no conversions, such as a Facebook Page, answers 400. An Instagram account answers 422: get its dataset with `POST /tracking/destinations`.\n\n`adAccountId` lists one ad account, on four platforms (any other answers 422 `platform_not_supported`: use `accountId`):\n\n- Meta: the pixels (datasets) the ad account can use, read live in Meta's pages.\n- Google Ads: the conversion actions, as `customers/{customerId}/conversionActions/{id}`, with their category in `type`. Only enabled actions are listed: \"Import from clicks\" ones are `active` and the others `inactive`, since Google takes uploaded conversions only on those.\n- LinkedIn: every conversion rule of the ad account, with its type in `type` and how it receives conversions in `conversionMethod` (`CONVERSIONS_API`, `INSIGHT_TAG`, `OFFLINE`...). Only a `CONVERSIONS_API` rule takes the conversions sent through `POST /tracking/conversions`.\n- Pinterest: the ad account itself, which Pinterest attributes conversions to.\n\nThree kinds of `accountId` answer differently from the rest:\n\n- A LinkedIn connection: only its `CONVERSIONS_API` rules, the ones that take sent conversions. `adAccountId` lists every rule.\n- A WhatsApp account: its Meta dataset, or nothing when it has none (create it with `POST /tracking/destinations`).\n- A Campaign Manager 360 connection: the Floodlight activities of every advertiser it reaches, each listed once with its `floodlightConfigurationId` and one advertiser of that configuration in `platformAdAccountId`. The first page's `meta.advertisers` lists every advertiser with its `floodlightConfigurationId`, also those whose configuration has no activities Zernio can read; `meta` is absent on later pages and for other targets.\n\n`type` is what the platform sets on the destination: the event type or category of a Google conversion action, LinkedIn conversion rule, X event or Microsoft conversion goal, or the counting method of a Campaign Manager 360 activity. It is null elsewhere, where each event names its own. `conversionEvents` lists the events set up on an OpenAI Ads pixel, to pick one for a campaign; null elsewhere. Page with `limit` and `cursor` from `pagination.nextCursor`. With several ads connections reaching the ad account, `connectionId` picks one.",
-        "reviewedOpenApiVersion": "2.20261216.163754"
+        "reviewedOpenApiVersion": "2.20261216.172224"
       },
       "requestSha256": "fb14ec4d06d0249cb580329213112fc7c75a71b2c800481c97ca9d9d2102fcd3",
       "adapterMappings": [],
@@ -32210,7 +32210,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createAdAccountRfPrediction",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "Quote the reach or the budget of a Meta reach and frequency campaign, without buying anything"
       },
       "requestSha256": "5b527a6e82dd47490111f9960d73aed371cc23709a2aa9c731e0f440c0be2363",
@@ -35325,7 +35325,7 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "listPartnershipContent",
-        "reviewedOpenApiVersion": "2.20261216.163754",
+        "reviewedOpenApiVersion": "2.20261216.172224",
         "operationSummary": "List up to 50 Instagram posts of a creator, with whether each can run as a Partnership Ad, or find one post by its URL, live from Meta"
       },
       "requestSha256": "974083e08f5032e9961c460bff599dce175b82387e2b58d7c6cbc8a7d6a1f22d",

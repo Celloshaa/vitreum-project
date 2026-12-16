@@ -23431,6 +23431,45 @@ public sealed class InstagramProviderOrderEditJobResult : InstagramProviderObjec
     [JsonRequired]
     public InstagramProviderOrderEditJobResultOutstanding Outstanding { get; init; } = default!;
 
+    [JsonPropertyName("lineItems")]
+    public List<InstagramProviderOrderEditJobResultLineItemsItem>? LineItems { get; init; }
+
+}
+
+public sealed class InstagramProviderOrderEditJobResultLineItemsItem : InstagramProviderObject
+{
+    [JsonPropertyName("lineItemId")]
+    [JsonRequired]
+    public string? LineItemId { get; init; }
+
+    [JsonPropertyName("variantId")]
+    [JsonRequired]
+    public string? VariantId { get; init; }
+
+    [JsonPropertyName("title")]
+    [JsonRequired]
+    public string Title { get; init; } = default!;
+
+    [JsonPropertyName("quantity")]
+    [JsonRequired]
+    public decimal Quantity { get; init; }
+
+    [JsonPropertyName("unitPrice")]
+    [JsonRequired]
+    public InstagramProviderOrderEditJobResultLineItemsItemUnitPrice UnitPrice { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderOrderEditJobResultLineItemsItemUnitPrice : InstagramProviderObject
+{
+    [JsonPropertyName("amount")]
+    [JsonRequired]
+    public string Amount { get; init; } = default!;
+
+    [JsonPropertyName("currency")]
+    [JsonRequired]
+    public string Currency { get; init; } = default!;
+
 }
 
 public sealed class InstagramProviderOrderEditJobResultOutstanding : InstagramProviderObject

@@ -2,13 +2,13 @@
   "schemaVersion": 2,
   "authority": {
     "url": "https://zernio.com/openapi-v2.json",
-    "apiVersion": "2.20261216.163754",
+    "apiVersion": "2.20261216.172224",
     "server": "https://api.zernio.com/v2",
-    "sha256": "09bad39165733029955b29ef8e2a2614d9559e34af5b8de2604ad709fcd84bd4"
+    "sha256": "0241a3d9bb0fa91576295560b6efb56675c3c9843c9d9be92fb30bde2794d6be"
   },
   "includedOperationCount": 170,
   "generatedModelCount": {
-    "objects": 1180,
+    "objects": 1182,
     "openEnums": 493,
     "unions": 42
   },
@@ -1834,7 +1834,7 @@
       "responseType": "InstagramProviderJob",
       "itemType": "InstagramProviderJob",
       "responseSchemaSha256": "8b263cf3878fc658d432f5dcbfa6081c09a8240ddf4882d3e9f34a37381ef586",
-      "responseSchemaClosureSha256": "98529afc621f20a3394bceefcd96ae02d743a1e7fc36e8334fc96e24dce77d2e",
+      "responseSchemaClosureSha256": "73f6e2b1a48aa1215831abc591dd1873e1faee50b77659e13f9344333180c207",
       "itemSchemaSha256": null,
       "itemSchemaClosureSha256": null
     },
@@ -30185,8 +30185,8 @@
       "vitreumProperty": "Result",
       "csharpType": "InstagramProviderOrderEditJobResult?",
       "required": true,
-      "schemaSha256": "74cdacc5a530cfedd49e88c166fe8778ec9d5dcffd47476ced1bc315257cfb4c",
-      "schemaClosureSha256": "c0ce829c1ee975659fef7bca3899c12257143235c9dc111eb5f55daac6fa9879",
+      "schemaSha256": "f4adcbd186412a474d23e5e7ff7a65e7cef0b1677a679ebb2a408f8049748ce9",
+      "schemaClosureSha256": "eb6294b3ef2df735efaa9d4513959be57eed2a8d5f9d89c138e299b9b305e27e",
       "rawFallback": false
     },
     {
@@ -30290,6 +30290,17 @@
     },
     {
       "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable",
+      "jsonField": "lineItems",
+      "vitreumType": "InstagramProviderOrderEditJobResult",
+      "vitreumProperty": "LineItems",
+      "csharpType": "List<InstagramProviderOrderEditJobResultLineItemsItem>?",
+      "required": false,
+      "schemaSha256": "5f4147431e834b6654537ba1ca585222ecee43455b3f34519f34f0a15c3c6a59",
+      "schemaClosureSha256": "de30b78f073461d6183b5b5406504f5d85e25b6c53436637e1245cd7fde7c48b",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable",
       "jsonField": "orderId",
       "vitreumType": "InstagramProviderOrderEditJobResult",
       "vitreumProperty": "OrderId",
@@ -30341,6 +30352,83 @@
       "required": true,
       "schemaSha256": "00a66bd8eb4ad4b9d7d2cd2759fcb66f7204e3e83f78912d2cae55411c7fc1b9",
       "schemaClosureSha256": "e80778b11e59e8ed89114d29d04ca01571d5cc3cdb84a7e0c1731017dc9d4e9b",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable/properties/lineItems/items",
+      "jsonField": "lineItemId",
+      "vitreumType": "InstagramProviderOrderEditJobResultLineItemsItem",
+      "vitreumProperty": "LineItemId",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable/properties/lineItems/items",
+      "jsonField": "quantity",
+      "vitreumType": "InstagramProviderOrderEditJobResultLineItemsItem",
+      "vitreumProperty": "Quantity",
+      "csharpType": "decimal",
+      "required": true,
+      "schemaSha256": "cddf8275afa15408533079581ad27f95be579f4eeafbb1fba9fb6f32a4a64387",
+      "schemaClosureSha256": "570280e9efb9795cc6c69292722528c307139d4bb5a4cda917fd87e8626afb71",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable/properties/lineItems/items",
+      "jsonField": "title",
+      "vitreumType": "InstagramProviderOrderEditJobResultLineItemsItem",
+      "vitreumProperty": "Title",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable/properties/lineItems/items",
+      "jsonField": "unitPrice",
+      "vitreumType": "InstagramProviderOrderEditJobResultLineItemsItem",
+      "vitreumProperty": "UnitPrice",
+      "csharpType": "InstagramProviderOrderEditJobResultLineItemsItemUnitPrice",
+      "required": true,
+      "schemaSha256": "00a66bd8eb4ad4b9d7d2cd2759fcb66f7204e3e83f78912d2cae55411c7fc1b9",
+      "schemaClosureSha256": "e80778b11e59e8ed89114d29d04ca01571d5cc3cdb84a7e0c1731017dc9d4e9b",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable/properties/lineItems/items",
+      "jsonField": "variantId",
+      "vitreumType": "InstagramProviderOrderEditJobResultLineItemsItem",
+      "vitreumProperty": "VariantId",
+      "csharpType": "string?",
+      "required": true,
+      "schemaSha256": "174e29b899b9ef9154a4d74f2c92ab3c556781ce17e916f91e14d80521818844",
+      "schemaClosureSha256": "91002bbaf37fa61c352b1201d80bc5f20bcffbdb1e5d5ea9807b4f50340cb1eb",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable/properties/lineItems/items/properties/unitPrice",
+      "jsonField": "amount",
+      "vitreumType": "InstagramProviderOrderEditJobResultLineItemsItemUnitPrice",
+      "vitreumProperty": "Amount",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/OrderEditJob/properties/result/nullable/properties/lineItems/items/properties/unitPrice",
+      "jsonField": "currency",
+      "vitreumType": "InstagramProviderOrderEditJobResultLineItemsItemUnitPrice",
+      "vitreumProperty": "Currency",
+      "csharpType": "string",
+      "required": true,
+      "schemaSha256": "00404e686415370f1711c4d7acfa2905444d3cf23cef2e10c47d445ebe690f96",
+      "schemaClosureSha256": "83ad8ceb724210371c8b01b4761a7f4d36ff91f3f249e13fc493b82f4127ac57",
       "rawFallback": false
     },
     {
@@ -67095,6 +67183,6 @@
       "rawFallback": false
     }
   ],
-  "generatedSourceSha256": "681d9e93765da9f7c615815040869f004677d7a7dd0b31bdafc7ac6395fe65ac",
-  "selectedSchemaAggregateSha256": "bb26c2219cc3d3e812183fe2091675eb054449cf13372f199ce486bea0e1ab6d"
+  "generatedSourceSha256": "a1ec9a68a14c4731b002cc08becc09f9207c4c4b40ad49c9cc426232be197401",
+  "selectedSchemaAggregateSha256": "6a713f6f4741c0edbb8e502cc0c4a7bfe67c77737d272bb99c7ca29abc0a4d56"
 }
