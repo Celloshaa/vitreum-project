@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -23,6 +23,15 @@ async function listen(t, handler, port = 0) {
     server.closeAllConnections();
   });
   return server.address().port;
+}
+
+async function freePort() {
+  const transient = createServer();
+  transient.listen(0, "127.0.0.1");
+  await once(transient, "listening");
+  const port = transient.address().port;
+  await new Promise(resolve => transient.close(resolve));
+  return port;
 }
 
 async function eventually(fn, label, attempts = 90) {
@@ -52,7 +61,7 @@ function html(response, body) {
   response.end(`<!doctype html><meta name="viewport" content="width=device-width">${body}`);
 }
 
-test("FloeBrowser projects real DOM, binds input to the authorized Chromium target, and protects the password stream", { timeout: 85000 }, async t => {
+test("pristine FloeBrowser projects responsive DOM, native interaction, and keeps the source tab alive", { timeout: 110000 }, async t => {
   await listen(t, (request, response) => {
     response.writeHead(request.headers.cookie === "fixture=authorized" ? 204 : 403).end();
   }, 5055);
@@ -78,25 +87,44 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
         <button id="popup-open" onclick="window.open('/popup')">Open site popup</button>
         <dialog id="modal"><button onclick="modal.close()">Close site modal</button></dialog>
         <iframe title="Same origin" src="/embedded" style="display:block;border:0;height:50px"></iframe>
-        <div id="nested" ontouchstart="this.dataset.nativeTouch='true'" style="height:140px;overflow-y:auto;border:1px solid">
+        <div id="nested" style="height:140px;overflow-y:auto;border:1px solid">
           <div style="height:800px">Nested scrolling</div>
-        </div><div style="height:1000px">Page scrolling</div>`);
+        </div>
+        <div id="page-scroll-target" style="height:60px;border:1px solid">Page scrolling target</div>
+        <div style="height:1000px">Page scrolling tail</div>`);
       return;
     }
     html(response, `
     <title>Source website</title>
+    <style>
+      #layout { height: 24px; background: #eef; }
+      @media (max-width: 600px) { #layout { width: 180px; } }
+      @media (min-width: 601px) { #layout { width: 640px; } }
+    </style>
     <h1>Source website</h1>
+    <div id="layout"></div>
+    <div id="selectable">Selectable projected text</div>
     <input id="password" type="password" aria-label="Password" autocomplete="off">
     <button id="eye" onclick="password.type=password.type==='password'?'text':'password'; password.dispatchEvent(new Event('input',{bubbles:true}))">Eye</button>
     <button id="site-continue" onclick="history.forward()">Continue to next page</button>
     <a id="next-page" href="/next">Next page</a>
-    <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0"></iframe>`);
+    <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0;height:120px"></iframe>`);
   });
 
   const profile = await mkdtemp(join(tmpdir(), "vitreum-projection-chrome-"));
-  const sourceProcess = spawn(executablePath, ["--headless", "--no-sandbox", "--disable-dev-shm-usage",
-    `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"],
-    { stdio: ["ignore", "ignore", "pipe"] });
+  const debuggingPort = await freePort();
+  const sourceProcess = spawn(executablePath, [
+    "--ozone-platform=headless",
+    "--ozone-override-screen-size=1440,900",
+    "--window-size=1365,855",
+    "--window-position=0,0",
+    "--disable-dev-shm-usage",
+    `--user-data-dir=${profile}`,
+    "--remote-debugging-port=" + debuggingPort,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank",
+  ], { stdio: ["ignore", "ignore", "pipe"] });
   let chromeStderr = "";
   let browser;
   let relay;
@@ -109,37 +137,28 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
     await stopChild(sourceProcess);
     await rm(profile, { recursive: true, force: true, maxRetries: 5 });
   });
-  let portFile;
   try {
-    portFile = await eventually(() => readFile(join(profile, "DevToolsActivePort"), "utf8"),
-      "Chromium did not publish its debugging port", 180);
+    await eventually(async () =>
+      (await fetch(`http://127.0.0.1:${debuggingPort}/json/version`)).ok,
+    "Chromium did not start its loopback debugging listener", 180);
   } catch (error) {
     t.diagnostic(`Fixture Chromium exit status: ${sourceProcess.exitCode}; stderr: ${chromeStderr}`);
     throw error;
   }
-  const debuggingPort = Number(portFile.split("\n")[0]);
-  console.info("Fixture Chromium published a debugging port");
+  console.info("Fixture Chromium launched with native Ozone headless mode");
   browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`, { timeout: 10000 });
   const source = browser.contexts()[0].pages()[0];
   source.setDefaultTimeout(10000);
   await source.goto(`http://127.0.0.1:${sitePort}`);
   const sourceCdp = await source.context().newCDPSession(source);
   const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
-  await sourceCdp.send("Emulation.setDeviceMetricsOverride", {
-    width: 390, height: 844, screenWidth: 390, screenHeight: 844, deviceScaleFactor: 1, mobile: true,
-  });
-  await sourceCdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
   let navigationType;
   await sourceCdp.send("Page.enable");
   sourceCdp.on("Page.frameNavigated", ({ frame, type }) => {
     if (!frame.parentId) navigationType = type;
   });
 
-  const transient = createServer();
-  transient.listen(0, "127.0.0.1");
-  await once(transient, "listening");
-  const port = transient.address().port;
-  await new Promise(resolve => transient.close(resolve));
+  const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
   relay = spawn(process.execPath, [join(runtime, "server.mjs")], {
     env: { ...process.env, VITREUM_PROJECTION_PORT: String(port), VITREUM_PUBLIC_ORIGIN: origin,
@@ -156,32 +175,25 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   assert.equal((await fetch(origin + projectionPath)).status, 403);
 
   viewerBrowser = await chromium.launch({ executablePath, timeout: 10000 });
-  const context = await viewerBrowser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const context = await viewerBrowser.newContext({ viewport: { width: 390, height: 844 } });
   await context.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
   context.setDefaultTimeout(10000);
   const viewer = await context.newPage();
   const probeValue = "fixture-only-password";
-  let leaked = false;
+  let revealPhase = false;
+  let plaintextBeforeReveal = false;
+  let plaintextAfterReveal = false;
   let receivedDOM = false;
-  let sourceHasInputFocus = false;
-  let typedActions = 0;
-  const touchActions = [];
   const activeControllers = new Set();
   viewer.on("websocket", socket => {
-    socket.on("framesent", ({ payload }) => {
-      if (typeof payload !== "string") return;
-      const message = JSON.parse(payload);
-      if (message.action?.kind === "pointer" && message.action.touch) {
-        touchActions.push([message.action.phase, message.tab]);
-      }
-      if (message.action?.kind === "text" || (message.action?.kind === "key" && message.action.phase === "down")) typedActions++;
-    });
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       receivedDOM ||= payload.includes("Source website");
-      leaked ||= payload.includes(probeValue);
+      if (payload.includes(probeValue)) {
+        if (revealPhase) plaintextAfterReveal = true;
+        else plaintextBeforeReveal = true;
+      }
       const message = JSON.parse(payload);
-      if (message.type === "focus" && message.focus?.start !== null && message.focus?.start !== undefined) sourceHasInputFocus = true;
       if (message.type === "control") {
         if (message.active) activeControllers.add(message.target);
         else activeControllers.delete(message.target);
@@ -196,187 +208,175 @@ test("FloeBrowser projects real DOM, binds input to the authorized Chromium targ
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
   assert.equal(receivedDOM, true);
 
-  async function tap(locator) {
+  async function click(locator) {
     const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
-      `Projected touch target did not settle: ${locator}`, 15);
-    await Promise.race([
-      viewer.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2),
-      delay(5000, undefined, { ref: false }).then(() => assert.fail(`Viewer tap stalled: ${locator}`)),
-    ]);
+      `Projected target did not settle: ${locator}`, 15);
+    await viewer.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   }
+
+  async function wheel(locator, deltaY) {
+    const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
+      `Projected scroll target did not settle: ${locator}`, 15);
+    await viewer.mouse.move(box.x + box.width / 2, box.y + Math.min(24, box.height / 2));
+    await viewer.mouse.wheel(0, deltaY);
+  }
+
+  // The viewer's dimensions drive the source viewport through FloeBrowser's native responsive mode.
+  const readSource = async expression => {
+    const { result } = await sourceCdp.send("Runtime.evaluate", { expression, returnByValue: true });
+    return result.value;
+  };
+  const sourceLayout = () => readSource(
+    '({ width: innerWidth, height: innerHeight, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches })');
+  const mobileLayout = await eventually(async () => {
+    const viewport = await sourceLayout();
+    return viewport?.width === 390 && viewport.layoutWidth === 180 ? viewport : undefined;
+  }, "Source viewport did not follow the mobile-width viewer", 60);
+  assert.deepEqual({ width: mobileLayout.width, layoutWidth: mobileLayout.layoutWidth, narrow: mobileLayout.narrow },
+    { width: 390, layoutWidth: 180, narrow: true });
+  await viewer.setViewportSize({ width: 1280, height: 800 });
+  const desktopLayout = await eventually(async () => {
+    const viewport = await sourceLayout();
+    return viewport?.width === 1280 && viewport.layoutWidth === 640 ? viewport : undefined;
+  }, "Source viewport did not follow the desktop-width viewer", 60);
+  assert.deepEqual({ width: desktopLayout.width, layoutWidth: desktopLayout.layoutWidth, narrow: desktopLayout.narrow },
+    { width: 1280, layoutWidth: 640, narrow: false });
+  await viewer.setViewportSize({ width: 390, height: 600 });
+  await eventually(async () => (await sourceLayout())?.height === 600,
+    "Source viewport height did not follow the viewer", 40);
+  t.diagnostic("Source layout switched between mobile and desktop widths through native responsive projection");
 
   const frame = dom.frameLocator('iframe[title="Embedded origin"]');
   const link = frame.getByText("Frame navigation");
   await link.waitFor({ timeout: 12000 });
-  await tap(link);
+  await click(link);
   const frameAction = frame.locator("#next");
   await frameAction.waitFor({ timeout: 12000 });
-  await tap(frameAction);
+  await click(frameAction);
   await frame.getByText("Activated", { exact: true }).waitFor({ timeout: 8000 });
   assert.equal(await source.frameLocator('iframe[title="Embedded origin"]').locator("#next").textContent(), "Activated");
 
   const projectedPassword = dom.locator("#password");
-  await tap(projectedPassword);
+  await click(projectedPassword);
   await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
   await viewer.keyboard.type(probeValue);
   await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
   assert.equal(await projectedPassword.getAttribute("type"), "password");
-  await tap(dom.locator("#eye"));
+  assert.notEqual(await projectedPassword.inputValue(), probeValue);
+  assert.equal(plaintextBeforeReveal, false, "Native password masking leaked typed plaintext before reveal");
+  revealPhase = true;
+  await click(dom.locator("#eye"));
   await source.waitForFunction(() => document.querySelector("#password").type === "text", {}, { timeout: 8000 });
   await dom.locator('#password[type="text"]').waitFor({ timeout: 8000 });
-  let revealError;
-  try {
-    await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) === probeValue,
-      "Viewer-local typed value did not follow the source eye toggle", 40);
-  } catch (error) {
-    revealError = error;
-    console.info(`Password focus received: ${sourceHasInputFocus}; typing actions: ${typedActions}; projected length after reveal: ${(await projectedPassword.inputValue({ timeout: 1000 })).length}`);
-  }
-  await tap(dom.locator("#eye"));
+  await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) === probeValue,
+    "Projected password did not follow the source's visible reveal", 40);
+  assert.equal(plaintextAfterReveal, true, "Source-visible revealed password was not projected faithfully");
+  await click(dom.locator("#eye"));
   await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
-  assert.notEqual(await projectedPassword.inputValue(), probeValue);
-  console.info(`Source-to-viewer plaintext marker after eye toggle: ${leaked}`);
-  assert.equal(leaked, false, "Password reveal introduced plaintext into the FloeBrowser source-to-viewer stream");
+  await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) !== probeValue,
+    "Projected password did not follow the source's re-mask", 40);
+  t.diagnostic("Native password masking and source-visible reveal followed the source document");
 
-  await tap(dom.locator("#next-page"));
+  await click(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  // Read the source viewport directly from Chromium.
-  async function readSource(expression) {
-    const { result } = await sourceCdp.send("Runtime.evaluate", { expression, returnByValue: true });
-    return result.value;
-  }
-  const sourceViewport = () => readSource(
-    '({ width: innerWidth, height: innerHeight, screenWidth: screen.width, coarsePointer: matchMedia("(pointer: coarse)").matches })');
 
-  const beforeResize = await Promise.race([
-    sourceViewport(),
-    delay(5000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled before viewer resize")),
-  ]);
-  assert.ok(beforeResize.height > 520);
-  await viewer.setViewportSize({ width: 390, height: 520 });
-  const mobileViewport = await Promise.race([
-    eventually(async () => {
-      const viewport = await sourceViewport();
-      return viewport?.height < beforeResize.height ? viewport : undefined;
-    }, "Source viewport did not resize with the viewer", 40),
-    delay(7000, undefined, { ref: false }).then(() => assert.fail("Chromium viewport probe stalled during viewer resize")),
-  ]);
-  const { width, screenWidth, coarsePointer } = mobileViewport;
-  assert.deepEqual({ width, screenWidth, coarsePointer }, { width: 390, screenWidth: 390, coarsePointer: true });
-  t.diagnostic("Source followed the projected mobile viewport resize");
-
-  await tap(dom.locator("#modal-open"));
+  await click(dom.locator("#modal-open"));
   const modal = dom.locator("dialog[open]");
   await modal.waitFor({ timeout: 8000 });
-  console.info("The live site modal opened");
-  await tap(modal.getByRole("button", { name: "Close site modal" }));
+  await click(modal.getByRole("button", { name: "Close site modal" }));
   await modal.waitFor({ state: "hidden", timeout: 8000 });
-  console.info("The live site modal closed");
+  t.diagnostic("The live site modal opened and closed");
 
   const sameOriginFrame = dom.frameLocator('iframe[title="Same origin"]');
-  await tap(sameOriginFrame.locator("#embedded-text"));
+  await click(sameOriginFrame.locator("#embedded-text"));
   await viewer.waitForFunction(() => document.activeElement?.type === "text", {}, { timeout: 8000 });
   await viewer.keyboard.type("Same-origin input");
-  await eventually(async () => (await source.frameLocator('iframe[title="Same origin"]')
-    .locator("#embedded-text").inputValue({ timeout: 1000 })) === "Same-origin input", "Source frame did not receive normal text input");
+  const sourceInput = source.frameLocator('iframe[title="Same origin"]').locator("#embedded-text");
+  await eventually(async () => (await sourceInput.inputValue({ timeout: 1000 })) === "Same-origin input",
+    "Source frame did not receive normal text input", 40);
 
-  t.diagnostic("Live modal, viewport resize and same-origin input completed");
-
-  // The caret is controlled through the projected input, using the source's native editing.
   await viewer.keyboard.press("Home");
   await viewer.keyboard.type("Edited: ");
   const editedText = "Edited: Same-origin input";
-  const sourceInput = source.frameLocator('iframe[title="Same origin"]').locator("#embedded-text");
   await eventually(async () => (await sourceInput.inputValue({ timeout: 1000 })) === editedText,
-    "Projected keyboard editing did not use the source caret");
+    "Projected keyboard editing did not use the source caret", 40);
+  t.diagnostic("Live modal and same-origin caret editing completed");
 
-  t.diagnostic("Source received caret-relative editing");
   const savedSelection = dom.getByRole("button", { name: "Selection saved", pressed: true });
-  await tap(dom.locator("#state"));
+  await click(dom.locator("#state"));
   await savedSelection.waitFor({ timeout: 8000 });
   const requestsBeforeRefresh = nextPageRequests;
   activeControllers.clear();
   await viewer.reload({ waitUntil: "domcontentloaded" });
-  t.diagnostic("Viewer document reloaded");
   await savedSelection.waitFor({ timeout: 8000 });
   assert.equal(nextPageRequests, requestsBeforeRefresh);
   assert.equal(await sourceInput.inputValue(), editedText);
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Viewer refresh did not reacquire the original source controller");
+  t.diagnostic("Viewer reconnect retained source DOM, form state and controller");
 
-  t.diagnostic("Viewer reconnected with source form and site DOM state intact");
   const [popup] = await Promise.all([
     source.waitForEvent("popup", { timeout: 8000 }),
-    tap(dom.locator("#popup-open")),
+    click(dom.locator("#popup-open")),
   ]);
   await dom.getByRole("heading", { name: "Site popup" }).waitFor({ timeout: 8000 });
-  t.diagnostic("Site popup was projected automatically");
   const popupCdp = await popup.context().newCDPSession(popup);
   const { targetInfo: popupTarget } = await popupCdp.send("Target.getTargetInfo");
   await popupCdp.detach();
   await eventually(async () => activeControllers.has(popupTarget.targetId),
-    "Source popup did not acquire the live controller automatically");
-  const close = dom.getByRole("button", { name: "Close from site" });
+    "Source popup did not acquire the live controller automatically", 40);
+  const closePopup = dom.getByRole("button", { name: "Close from site" });
   await Promise.all([
     popup.waitForEvent("close", { timeout: 8000 }),
-    tap(close),
+    click(closePopup),
   ]);
   await savedSelection.waitFor({ timeout: 8000 });
   await eventually(async () => activeControllers.has(targetInfo.targetId),
-    "Closing the popup did not restore the original source controller");
+    "Closing the popup did not restore the original source controller", 40);
+  t.diagnostic("Source popup was projected, controlled, closed and returned to the original tab");
 
-  await viewer.setViewportSize({ width: 390, height: 600 });
-  await eventually(async () => (await sourceViewport())?.height === 600,
-    "The resumed source did not synchronize the current viewer viewport", 40);
-  await tap(dom.locator("#site-back"));
+  await click(dom.locator("#site-back"));
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/");
   t.diagnostic(`Source restored through site history (${navigationType ?? "unknown navigation type"})`);
-  const continueButton = dom.locator("#site-continue");
-  await continueButton.waitFor({ timeout: 8000 });
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Original source controller did not resume after site history", 40);
-  const continueBox = await continueButton.boundingBox({ timeout: 5000 });
-  assert.ok(continueBox, "The restored document exposes a visible continue button");
-  const continueTap = viewer.touchscreen.tap(
-    continueBox.x + continueBox.width / 2, continueBox.y + continueBox.height / 2);
-  const continueNavigation = dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  await Promise.race([
-    Promise.all([continueTap, continueNavigation]),
-    delay(10000, undefined, { ref: false }).then(() => assert.fail("Site forward tap or projection did not finish")),
-  ]);
+  await click(dom.locator("#site-continue"));
+  await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/next");
   t.diagnostic("Source and projection completed site-driven forward navigation");
 
-  const viewerCdp = await context.newCDPSession(viewer);
-  async function swipe(locator) {
-    const box = await locator.boundingBox();
-    assert.ok(box);
-    const x = box.x + box.width / 2;
-    const y = Math.min(550, box.y + box.height - 16);
-    assert.ok(y > box.y + 5, "Swipe starts within the visible target");
-    assert.ok(y > 110, "Swipe has room to move within the viewport");
-    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    for (let distance = 15; distance <= 105; distance += 15) {
-      await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
-      await delay(16);
-    }
-    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  }
-  touchActions.length = 0;
-  try {
-    await swipe(dom.locator("#nested"));
-    await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
-      "Touch swipe did not scroll the source nested container", 40);
-  } finally {
-    const scroll = await readSource('({ page: scrollY, nested: document.querySelector("#nested").scrollTop, nativeTouch: document.querySelector("#nested").dataset.nativeTouch })');
-    t.diagnostic(`Source scroll after swipe: ${JSON.stringify(scroll)}, pointer phases: ${touchActions
-      .map(([phase, tab]) => `${phase}:${tab === targetInfo.targetId ? "source" : "other"}`).join(",")}`);
-  }
-  assert.equal(await readSource('document.querySelector("#nested").dataset.nativeTouch'), "true");
-  await swipe(dom.getByText("Page scrolling", { exact: true }));
-  await eventually(async () => await readSource("scrollY") > 30, "Touch swipe did not scroll the source document", 40);
-  t.diagnostic("Source Chromium received native touch and scrolled both the nested container and the page");
+  await wheel(dom.locator("#nested"), 220);
+  await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
+    "Wheel did not scroll the source nested container", 40);
+  await wheel(dom.locator("#page-scroll-target"), 220);
+  await eventually(async () => await readSource("scrollY") > 30,
+    "Wheel did not scroll the source document", 40);
+  t.diagnostic("Native wheel input scrolled both the nested source container and the source page");
 
-  if (revealError) throw revealError;
+  const beforeDisconnect = await readSource(
+    '({ path: location.pathname, pressed: document.querySelector("#state")?.getAttribute("aria-pressed"), nested: document.querySelector("#nested")?.scrollTop })');
+  assert.equal(beforeDisconnect.path, "/next");
+  assert.equal(beforeDisconnect.pressed, "true");
+  await viewer.close();
+  assert.equal(source.isClosed(), false);
+  assert.equal(await readSource("location.pathname"), "/next");
+  const stop = await fetch(`${origin}/internal/stop`, { method: "POST",
+    headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret } });
+  assert.equal(stop.status, 200);
+  assert.equal(source.isClosed(), false);
+  assert.equal(await readSource("location.pathname"), "/next");
+  const restart = await fetch(`${origin}/internal/start`, { method: "POST",
+    headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
+    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId }) });
+  assert.equal(restart.status, 200);
+  const restarted = await restart.json();
+  const resumedViewer = await context.newPage();
+  await resumedViewer.goto(origin + restarted.projectionPath);
+  const resumedDom = resumedViewer.frameLocator("#projection iframe").first();
+  await resumedDom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 12000 });
+  assert.equal(await readSource("location.pathname"), "/next");
+  assert.equal(await readSource('document.querySelector("#state").getAttribute("aria-pressed")'), "true");
+  assert.equal(await readSource('document.querySelector("#nested").scrollTop') > 30, true);
+  t.diagnostic("Viewer disconnect and relay stop preserved the live source tab and DOM state across reprojection");
 });

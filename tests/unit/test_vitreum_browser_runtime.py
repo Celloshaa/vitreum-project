@@ -100,8 +100,17 @@ def test_runtime_defaults_to_ordinary_chromium_command_without_evasion_flags(
     assert "--remote-debugging-port=9222" in command
     if runtime_module.os.name != "nt":
         assert "--ignore-gpu-blocklist" in command
+    if runtime_module.sys.platform.startswith("linux"):
+        assert "--ozone-platform=headless" in command
+        assert "--ozone-override-screen-size=1440,900" in command
+        assert "--window-size=1365,855" in command
+        assert "--window-position=0,0" in command
+        assert not any(
+            argument == "--headless" or argument.startswith("--headless=")
+            for argument in command
+        )
     assert not any(
         marker in argument.lower()
         for argument in command
-        for marker in ("stealth", "fingerprint", "anti-detect", "captcha", "headless")
+        for marker in ("stealth", "fingerprint", "anti-detect", "captcha", "--no-sandbox")
     )

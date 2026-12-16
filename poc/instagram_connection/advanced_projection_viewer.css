@@ -18,8 +18,3 @@ body {
   position: relative;
   overflow: hidden;
 }
-
-.floe-input-surface {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: none;
-}
