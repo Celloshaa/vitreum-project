@@ -510,6 +510,16 @@ class AdvancedBrowserViewerManager:
                 finally:
                     return self._stop_locked(active.profile_id, "wrong_account")
             self._persist_verified_auth(active.profile_id, active.expected_platform_user_id)
+            checkpoint = getattr(self.runtime.controller, "checkpoint_active", None)
+            if callable(checkpoint):
+                try:
+                    checkpoint(active.profile_id)
+                except Exception as exc:
+                    raise ViewerError(
+                        "profile_state_unavailable",
+                        "Browser profile state could not be stored",
+                        status=503,
+                    ) from exc
             active.verified_username = observed_username
             return self._status_payload(
                 active.profile_id,

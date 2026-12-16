@@ -301,6 +301,26 @@ def test_workers_exclude_other_writers_and_restore_the_latest_checkpoint(tmp_pat
     second.stop()
 
 
+def test_checkpoint_active_snapshots_live_profile_without_stopping_runtime(tmp_path: Path) -> None:
+    key = Fernet.generate_key()
+    store = PortableProfileStore(tmp_path / "artifacts", key=key)
+    backend = FakeBackend()
+    controller = ChromeController(tmp_path / "profiles", backend, profile_store=store)
+
+    state = controller.activate("tenant-a")
+    marker = state.user_data_dir / "Default" / "Cookies"
+    marker.parent.mkdir()
+    marker.write_text("live-session", encoding="utf-8")
+
+    assert controller.checkpoint_active("tenant-a") is True
+    assert controller.checkpoint_active("other-profile") is False
+    assert controller.state() is not None
+
+    restored = tmp_path / "clean-target" / "profile"
+    assert store.restore("tenant-a", restored) is True
+    assert (restored / "Default" / "Cookies").read_text(encoding="utf-8") == "live-session"
+
+
 def test_profile_id_cannot_escape_profile_root(tmp_path: Path) -> None:
     controller = ChromeController(tmp_path / "profiles", FakeBackend())
 

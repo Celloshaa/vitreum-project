@@ -19,11 +19,16 @@ from advanced_browser_bridge import (  # noqa: E402
 class FakeController:
     def __init__(self, root: Path) -> None:
         self.root = root
+        self.checkpoint_calls: list[str] = []
 
     def profile_dir(self, profile_id: str) -> Path:
         path = self.root / profile_id
         path.mkdir(parents=True, exist_ok=True)
         return path
+
+    def checkpoint_active(self, profile_id: str) -> bool:
+        self.checkpoint_calls.append(profile_id)
+        return True
 
 
 class FakeSession:
@@ -196,6 +201,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(0, projection.stop_calls)
         self.assertEqual(0, runtime.stop_calls)
         self.assertTrue(runtime.session.active)
+        self.assertEqual(["tenant-a"], runtime.controller.checkpoint_calls)
 
     def test_correct_identity_accepts_provider_and_web_id_spaces_and_preserves_runtime(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="Expected.Account")
