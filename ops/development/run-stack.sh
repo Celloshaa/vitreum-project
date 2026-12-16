@@ -223,7 +223,7 @@ for _ in {1..60}; do
 done
 curl --fail --silent --max-time 2 http://127.0.0.1:1812/health >/dev/null
 
-setsid xvfb-run -a "$PYTHON_BIN" "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   >"$LOG_DIR/browser-bridge.log" 2>&1 &
+setsid "$PYTHON_BIN" "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   >"$LOG_DIR/browser-bridge.log" 2>&1 &
 bridge_pid=$!
 
 for _ in {1..60}; do

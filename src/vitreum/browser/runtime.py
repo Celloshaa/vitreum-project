@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -87,6 +88,18 @@ class VitreumBrowserRuntime:
         backend_extra_args = [str(value) for value in extra_args]
         if os.name != "nt" and "--ignore-gpu-blocklist" not in backend_extra_args:
             backend_extra_args.insert(0, "--ignore-gpu-blocklist")
+        if sys.platform.startswith("linux"):
+            # Chrome's own Ozone headless backend keeps the normal Chrome binary,
+            # sandbox and client identity without Xvfb, X11, or --headless mode.
+            for platform_arg in (
+                "--ozone-platform=headless",
+                "--ozone-override-screen-size=1440,900",
+                "--window-size=1365,855",
+                "--window-position=0,0",
+            ):
+                option, _, _ = platform_arg.partition("=")
+                if not any(value.startswith(f"{option}=") for value in backend_extra_args):
+                    backend_extra_args.append(platform_arg)
         backend_environment = dict(environment) if environment is not None else None
         self.backend = NativeChromeBackend(
             browser_executable,

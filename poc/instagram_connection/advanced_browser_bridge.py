@@ -108,23 +108,6 @@ class CdpViewer:
                 time.sleep(0.08)
         raise ViewerError("cdp_not_ready", "Browser viewer did not become ready", status=503)
 
-    def prepare_mobile_view(self, width: int = 390, height: int = 844) -> None:
-        self.command(
-            "Emulation.setDeviceMetricsOverride",
-            {
-                "width": int(width),
-                "height": int(height),
-                "screenWidth": int(width),
-                "screenHeight": int(height),
-                "deviceScaleFactor": 1,
-                "mobile": True,
-            },
-        )
-        self.command(
-            "Emulation.setTouchEmulationEnabled",
-            {"enabled": True, "maxTouchPoints": 5},
-        )
-
     def page_websocket_url(self) -> str:
         if self._page_websocket_url:
             return self._page_websocket_url
@@ -396,6 +379,7 @@ class AdvancedBrowserViewerManager:
         self._lock = threading.RLock()
         self._active: ActiveViewer | None = None
         self._terminal: dict[str, dict[str, Any]] = {}
+        self._route: Any | None = None
 
     def _profile_stored(self, profile_id: str) -> bool:
         try:
@@ -554,19 +538,20 @@ class AdvancedBrowserViewerManager:
                 return self._inspect_locked(self._active)
 
             self._terminal.pop(profile_id, None)
-            route = self.route_factory()
+            route = self._route
+            liveness = getattr(route, "is_alive", None)
+            if route is None or (callable(liveness) and not liveness()):
+                route = self.route_factory()
             state = self.runtime.session.activate(
                 profile_id,
                 route=route,
                 start_url="about:blank",
             )
+            self._route = route
             cdp = self.cdp_factory(state.browser.debugging_port)
             projection_path = ""
             try:
                 cdp.wait_ready()
-                prepare_mobile_view = getattr(cdp, "prepare_mobile_view", None)
-                if callable(prepare_mobile_view):
-                    prepare_mobile_view()
                 if self.projection_gateway is None:
                     raise ViewerError(
                         "projection_unconfigured",
@@ -586,6 +571,7 @@ class AdvancedBrowserViewerManager:
                         self.projection_gateway.stop()
                     except Exception:
                         pass
+                self._route = None
                 self.runtime.stop()
                 raise
 
@@ -644,17 +630,14 @@ class AdvancedBrowserViewerManager:
         active = self._active
         expected_username = active.expected_username if active and active.profile_id == profile_id else ""
         if active is not None and active.profile_id == profile_id:
+            # Viewer closure only retires the projection lease. The dedicated
+            # browser and its source tab remain alive for explicit closure.
             try:
                 if self.projection_gateway is not None:
                     try:
                         self.projection_gateway.stop()
                     except Exception:
                         pass
-                self.runtime.stop()
-            except Exception:
-                if state == "authenticated":
-                    self._clear_verified_auth(profile_id)
-                raise
             finally:
                 self._active = None
         payload = self._status_payload(
@@ -682,6 +665,14 @@ class AdvancedBrowserViewerManager:
             active = self._active
             if active is not None:
                 self._stop_locked(active.profile_id, "closed")
+            self._route = None
+            live = False
+            try:
+                live = self.runtime.session.state() is not None
+            except Exception:
+                live = False
+            if live:
+                self.runtime.stop()
 
 
 class StartRequest(BaseModel):

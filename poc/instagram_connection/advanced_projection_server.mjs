@@ -27,7 +27,6 @@ if (!assetRoot) {
 }
 
 const sessions = new Map();
-const viewerProtocol = "vitreum-floebrowser-0.1.28";
 const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_COMMAND_BYTES });
 
 function sendJson(res, status, value) {
@@ -162,7 +161,6 @@ async function startSession(debuggingPort, targetId) {
   try {
     const page = await choosePage(browser, targetId);
     session.projection = await BrowserSession.attach(page, {
-      mobileViewport: true,
       authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
       resourceURL: (id, tab) => `${session.projectionPath}/resource/${encodeURIComponent(tab)}/${encodeURIComponent(id)}`,
     });
@@ -297,7 +295,7 @@ server.on("upgrade", (req, socket, head) => {
     return;
   }
   const origin = String(req.headers.origin ?? "");
-  if (origin !== publicOrigin || req.headers["sec-websocket-protocol"] !== viewerProtocol) {
+  if (origin !== publicOrigin) {
     socket.destroy();
     return;
   }
