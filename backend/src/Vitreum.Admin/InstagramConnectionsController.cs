@@ -29,6 +29,21 @@ public sealed record InstagramConnectionInvitationRequest(Guid RequestId, Instag
     int ExpiresInDays = 7, bool Reconnect = false);
 public sealed record InstagramConnectionInvitationRevokeRequest(Guid RequestId);
 public sealed record InstagramConnectionInvitationReceipt(string? Id, string State);
+public sealed record InstagramBusinessPartner(string BusinessId, string? Name, IReadOnlyList<string> Tasks);
+public sealed record InstagramConnectedPage(string Id, string? Name, string? BusinessId, string? BusinessName,
+    string? InstagramAccountId, string? InstagramUsername);
+public sealed record InstagramBusinessPartnerList(InstagramConnectedPage Page, IReadOnlyList<InstagramBusinessPartner> Items);
+public sealed record InstagramBusiness(string Id, string? Name, string? VerificationStatus, string? CreatedAt,
+    decimal? AdvertiserCount);
+public sealed record InstagramBusinessPage(IReadOnlyList<InstagramBusiness> Items, string? NextCursor, bool HasMore);
+public sealed record InstagramPageUser(string Id, string? Name, IReadOnlyList<string> Tasks);
+public sealed record InstagramConnectionAdAccount(string? Id, string PlatformAdAccountId, string? Name, string? Currency,
+    bool Selected, bool? Selectable, string? UnusableReason, string? BillingStatus);
+public sealed record InstagramConnectionAdAccountMeta(string? CachedAt, bool PlatformStale, bool Stale, string? StaleSince);
+public sealed record InstagramConnectionAdAccountPage(IReadOnlyList<InstagramConnectionAdAccount> Items,
+    InstagramConnectionAdAccountMeta Meta);
+public sealed record InstagramBusinessPartnerShareRequest(Guid RequestId, string BusinessId, IReadOnlyList<string>? Tasks = null);
+public sealed record InstagramBusinessPartnerShareReceipt(string? Id, string State);
 
 [ApiController]
 [Route("api/admin/instagram/connections")]
@@ -91,6 +106,92 @@ public sealed class InstagramConnectionsController(VitreumRequestSession session
         return result.Error is not null ? result.Error : Invitation(result.Data!.RequirePayload<InstagramProviderConnectInvite>());
     }
 
+    [HttpGet("business-partners")]
+    public async Task<ActionResult<InstagramBusinessPartnerList>> ListBusinessPartners(CancellationToken cancellationToken)
+    {
+        var result = await Read(new BusinessPartners(), new(), cancellationToken);
+        if (result.Error is not null) return result.Error;
+        var page = result.Data!.RequirePayload<InstagramProviderListBusinessPartnersResponse>();
+        var connected = page.Page;
+        return new InstagramBusinessPartnerList(new InstagramConnectedPage(connected.Id, connected.Name,
+            connected.Business?.Id, connected.Business?.Name, connected.InstagramAccount?.Id,
+            connected.InstagramAccount?.Username),
+            page.Data.Select(partner => new InstagramBusinessPartner(partner.BusinessId, partner.Name, partner.Tasks)).ToArray());
+    }
+
+    [HttpGet("businesses")]
+    public async Task<ActionResult<InstagramBusinessPage>> ListBusinesses([FromQuery] string? cursor = null,
+        [FromQuery] int limit = 50, CancellationToken cancellationToken = default)
+    {
+        var result = await Read(new Businesses(), new(cursor, limit), cancellationToken);
+        if (result.Error is not null) return result.Error;
+        var page = result.Data!.RequirePayload<InstagramProviderListBusinessesResponse>();
+        return new InstagramBusinessPage(page.Data.Select(business => new InstagramBusiness(business.Id, business.Name,
+            business.VerificationStatus, business.CreatedAt, business.AdvertiserCount)).ToArray(),
+            page.Pagination.NextCursor, page.Pagination.HasMore);
+    }
+
+    [HttpGet("businesses/{businessId}/pages/{pageId}/users")]
+    public async Task<ActionResult<IReadOnlyList<InstagramPageUser>>> ListBusinessPageUsers(string businessId, string pageId,
+        CancellationToken cancellationToken)
+    {
+        if (!ValidMetaIdentifier(businessId) || !ValidMetaIdentifier(pageId)) return BadRequest();
+        var result = await Read(new PageUsers(pageId, businessId), new(), cancellationToken);
+        if (result.Error is not null) return result.Error;
+        var page = result.Data!.RequirePayload<InstagramProviderListPageUsersResponse>();
+        return page.Data.Select(user => new InstagramPageUser(user.Id, user.Name, user.Tasks)).ToArray();
+    }
+
+    [HttpGet("ad-accounts")]
+    public async Task<ActionResult<InstagramConnectionAdAccountPage>> ListConnectionAdAccounts(
+        [FromQuery] bool? selectedOnly = null, [FromQuery] string? adAccountId = null, [FromQuery] int? limit = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (adAccountId is not null && (string.IsNullOrWhiteSpace(adAccountId) || adAccountId.Length > 200) ||
+            limit is < 1 or > 1000)
+            return BadRequest();
+        var result = await Read(new ConnectionAdAccounts(selectedOnly, adAccountId, limit), new(), cancellationToken);
+        if (result.Error is not null) return result.Error;
+        var page = result.Data!.RequirePayload<InstagramProviderListConnectionAdAccountsResponse>();
+        return new InstagramConnectionAdAccountPage(page.Data.Select(account => new InstagramConnectionAdAccount(
+            account.Id, account.PlatformAdAccountId, account.Name, account.Currency, account.Selected,
+            account.Selectable, account.UnusableReason, account.BillingStatus?.Value)).ToArray(),
+            new InstagramConnectionAdAccountMeta(page.Meta.CachedAt, page.Meta.PlatformStale, page.Meta.Stale,
+                page.Meta.StaleSince));
+    }
+
+    [HttpPost("business-partners")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<InstagramBusinessPartnerShareReceipt>> CreateBusinessPartnerShare(
+        InstagramBusinessPartnerShareRequest request, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var principal = await sessions.ResolveAsync(Request, cancellationToken);
+        if (principal is null) return Unauthorized();
+        if (Request.Headers["Sec-Fetch-Site"].ToString() != "same-origin") return StatusCode(403);
+        if (request.RequestId == Guid.Empty || !ValidMetaIdentifier(request.BusinessId)) return BadRequest();
+        try
+        {
+            var result = await operations.ExecuteAsync(principal.Value.TenantId,
+                $"admin.customer.business-partner:{request.RequestId:N}",
+                new ShareBusinessPartner(request.BusinessId, request.Tasks), cancellationToken);
+            return new InstagramBusinessPartnerShareReceipt(result.ResourceId, result.State);
+        }
+        catch (SocialProviderException error)
+        {
+            return StatusCode(error.Code switch
+            {
+                "instagram_business_share_invalid" or "instagram_business_page_invalid" or
+                    "instagram_business_ad_filter_invalid" or "instagram_business_page_not_found" or
+                    "invalid_request" or "resource_not_found" or "provider_not_found" => 400,
+                "instagram_connection_required" or "reconnect_required" or "command_intent_conflict" => 409,
+                "insufficient_permissions" or "platform_not_supported" or "provider_credentials_invalid" => 403,
+                "rate_limited" or "provider_rate_limited" => 429,
+                _ => 503
+            });
+        }
+    }
+
     [HttpPost("invitations")]
     [Consumes("application/json")]
     public Task<ActionResult<InstagramConnectionInvitationReceipt>> CreateInvitation(InstagramConnectionInvitationRequest request,
@@ -146,6 +247,9 @@ public sealed class InstagramConnectionsController(VitreumRequestSession session
         {
             return (null, StatusCode(error.Code switch
             {
+                "instagram_business_share_invalid" or "instagram_business_page_invalid" or
+                    "instagram_business_ad_filter_invalid" or "invalid_request" => 400,
+                "instagram_business_page_not_found" or "resource_not_found" or "provider_not_found" => 404,
                 "instagram_connection_required" or "reconnect_required" => 409,
                 "insufficient_permissions" => 403,
                 "rate_limited" or "provider_rate_limited" => 429,
@@ -162,4 +266,6 @@ public sealed class InstagramConnectionsController(VitreumRequestSession session
         account.Permissions, account.Profile?.Name, Activity(account.InboundActivity));
     private static InstagramConnectionActivity? Activity(InstagramProviderAccountInboundActivity? activity) => activity is null ? null : new(
         activity.FirstMessageAt, activity.LastMessageAt, activity.FirstCommentAt, activity.LastCommentAt);
+    private static bool ValidMetaIdentifier(string? value) =>
+        value is { Length: >= 1 and <= 200 } && value[0] != '0' && value.All(char.IsAsciiDigit);
 }
