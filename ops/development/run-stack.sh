@@ -301,6 +301,7 @@ export GoogleAuth__ClientSecret="${google_auth_values[1]}"
 unset google_auth_values
 export VITREUM_ENVIRONMENT=development
 export ZERNIO_PUBLIC_BASE=https://vitreum-dev.7x0.ir
+export ZERNIO_CONNECT_DOMAIN="${ZERNIO_CONNECT_DOMAIN:-connect.vitreum-dev.7x0.ir}"
 export ZERNIO_API_KEY
 ZERNIO_API_KEY="$(cat "$ZERNIO_KEY_FILE")"
 export ZERNIO_WEBHOOK_SECRET
