@@ -7,14 +7,10 @@ namespace Vitreum.Social;
 
 internal sealed partial class ZernioRestV2Gateway
 {
-    private static readonly JsonSerializerOptions ConnectionJsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-    };
-
     // Zernio: createConnection — POST /connections. Starts managed Instagram OAuth for the
-    // tenant-owned profile; Facebook Login supports account selection. Custom apps are a
-    // separate setup. Expected identity is checked again by Vitreum before binding.
+    // tenant-owned profile. Vitreum always uses the official platform OAuth dialog: Zernio
+    // hosted welcome and hosted selection are disabled because they expose Zernio branding.
+    // Expected identity is checked again by Vitreum before binding.
     // Ref: https://zernio.com/openapi-v2.json — operationId=createConnection
     public InstagramConnectionSession StartInstagramConnection(string profileId, string redirectUrl,
         string? reconnectAccountId, string? expectedPlatformUserId, InstagramConnectionOptions options)
@@ -30,24 +26,25 @@ internal sealed partial class ZernioRestV2Gateway
         };
         if (options.ForceReauth == true && login != "instagram_login")
             throw new ZernioGatewayException("connection_options_invalid");
+        // Omitting scopes requests the full platform permission set, matching the official
+        // default. Hosted welcome and hosted selection must stay off: the auth URL must be the
+        // official platform OAuth host, never a Zernio or Zernio-hosted custom-domain page.
         var body = Compact(new Dictionary<string, object?>
         {
             ["platform"] = "instagram", ["profileId"] = profileId, ["redirectUrl"] = redirectUrl,
             ["reconnectAccountId"] = reconnectAccountId, ["expectedPlatformUserId"] = expectedPlatformUserId,
-            ["loginMethod"] = login, ["hostedSelection"] = options.HostedSelection,
+            ["loginMethod"] = login, ["hostedSelection"] = false,
             ["forceReauth"] = options.ForceReauth, ["expectedUsername"] = options.ExpectedUsername,
-            ["scopes"] = options.Scopes ?? InstagramScopes, ["welcome"] = options.Welcome,
-            ["brandName"] = options.BrandName, ["primaryColor"] = options.PrimaryColor,
-            ["logoUrl"] = options.LogoUrl,
-            ["welcomeTheme"] = options.WelcomeTheme is null ? null : Compact(JsonSerializer.Deserialize<Dictionary<string, object?>>(
-                JsonSerializer.Serialize(options.WelcomeTheme, ConnectionJsonOptions))!)
+            ["scopes"] = options.Scopes, ["welcome"] = false
         });
         var result = ProjectConnection(_client.Send<InstagramProviderConnection>(HttpMethod.Post,
             "/connections", "createConnection", body), profileId);
-        if (!Uri.TryCreate(result.AuthUrl, UriKind.Absolute, out var url) || url.Scheme != "https")
+        if (!Uri.TryCreate(result.AuthUrl, UriKind.Absolute, out var url) || url.Scheme != "https" ||
+            !string.IsNullOrEmpty(url.UserInfo))
             throw new ZernioGatewayException("provider_contract", providerCode: "invalid_auth_url");
-        if (_contract.ConnectDomainHost is not null && !string.Equals(url.Host, _contract.ConnectDomainHost, StringComparison.OrdinalIgnoreCase))
-            throw new ZernioGatewayException("provider_contract", providerCode: "connect_domain_auth_url_mismatch");
+        var expectedHost = login == "facebook_login" ? "www.facebook.com" : "www.instagram.com";
+        if (!string.Equals(url.Host, expectedHost, StringComparison.OrdinalIgnoreCase))
+            throw new ZernioGatewayException("provider_contract", providerCode: "platform_auth_url_host_mismatch");
         return result;
     }
 
@@ -116,10 +113,11 @@ internal sealed partial class ZernioRestV2Gateway
         static bool Color(string? value) => value is null || Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         static bool Allowed(string? value, params string[] choices) => value is null || choices.Contains(value, StringComparer.Ordinal);
         var theme = options.WelcomeTheme;
-        if (!Text(options.ExpectedUsername, 100) || !Text(options.BrandName, 60) || !Color(options.PrimaryColor) ||
+        if (options.Welcome == true || options.HostedSelection == true ||
+            !Text(options.ExpectedUsername, 100) || !Text(options.BrandName, 60) || !Color(options.PrimaryColor) ||
             !Text(options.LogoUrl, 2048) || (options.Scopes is not null && (options.Scopes.Count == 0 ||
             options.Scopes.Distinct(StringComparer.Ordinal).Count() != options.Scopes.Count || options.Scopes.Any(x => !InstagramScopes.Contains(x)))) ||
-            ((theme is not null || options.BrandName is not null || options.PrimaryColor is not null || options.LogoUrl is not null) && options.Welcome != true) ||
+            (theme is not null || options.BrandName is not null || options.PrimaryColor is not null || options.LogoUrl is not null) ||
             (options.LogoUrl is not null && !Https(options.LogoUrl)) ||
             (theme is not null && (!Text(theme.Heading, 120) || !Text(theme.TrustLine, 200) || !Text(theme.ConsentLine, 200) ||
                 !Text(theme.StatusLine, 200) || !Text(theme.ButtonLabel, 30) || !Color(theme.PrimaryColor) || !Color(theme.AccentColor) ||

@@ -94,7 +94,7 @@ internal sealed record ZernioConnectionBranding(
     internal static ZernioConnectionBranding FromConfiguration(IConfiguration configuration)
     {
         return new ZernioConnectionBranding(
-            ParseBoolean(configuration["ZERNIO_CONNECT_SHOW_WELCOME"], defaultValue: true),
+            ParseBoolean(configuration["ZERNIO_CONNECT_SHOW_WELCOME"], defaultValue: false),
             Read(configuration, "ZERNIO_CONNECT_BRAND_NAME", "Vitreum"),
             ReadHttpsUrl(configuration, "ZERNIO_CONNECT_LOGO_URL"),
             Read(configuration, "ZERNIO_CONNECT_HEADING", "Connect Instagram to Vitreum"),

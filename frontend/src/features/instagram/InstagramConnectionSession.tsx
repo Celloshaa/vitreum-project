@@ -8,6 +8,7 @@ type Connection = components["schemas"]["Vitreum.Social.InstagramConnectionSessi
 export function InstagramConnectionSession({ connectionId, code, state }: { connectionId: string; code: string | null; state: string | null }) {
   const navigate = useNavigate();
   const started = useRef(false);
+  const binding = useRef(false);
   const [connection, setConnection] = useState<Connection>();
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -19,20 +20,29 @@ export function InstagramConnectionSession({ connectionId, code, state }: { conn
     void request.then(setConnection).catch(() => setFailed(true)).finally(() => setBusy(false));
   }, [code, connectionId, state]);
 
+  useEffect(() => {
+    if (binding.current || connection?.status !== "connected") return;
+    const accountIds = connection.accountIds ?? [];
+    if (accountIds.length !== 1) {
+      if (accountIds.length === 0) setFailed(true);
+      return;
+    }
+    binding.current = true;
+    setBusy(true);
+    void bindInstagramConnection(connectionId, accountIds[0])
+      .then(() => navigate("/dashboard", { replace: true }))
+      .catch(() => { setFailed(true); setBusy(false); });
+  }, [connection, connectionId, navigate]);
+
   async function select(optionId: string) {
     setBusy(true); setFailed(false);
     try { setConnection(await selectInstagramConnection(connectionId, [optionId])); }
     catch { setFailed(true); }
     finally { setBusy(false); }
   }
-  async function bind(accountId: string) {
-    setBusy(true); setFailed(false);
-    try { await bindInstagramConnection(connectionId, accountId); navigate("/dashboard", { replace: true }); }
-    catch { setFailed(true); setBusy(false); }
-  }
   return <div className="space-y-3" aria-busy={busy}>
-    {failed && <p role="alert">We couldn’t verify the account. Please try again from your dashboard.</p>}
-    {busy && <p>Checking the connection…</p>}
+    {failed && <p role="alert">We couldn’t finish connecting Instagram. Please try again from your dashboard.</p>}
+    {busy && <p>Connecting Instagram…</p>}
     {connection?.status === "awaiting_selection" && <>
       <p>Choose the Instagram account to connect.</p>
       {connection.options?.map(option => <button key={option.id} type="button" disabled={busy || !option.id}
@@ -41,11 +51,8 @@ export function InstagramConnectionSession({ connectionId, code, state }: { conn
       </button>)}
       {connection.errorCode === "options_truncated" && <p>Only the accounts returned by Instagram are available in this selection.</p>}
     </>}
-    {connection?.status === "connected" && <>
-      <p>Confirm the account for this workspace.</p>
-      {connection.accountIds?.map(accountId => <button key={accountId} type="button" disabled={busy}
-        onClick={() => void bind(accountId)} className="block rounded-lg border px-4 py-2">Connect {accountId}</button>)}
-    </>}
+    {connection && connection.status === "connected" && (connection.accountIds?.length ?? 0) > 1 &&
+      <p>This connection returned more than one account. Please start the connection again from your dashboard.</p>}
     {connection && !["awaiting_selection", "connected"].includes(connection.status ?? "") &&
       <p>{connection.status === "awaiting_authorization" ? "Complete the Instagram authorization before continuing." : "This connection did not complete. Please start again from your dashboard."}</p>}
   </div>;

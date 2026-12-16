@@ -537,52 +537,8 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
             }
 
             _ = ApplyConfiguredBranding();
-            EnsureConfiguredConnectDomain();
             _connectionExperienceReady = true;
         }
-    }
-
-    private void EnsureConfiguredConnectDomain()
-    {
-        var expectedHost = _contract.ConnectDomainHost;
-        if (expectedHost is null)
-        {
-            throw new ZernioGatewayException(
-                "provider_configuration",
-                providerCode: "connect_domain_not_configured");
-        }
-
-        string? cursor = null;
-        do
-        {
-            var page = ListConnectionDomains(cursor);
-            var domain = page.Data.FirstOrDefault(
-                item => string.Equals(
-                    item.Hostname,
-                    expectedHost,
-                    StringComparison.OrdinalIgnoreCase));
-
-            if (domain is not null)
-            {
-                if (!string.Equals(domain.Status, "active", StringComparison.OrdinalIgnoreCase) ||
-                    !domain.OwnershipVerified ||
-                    !domain.ConnectEnabled)
-                {
-                    throw new ZernioGatewayException(
-                        "provider_configuration",
-                        providerCode: "connect_domain_not_ready");
-                }
-
-                return;
-            }
-
-            cursor = page.HasMore ? page.NextCursor : null;
-        }
-        while (!string.IsNullOrWhiteSpace(cursor));
-
-        throw new ZernioGatewayException(
-            "provider_configuration",
-            providerCode: "connect_domain_not_found");
     }
 
     private static Dictionary<string, object?> Compact(Dictionary<string, object?> values)
