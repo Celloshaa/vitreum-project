@@ -12,10 +12,12 @@ The current provider contract confirms Facebook Login restrictions on sounds, co
 
 | Matrix status | Operations |
 | --- | ---: |
-| deferred_outside_instagram_plan | 33 |
+| deferred_outside_instagram_plan | 35 |
 | implemented | 165 |
 | not_instagram | 26 |
 | provider_restricted | 3 |
+
+The 2026-12-16 live refresh reviewed provider revision `2.20261216.131309` (229 operations total). Two newly added Ads operations (`createAdAccountRfPrediction`, `listPartnershipContent`) are deferred outside the connected Instagram plan, raising the deferred count from 33 to 35; implemented coverage remains 165.
 
 The customer paths include the publishing composer, hashtag and Reel audio discovery, collaboration invites, post review, organic comments, and the Instagram inbox. The inbox path covers conversation search, message search, interactive replies, download-link refresh, reactions, archive, reopen, read receipts, and messaging-profile settings. Organic comment moderation respects the provider’s per-comment affordances. The publishing history offers retry on the existing Instagram destination, permanent hide, removal of unpublished provider posts, and comment controls on published posts. The provider says removing a live Instagram post returns HTTP 400, even though its shared request enum includes Instagram. Customers can inspect the bytes behind a public media URL before publishing, with Instagram size-limit feedback. The inbox additionally supports tag filters, oldest-first sorting, unread and total counts, and an Admin incremental read. Inbox ad attribution still needs a typed projection. Meta ad comments are still open.
 
