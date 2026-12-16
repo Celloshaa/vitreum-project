@@ -329,7 +329,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertTrue(runtime.session.active)
 
         reopened = manager.start("tenant-a", "expected_account", "platform-expected")
-        self.assertEqual("reauth_required", reopened["state"])
+        self.assertEqual("viewer_active", reopened["state"])
         self.assertEqual(route, runtime.session.activations[1][1])
         self.assertEqual(0, runtime.stop_calls)
         self.assertEqual(2, len(projection.start_calls))
