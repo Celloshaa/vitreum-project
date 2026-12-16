@@ -145,13 +145,13 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.Equal("next", businesses.NextCursor);
         Assert.Equal(2, Assert.Single(businesses.Items).AdvertiserCount);
 
-        Assert.IsType<BadRequestResult>((await controller.ListBusinessPageUsers("biz-1", "0", ct)).Result);
+        Assert.IsType<BadRequestResult>((await controller.ListBusinessPageUsers("456", "0", ct)).Result);
         probe.Result = new("listPageUsers", new InstagramProviderListPageUsersResponse
         {
             Data = [new() { Id = "user-1", Name = "Owner", Tasks = ["MANAGE"] }]
         });
-        var users = (await controller.ListBusinessPageUsers("biz-1", "page-1", ct)).Value!;
-        Assert.Equal(new PageUsers("page-1", "biz-1"), probe.Read);
+        var users = (await controller.ListBusinessPageUsers("456", "123", ct)).Value!;
+        Assert.Equal(new PageUsers("123", "456"), probe.Read);
         Assert.Equal("user-1", Assert.Single(users).Id);
 
         Assert.IsType<BadRequestResult>((await controller.ListConnectionAdAccounts(limit: 1001, cancellationToken: ct)).Result);
@@ -166,15 +166,15 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.True(adAccounts.Meta.Stale);
 
         controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
-        var share = new InstagramBusinessPartnerShareRequest(Guid.NewGuid(), "biz-1", ["ADVERTISE"]);
+        var share = new InstagramBusinessPartnerShareRequest(Guid.NewGuid(), "456", ["ADVERTISE"]);
         Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.CreateBusinessPartnerShare(share, ct)).Result).StatusCode);
         Assert.Null(probe.Command);
         controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
         Assert.IsType<BadRequestResult>((await controller.CreateBusinessPartnerShare(share with { BusinessId = "not-meta" }, ct)).Result);
-        probe.Write = new("biz-1", "succeeded");
+        probe.Write = new("456", "succeeded");
         var receipt = (await controller.CreateBusinessPartnerShare(share, ct)).Value!;
-        Assert.Equal("biz-1", receipt.Id);
-        Assert.Equal(new ShareBusinessPartner("biz-1", ["ADVERTISE"]), probe.Command);
+        Assert.Equal("456", receipt.Id);
+        Assert.Equal(new ShareBusinessPartner("456", ["ADVERTISE"]), probe.Command);
         Assert.Equal($"admin.customer.business-partner:{share.RequestId:N}", probe.CommandIdentity);
         var commandIdentity = probe.CommandIdentity;
         await controller.CreateBusinessPartnerShare(share, ct);
@@ -204,7 +204,8 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.IsType<BadRequestResult>((await controller.CreateMediaMentionReply("media-1", request with { Text = " " }, ct)).Result);
         Assert.IsType<BadRequestResult>((await controller.CreateMediaMentionReply("media-1", request with { CommentId = "" }, ct)).Result);
         probe.Write = new("comment-1", "succeeded");
-        var receipt = (await controller.CreateMediaMentionReply("media-1", request, ct)).Value!;
+        var action = await controller.CreateMediaMentionReply("media-1", request, ct);
+        var receipt = Assert.IsType<InstagramMentionReceipt>(Assert.IsType<OkObjectResult>(action.Result).Value);
         Assert.Equal("succeeded", receipt.State);
         Assert.Equal("comment-1", receipt.ResourceId);
         Assert.Equal(new ReplyMediaMention("media-1", "Thanks for tagging us", "comment-1"), probe.Command);
