@@ -567,6 +567,76 @@ public sealed class InstagramConnectionFlowTests : AbpIntegratedTest<SocialTestM
     }
 
     [Fact]
+    public async Task DisconnectAllowsConnectingDifferentInstagramAccount()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(GetRequiredService<IInstagramProviderConnectionPort>());
+
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        var profileId = $"profile-{Guid.NewGuid():N}";
+        var firstAccountId = $"account-{Guid.NewGuid():N}";
+        var secondAccountId = $"account-{Guid.NewGuid():N}";
+        fake.ProfileIdToCreate = profileId;
+
+        await connections.PrepareAsync(principal, cancellationToken);
+        fake.Accounts[(profileId, firstAccountId)] =
+            new InstagramConnectedAccount(firstAccountId, $"instagram-{Guid.NewGuid():N}", "first_handle", true);
+        await connections.CompleteAsync(principal, profileId, firstAccountId, cancellationToken);
+
+        await connections.DisconnectAsync(principal, cancellationToken);
+        await connections.PrepareAsync(principal, cancellationToken);
+
+        var attempt = fake.ConnectRequests[^1];
+        Assert.Null(attempt.ReconnectAccountId);
+        Assert.Null(attempt.ExpectedPlatformUserId);
+
+        fake.Accounts[(profileId, secondAccountId)] =
+            new InstagramConnectedAccount(secondAccountId, $"instagram-{Guid.NewGuid():N}", "second_handle", true);
+        var connected = await connections.CompleteAsync(principal, profileId, secondAccountId, cancellationToken);
+
+        Assert.Equal("connected", connected.State);
+        Assert.Equal("second_handle", connected.Username);
+    }
+
+    [Fact]
+    public async Task PendingAttemptClearsStaleIdentityAfterDisconnect()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(GetRequiredService<IInstagramProviderConnectionPort>());
+
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        var profileId = $"profile-{Guid.NewGuid():N}";
+        var firstAccountId = $"account-{Guid.NewGuid():N}";
+        var secondAccountId = $"account-{Guid.NewGuid():N}";
+        fake.ProfileIdToCreate = profileId;
+
+        await connections.PrepareAsync(principal, cancellationToken);
+        fake.Accounts[(profileId, firstAccountId)] =
+            new InstagramConnectedAccount(firstAccountId, $"instagram-{Guid.NewGuid():N}", "first_handle", true);
+        await connections.CompleteAsync(principal, profileId, firstAccountId, cancellationToken);
+
+        await connections.PrepareAsync(principal, cancellationToken);
+        await connections.DisconnectAsync(principal, cancellationToken);
+        await connections.PrepareAsync(principal, cancellationToken);
+
+        var attempt = fake.ConnectRequests[^1];
+        Assert.Equal(profileId, attempt.ProfileId);
+        Assert.Null(attempt.ReconnectAccountId);
+        Assert.Null(attempt.ExpectedPlatformUserId);
+
+        fake.Accounts[(profileId, secondAccountId)] =
+            new InstagramConnectedAccount(secondAccountId, $"instagram-{Guid.NewGuid():N}", "second_handle", true);
+        var connected = await connections.CompleteAsync(principal, profileId, secondAccountId, cancellationToken);
+
+        Assert.Equal("connected", connected.State);
+        Assert.Equal("second_handle", connected.Username);
+    }
+
+    [Fact]
     public async Task ProviderFailuresBecomeStableSocialErrors()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

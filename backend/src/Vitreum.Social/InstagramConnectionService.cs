@@ -193,18 +193,39 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
             await uow.CompleteAsync(cancellationToken);
         }
 
+        var connectedBinding = binding is { Connected: true } ? binding : null;
+        if (attempt is not null && connectedBinding is null &&
+            (attempt.ExpectedProviderAccountId is not null ||
+             attempt.ExpectedPlatformUserId is not null))
+        {
+            using (_currentTenant.Change(principal.TenantId))
+            using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+            {
+                var db = await _dbContextProvider.GetDbContextAsync();
+                var currentAttempt = await db.ConnectAttempts.SingleOrDefaultAsync(cancellationToken);
+                if (currentAttempt is not null)
+                {
+                    currentAttempt.ClearExpectedIdentity();
+                    await db.SaveChangesAsync(cancellationToken);
+                    attempt = currentAttempt;
+                }
+
+                await uow.CompleteAsync(cancellationToken);
+            }
+        }
+
         if (attempt is null)
         {
             var providerProfileId = binding?.ProviderProfileId;
-            var expectedProviderAccountId = binding?.ProviderAccountId;
-            var expectedPlatformUserId = binding?.PlatformUserId;
+            var expectedProviderAccountId = connectedBinding?.ProviderAccountId;
+            var expectedPlatformUserId = connectedBinding?.PlatformUserId;
 
-            if (binding is not null)
+            if (connectedBinding is not null)
             {
                 var existingProviderAccount = CallProvider(principal.TenantId, () =>
                     _provider.GetInstagramAccount(
-                        binding.ProviderProfileId,
-                        binding.ProviderAccountId));
+                        connectedBinding.ProviderProfileId,
+                        connectedBinding.ProviderAccountId));
 
                 if (existingProviderAccount is null)
                 {
