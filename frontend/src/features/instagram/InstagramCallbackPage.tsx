@@ -6,6 +6,8 @@ import { InstagramConnectionSession } from "./InstagramConnectionSession";
 
 import { AppError } from "@/api/errors";
 import { useCompleteInstagramConnect, useSession } from "@/api/queries";
+import { readSessionState } from "@/features/session/sessionState";
+import { LoadingScreen } from "@/shared/LoadingState";
 
 function firstPresent(params: URLSearchParams, names: string[]) {
   for (const name of names) {
@@ -52,7 +54,11 @@ export default function InstagramCallbackPage() {
       .then(() => navigate("/dashboard", { replace: true }));
   }, [complete, navigate, providerAccountId, providerError, providerProfileId, session.data?.authenticated]);
 
-  if (!session.isPending && !session.data?.authenticated) {
+  const sessionState = readSessionState(session);
+  if (sessionState === "loading") {
+    return <LoadingScreen />;
+  }
+  if (sessionState === "signed_out") {
     return <Navigate replace to="/" />;
   }
 

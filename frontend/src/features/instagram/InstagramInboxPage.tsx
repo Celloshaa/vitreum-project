@@ -6,7 +6,9 @@ import {
   sendInstagramMessage, type InstagramInboxConversationAction, type InstagramInboxSend
 } from "@/api/instagramInbox";
 import { useInstagramStatus, useSession } from "@/api/queries";
+import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
+import { LoadingScreen } from "@/shared/LoadingState";
 import { ProductShell } from "@/shared/ProductShell";
 import { InstagramConversationDetails } from "./InstagramConversationDetails";
 import { InstagramMentions } from "./InstagramMentions";
@@ -181,7 +183,9 @@ function InstagramConversation({ id, archived, onClose }: {
 
 export default function InstagramInboxPage() {
   const session = useSession();
-  const status = useInstagramStatus();
+  const status = useInstagramStatus(Boolean(session.data?.authenticated));
+  const sessionState = readSessionState(session);
+  const connectionState = readInstagramStatusState(status);
   const [cursor, setCursor] = useState<string>();
   const [unread, setUnread] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -190,7 +194,7 @@ export default function InstagramInboxPage() {
   const [selected, setSelected] = useState<string>();
   const [selectedArchived, setSelectedArchived] = useState<boolean>();
   const [notice, setNotice] = useState<string>();
-  const connected = session.data?.authenticated === true && status.data?.state === "connected";
+  const connected = sessionState === "signed_in" && connectionState === "connected";
   const inbox = useQuery({
     queryKey: [...inboxKey, "threads", cursor, unread, archived, tags, oldestFirst],
     queryFn: () => listInstagramInbox(cursor, unread, archived, tags, oldestFirst),
@@ -198,8 +202,19 @@ export default function InstagramInboxPage() {
   });
   const nextCursor = inbox.data?.nextCursor;
 
-  if ((!session.isPending && !session.data?.authenticated) ||
-      (session.data?.authenticated && !status.isPending && !connected)) {
+  if (sessionState === "loading") {
+    return <LoadingScreen />;
+  }
+
+  if (sessionState === "signed_out") {
+    return <Navigate to="/" replace />;
+  }
+
+  if (connectionState === "loading") {
+    return <LoadingScreen message="Loading your Instagram connection…" />;
+  }
+
+  if (connectionState !== "connected") {
     return <Navigate to="/dashboard" replace />;
   }
 

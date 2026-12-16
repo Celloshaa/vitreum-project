@@ -20,6 +20,16 @@ describe("EntryPage", () => {
     window.history.replaceState({}, "", "/");
   });
 
+  it("shows a loading indicator before session state is known", () => {
+    useSession.mockReturnValue({ isPending: true, data: undefined, error: null });
+
+    render(<MemoryRouter><EntryPage /></MemoryRouter>);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading Vitreum…");
+    expect(screen.queryByRole("link", { name: "Continue with Google" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Sign in to Vitreum")).not.toBeInTheDocument();
+  });
+
   it("offers the real Google sign-in start route", () => {
     useSession.mockReturnValue({ isPending: false, data: { authenticated: false }, error: null });
 

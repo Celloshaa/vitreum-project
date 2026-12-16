@@ -3,9 +3,9 @@
 ## Current authority snapshot
 
 - OpenAPI URL: `https://zernio.com/openapi-v2.json`
-- API version: `2.20261216.142720`
-- Retrieval time: `2026-12-16T14:42:18Z`
-- SHA-256: `d5e9843fe439b3142cfcdcd2bcbc68ad321067d60c4aafd0e360f1570b8a944e`
+- API version: `2.20261216.163754`
+- Retrieval time: `2026-12-16T17:02:25Z`
+- SHA-256: `09bad39165733029955b29ef8e2a2614d9559e34af5b8de2604ad709fcd84bd4`
 - Server: `https://api.zernio.com/v2`
 - Live operation count: **1292**
 - Live path count: **921**
@@ -15,7 +15,7 @@
 The reviewed manifest is
 `research/p1-04-5-zernio-completeness/zernio_instagram_operation_manifest.json`.
 
-Revision `2.20261216.142720` is a same-day additive refresh over `2.20261216.131309`: operation and path counts are unchanged, `listPosts` gained optional `createdBy`, `includeHidden` and `fields` query filters (wired into the typed operating request), deferred `listAdAccountAds` gained optional `accountId`, and the shared platform `PostLeg` response schemas gained `username` (including `instagramPostLeg`), which is regenerated into the typed projection.
+Revision `2.20261216.142720` is a same-day additive refresh over `2.20261216.131309`: operation and path counts are unchanged, `listPosts` gained optional `createdBy`, `includeHidden` and `fields` query filters (wired into the typed operating request), deferred `listAdAccountAds` gained optional `accountId`, and the shared platform `PostLeg` response schemas gained `username` (including `instagramPostLeg`), which is regenerated into the typed projection. Revision `2.20261216.163754` keeps the operation and path counts unchanged: `listPosts` gained optional `search`, `tags` and `updatedSince` query filters (wired into `Posts.Search`, `Posts.Tags`, `Posts.UpdatedSince`) while its `sort` enum gained `status-asc` and `platform-asc` (the typed request continues to expose account-scoped scheduled sorts), and the shared `Post` response schema gained `queuedFromProfile` (regenerated into `InstagramProviderPost` and accepted by `Posts.Fields`).
 
 ## Authorities checked
 

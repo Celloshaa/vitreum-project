@@ -18,7 +18,9 @@ import {
   type InstagramReelSound
 } from "@/api/instagramPublishing";
 import { useInstagramStatus, useSession } from "@/api/queries";
+import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
+import { LoadingScreen } from "@/shared/LoadingState";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramCollaborations } from "./InstagramCollaborations";
@@ -217,7 +219,9 @@ function InstagramPostReview({ postId }: { postId: string }) {
 export default function InstagramPublishingPage() {
   const session = useSession();
   const status = useInstagramStatus(Boolean(session.data?.authenticated));
-  const connected = status.data?.state === "connected";
+  const sessionState = readSessionState(session);
+  const connectionState = readInstagramStatusState(status);
+  const connected = connectionState === "connected";
   const [kind, setKind] = useState("feed");
   const [mode, setMode] = useState("draft");
   const [reelSound, setReelSound] = useState<InstagramReelSound>();
@@ -378,8 +382,19 @@ export default function InstagramPublishingPage() {
     }
   }
 
-  if ((!session.isPending && !session.data?.authenticated) ||
-    (session.data?.authenticated && !status.isPending && !connected)) {
+  if (sessionState === "loading") {
+    return <LoadingScreen />;
+  }
+
+  if (sessionState === "signed_out") {
+    return <Navigate to="/" replace />;
+  }
+
+  if (connectionState === "loading") {
+    return <LoadingScreen message="Loading your Instagram connection…" />;
+  }
+
+  if (connectionState !== "connected") {
     return <Navigate to="/dashboard" replace />;
   }
 

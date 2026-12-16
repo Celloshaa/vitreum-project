@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { bindInstagramConnection, getInstagramConnection, selectInstagramConnection, submitInstagramConnectionCode } from "@/api/instagram";
 import type { components } from "@/api/generated/schema";
+import { LoadingIndicator } from "@/shared/LoadingState";
 
 type Connection = components["schemas"]["Vitreum.Social.InstagramConnectionSession"];
 
@@ -42,7 +43,7 @@ export function InstagramConnectionSession({ connectionId, code, state }: { conn
   const autoBinding = connection?.status === "connected" && (connection.accountIds?.length ?? 0) === 1 && !failed;
   return <div className="space-y-3" aria-busy={busy || autoBinding}>
     {(failed || missingAccount) && <p role="alert">We couldn’t finish connecting Instagram. Please try again from your dashboard.</p>}
-    {(busy || autoBinding) && <p>Connecting Instagram…</p>}
+    {(busy || autoBinding) && <LoadingIndicator message="Connecting Instagram…" />}
     {connection?.status === "awaiting_selection" && <>
       <p>Choose the Instagram account to connect.</p>
       {connection.options?.map(option => <button key={option.id} type="button" disabled={busy || !option.id}

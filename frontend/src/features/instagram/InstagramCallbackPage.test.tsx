@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,9 +6,15 @@ import InstagramCallbackPage from "./InstagramCallbackPage";
 
 const mutateAsync = vi.fn().mockResolvedValue({ state: "connected", username: "vitreum_test" });
 const getInstagramConnection = vi.fn();
+const session = vi.hoisted(() => ({
+  value: { isPending: false, data: { authenticated: true } } as {
+    isPending: boolean;
+    data?: { authenticated?: boolean };
+  }
+}));
 
 vi.mock("@/api/queries", () => ({
-  useSession: () => ({ isPending: false, data: { authenticated: true } }),
+  useSession: () => session.value,
   useCompleteInstagramConnect: () => ({ mutateAsync, error: null })
 }));
 vi.mock("@/api/instagram", () => ({
@@ -21,7 +27,20 @@ vi.mock("@/api/instagram", () => ({
 describe("InstagramCallbackPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    session.value = { isPending: false, data: { authenticated: true } };
     mutateAsync.mockResolvedValue({ state: "connected", username: "vitreum_test" });
+  });
+  it("shows a loading indicator and waits before completing while session is pending", async () => {
+    session.value = { isPending: true, data: undefined };
+    render(
+      <MemoryRouter initialEntries={["/instagram/callback?profileId=profile-1&accountId=account-1"]}>
+        <InstagramCallbackPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading Vitreum…");
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain("Connecting Instagram…");
   });
   it("forwards only provider profile/account identity for backend re-verification", async () => {
     render(
