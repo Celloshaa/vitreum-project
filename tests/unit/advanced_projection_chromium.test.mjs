@@ -328,6 +328,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Closing the popup did not restore the original source controller", 40);
   t.diagnostic("Source popup was projected, controlled, closed and returned to the original tab");
+  await delay(750);
 
   await click(dom.locator("#site-back"));
   await eventually(async () => new URL(source.url()).pathname === "/",
