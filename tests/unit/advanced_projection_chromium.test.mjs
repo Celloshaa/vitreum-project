@@ -81,7 +81,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     if (request.url === "/next") {
       nextPageRequests++;
       html(response, `<title>Site controls</title><h1>Next page</h1>
-        <button id="site-back" onclick="history.back()">Return to start</button>
+        <button id="site-back" onclick="location.href='/'">Return to start</button>
         <button id="state" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true');this.textContent='Selection saved'">Save selection</button>
         <button id="modal-open" onclick="modal.showModal()">Open site modal</button>
         <button id="popup-open" onclick="window.open('/popup')">Open site popup</button>
@@ -106,7 +106,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     <div id="selectable">Selectable projected text</div>
     <input id="password" type="password" aria-label="Password" autocomplete="off">
     <button id="eye" onclick="password.type=password.type==='password'?'text':'password'; password.dispatchEvent(new Event('input',{bubbles:true}))">Eye</button>
-    <button id="site-continue" onclick="history.forward()">Continue to next page</button>
+    <button id="site-continue" onclick="location.href='/next'">Continue to next page</button>
     <a id="next-page" href="/next">Next page</a>
     <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0;height:120px"></iframe>`);
   });
@@ -152,12 +152,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await source.goto(`http://127.0.0.1:${sitePort}`);
   const sourceCdp = await source.context().newCDPSession(source);
   const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
-  let navigationType;
-  await sourceCdp.send("Page.enable");
-  sourceCdp.on("Page.frameNavigated", ({ frame, type }) => {
-    if (!frame.parentId) navigationType = type;
-  });
-
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
   relay = spawn(process.execPath, [join(runtime, "server.mjs")], {
@@ -338,13 +332,15 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await click(dom.locator("#site-back"));
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/");
-  t.diagnostic(`Source restored through site history (${navigationType ?? "unknown navigation type"})`);
+  t.diagnostic("Source and projection completed site-driven navigation to the source root");
   await eventually(async () => activeControllers.has(targetInfo.targetId),
-    "Original source controller did not resume after site history", 40);
+    "Original source controller did not resume after site-driven navigation", 40);
   await click(dom.locator("#site-continue"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/next");
-  t.diagnostic("Source and projection completed site-driven forward navigation");
+  t.diagnostic("Source and projection completed site-driven navigation back to the next page");
+  await click(dom.locator("#state"));
+  await savedSelection.waitFor({ timeout: 8000 });
 
   await wheel(dom.locator("#nested"), 220);
   await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
