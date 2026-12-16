@@ -1,14 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigate } from "react-router";
 import {
   changeInstagramConversation, listInstagramInbox, listInstagramMessages, readInstagramInboxContact, removeInstagramInboxCopy,
   sendInstagramMessage, type InstagramInboxConversationAction, type InstagramInboxSend
 } from "@/api/instagramInbox";
 import { useInstagramStatus, useSession } from "@/api/queries";
+import { signedInInstagramGate } from "@/features/session/routeState";
 import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
-import { LoadingScreen } from "@/shared/LoadingState";
 import { ProductShell } from "@/shared/ProductShell";
 import { InstagramConversationDetails } from "./InstagramConversationDetails";
 import { InstagramMentions } from "./InstagramMentions";
@@ -202,21 +201,8 @@ export default function InstagramInboxPage() {
   });
   const nextCursor = inbox.data?.nextCursor;
 
-  if (sessionState === "loading") {
-    return <LoadingScreen />;
-  }
-
-  if (sessionState === "signed_out") {
-    return <Navigate to="/" replace />;
-  }
-
-  if (connectionState === "loading") {
-    return <LoadingScreen message="Loading your Instagram connection…" />;
-  }
-
-  if (connectionState !== "connected") {
-    return <Navigate to="/dashboard" replace />;
-  }
+  const gate = signedInInstagramGate(sessionState, connectionState);
+  if (gate) return gate;
 
   return <ProductShell instagramConnected={connected}>
     <h1 className="mb-4 text-3xl font-semibold">Instagram inbox</h1>

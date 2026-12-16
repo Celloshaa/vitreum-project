@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Chip } from "@heroui/react";
-import { Navigate } from "react-router";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
 import { AppError } from "@/api/errors";
@@ -10,6 +9,7 @@ import {
   usePrepareInstagramConnect,
   useSession
 } from "@/api/queries";
+import { signedInGate } from "@/features/session/routeState";
 import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
 import { LoadingScreen } from "@/shared/LoadingState";
@@ -40,13 +40,8 @@ export default function DashboardPage() {
   const sessionState = readSessionState(session);
   const instagramState = readInstagramStatusState(instagram);
 
-  if (sessionState === "loading") {
-    return <LoadingScreen />;
-  }
-
-  if (sessionState === "signed_out") {
-    return <Navigate replace to="/" />;
-  }
+  const gate = signedInGate(sessionState);
+  if (gate) return gate;
 
   if (instagramState === "loading") {
     return <LoadingScreen message="Loading your Instagram connection…" />;

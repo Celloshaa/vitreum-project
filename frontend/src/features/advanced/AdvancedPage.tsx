@@ -1,6 +1,6 @@
 import { Chip } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
 import {
   useAdvancedViewerStatus,
@@ -9,6 +9,7 @@ import {
   useStartAdvancedViewer,
   useStopAdvancedViewer
 } from "@/api/queries";
+import { signedInInstagramGate } from "@/features/session/routeState";
 import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
 import { LoadingScreen } from "@/shared/LoadingState";
@@ -102,21 +103,8 @@ export default function AdvancedPage() {
     setSuccessDismissed(true);
   };
 
-  if (sessionState === "loading") {
-    return <LoadingScreen />;
-  }
-
-  if (sessionState === "signed_out") {
-    return <Navigate replace to="/" />;
-  }
-
-  if (connectionState === "loading") {
-    return <LoadingScreen message="Loading your Instagram connection…" />;
-  }
-
-  if (!officialReady) {
-    return <Navigate replace to="/dashboard" />;
-  }
+  const gate = signedInInstagramGate(sessionState, connectionState);
+  if (gate) return gate;
 
   if (viewer.isPending) {
     return <LoadingScreen message="Loading Advanced Interaction…" />;

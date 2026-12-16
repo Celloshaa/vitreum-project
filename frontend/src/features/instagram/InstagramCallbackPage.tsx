@@ -6,8 +6,8 @@ import { InstagramConnectionSession } from "./InstagramConnectionSession";
 
 import { AppError } from "@/api/errors";
 import { useCompleteInstagramConnect, useSession } from "@/api/queries";
+import { signedInGate } from "@/features/session/routeState";
 import { readSessionState } from "@/features/session/sessionState";
-import { LoadingScreen } from "@/shared/LoadingState";
 
 function firstPresent(params: URLSearchParams, names: string[]) {
   for (const name of names) {
@@ -55,12 +55,8 @@ export default function InstagramCallbackPage() {
   }, [complete, navigate, providerAccountId, providerError, providerProfileId, session.data?.authenticated]);
 
   const sessionState = readSessionState(session);
-  if (sessionState === "loading") {
-    return <LoadingScreen />;
-  }
-  if (sessionState === "signed_out") {
-    return <Navigate replace to="/" />;
-  }
+  const gate = signedInGate(sessionState);
+  if (gate) return gate;
 
   if (!connectionId && !providerError && !providerProfileId && !providerAccountId) {
     return <Navigate replace to="/dashboard" />;
