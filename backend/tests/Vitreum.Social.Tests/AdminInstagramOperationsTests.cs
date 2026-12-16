@@ -174,7 +174,9 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         probe.Write = new("456", "succeeded");
         var receipt = (await controller.CreateBusinessPartnerShare(share, ct)).Value!;
         Assert.Equal("456", receipt.Id);
-        Assert.Equal(new ShareBusinessPartner("456", ["ADVERTISE"]), probe.Command);
+        var command = Assert.IsType<ShareBusinessPartner>(probe.Command);
+        Assert.Equal("456", command.BusinessId);
+        Assert.Equal("ADVERTISE", Assert.Single(command.Tasks!));
         Assert.Equal($"admin.customer.business-partner:{share.RequestId:N}", probe.CommandIdentity);
         var commandIdentity = probe.CommandIdentity;
         await controller.CreateBusinessPartnerShare(share, ct);
