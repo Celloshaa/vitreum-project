@@ -391,6 +391,9 @@ public sealed class ZernioRestV2GatewayTests
         fixture.Handler.Enqueue(
             HttpStatusCode.Created,
             """{"id":"conn-1","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=test"}""");
+        fixture.Handler.Enqueue(
+            HttpStatusCode.Created,
+            """{"id":"conn-2","platform":"instagram","profileId":"profile-1","status":"awaiting_authorization","accountIds":[],"options":[],"error":null,"createdAt":"2026-12-10T00:00:00Z","expiresAt":"2026-12-10T01:00:00Z","authUrl":"https://www.instagram.com/oauth/authorize?client_id=test"}""");
 
         var first = fixture.Gateway.GetInstagramAuthorizationUrl(
             "profile-1",
