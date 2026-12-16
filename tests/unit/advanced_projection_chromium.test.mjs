@@ -57,7 +57,7 @@ async function stopChild(child) {
 }
 
 function html(response, body) {
-  response.writeHead(200, { "Content-Type": "text/html" });
+  response.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" });
   response.end(`<!doctype html><meta name="viewport" content="width=device-width">${body}`);
 }
 
