@@ -1,6 +1,13 @@
 # VITREUM EXECUTION CHECKPOINT — 2026-12-13
 
-## Priority 1 closure and controlled-QA deferral — 2026-12-16
+## Priority 2 deployment and acceptance — 2026-12-16 15:35 UTC
+
+- Exact deployed `dev`: `9c6d7f230971f6f8a396ca40476addfaaad96f49` (PR #7, based on `c61d973`); hosted verification/build run `49830421084` success; artifact `17014134220` archive sha256 `a3698d96627292e1a78655645bcc19ee37ea637a28f238e06a2cb68a3617a9b1`; canonical `vitreum-development.service` active.
+- Live real Instagram Advanced login (same official Zernio-connected account, normalized username + session cookie/current-user check): real mobile login/challenge/home in pristine native FloeBrowser DOM projection; live encrypted profile checkpoint mode 0600 at 15:25:45Z; explicit Close preserved dedicated source tab; restart stayed authenticated/Active; clean-target local artifact restore preserved authenticated real home without login. Evidence: `acceptance/9c6d7f230971f6f8a396ca40476addfaaad96f49/delivery-evidence.json`.
+- P1-02.11 completed in Shrimp (score 92). P1-02.13 still open for separate-host approved shared mount + independent key provisioning; local clean-target restore is proven. Pre-existing QA account restriction notice (Dec 13 2026–Jan 12 2027) recorded, not bypassed, zero Instagram writes. Display observations: restored white flash, video unable-to-play, Persian glyph tofu in rendered screenshot while DOM text present.
+- Remaining deferred gates: controlled provider write acceptance (owner authorization), organic inbound ADR-0002 Task A/G3, broader P1-04.6 live criteria, P1-02.13 cross-host operational restore, new Zernio customer UI deferred. Next priority after Priority 2: Coach canonical-action proof tests.
+
+## Priority 1 closure and controlled-QA deferral — 2026-12-16 (historical)
 
 This update supersedes the 2026-12-15 progress counts, artifact, deployment and live-acceptance sections below.
 

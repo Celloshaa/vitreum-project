@@ -97,9 +97,9 @@ The authoritative projection model is:
 - the customer surface fills the available area with the site. FloeBrowser selects source-created foreground popups and returns to a remaining source target when they close;
 - refreshing the viewer reconnects to the same browser session and obtains a current projection. The site page, its history and its form state remain in source Chromium;
 - same-origin and cross-origin iframe DOM/input/navigation are projected through FloeBrowser's frame model;
-- password source content remains masked in the projection transport;
-- Vitreum may maintain only an ephemeral authenticated-viewer-local shadow of text that the same viewer typed, solely to reproduce the website's own password reveal/hide action without exposing source plaintext;
-- sensitive typed values are never persisted, logged, audited, telemetry-recorded or broadcast.
+- password fields use the native website input and must not be replaced by a fake form, overlay or duplicated DOM renderer;
+- FloeBrowser's native DOM projection renders bullets/visibility for ordinary password inputs and the source website controls their reveal/hide state; Vitreum must not keep a password shadow, intercept plaintext, or add a custom input replacement;
+- sensitive typed values are never persisted, logged, audited, telemetry-recorded or broadcast; credentials and challenge answers are entered only into the real website shown by the source browser.
 
 A full-page screenshot, JPEG/video stream, CDP screencast, canvas remote desktop, VNC-style surface or equivalent rasterized presentation is **not** an accepted final implementation for Advanced Second Login.
 
@@ -116,6 +116,20 @@ The presentation class is therefore frozen independently of implementation diffi
 Official FloeBrowser documentation reviewed for this decision states that the browser surface is DOM-based rather than screen capture, supports source scrolling, native text focus/carets/IME, navigation, same-origin and cross-origin iframe DOM/input/navigation, and user-operable DOM-based CAPTCHA widgets. Site admission and image-challenge compatibility remain provider/site qualification concerns and must never be bypassed.
 
 The Dedicated Vitreum Browser runtime slot, Chromium target, durable profile, session-scoped network route, viewer authorization/lease and browser/session ownership remain unchanged by this presentation decision.
+
+### Verified account binding and persistent login state
+
+The Advanced login session belongs to the same Instagram account that the customer connected through the official Zernio connection. Provider numeric identifiers are not compared across provider ID spaces: the bridge verifies the Instagram current-user response against the active `sessionid`/`ds_user_id` cookies and compares the normalized username from that response with the official Zernio username. A mismatch clears the Instagram authentication state and fails closed as `wrong_account`.
+
+After this verification:
+
+- the bridge records the verified platform-user binding privately in the customer profile directory (`.vitreum-advanced-auth.json`, mode `0600`) and updates the encrypted portable profile artifact immediately through the live profile checkpoint without stopping Chrome;
+- the response remains `authenticated` with the live projection attached so the viewer shows the real Instagram home page after login; the success handoff screen appears only after the customer explicitly closes the viewer;
+- closing the viewer retires only the projection lease. The dedicated browser and its source tab remain alive for the verified session; only runtime shutdown or an explicit close path stops the browser;
+- status after a runtime restart reads the verified binding and reports `authenticated` without requiring a new login; activating again restores the latest encrypted profile artifact into the clean target profile directory before Chrome starts;
+- sessions, cookies, storage and browser metadata stay inside the customer's dedicated browser profile and encrypted artifact, never in product logs or ordinary state files.
+
+The acceptance evidence for this behavior is recorded under the deployed release acceptance directory; clean-target restore demonstrates the artifact alone is sufficient to recover the login when the external profile key is available. Cross-host worker recovery still requires the approved shared artifact mount and key provisioned through the secrets authority; that operational migration gate (P1-02.13) is not claimed as proven by local Development restore.
 
 ## Checkpoint deployment
 
@@ -139,9 +153,8 @@ browser leaves an existing checkpoint intact for recovery.
 - This is **not** a global deprecation of Developer Browser. Developer Browser remains an operator/model tool for general web work outside the product-owned customer runtime, including authorized website navigation, provider/admin dashboards, API-key retrieval when authorized, and similar project operations.
 - The prior Developer Browser investigation remains evidence explaining this decision, not a current dependency.
 - `ChromeController`, `AdvancedBrowserSession`, `ProxyBinding`, `AuthenticatedHttpProxyAdapter` and `FlameRouteAdapter` remain reusable.
-- P1-02.10 is no longer blocked on Developer; it remains **IN_PROGRESS** until a concrete Vitreum-owned backend passes the original lifecycle/network acceptance.
-- P1-02.11 real Instagram second-login UX remains gated behind P1-02.10 acceptance.
-- Cross-host encrypted profile restore requires acceptance evidence before the current Advanced login task can close.
+- P1-02.10 and P1-02.11 have deployed acceptance evidence for the Vitreum-owned runtime and the real Instagram second-login flow; remaining owner/Shrimp status is tracked in the task store.
+- Local clean-target encrypted-profile restore is acceptance-proven; cross-host shared-mount/key worker recovery remains P1-02.13 until that operational environment is exercised.
 
 ## Non-decisions / still open
 
