@@ -81,7 +81,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     if (request.url === "/next") {
       nextPageRequests++;
       html(response, `<title>Site controls</title><h1>Next page</h1>
-        <button id="site-back" onclick="location.href='/'">Return to start</button>
+        <a id="site-back" href="/">Return to start</a>
         <button id="state" aria-pressed="false" onclick="this.setAttribute('aria-pressed','true');this.textContent='Selection saved'">Save selection</button>
         <button id="modal-open" onclick="modal.showModal()">Open site modal</button>
         <button id="popup-open" onclick="window.open('/popup')">Open site popup</button>
@@ -330,6 +330,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   t.diagnostic("Source popup was projected, controlled, closed and returned to the original tab");
 
   await click(dom.locator("#site-back"));
+  await eventually(async () => new URL(source.url()).pathname === "/",
+    `Site-driven root navigation did not reach source (url=${source.url()})`, 40);
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/");
   t.diagnostic("Source and projection completed site-driven navigation to the source root");
