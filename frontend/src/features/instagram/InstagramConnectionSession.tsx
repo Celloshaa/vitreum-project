@@ -23,20 +23,13 @@ export function InstagramConnectionSession({ connectionId, code, state }: { conn
   useEffect(() => {
     if (binding.current || connection?.status !== "connected") return;
     const accountIds = connection.accountIds ?? [];
-    if (accountIds.length !== 1) {
-      if (accountIds.length === 0) setFailed(true);
-      return;
-    }
+    if (accountIds.length !== 1) return;
     const accountId = accountIds[0];
-    if (!accountId) {
-      setFailed(true);
-      return;
-    }
+    if (!accountId) return;
     binding.current = true;
-    setBusy(true);
     void bindInstagramConnection(connectionId, accountId)
       .then(() => navigate("/dashboard", { replace: true }))
-      .catch(() => { setFailed(true); setBusy(false); });
+      .catch(() => setFailed(true));
   }, [connection, connectionId, navigate]);
 
   async function select(optionId: string) {
@@ -45,9 +38,11 @@ export function InstagramConnectionSession({ connectionId, code, state }: { conn
     catch { setFailed(true); }
     finally { setBusy(false); }
   }
-  return <div className="space-y-3" aria-busy={busy}>
-    {failed && <p role="alert">We couldn’t finish connecting Instagram. Please try again from your dashboard.</p>}
-    {busy && <p>Connecting Instagram…</p>}
+  const missingAccount = connection?.status === "connected" && (connection.accountIds?.length ?? 0) === 0;
+  const autoBinding = connection?.status === "connected" && (connection.accountIds?.length ?? 0) === 1 && !failed;
+  return <div className="space-y-3" aria-busy={busy || autoBinding}>
+    {(failed || missingAccount) && <p role="alert">We couldn’t finish connecting Instagram. Please try again from your dashboard.</p>}
+    {(busy || autoBinding) && <p>Connecting Instagram…</p>}
     {connection?.status === "awaiting_selection" && <>
       <p>Choose the Instagram account to connect.</p>
       {connection.options?.map(option => <button key={option.id} type="button" disabled={busy || !option.id}
