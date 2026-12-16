@@ -93,7 +93,11 @@ export function useAdvancedViewerStatus(enabled = true) {
     queryFn: getAdvancedViewerStatus,
     enabled,
     staleTime: 0,
-    refetchInterval: (query) => query.state.data?.viewerActive ? 400 : false
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (!data?.viewerActive || data.state === "authenticated") return false;
+      return 400;
+    }
   });
 }
 

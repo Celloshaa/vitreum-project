@@ -85,7 +85,7 @@ export default function AdvancedPage() {
   const activationPending =
     typeof window !== "undefined" &&
     window.sessionStorage.getItem(activationHandoffKey) === "1";
-  const showSuccessHandoff = isActive && activationPending && !successDismissed;
+  const showSuccessHandoff = isActive && !viewerActive && activationPending && !successDismissed;
 
   const beginActivation = () => {
     window.sessionStorage.setItem(activationHandoffKey, "1");
@@ -144,7 +144,11 @@ export default function AdvancedPage() {
         <div className="flex min-h-12 shrink-0 items-center justify-between border-b border-white/10 bg-black/95 px-4 py-2.5">
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">Instagram</p>
-            <p className="truncate text-[11px] text-white/55">instagram.com</p>
+            <p className="truncate text-[11px] text-white/55">
+              {state === "authenticated"
+                ? `${instagram.data?.username ? `@${instagram.data.username}` : "Account"} connected · session saved`
+                : "instagram.com"}
+            </p>
           </div>
           <button
             className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/85 active:bg-white/10"

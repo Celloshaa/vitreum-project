@@ -114,6 +114,24 @@ describe("AdvancedPage", () => {
     expect(screen.queryByLabelText(/verification code|otp|challenge/i)).not.toBeInTheDocument();
   });
 
+  it("keeps the real Instagram page open after authentication with a calm connected header", () => {
+    window.sessionStorage.setItem("vitreum:advanced:activation-pending", "1");
+    mocks.viewer.data = {
+      state: "authenticated",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/advanced-projection/home-lease"
+    };
+
+    renderPage();
+
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+    expect(frame.getAttribute("src")).toBe("/advanced-projection/home-lease");
+    expect(screen.getByText("@vitreum_test connected · session saved")).toBeInTheDocument();
+    expect(screen.queryByText("Advanced Interaction is ready")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
   it("hands off successful activation calmly before returning to the normal Active page", () => {
     window.sessionStorage.setItem("vitreum:advanced:activation-pending", "1");
     mocks.viewer.data = {
