@@ -267,5 +267,5 @@ public sealed class InstagramConnectionsController(VitreumRequestSession session
     private static InstagramConnectionActivity? Activity(InstagramProviderAccountInboundActivity? activity) => activity is null ? null : new(
         activity.FirstMessageAt, activity.LastMessageAt, activity.FirstCommentAt, activity.LastCommentAt);
     private static bool ValidMetaIdentifier(string? value) =>
-        value is { Length: 1 and <= 200 } && value[0] != '0' && value.All(char.IsAsciiDigit);
+        value is { Length: >= 1 and <= 200 } && value[0] != '0' && value.All(char.IsAsciiDigit);
 }
