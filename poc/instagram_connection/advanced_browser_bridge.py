@@ -359,6 +359,7 @@ class ActiveViewer:
     cdp: Any
     projection_path: str
     started_at: float
+    verified_username: str | None = None
 
 
 class AdvancedBrowserViewerManager:
@@ -481,22 +482,52 @@ class AdvancedBrowserViewerManager:
                 projection_path=active.projection_path,
             )
 
+        if active.verified_username and not has_session:
+            self._clear_verified_auth(active.profile_id)
+            active.verified_username = None
+        if active.verified_username and has_session:
+            return self._status_payload(
+                active.profile_id,
+                active.expected_username,
+                "authenticated",
+                viewer_active=True,
+                projection_path=active.projection_path,
+            )
+
         identity_probe = getattr(active.cdp, "authenticated_identity", None)
         observed_identity = identity_probe() if callable(identity_probe) else None
         if has_session and observed_identity:
             observed_username = str(observed_identity.get("username") or "").strip()
-            observed_ids = {observed_identity.get("instagramUserId"), observed_identity.get("metaUserId")}
-            if (
-                _normalized_username(observed_username) != _normalized_username(active.expected_username)
-                or active.expected_platform_user_id not in observed_ids
-            ):
+            # Zernio's provider platform user ID and Instagram web's internal
+            # account IDs live in different ID spaces. Account binding is proven
+            # by the authenticated current-user API matching the session cookie
+            # and the exact Instagram username connected through Zernio.
+            if _normalized_username(observed_username) != _normalized_username(active.expected_username):
                 self._clear_verified_auth(active.profile_id)
+                active.verified_username = None
                 try:
                     active.cdp.clear_instagram_auth()
                 finally:
                     return self._stop_locked(active.profile_id, "wrong_account")
             self._persist_verified_auth(active.profile_id, active.expected_platform_user_id)
-            return self._stop_locked(active.profile_id, "authenticated")
+            checkpoint = getattr(self.runtime.controller, "checkpoint_active", None)
+            if callable(checkpoint):
+                try:
+                    checkpoint(active.profile_id)
+                except Exception as exc:
+                    raise ViewerError(
+                        "profile_state_unavailable",
+                        "Browser profile state could not be stored",
+                        status=503,
+                    ) from exc
+            active.verified_username = observed_username
+            return self._status_payload(
+                active.profile_id,
+                active.expected_username,
+                "authenticated",
+                viewer_active=True,
+                projection_path=active.projection_path,
+            )
 
         if active.cdp.visible_login_form() and not has_session:
             return self._status_payload(
@@ -619,6 +650,13 @@ class AdvancedBrowserViewerManager:
                 or self._read_verified_platform_user_id(profile_id) == expected_platform_user_id
             ):
                 return terminal
+            if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
+                return self._status_payload(
+                    profile_id,
+                    "",
+                    "authenticated",
+                    viewer_active=False,
+                )
             return self._status_payload(
                 profile_id,
                 "",
@@ -658,6 +696,11 @@ class AdvancedBrowserViewerManager:
                 )
             if self._active.profile_id != profile_id:
                 raise ViewerError("runtime_busy", "Another customer owns the active runtime", status=409)
+            if self._active.verified_username:
+                if self._active.cdp.has_instagram_session_cookie():
+                    return self._stop_locked(profile_id, "authenticated")
+                self._clear_verified_auth(profile_id)
+                self._active.verified_username = None
             return self._stop_locked(profile_id, "closed")
 
     def shutdown(self) -> None:

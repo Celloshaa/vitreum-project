@@ -360,6 +360,21 @@ class ChromeController:
             raise BrowserControlError("browser runtime exited during startup")
         return state
 
+    def checkpoint_active(self, profile_id: str) -> bool:
+        """Seal the live profile into the encrypted checkpoint without stopping Chrome."""
+        safe = self._validate_profile_id(profile_id)
+        self._reap()
+        active = self._active
+        if active is None or active.request.profile_id != safe or self.profile_store is None:
+            return False
+        try:
+            self.profile_store.checkpoint(safe, active.request.user_data_dir)
+        except ProfileArtifactError as exc:
+            raise BrowserControlError(
+                f"failed to checkpoint Chrome profile {safe!r}"
+            ) from exc
+        return True
+
     def set_proxy(self, proxy: ProxyBinding | None) -> BrowserState:
         """Rebind the active profile and restart Chrome only when required."""
 
