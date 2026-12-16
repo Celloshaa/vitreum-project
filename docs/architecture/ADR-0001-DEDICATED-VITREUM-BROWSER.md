@@ -115,6 +115,15 @@ The presentation class is therefore frozen independently of implementation diffi
 
 Official FloeBrowser documentation reviewed for this decision states that the browser surface is DOM-based rather than screen capture, supports source scrolling, native text focus/carets/IME, navigation, same-origin and cross-origin iframe DOM/input/navigation, and user-operable DOM-based CAPTCHA widgets. Site admission and image-challenge compatibility remain provider/site qualification concerns and must never be bypassed.
 
+### Current reviewed FloeBrowser integration patch and native media carrier
+
+FloeBrowser 0.1.28 remains the latest published release and the `DOMBrowserView` runtime. Vitreum's adapter serves the upstream viewer and uses FloeBrowser's native `NativeMediaBridge` and media carrier WebSocket so source Canvas/media elements receive upstream frames instead of the gray unavailable placeholder. The projection server adds no custom CSP or extra security-header layer over the projected document or its resources.
+
+Two concrete upstream presentation defects are repaired by the minimal build-time patch `poc/instagram_connection/projection/patch-floebrowser.mjs`, strictly pinned to 0.1.28:
+
+- rrweb retains password masking permanently once an input was observed as `type=password`. The patch keeps rrweb's mask enabled, selects masked versus source-visible text from the input's live `type` on each input event, and emits the mask-state transition when a website's own control toggles the input `type` without a synthetic input event. The source website remains the only owner of reveal/hide; no password shadow, interception or replacement input is added.
+- The viewer's reused input proxy follows the source input's live `type`, so a website-revealed field is presented as text and re-masked when the source hides it.
+
 The Dedicated Vitreum Browser runtime slot, Chromium target, durable profile, session-scoped network route, viewer authorization/lease and browser/session ownership remain unchanged by this presentation decision.
 
 ### Verified account binding and persistent login state

@@ -58,7 +58,7 @@ rm -f "$READY_FILE"
 for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$WORKERS_AI_TOKEN_FILE"   "$WORKERS_AI_CONFIG_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
   test -e "$required" || { echo "missing runtime dependency: $required" >&2; exit 66; }
 done
-for required in "$NODE_BIN" "$NODE_LIBRARY_ROOT/libatomic.so.1" "$PROJECTION_SERVER" "$PROJECTION_ASSET_ROOT/viewer.js" "$PROJECTION_ASSET_ROOT/viewer.css"; do
+for required in "$NODE_BIN" "$NODE_LIBRARY_ROOT/libatomic.so.1" "$PROJECTION_SERVER" "$PROJECTION_ASSET_ROOT/viewer.js" "$PROJECTION_ASSET_ROOT/viewer.css" "$PROJECTION_ASSET_ROOT/media-worker.js" "$PROJECTION_ASSET_ROOT/audio-worklet.js"; do
   test -e "$required" || { echo "missing projection runtime dependency: $required" >&2; exit 66; }
 done
 for required in "$PGROOT/usr/lib/postgresql/15/lib/vector.so" "$PGROOT/usr/share/postgresql/15/extension/vector.control"; do

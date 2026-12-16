@@ -61,13 +61,25 @@ function html(response, body) {
   response.end(`<!doctype html><meta name="viewport" content="width=device-width">${body}`);
 }
 
-test("pristine FloeBrowser projects responsive DOM, native interaction, and keeps the source tab alive", { timeout: 110000 }, async t => {
+test("pristine FloeBrowser projects responsive DOM, native interaction, and keeps the source tab alive", { timeout: 190000 }, async t => {
   await listen(t, (request, response) => {
     response.writeHead(request.headers.cookie === "fixture=authorized" ? 204 : 403).end();
   }, 5055);
-  const embeddedPort = await listen(t, (request, response) => html(response,
-    request.url === "/next" ? '<button id="next" onclick="this.textContent=\'Activated\'">Frame action</button>' :
-      '<a id="frame-link" href="/next">Frame navigation</a>'));
+  const embeddedPort = await listen(t, (request, response) => {
+    if (request.url === "/frame-resource.svg") {
+      response.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "no-store" });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#0666cc"/></svg>');
+      return;
+    }
+    if (request.url === "/challenge-image.svg") {
+      response.writeHead(200, { "Content-Type": "image/svg+xml", "Cache-Control": "no-store" });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="#cc6600"/></svg>');
+      return;
+    }
+    html(response,
+      request.url === "/next" ? '<button id="next" onclick="this.textContent=\'Activated\'">Frame action</button>' :
+        '<img id="frame-resource" src="/frame-resource.svg" width="8" height="8"><a id="frame-link" href="/next">Frame navigation</a>');
+  });
   let nextPageRequests = 0;
   const sitePort = await listen(t, (request, response) => {
     if (request.url === "/embedded") {
@@ -105,10 +117,32 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     <div id="layout"></div>
     <div id="selectable">Selectable projected text</div>
     <input id="password" type="password" aria-label="Password" autocomplete="off">
-    <button id="eye" onclick="password.type=password.type==='password'?'text':'password'; password.dispatchEvent(new Event('input',{bubbles:true}))">Eye</button>
+    <button id="eye" onmousedown="event.preventDefault()" onclick="password.type = password.type === 'password' ? 'text' : 'password'">Eye</button>
     <button id="site-continue" onclick="location.href='/next'">Continue to next page</button>
     <a id="next-page" href="/next">Next page</a>
-    <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0;height:120px"></iframe>`);
+    <div id="challenge-widget">
+      <img id="challenge-image" src="http://localhost:${embeddedPort}/challenge-image.svg" width="24" height="24" alt="Challenge">
+      <label>Challenge answer <input id="challenge-input" autocomplete="off"></label>
+      <button id="challenge-check" onclick="document.getElementById('challenge-status').textContent = document.getElementById('challenge-input').value === 'fixture-answer' ? 'Challenge accepted' : 'Challenge rejected'">Verify</button>
+      <output id="challenge-status">Challenge pending</output>
+    </div>
+    <canvas id="challenge-canvas" width="120" height="48" style="display:block;width:120px;height:48px" aria-label="Challenge picture"></canvas>
+    <iframe title="Embedded origin" src="http://localhost:${embeddedPort}" style="display:block;border:0;height:120px"></iframe>
+    <script>
+      const challengeCanvas = document.querySelector("#challenge-canvas");
+      const challengeContext = challengeCanvas.getContext("2d");
+      const paintChallenge = (background) => {
+        challengeContext.fillStyle = background;
+        challengeContext.fillRect(0, 0, challengeCanvas.width, challengeCanvas.height);
+        challengeContext.fillStyle = "#ffffff";
+        challengeContext.fillRect(10, 10, 100, 28);
+      };
+      paintChallenge("#b02020");
+      challengeCanvas.addEventListener("click", () => {
+        window.challengeCanvasClicks = (window.challengeCanvasClicks || 0) + 1;
+        paintChallenge("#208020");
+      });
+    </script>`);
   });
 
   const profile = await mkdtemp(join(tmpdir(), "vitreum-projection-chrome-"));
@@ -174,17 +208,23 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   context.setDefaultTimeout(10000);
   const viewer = await context.newPage();
   const probeValue = "fixture-only-password";
-  let revealPhase = false;
+  let passwordPhase = "before";
   let plaintextBeforeReveal = false;
   let plaintextAfterReveal = false;
+  let plaintextAfterHide = false;
   let receivedDOM = false;
+  const resourceStatuses = [];
   const activeControllers = new Set();
+  viewer.on("response", response => {
+    if (response.url().includes(`${projectionPath}/resource/`)) resourceStatuses.push(response.status());
+  });
   viewer.on("websocket", socket => {
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       receivedDOM ||= payload.includes("Source website");
       if (payload.includes(probeValue)) {
-        if (revealPhase) plaintextAfterReveal = true;
+        if (passwordPhase === "reveal") plaintextAfterReveal = true;
+        else if (passwordPhase === "hidden") plaintextAfterHide = true;
         else plaintextBeforeReveal = true;
       }
       const message = JSON.parse(payload);
@@ -194,7 +234,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       }
     });
   });
-  assert.equal((await viewer.goto(origin + projectionPath)).status(), 200);
+  const viewerNavigation = await viewer.goto(origin + projectionPath);
+  assert.equal(viewerNavigation.status(), 200);
+  const viewerHeaders = await viewerNavigation.allHeaders();
+  assert.equal(viewerHeaders["content-security-policy"], undefined);
+  assert.equal(viewerHeaders["x-frame-options"], undefined);
   assert.equal(await viewer.locator("#browser-actions, #browser-tabs").count(), 0);
   assert.equal(await viewer.getByRole("button", { name: /^(Back|Forward|Refresh)$/ }).count(), 0);
   assert.equal(await viewer.locator("#projection canvas").count(), 0);
@@ -240,7 +284,56 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     "Source viewport height did not follow the viewer", 40);
   t.diagnostic("Source layout switched between mobile and desktop widths through native responsive projection");
 
+  const challengeImage = dom.locator("#challenge-image");
+  await eventually(async () => {
+    const state = await challengeImage.evaluate(image => ({ complete: image.complete, width: image.naturalWidth })).catch(() => undefined);
+    return state?.complete && state.width === 24 ? state : undefined;
+  }, "Cross-origin challenge image did not load through the projection resource route", 100);
+  const challengeInput = dom.locator("#challenge-input");
+  await click(challengeInput);
+  await viewer.waitForFunction(() => document.activeElement?.type === "text", {}, { timeout: 8000 });
+  await viewer.keyboard.type("fixture-answer");
+  await click(dom.locator("#challenge-check"));
+  await dom.getByText("Challenge accepted", { exact: true }).waitFor({ timeout: 8000 });
+  assert.equal(await readSource('document.querySelector("#challenge-status").textContent'), "Challenge accepted");
+  t.diagnostic("Interactive challenge-like content accepted projected input");
+
+  await readSource(`(() => {
+    const canvas = document.querySelector("#challenge-canvas");
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#b02020";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#ffffff";
+    context.fillRect(10, 10, 100, 28);
+    return true;
+  })()`);
+  const projectedCanvas = dom.locator("img[data-floebrowser-canvas]");
+  await projectedCanvas.waitFor({ timeout: 12000 });
+  const firstCanvasSource = await eventually(async () => {
+    const state = await projectedCanvas.evaluate(image => ({ src: image.src, width: image.naturalWidth })).catch(() => undefined);
+    return state?.src.startsWith("blob:") && state.width > 0 ? state.src : undefined;
+  }, "Native Canvas media frame did not reach the projection", 100);
+  const canvasBox = await eventually(() => projectedCanvas.boundingBox({ timeout: 500 }),
+    "Projected Canvas did not settle", 30);
+  await viewer.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  await eventually(async () => (await readSource("window.challengeCanvasClicks")) === 1,
+    "Projected Canvas click did not reach the source canvas", 60);
+  await eventually(async () => {
+    const pixels = await readSource('Array.from(document.querySelector("#challenge-canvas").getContext("2d").getImageData(2, 2, 1, 1).data)');
+    return pixels && pixels[1] > pixels[0] ? pixels : undefined;
+  }, "Source Canvas did not repaint after the projected click", 60);
+  await eventually(async () => {
+    const source = await projectedCanvas.evaluate(image => image.src).catch(() => "");
+    return source.startsWith("blob:") && source !== firstCanvasSource ? source : undefined;
+  }, "Updated Canvas media frame did not reach the projection", 80);
+  t.diagnostic("Native Canvas media carrier projected frames and forwarded projected clicks");
+
   const frame = dom.frameLocator('iframe[title="Embedded origin"]');
+  const frameResource = frame.locator("#frame-resource");
+  await eventually(async () => {
+    const state = await frameResource.evaluate(image => ({ complete: image.complete, width: image.naturalWidth })).catch(() => undefined);
+    return state?.complete && state.width === 8 ? state : undefined;
+  }, "Cross-origin embedded image did not load through the projection resource route", 100);
   const link = frame.getByText("Frame navigation");
   await link.waitFor({ timeout: 12000 });
   await click(link);
@@ -256,19 +349,35 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await viewer.keyboard.type(probeValue);
   await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
   assert.equal(await projectedPassword.getAttribute("type"), "password");
-  assert.notEqual(await projectedPassword.inputValue(), probeValue);
+  await eventually(async () => {
+    const value = await projectedPassword.inputValue({ timeout: 1000 });
+    return value.length === probeValue.length && /^\*+$/.test(value) ? value : undefined;
+  }, "Projected password did not stay fully masked while hidden", 40);
   assert.equal(plaintextBeforeReveal, false, "Native password masking leaked typed plaintext before reveal");
-  revealPhase = true;
+  passwordPhase = "reveal";
   await click(dom.locator("#eye"));
   await source.waitForFunction(() => document.querySelector("#password").type === "text", {}, { timeout: 8000 });
   await dom.locator('#password[type="text"]').waitFor({ timeout: 8000 });
   await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) === probeValue,
     "Projected password did not follow the source's visible reveal", 40);
+  await viewer.waitForFunction(() => document.activeElement?.type === "text", {}, { timeout: 8000 });
   assert.equal(plaintextAfterReveal, true, "Source-visible revealed password was not projected faithfully");
+  const extendedValue = `${probeValue}+`;
+  await viewer.keyboard.type("+");
+  await source.waitForFunction(value => document.querySelector("#password").value === value, extendedValue, { timeout: 8000 });
+  await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) === extendedValue,
+    "Projected revealed password did not accept editing", 40);
+  assert.equal(await viewer.evaluate(() => document.activeElement?.type), "text");
+  passwordPhase = "hidden";
   await click(dom.locator("#eye"));
   await dom.locator('#password[type="password"]').waitFor({ timeout: 8000 });
-  await eventually(async () => (await projectedPassword.inputValue({ timeout: 1000 })) !== probeValue,
-    "Projected password did not follow the source's re-mask", 40);
+  await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
+  await eventually(async () => {
+    const value = await projectedPassword.inputValue({ timeout: 1000 });
+    return value.length === extendedValue.length && /^\*+$/.test(value) ? value : undefined;
+  }, "Projected password did not follow the source's re-mask", 40);
+  await delay(250);
+  assert.equal(plaintextAfterHide, false, "Re-masked password leaked plaintext after the source hid it");
   t.diagnostic("Native password masking and source-visible reveal followed the source document");
 
   await click(dom.locator("#next-page"));
@@ -352,6 +461,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => await readSource("scrollY") > 30,
     "Wheel did not scroll the source document", 40);
   t.diagnostic("Native wheel input scrolled both the nested source container and the source page");
+  assert.ok(resourceStatuses.length >= 2, `Expected projected resource requests, saw ${resourceStatuses.length}`);
+  assert.deepEqual([...new Set(resourceStatuses)], [200]);
 
   const beforeDisconnect = await readSource(
     '({ path: location.pathname, pressed: document.querySelector("#state")?.getAttribute("aria-pressed"), nested: document.querySelector("#nested")?.scrollTop })');

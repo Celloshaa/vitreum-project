@@ -81,6 +81,31 @@ describe("AdvancedPage", () => {
     expect(screen.queryByLabelText(/password|otp|challenge/i)).not.toBeInTheDocument();
   });
 
+  it("keeps the embedded projection layout-fixed without resizing on visual viewport changes", () => {
+    mocks.viewer.data = {
+      state: "reauth_required",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/advanced-projection/test-lease"
+    };
+    const visualViewport = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    const original = Object.getOwnPropertyDescriptor(window, "visualViewport");
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: visualViewport });
+    try {
+      renderPage();
+
+      const frame = screen.getByTitle("Instagram sign-in");
+      const container = frame.closest(".fixed");
+      expect(container).toHaveClass("fixed", "inset-0");
+      expect(container).not.toHaveClass("h-dvh");
+      expect((container as HTMLElement).style.height).toBe("");
+      expect(visualViewport.addEventListener).not.toHaveBeenCalled();
+    } finally {
+      if (original) Object.defineProperty(window, "visualViewport", original);
+      else Reflect.deleteProperty(window, "visualViewport");
+    }
+  });
+
   it("fails visibly instead of showing a blank viewer when the projection lease is missing", () => {
     mocks.viewer.data = {
       state: "viewer_active",

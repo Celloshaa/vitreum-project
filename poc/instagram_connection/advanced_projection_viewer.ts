@@ -8,11 +8,16 @@ if (!root) {
 }
 
 const basePath = window.location.pathname.replace(/\/$/, "");
-const socketURL = new URL(`${basePath}/socket`, window.location.origin);
+const socketURL = new URL(`${basePath}/stream`, window.location.origin);
 socketURL.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
 
 const connection = webSocketConnection(socketURL.toString());
-const view = new DOMBrowserView(root, connection);
+const view = new DOMBrowserView(root, connection, {
+  mediaAssets: {
+    decoderURL: new URL("/advanced-projection/assets/media-worker.js", window.location.origin).toString(),
+    audioWorkletURL: new URL("/advanced-projection/assets/audio-worklet.js", window.location.origin).toString(),
+  },
+});
 view.setViewportMode("responsive");
 
 window.addEventListener(

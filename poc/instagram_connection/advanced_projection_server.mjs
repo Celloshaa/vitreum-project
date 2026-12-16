@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import http from "node:http";
 import { URL } from "node:url";
 
-import { BrowserSession } from "@floegence/floebrowser";
+import { BrowserSession, MediaSender, NativeMediaBridge } from "@floegence/floebrowser";
 import { MAX_COMMAND_BYTES } from "@floegence/floebrowser/protocol";
 import { chromium } from "playwright";
 import { WebSocket, WebSocketServer } from "ws";
@@ -28,6 +28,7 @@ if (!assetRoot) {
 
 const sessions = new Map();
 const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_COMMAND_BYTES });
+const mediaWss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 64 });
 
 function sendJson(res, status, value) {
   const body = Buffer.from(JSON.stringify(value));
@@ -80,23 +81,6 @@ function publicHeaders(contentType) {
   return {
     "Content-Type": contentType,
     "Cache-Control": "no-store, private, max-age=0",
-    Pragma: "no-cache",
-    "Referrer-Policy": "no-referrer",
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "SAMEORIGIN",
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
-    "Content-Security-Policy": [
-      "default-src 'none'",
-      "script-src 'self'",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' blob: data:",
-      "font-src 'self' blob: data:",
-      "connect-src 'self' wss:",
-      "frame-src 'self' blob: data:",
-      "frame-ancestors 'self'",
-      "base-uri 'none'",
-      "form-action 'none'",
-    ].join("; "),
   };
 }
 
@@ -135,7 +119,10 @@ async function closeSession(session) {
   sessions.delete(session.token);
 
   session.socket?.close(1000, "projection_closed");
+  session.sender?.close();
+  session.mediaSocket?.close(1000, "projection_closed");
   await session.projection.close().catch(() => {});
+  await session.mediaBridge?.close().catch(() => {});
   // Closing this attached Playwright connection leaves the runtime-owned Chrome alive.
   await session.browser.close().catch(() => {});
 }
@@ -157,14 +144,24 @@ async function startSession(debuggingPort, targetId) {
 
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
   const token = crypto.randomBytes(32).toString("base64url");
-  const session = { token, projectionPath: `/advanced-projection/${token}`, browser, closing: false };
+  const session = {
+    token,
+    projectionPath: `/advanced-projection/${token}`,
+    browser,
+    mediaBridge: new NativeMediaBridge(),
+    closing: false,
+  };
   try {
     const page = await choosePage(browser, targetId);
     session.projection = await BrowserSession.attach(page, {
       authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
+      mediaBridge: session.mediaBridge,
+      onMediaFrame: (frame) => session.sender?.push(frame),
+      onMediaRetired: (scope) => session.sender?.retire(scope.target, scope.view, scope.stream),
       resourceURL: (id, tab) => `${session.projectionPath}/resource/${encodeURIComponent(tab)}/${encodeURIComponent(id)}`,
     });
   } catch (error) {
+    await session.mediaBridge?.close().catch(() => {});
     await browser.close().catch(() => {});
     throw error;
   }
@@ -243,6 +240,14 @@ async function requestHandler(req, res) {
     await serveAsset(res, "viewer.css", "text/css; charset=utf-8");
     return;
   }
+  if (url.pathname === "/advanced-projection/assets/media-worker.js") {
+    await serveAsset(res, "media-worker.js", "text/javascript; charset=utf-8");
+    return;
+  }
+  if (url.pathname === "/advanced-projection/assets/audio-worklet.js") {
+    await serveAsset(res, "audio-worklet.js", "text/javascript; charset=utf-8");
+    return;
+  }
 
   const session = sessionForPath(url.pathname);
   if (!session || session.closing) {
@@ -264,11 +269,14 @@ async function requestHandler(req, res) {
     const parts = url.pathname.slice(prefix.length).split("/");
     if (parts.length === 2) {
       const [tab, id] = parts.map(decodeURIComponent);
-      const resource = await session.controller?.readResource(tab, id);
+      const resource = session.controller
+        ? await session.controller.readResource(tab, id)
+        : session.socket?.readyState === WebSocket.OPEN
+          ? await session.projection.readResource(tab, id)
+          : undefined;
       if (resource && !session.closing) {
         res.writeHead(200, {
           ...publicHeaders(resource.type),
-          "Content-Security-Policy": "default-src 'none'; sandbox",
           "Content-Length": resource.body.length,
         });
         res.end(resource.body);
@@ -290,7 +298,14 @@ const server = http.createServer((req, res) => {
 server.on("upgrade", (req, socket, head) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
   const session = sessionForPath(url.pathname);
-  if (!session || session.closing || url.pathname !== `${session.projectionPath}/socket`) {
+  if (!session || session.closing) {
+    socket.destroy();
+    return;
+  }
+  const controlPath = url.pathname === `${session.projectionPath}/stream` ||
+    url.pathname === `${session.projectionPath}/socket`;
+  const mediaPath = url.pathname === `${session.projectionPath}/media`;
+  if (!controlPath && !mediaPath) {
     socket.destroy();
     return;
   }
@@ -299,9 +314,25 @@ server.on("upgrade", (req, socket, head) => {
     socket.destroy();
     return;
   }
+  if (mediaPath && (
+    !session.mediaToken ||
+    !safeEqual(url.searchParams.get("token") ?? "", session.mediaToken) ||
+    !session.controller ||
+    session.socket?.readyState !== WebSocket.OPEN ||
+    session.mediaSocket
+  )) {
+    socket.destroy();
+    return;
+  }
   void authorizeViewer(req, session.projectionPath).then(allowed => {
     if (!allowed || session.closing || socket.destroyed) {
       socket.destroy();
+      return;
+    }
+    if (mediaPath) {
+      mediaWss.handleUpgrade(req, socket, head, (ws) => {
+        mediaWss.emit("connection", ws, session);
+      });
       return;
     }
     wss.handleUpgrade(req, socket, head, (ws) => {
@@ -310,12 +341,49 @@ server.on("upgrade", (req, socket, head) => {
   }).catch(() => socket.destroy());
 });
 
+mediaWss.on("connection", (socket, session) => {
+  if (session.closing || session.mediaSocket || !session.controller) {
+    socket.close(1008, "media_unavailable");
+    return;
+  }
+  session.mediaSocket = socket;
+  session.sender = new MediaSender((chunk) => new Promise((resolve, reject) => {
+    if (socket.readyState !== WebSocket.OPEN) {
+      reject(new Error("media_disconnected"));
+      return;
+    }
+    socket.send(chunk, (error) => (error ? reject(error) : resolve()));
+  }), (scope) => session.projection?.requestMediaKeyframe(scope));
+  void session.controller.setMedia(true).catch(() => {});
+  socket.on("message", (data, isBinary) => {
+    const bytes = Buffer.isBuffer(data)
+      ? data
+      : Array.isArray(data)
+        ? Buffer.concat(data)
+        : Buffer.from(data);
+    if (!isBinary || bytes.length !== 8 || !session.sender?.acknowledge(Number(bytes.readBigUInt64BE()))) {
+      socket.close(1008, "invalid_media_credit");
+    }
+  });
+  socket.on("error", () => socket.close());
+  socket.once("close", () => {
+    session.sender?.close();
+    session.sender = undefined;
+    if (session.mediaSocket === socket) session.mediaSocket = undefined;
+    void session.controller?.setMedia(false).catch(() => {});
+  });
+});
+
 wss.on("connection", async (socket, req, session) => {
   if (session.closing || session.socket) {
     socket.close(1008, "viewer_in_use");
     return;
   }
   session.socket = socket;
+  const mediaToken = crypto.randomBytes(32).toString("base64url");
+  const uploadToken = crypto.randomBytes(32).toString("base64url");
+  session.mediaToken = mediaToken;
+  session.uploadToken = uploadToken;
   let connection;
   let opening;
   const pending = [];
@@ -342,6 +410,12 @@ wss.on("connection", async (socket, req, session) => {
     clearInterval(revalidate);
     pending.length = 0;
     session.controller = undefined;
+    session.sender?.close();
+    session.sender = undefined;
+    session.mediaSocket?.close(1000, "projection_closed");
+    session.mediaSocket = undefined;
+    session.mediaToken = undefined;
+    session.uploadToken = undefined;
     const granted = await opening?.catch(() => undefined);
     await granted?.close().catch(() => {});
     session.socket = undefined;
@@ -357,6 +431,7 @@ wss.on("connection", async (socket, req, session) => {
     connection = await opening;
     if (session.closing || socket.readyState !== WebSocket.OPEN) return;
     session.controller = connection;
+    socket.send(JSON.stringify({ type: "carrier", mediaToken, uploadToken }));
     for (const message of pending.splice(0)) {
       void connection.receive(message).catch(() => socket.close(1011, "projection_error"));
     }
