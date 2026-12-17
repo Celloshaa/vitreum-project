@@ -49,6 +49,19 @@ function renderPage() {
   render(<MemoryRouter><AdvancedCoachingPage /></MemoryRouter>);
 }
 
+function renderAuthenticatedClosing() {
+  vi.useFakeTimers();
+  useAppStore.getState().coaching.beginActivation();
+  mocks.viewer.data = {
+    state: "authenticated",
+    viewerActive: true,
+    profileStored: true,
+    projectionPath: "/vitreum-browser-projection/home-lease"
+  };
+  renderPage();
+  return screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+}
+
 function sendProjectionMessage(
   frame: HTMLIFrameElement,
   type: string,
@@ -261,17 +274,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("keeps the closing projection visible when teardown reports a disconnect", () => {
-    vi.useFakeTimers();
-    useAppStore.getState().coaching.beginActivation();
-    mocks.viewer.data = {
-      state: "authenticated",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/home-lease"
-    };
-
-    renderPage();
-    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+    const frame = renderAuthenticatedClosing();
     sendProjectionMessage(frame, "ready");
     sendProjectionMessage(frame, "error");
 
@@ -355,18 +358,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("closes the projection gently after authentication with a top loading line and one stop request", () => {
-    vi.useFakeTimers();
-    useAppStore.getState().coaching.beginActivation();
-    mocks.viewer.data = {
-      state: "authenticated",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/home-lease"
-    };
-
-    renderPage();
-
-    const frame = screen.getByTitle("Instagram sign-in");
+    const frame = renderAuthenticatedClosing();
     expect(frame.getAttribute("src")).toBe("/vitreum-browser-projection/home-lease");
     expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
     expect(frame).toHaveClass("vitreum-projection-frame", "is-closing");
