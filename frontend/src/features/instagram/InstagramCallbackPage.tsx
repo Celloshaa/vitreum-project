@@ -4,7 +4,7 @@ import { SurfaceCard } from "@/shared/SurfaceCard";
 
 import { InstagramConnectionSession } from "./InstagramConnectionSession";
 
-import { AppError } from "@/api/errors";
+import { getErrorMessage } from "@/api/errors";
 import { useCompleteInstagramConnect, useSession } from "@/api/queries";
 import { signedInGate } from "@/features/session/routeState";
 import { readSessionState } from "@/features/session/sessionState";
@@ -68,8 +68,11 @@ export default function InstagramCallbackPage() {
     ? "Instagram did not finish the connection. Please try again from your dashboard."
     : invalid
       ? "We couldn’t finish the Instagram connection. Please try again from your dashboard."
-      : error instanceof AppError || error
-        ? "We couldn’t finish the Instagram connection. Please try again from your dashboard."
+      : error
+        ? getErrorMessage(
+            error,
+            "We couldn’t finish the Instagram connection. Please try again from your dashboard."
+          )
         : null;
 
   if (message) {

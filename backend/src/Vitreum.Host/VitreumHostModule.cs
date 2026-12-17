@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.OpenApi;
 using OpenTelemetry.Resources;
@@ -10,6 +11,7 @@ using Volo.Abp;
 using Volo.Abp.AspNetCore.ExceptionHandling;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.Autofac;
+using Volo.Abp.ExceptionHandling;
 using Volo.Abp.Modularity;
 using Volo.Abp.Swashbuckle;
 using Vitreum.Admin;
@@ -37,6 +39,7 @@ public sealed class VitreumHostModule : AbpModule
             options.SendExceptionsDetailsToClients = false;
             options.SendStackTraceToClients = false;
         });
+        services.Replace(ServiceDescriptor.Transient<IExceptionToErrorInfoConverter, VitreumExceptionToErrorInfoConverter>());
 
         services.AddAbpSwaggerGen(options =>
         {

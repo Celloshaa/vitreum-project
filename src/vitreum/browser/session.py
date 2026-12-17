@@ -52,13 +52,13 @@ class LoopbackSocks5Route:
 
 
 @dataclass(frozen=True)
-class AdvancedBrowserState:
+class VitreumBrowserState:
     browser: BrowserState
     route_endpoint: str | None
 
 
-class AdvancedBrowserSession:
-    """Bind one browser runtime slot to at most one local Advanced route.
+class VitreumBrowserSession:
+    """Bind one browser runtime slot to at most one local Vitreum Browser route.
 
     The controller remains the profile/runtime authority. This composition owns
     only route lifecycle. A required route is started before Chrome is allowed
@@ -89,7 +89,7 @@ class AdvancedBrowserSession:
 
         return ProxyBinding(endpoint)
 
-    def state(self) -> AdvancedBrowserState | None:
+    def state(self) -> VitreumBrowserState | None:
         browser = self.controller.state()
         if browser is None:
             self._stop_route()
@@ -100,7 +100,7 @@ class AdvancedBrowserSession:
             self._stop_route()
             raise BrowserControlError("required browser route exited; browser stopped fail-closed")
 
-        return AdvancedBrowserState(browser=browser, route_endpoint=self._route_endpoint)
+        return VitreumBrowserState(browser=browser, route_endpoint=self._route_endpoint)
 
     def activate(
         self,
@@ -108,14 +108,14 @@ class AdvancedBrowserSession:
         *,
         route: RouteAdapter | None = None,
         start_url: str = "about:blank",
-    ) -> AdvancedBrowserState:
+    ) -> VitreumBrowserState:
         current = self.state()
 
         if route is None:
             if self._route is not None:
                 self.stop()
             browser = self.controller.activate(profile_id, start_url=start_url)
-            return AdvancedBrowserState(browser=browser, route_endpoint=None)
+            return VitreumBrowserState(browser=browser, route_endpoint=None)
 
         if self._route is route and route.is_alive() and current is not None:
             browser = self.controller.activate(
@@ -123,10 +123,10 @@ class AdvancedBrowserSession:
                 proxy=self._local_proxy_binding(self._route_endpoint or route.start()),
                 start_url=start_url,
             )
-            return AdvancedBrowserState(browser=browser, route_endpoint=self._route_endpoint)
+            return VitreumBrowserState(browser=browser, route_endpoint=self._route_endpoint)
 
         # Never leave an already-running browser on native/old networking while
-        # a required Advanced route is being established.
+        # a required Vitreum Browser route is being established.
         self.stop()
         endpoint: str | None = None
         try:
@@ -146,7 +146,7 @@ class AdvancedBrowserSession:
 
         self._route = route
         self._route_endpoint = endpoint
-        return AdvancedBrowserState(browser=browser, route_endpoint=endpoint)
+        return VitreumBrowserState(browser=browser, route_endpoint=endpoint)
 
     def stop(self) -> None:
         try:

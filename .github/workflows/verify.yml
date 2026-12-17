@@ -337,18 +337,18 @@ jobs:
           PYTHONPATH: poc/zernio_connection:poc/instagram_connection
         run: |
           uv run pytest -q \
-            tests/unit/test_advanced_browser_bridge.py \
+            tests/unit/test_vitreum_browser_bridge.py \
             tests/unit/test_vitreum_*.py \
             tests/unit/test_zernio_connection_hardening.py \
             tests/unit/test_community_browser.py
 
-      - name: Set up Node 26 for Advanced projection
+      - name: Set up Node 26 for Vitreum Browser projection
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
         uses: actions/setup-node@v7
         with:
           node-version: "26"
 
-      - name: Verify Advanced FloeBrowser DOM projection
+      - name: Verify Vitreum Browser FloeBrowser DOM projection
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
         timeout-minutes: 8
         shell: bash
@@ -359,14 +359,14 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix .ci/projection-verify --no-audit --no-fund
           chmod +x .ci/projection-verify/node_modules/@floegence/floebrowser/dist/bin/linux-x64/floebrowser-media
           node poc/instagram_connection/projection/patch-floebrowser.mjs .ci/projection-verify
-          cp poc/instagram_connection/advanced_projection_server.mjs .ci/projection-verify/server.mjs
-          cp poc/instagram_connection/advanced_projection_viewer.{ts,css} .ci/projection-verify/
+          cp poc/instagram_connection/vitreum_browser_projection_server.mjs .ci/projection-verify/server.mjs
+          cp poc/instagram_connection/vitreum_browser_projection_viewer.{ts,css} .ci/projection-verify/
           mkdir -p .ci/projection-verify/assets
           cp .ci/projection-verify/node_modules/@floegence/floebrowser/dist/assets/{media-worker.js,audio-worklet.js} .ci/projection-verify/assets/
-          .ci/projection-verify/node_modules/.bin/esbuild .ci/projection-verify/advanced_projection_viewer.ts --bundle --format=esm --outfile=.ci/projection-verify/assets/viewer.js
+          .ci/projection-verify/node_modules/.bin/esbuild .ci/projection-verify/vitreum_browser_projection_viewer.ts --bundle --format=esm --outfile=.ci/projection-verify/assets/viewer.js
           export VITREUM_TEST_PROJECTION_ROOT="$PWD/.ci/projection-verify"
           export VITREUM_TEST_CHROME="$(command -v google-chrome)"
-          timeout --kill-after=10s 210s node --test tests/unit/advanced_projection_chromium.test.mjs
+          timeout --kill-after=10s 210s node --test tests/unit/vitreum_browser_projection_chromium.test.mjs
 
       - name: Zernio verification
         if: ${{ inputs.scope == 'zernio' }}
@@ -478,7 +478,7 @@ jobs:
           cp -R frontend/dist/. artifacts/frontend/
 
 
-      - name: Stage Advanced browser runtime
+      - name: Stage Vitreum Browser runtime
         shell: bash
         run: |
           set -euo pipefail
@@ -489,7 +489,7 @@ jobs:
           cp src/vitreum/__init__.py artifacts/runtime/src/vitreum/
           cp -R src/vitreum/browser artifacts/runtime/src/vitreum/
 
-      - name: Build and stage Advanced projection runtime
+      - name: Build and stage Vitreum Browser projection runtime
         shell: bash
         run: |
           set -euo pipefail
@@ -499,13 +499,13 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install             --prefix .ci/projection-runtime             --no-audit             --no-fund
           chmod +x .ci/projection-runtime/node_modules/@floegence/floebrowser/dist/bin/linux-x64/floebrowser-media
           node poc/instagram_connection/projection/patch-floebrowser.mjs .ci/projection-runtime
-          cp poc/instagram_connection/advanced_projection_viewer.{ts,css} .ci/projection-runtime/
+          cp poc/instagram_connection/vitreum_browser_projection_viewer.{ts,css} .ci/projection-runtime/
           mkdir -p .ci/projection-runtime/assets
           cp .ci/projection-runtime/node_modules/@floegence/floebrowser/dist/assets/{media-worker.js,audio-worklet.js} .ci/projection-runtime/assets/
-          .ci/projection-runtime/node_modules/.bin/esbuild .ci/projection-runtime/advanced_projection_viewer.ts --bundle --format=esm --minify --outfile=.ci/projection-runtime/assets/viewer.js
+          .ci/projection-runtime/node_modules/.bin/esbuild .ci/projection-runtime/vitreum_browser_projection_viewer.ts --bundle --format=esm --minify --outfile=.ci/projection-runtime/assets/viewer.js
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm prune             --prefix .ci/projection-runtime             --omit=dev             --no-audit             --no-fund
           mkdir -p artifacts/runtime/projection/assets artifacts/runtime/node/bin artifacts/runtime/node/lib
-          cp poc/instagram_connection/advanced_projection_server.mjs artifacts/runtime/projection/server.mjs
+          cp poc/instagram_connection/vitreum_browser_projection_server.mjs artifacts/runtime/projection/server.mjs
           cp .ci/projection-runtime/assets/* artifacts/runtime/projection/assets/
           cp .ci/projection-runtime/package.json artifacts/runtime/projection/package.json
           cp .ci/projection-runtime/package-lock.json artifacts/runtime/projection/package-lock.json
@@ -580,8 +580,8 @@ jobs:
               "backend": "self-contained-linux-x64",
               "frontend": "static-spa",
               "postgresql": "15-portable-debian12-pgvector-1.0.0",
-              "advanced_browser_bridge": "packaged-source-preprovisioned-python-runtime",
-              "advanced_browser_projection": "floebrowser-0.1.28-dom-node26",
+              "vitreum_browser_bridge": "packaged-source-preprovisioned-python-runtime",
+              "vitreum_browser_projection": "floebrowser-0.1.28-dom-node26",
           }
           pathlib.Path("artifacts/manifest.json").write_text(
               json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n",
@@ -590,7 +590,7 @@ jobs:
           PY
           test -x artifacts/backend/Vitreum.Host
           test -f artifacts/frontend/index.html
-          test -f artifacts/runtime/poc/instagram_connection/advanced_browser_bridge.py
+          test -f artifacts/runtime/poc/instagram_connection/vitreum_browser_bridge.py
           test -x artifacts/runtime/node/bin/node
           test -f artifacts/runtime/node/lib/libatomic.so.1
           test -f artifacts/runtime/projection/server.mjs

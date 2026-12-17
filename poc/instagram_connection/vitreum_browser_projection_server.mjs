@@ -52,7 +52,7 @@ function internalAuthorized(req) {
 }
 
 function tokenFromPath(pathname) {
-  const match = pathname.match(/^\/advanced-projection\/([A-Za-z0-9_-]{32,128})(?:\/|$)/);
+  const match = pathname.match(/^\/vitreum-browser-projection\/([A-Za-z0-9_-]{32,128})(?:\/|$)/);
   return match?.[1] ?? null;
 }
 
@@ -63,7 +63,7 @@ function sessionForPath(pathname) {
 
 async function authorizeViewer(req, path) {
   try {
-    const response = await fetch("http://127.0.0.1:5055/api/social/advanced/viewer/projection-access", {
+    const response = await fetch("http://127.0.0.1:5055/api/social/vitreum-browser/viewer/projection-access", {
       headers: {
         Cookie: req.headers.cookie ?? "",
         "X-Vitreum-Projection-Path": path,
@@ -143,7 +143,7 @@ async function startSession(debuggingPort, targetId) {
   const token = crypto.randomBytes(32).toString("base64url");
   const session = {
     token,
-    projectionPath: `/advanced-projection/${token}`,
+    projectionPath: `/vitreum-browser-projection/${token}`,
     browser,
     mediaBridge: new NativeMediaBridge(),
     closing: false,
@@ -185,11 +185,11 @@ function serveViewerDocument(res) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Instagram</title>
-<link rel="stylesheet" href="/advanced-projection/assets/viewer.css">
+<link rel="stylesheet" href="/vitreum-browser-projection/assets/viewer.css">
 </head>
 <body>
 <main id="projection" aria-label="Instagram"></main>
-<script type="module" src="/advanced-projection/assets/viewer.js"></script>
+<script type="module" src="/vitreum-browser-projection/assets/viewer.js"></script>
 </body>
 </html>`);
   res.writeHead(200, { ...publicHeaders("text/html; charset=utf-8"), "Content-Length": body.length });
@@ -243,19 +243,19 @@ async function requestHandler(req, res) {
     return;
   }
 
-  if (url.pathname === "/advanced-projection/assets/viewer.js") {
+  if (url.pathname === "/vitreum-browser-projection/assets/viewer.js") {
     await serveAsset(res, "viewer.js", "text/javascript; charset=utf-8");
     return;
   }
-  if (url.pathname === "/advanced-projection/assets/viewer.css") {
+  if (url.pathname === "/vitreum-browser-projection/assets/viewer.css") {
     await serveAsset(res, "viewer.css", "text/css; charset=utf-8");
     return;
   }
-  if (url.pathname === "/advanced-projection/assets/media-worker.js") {
+  if (url.pathname === "/vitreum-browser-projection/assets/media-worker.js") {
     await serveAsset(res, "media-worker.js", "text/javascript; charset=utf-8");
     return;
   }
-  if (url.pathname === "/advanced-projection/assets/audio-worklet.js") {
+  if (url.pathname === "/vitreum-browser-projection/assets/audio-worklet.js") {
     await serveAsset(res, "audio-worklet.js", "text/javascript; charset=utf-8");
     return;
   }

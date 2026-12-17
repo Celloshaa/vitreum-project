@@ -2,7 +2,7 @@ using Vitreum.Identity;
 
 namespace Vitreum.Social;
 
-public sealed class AdvancedProjectionLease
+public sealed class VitreumBrowserProjectionLease
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
     private readonly object _lock = new();

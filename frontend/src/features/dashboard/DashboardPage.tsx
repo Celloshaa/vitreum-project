@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Chip } from "@heroui/react";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
-import { AppError } from "@/api/errors";
+import { AppError, getErrorMessage } from "@/api/errors";
 import {
   useDisconnectInstagram,
   useInstagramStatus,
@@ -20,15 +20,11 @@ import { InstagramProfileLookup } from "@/features/instagram/InstagramProfileLoo
 import { InstagramStories } from "@/features/instagram/InstagramStories";
 
 function connectionMessage(error: unknown) {
-  if (error instanceof AppError && error.code === "social.provider_billing_required") {
-    return "We can’t connect another Instagram account right now. Your account wasn’t changed. Please try again when account capacity is available.";
-  }
-
-  if (error instanceof AppError) {
-    return "We couldn’t start the Instagram connection. Please try again.";
-  }
-
-  return error ? "We couldn’t update your Instagram connection. Please try again." : null;
+  if (!error) return null;
+  return getErrorMessage(
+    error,
+    "We couldn’t update your Instagram connection. Please try again."
+  );
 }
 
 export default function DashboardPage() {
@@ -160,7 +156,7 @@ export default function DashboardPage() {
                   disabled={disconnect.isPending}
                   onClick={() => void handleDisconnect()}
                 >
-                  {disconnect.isPending ? "Disconnecting…" : "Disconnect account"}
+                  {disconnect.isPending ? "Disconnecting…" : "Disconnect Instagram account"}
                 </ActionButton>
               ) : (
                 <ActionButton disabled={prepare.isPending} onClick={() => void startInstagramConnect()}>

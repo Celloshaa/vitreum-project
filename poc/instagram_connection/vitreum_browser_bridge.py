@@ -72,7 +72,7 @@ class ProjectionGateway:
             {"debuggingPort": int(debugging_port), "targetId": str(target_id)},
         )
         projection_path = str(response.get("projectionPath") or "").strip()
-        if not projection_path.startswith("/advanced-projection/"):
+        if not projection_path.startswith("/vitreum-browser-projection/"):
             raise ViewerError("projection_unavailable", "Invalid projection lease", status=503)
         return projection_path
 
@@ -373,10 +373,10 @@ class ActiveViewer:
     verified_username: str | None = None
 
 
-class AdvancedBrowserViewerManager:
+class VitreumBrowserViewerManager:
     """Own independent short-lived viewers per customer browser profile.
 
-    Each active Advanced login gets its own on-demand browser runtime, route
+    Each active Vitreum Browser login gets its own on-demand browser runtime, route
     adapter and projection lease. Different customer profiles can start and
     stop concurrently without an application-level queue or single-slot cap;
     only operations on the same profile are serialized by a per-profile lock.
@@ -423,12 +423,11 @@ class AdvancedBrowserViewerManager:
             return False
 
     def _auth_state_path(self, profile_id: str) -> Path:
-        return self.runtime.controller.profile_dir(profile_id) / ".vitreum-advanced-auth.json"
+        return self.runtime.controller.profile_dir(profile_id) / ".vitreum-browser-auth.json"
 
     def _read_verified_platform_user_id(self, profile_id: str) -> str | None:
-        path = self._auth_state_path(profile_id)
         try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload = json.loads(self._auth_state_path(profile_id).read_text(encoding="utf-8"))
         except (FileNotFoundError, OSError, json.JSONDecodeError):
             return None
         if not isinstance(payload, dict) or payload.get("version") != 1:
@@ -892,8 +891,8 @@ class DisconnectRequest(BaseModel):
     expectedPlatformUserId: str = Field(min_length=1, max_length=256)
 
 
-app = FastAPI(title="Vitreum Advanced Browser Bridge", docs_url=None, redoc_url=None)
-_manager: AdvancedBrowserViewerManager | None = None
+app = FastAPI(title="Vitreum Browser Bridge", docs_url=None, redoc_url=None)
+_manager: VitreumBrowserViewerManager | None = None
 
 
 @app.on_event("shutdown")
@@ -917,23 +916,23 @@ def _authorize(value: str | None) -> None:
         raise HTTPException(status_code=401, detail={"code": "bridge_unauthorized"})
 
 
-def _manager_instance() -> AdvancedBrowserViewerManager:
+def _manager_instance() -> VitreumBrowserViewerManager:
     global _manager
     if _manager is not None:
         return _manager
 
-    profiles_root = Path(
-        os.getenv(
-            "VITREUM_BROWSER_PROFILES_ROOT",
-            str(STATE / "advanced-browser-profiles"),
-        )
-    ).expanduser()
-    profile_artifacts_root = Path(
-        os.getenv(
-            "VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT",
-            str(profiles_root.parent / "advanced-browser-profile-artifacts"),
-        )
-    ).expanduser()
+    profiles_root_config = os.getenv("VITREUM_BROWSER_PROFILES_ROOT", "").strip()
+    if profiles_root_config:
+        profiles_root = Path(profiles_root_config).expanduser()
+    else:
+        profiles_root = STATE / "vitreum-browser-profiles"
+
+    profile_artifacts_config = os.getenv("VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT", "").strip()
+    if profile_artifacts_config:
+        profile_artifacts_root = Path(profile_artifacts_config).expanduser()
+    else:
+        profile_artifacts_root = profiles_root.parent / "vitreum-browser-profile-artifacts"
+
     profile_key = os.getenv("VITREUM_BROWSER_PROFILE_KEY", "").strip() or None
     def runtime_factory() -> VitreumBrowserRuntime:
         return VitreumBrowserRuntime(
@@ -943,9 +942,9 @@ def _manager_instance() -> AdvancedBrowserViewerManager:
         )
 
     runtime = runtime_factory()
-    route_id = os.getenv("VITREUM_ADVANCED_ROUTE_ID", "flame_trial_premium").strip()
-    route_port = int(os.getenv("VITREUM_ADVANCED_ROUTE_PORT", "0"))
-    socks5_port = os.getenv("VITREUM_ADVANCED_SOCKS5_PORT")
+    route_id = os.getenv("VITREUM_BROWSER_ROUTE_ID", "flame_trial_premium").strip()
+    route_port = int(os.getenv("VITREUM_BROWSER_ROUTE_PORT", "0"))
+    socks5_port = os.getenv("VITREUM_BROWSER_SOCKS5_PORT")
 
     def route_factory() -> FlameRouteAdapter | LoopbackSocks5Route:
         if socks5_port is not None:
@@ -957,7 +956,7 @@ def _manager_instance() -> AdvancedBrowserViewerManager:
         "http://127.0.0.1:1812",
     ).strip()
     projection_gateway = ProjectionGateway(projection_base_url, _bridge_secret())
-    _manager = AdvancedBrowserViewerManager(
+    _manager = VitreumBrowserViewerManager(
         runtime,
         runtime_factory=runtime_factory,
         route_factory=route_factory,
@@ -976,7 +975,7 @@ def _call(action: Callable[[], Any]) -> Any:
         ) from exc
 
 
-@app.post("/v1/viewer/start")
+@app.post("/v1/browser/start")
 def start_viewer(
     request: StartRequest,
     x_vitreum_browser_bridge_secret: str | None = Header(default=None),
@@ -989,7 +988,7 @@ def start_viewer(
     )
 
 
-@app.get("/v1/viewer/{profile_id}/status")
+@app.get("/v1/browser/{profile_id}/status")
 def viewer_status(
     profile_id: str,
     expectedPlatformUserId: str,
@@ -1001,7 +1000,7 @@ def viewer_status(
     )
 
 
-@app.post("/v1/viewer/{profile_id}/stop")
+@app.post("/v1/browser/{profile_id}/stop")
 def stop_viewer(
     profile_id: str,
     x_vitreum_browser_bridge_secret: str | None = Header(default=None),
@@ -1010,7 +1009,7 @@ def stop_viewer(
     return _call(lambda: _manager_instance().stop(profile_id))
 
 
-@app.post("/v1/viewer/{profile_id}/disconnect")
+@app.post("/v1/browser/{profile_id}/disconnect")
 def disconnect_viewer(
     profile_id: str,
     request: DisconnectRequest,

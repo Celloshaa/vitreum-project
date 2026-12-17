@@ -66,7 +66,7 @@ export function ProductShell({
                 <Link
                   className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
                   onClick={() => setOpen(false)}
-                  to="/advanced"
+                  to="/instagram-coaching"
                 >
                   Instagram Coaching
                 </Link>
@@ -80,7 +80,7 @@ export function ProductShell({
               }}
               type="button"
             >
-              {logout.isPending ? "Signing out…" : "Sign out"}
+              {logout.isPending ? "Signing out…" : "Sign out of Vitreum"}
             </button>
           </nav>
         ) : null}

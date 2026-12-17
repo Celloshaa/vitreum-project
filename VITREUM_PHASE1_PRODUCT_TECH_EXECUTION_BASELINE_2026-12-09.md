@@ -111,7 +111,7 @@ Current live task authority remains the P1-02 Advanced foundation lane.
 Important current facts:
 
 - official Instagram connection uses Zernio;
-- Advanced Interaction uses a separate Vitreum-owned browser plane;
+- Instagram Coaching uses a separate Vitreum Browser plane;
 - current P1-02.11 is the active live-view authentication task;
 - P1-02.12 has current accepted evidence per latest authority;
 - P1-02.13 cross-host durable profile restore remains a separate pending gate;
@@ -523,7 +523,7 @@ Do not move Vitreum intelligence into Zernio Workflows simply because the provid
 
 ---
 
-## 11. Advanced browser plane
+## 11. Vitreum Browser plane
 
 CURRENT TECHNICAL DECISION:
 
@@ -534,13 +534,13 @@ CURRENT TECHNICAL DECISION:
 - inactive profiles are stored artifacts, not running browser processes;
 - runtime binary is replaceable behind RuntimeBackend;
 - route/network binding is separate from profile identity;
-- route applies only to the active Advanced session, not the host;
+- route applies only to the active Vitreum Browser login, not the host;
 - no anti-detect/fingerprint spoofing/randomization.
 
 Customer flow:
 
 1. official Zernio connection;
-2. optional separate Advanced authentication only if Advanced is enabled;
+2. optional separate Instagram login only when Instagram Coaching is enabled;
 3. real instagram.com page inside the customer’s durable profile;
 4. customer types credentials/OTP/challenge directly into Instagram;
 5. Vitreum verifies expected identity;
@@ -1315,7 +1315,7 @@ It conflicts with the product operating model:
 
 - Content does not require Admin.
 - Coach research does not require Content.
-- AI/RAG evaluation does not require Advanced browser completion.
+- AI/RAG evaluation does not require Vitreum Browser completion.
 - Admin deterministic conversation design can proceed while model selection is still being evaluated.
 - Measurement contract design can begin before full Content implementation.
 
@@ -1365,7 +1365,7 @@ Coordinator/dev continues the current P1-02 critical path:
 - P1-02.11 live-view auth;
 - P1-02.13 durable profile/cross-host restore;
 - P1-02.14 exact-account read-only qualification after both auth + portability are accepted;
-- **P1-02.14A — deterministic Advanced Community actuator**: reusable post-login execution service for unsupported LIKE/FOLLOW/COMMENT actions; it consumes only already-authorized typed commands, never Coach/model prose, and performs exact account/profile/route verification, deterministic execution, semantic read-back, idempotency/correlation/audit, profile checkpoint and fail-closed challenge/restriction handling;
+- **P1-02.14A — deterministic Instagram Coaching actuator**: reusable post-login execution service for unsupported LIKE/FOLLOW/COMMENT actions; it consumes only already-authorized typed commands, never Coach/model prose, and performs exact account/profile/route verification, deterministic execution, semantic read-back, idempotency/correlation/audit, profile checkpoint and fail-closed challenge/restriction handling;
 - P1-02.15 one fresh-owner-authorized live write benchmark validates that actuator;
 - P1-02.16 five-customer calibration measures its operating envelope;
 - P1-02.17 accepts/promotes the operational foundation.

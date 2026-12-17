@@ -108,9 +108,9 @@ Client-safe error responses and owner-visible diagnostics are different concerns
 
 ## 6. Session and trace management
 
-Advanced browser work must be traceable from customer action to browser session and resulting state.
+Vitreum Browser work must be traceable from customer action to the active browser runtime and resulting state.
 
-There must be one clear lifecycle owner for an Advanced browser session:
+There must be one clear lifecycle owner for a Vitreum Browser login:
 
 `requested -> interactive/authenticating -> authenticated/active -> persisted/stopped`
 
@@ -126,15 +126,17 @@ Trace identifiers/fields must exist only when a concrete consumer uses them for 
 - one durable Chrome profile per customer;
 - customer browser session should remain logged in while Instagram keeps the session valid;
 - profile state is persisted while inactive and ultimately must be restorable on another compatible runtime/server; cross-host restore remains an acceptance gate until proven;
-- current purchased/shared proxy route may serve multiple customers, but is bound only to the active Advanced browser session/profile, never host-wide;
+- current purchased/shared proxy route may serve multiple customers, but is bound only to the active Vitreum Browser login profile, never host-wide;
 - host traffic and unrelated Developer Browser work remain on native networking;
 - per-customer IP allocation is deferred until measured evidence requires it.
 
-## 8. Current second-login UX invariant
+## 8. Current Instagram Coaching login UX invariant
+
+“Instagram Coaching” is the customer-facing name of the optional Vitreum Browser Instagram login/activation surface. The retired “Advanced Interaction” label referred to the same surface and must not be confused with a second coaching product, a second Growth Coach workflow, or another coaching feature.
 
 The customer first connects Instagram officially through Zernio.
 
-For Advanced Community, the customer then authenticates separately through a short-lived interactive live view of the customer's Developer Browser session showing the **real Instagram page**.
+For Instagram Coaching, the customer authenticates separately through a short-lived interactive Vitreum Browser projection showing the **real Instagram page**.
 
 Do not build Vitreum-owned duplicate username/password/OTP forms. Do not clone/mirror Instagram HTML. Do not directly iframe Instagram itself. The customer interacts with the real `instagram.com` page in the browser live view, so future Instagram login/challenge UI changes do not require Vitreum to re-create those forms.
 
@@ -211,7 +213,7 @@ Rewrite work may proceed only inside that lock. The implementation must preserve
 - explicit backend module/state ownership;
 - one generated API contract/type source;
 - centralized frontend/backend error handling and trace correlation;
-- traceable Advanced browser-session lifecycle;
+- traceable Vitreum Browser login lifecycle;
 - framework/compiler/lint-enforced conventions that coding models cannot casually bypass;
 - low production runtime/resource overhead;
 - GitHub-hosted build/test/typecheck/package work;

@@ -413,16 +413,16 @@ Provider رسمی فعلی: **Zernio**.
 - صرفاً برای بازسازی local canonical binding نباید provider disconnect/reconnect/delete/move اجرا شود؛
 - break-glass/operator adoption از customer-facing Connect/Reconnect جداست و باید با authorization سروری محدود و audit/evidence قابل‌ردگیری انجام شود.
 
-## 6.3 Advanced Interaction Plane
+## 6.3 Instagram Coaching Plane
 
 برخی interactionها ممکن است در official API موجود، کافی یا مناسب نباشند. برای این دسته، Vitreum یک browser-session capability جدا دارد.
 
 **[DECIDED]** customer-facing flow دو اتصال جدا دارد:
 
 1. official Instagram connection از مسیر Zernio؛
-2. فقط در صورت فعال‌سازی Advanced Interaction، login دوم داخل durable browser profile مشتری.
+2. فقط در صورت فعال‌سازی Instagram Coaching، login دوم داخل durable browser profile مشتری.
 
-**[DECIDED]** runtime مربوط به Advanced plane یک **Vitreum Browser اختصاصی** است: یک runtime استاندارد Chromium-compatible تحت کنترل Vitreum با یک active runtime slot در Phase 1 و یک profile durable برای هر customer. Developer Browser دیگر runtime هدف محصول نیست. exact browser distribution یک implementation detail قابل‌تعویض پشت `RuntimeBackend` است.
+**[DECIDED]** runtime مربوط به Vitreum Browser plane یک **Vitreum Browser اختصاصی** است: یک runtime استاندارد Chromium-compatible تحت کنترل Vitreum با یک active runtime slot در Phase 1 و یک profile durable برای هر customer. Developer Browser دیگر runtime هدف محصول نیست. exact browser distribution یک implementation detail قابل‌تعویض پشت `RuntimeBackend` است.
 
 **[REQUIRED]** browser safety/normality:
 - رفتار پایهٔ مرورگر استاندارد و پایدار Chromium-compatible حفظ می‌شود؛
@@ -559,9 +559,9 @@ Current product direction می‌تواند **CapCut-class capability floor بر
 
 signed event می‌رسد، قبل از side effect verify می‌شود، account->tenant route، durable identity/dedupe/replay و correlation ایجاد می‌شود.
 
-## S04 — Enable Advanced Interaction
+## S04 — Enable Instagram Coaching
 
-Advanced Interaction یک feature/page جداست و **فقط بعد از اتصال اولیه سالم Instagram** در منوی همبرگری دیده/فعال می‌شود. Dashboard نباید Advanced را به‌عنوان card هم‌سطح اتصال اولیه نمایش دهد. زبان مشتری باید outcome-based باشد؛ مثال مناسب: **Activate Advanced Interaction**. اصطلاحاتی مثل second login، durable profile، provider، browser slot یا binding فقط implementation language هستند و نباید copy اصلی UI باشند.
+Instagram Coaching یک feature/page جداست و **فقط بعد از اتصال اولیه سالم Instagram** در منوی همبرگری دیده/فعال می‌شود. Dashboard نباید Advanced را به‌عنوان card هم‌سطح اتصال اولیه نمایش دهد. زبان مشتری باید outcome-based باشد؛ مثال مناسب: **Activate Instagram Coaching**. اصطلاحاتی مثل second login، durable profile، provider، browser slot یا binding فقط implementation language هستند و نباید copy اصلی UI باشند.
 
 ## S05 — Second Instagram login
 
@@ -632,7 +632,7 @@ system باید durable state را از model/process memory جدا نگه دا�
 | Business facts/rules | approved Business Knowledge | model memory/provider notes |
 | Official social token/session | official provider | Vitreum plaintext secret store |
 | Canonical account binding | Vitreum Social mapping validated against provider | username mutable alone |
-| Advanced browser session | durable customer browser profile | global machine browser state |
+| Vitreum Browser login | durable customer browser profile | global machine browser state |
 | Inbound provider event identity | Vitreum durable event store | process memory/log only |
 | Conversation state | future Vitreum Conversation owner | LLM chat history alone |
 | Booking/commerce truth | configured deterministic booking/commerce source | model guess |
@@ -789,7 +789,7 @@ success تنها journey نیست. design باید حداقل این حالت‌
 
 **[DECIDED]** در Phase 1، customer-facing Vitreum یک **mobile-view product** است. desktop-view یک surface یا acceptance target مستقل نیست.
 
-**[REQUIRED]** signup/login، official Instagram connect، Dashboard، Advanced Interaction و second-login UX باید mobile-first طراحی و با viewport/touch موبایل ارزیابی شوند. معیار طراحی، بهترین تجربهٔ کاربری موبایل است، نه سازگار کردن یک desktop layout با صفحهٔ کوچک.
+**[REQUIRED]** signup/login، official Instagram connect، Dashboard، Instagram Coaching و second-login UX باید mobile-first طراحی و با viewport/touch موبایل ارزیابی شوند. معیار طراحی، بهترین تجربهٔ کاربری موبایل است، نه سازگار کردن یک desktop layout با صفحهٔ کوچک.
 
 **[REQUIRED]** desktop browser می‌تواند برای توسعه/اپراتوری rendering داشته باشد، اما نباید requirement، layout target یا UX compromise جدیدی به Phase 1 تحمیل کند.
 
@@ -877,11 +877,11 @@ Executable restore/build/typecheck/test/package روی GitHub-hosted CI انجا
 
 ## 17.4 Browser runtime
 
-**[DECIDED]** Advanced browser runtime مسیر فعلی محصول، **Dedicated Vitreum Browser** است. Vitreum یک normal Chromium-compatible runtime را پشت `RuntimeBackend` کنترل می‌کند؛ customer profile/session logic runtime-independent باقی می‌ماند.
+**[DECIDED]** Vitreum Browser runtime مسیر فعلی محصول، **Dedicated Vitreum Browser** است. Vitreum یک normal Chromium-compatible runtime را پشت `RuntimeBackend` کنترل می‌کند؛ customer profile/session logic runtime-independent باقی می‌ماند.
 
 Phase 1 یک active logical runtime slot دارد و customer profileهای durable را در همان slot switch می‌کند. Browser pool، anti-detect stack، fingerprint spoofing و host-global proxy requirement فعلی نیستند. Developer Browser investigation فقط evidence تاریخی برای رد مسیر قبلیِ **customer runtime** است و dependency جاری آن مسیر نیست.
 
-**[DECIDED / SCOPE CLARIFICATION]** کنار گذاشتن Developer Browser فقط به runtime داخلی Advanced customer sessions مربوط است. Developer Browser همچنان ابزار عمومی Developer/model برای web/operator workflows است: navigation، استفاده از sessionهای مجاز و لاگین‌شده، provider/admin dashboard، گرفتن API key در صورت مجاز بودن، و سایر کارهای وب پروژه. Dedicated Vitreum Browser جایگزین Developer Browser برای این کارهای عمومی نیست.
+**[DECIDED / SCOPE CLARIFICATION]** کنار گذاشتن Developer Browser فقط به runtime داخلی Vitreum Browser logins مربوط است. Developer Browser همچنان ابزار عمومی Developer/model برای web/operator workflows است: navigation، استفاده از sessionهای مجاز و لاگین‌شده، provider/admin dashboard، گرفتن API key در صورت مجاز بودن، و سایر کارهای وب پروژه. Dedicated Vitreum Browser جایگزین Developer Browser برای این کارهای عمومی نیست.
 
 ---
 
@@ -920,7 +920,7 @@ Phase 1 یک active logical runtime slot دارد و customer profileهای dura
 - real-page interactive viewer over the one active Dedicated Vitreum Browser slot, with official Zernio username as expected-identity authority and wrong-account fail-closed behavior؛
 - durable same-storage Chrome profile persistence: cookies/localStorage/IndexedDB/session state survive viewer/runtime stop/start because the profile directory is retained؛
 - cross-host/server-independent profile restore remains pending P1-02.13 and must not be overclaimed؛
-- generic `AdvancedBrowserSession` route lifecycle with loopback-only binding, fail-closed teardown and profile-directory persistence/switching tests؛
+- generic `VitreumBrowserSession` route lifecycle with loopback-only binding, fail-closed teardown and profile-directory persistence/switching tests؛
 - reusable Flame local-route lifecycle using synchronized `flame_trial_premium` recoverable/encrypted route sources؛
 - dev/main delivery policy.
 
@@ -1224,8 +1224,8 @@ provider-specific capability/operating reference؛ زیر product semantics.
 - **Instagram/Social Account:** هویت اجتماعی کسب‌وکار نزد پلتفرم؛ مستقل از Vitreum user.
 - **Zernio Profile:** container/provider concept برای connection/operations؛ معادل tenant نیست.
 - **Official Social Connection:** provider authorization + canonical Vitreum binding؛ مستقل از Advanced second login.
-- **Advanced Interaction:** capability family برای interactionهایی که از customer browser session استفاده می‌کنند؛ definition/action set نهایی هنوز OPEN است.
-- **Account Operating Plane:** ترکیب official provider plane و Advanced plane برای عملیات مجاز حساب.
+- **Instagram Coaching:** capability family برای interactionهایی که از customer browser session استفاده می‌کنند؛ definition/action set نهایی هنوز OPEN است.
+- **Account Operating Plane:** ترکیب official provider plane و Vitreum Browser plane برای عملیات مجاز حساب.
 - **Business Truth / Business Knowledge:** facts/rules تأییدشدهٔ کسب‌وکار؛ model output به‌تنهایی truth نیست.
 - **Hypothesis:** گزارهٔ قابل‌آزمون؛ نه fact.
 - **Directive / Proposed Directive:** پیشنهاد scoped برای اقدام؛ برابر authorization نیست.
@@ -1336,8 +1336,8 @@ provider-specific capability/operating reference؛ زیر product semantics.
 
 - explicit owner UX decision: Phase-1 website access is a real pre-provisioned **username + password** login for Vitreum; website credentials are distinct from Instagram credentials and public signup remains out of scope for this checkpoint؛
 - after login, the primary customer experience is a centered **Connect your Instagram account** onboarding; customer-facing copy must hide provider names, APIs, profile/account ids, bindings and other implementation terminology؛
-- after the initial Instagram connection succeeds, the hamburger menu becomes the discovery surface for the separate **Advanced Interaction** page; Advanced must not appear as a peer dashboard card or be available before the initial connection is healthy؛
-- Advanced Interaction copy must be outcome/business oriented (for example **Activate Advanced Interaction**) while preserving the existing safe real-Instagram viewer transport behind the UI؛
+- after the initial Instagram connection succeeds, the hamburger menu becomes the discovery surface for the separate **Instagram Coaching** page; Advanced must not appear as a peer dashboard card or be available before the initial connection is healthy؛
+- Instagram Coaching copy must be outcome/business oriented (for example **Activate Instagram Coaching**) while preserving the existing safe real-Instagram viewer transport behind the UI؛
 - live first-connect diagnosis on Development proved that the current third-account failure is the test provider entitlement limit (`social.provider_billing_required`), not a general callback/provider outage; customer UI must translate that into an actionable Instagram-connection message without naming the provider.
 
 ## 1.1.8 — 2026-12-05
@@ -1350,10 +1350,10 @@ provider-specific capability/operating reference؛ زیر product semantics.
 ## 1.1.7 — 2026-12-05
 
 - explicit owner product decision: Phase 1 customer-facing Vitreum is **mobile-view only**; desktop-view is not a Phase-1 UX/design/acceptance target؛
-- mobile-first quality requirement added for signup/login, official connect, Dashboard, Advanced Interaction and second-login journeys; current second-login implementation is a working baseline that must be reassessed after live Development deployment before real Instagram acceptance؛
+- mobile-first quality requirement added for signup/login, official connect, Dashboard, Instagram Coaching and second-login journeys; current second-login implementation is a working baseline that must be reassessed after live Development deployment before real Instagram acceptance؛
 - owner changed acceptance order so P1-02.12 Development deployment precedes final P1-02.11 real second-login acceptance; task graph was updated accordingly؛
 - current deployment gap was confirmed: `vitreum-dev.7x0.ir` still served the legacy uvicorn/Zernio runtime on origin port 8787, while the modern .NET/React product had only component/browser and hosted-CI evidence؛
-- canonical artifact path was extended to a self-contained Linux x64 backend, exact static frontend, packaged Advanced browser runtime, portable PostgreSQL 15 Debian-12 runtime, target Caddy config, activation helper and runtime manifest; the deployment server must not restore/build/test/package source؛
+- canonical artifact path was extended to a self-contained Linux x64 backend, exact static frontend, packaged Vitreum Browser runtime, portable PostgreSQL 15 Debian-12 runtime, target Caddy config, activation helper and runtime manifest; the deployment server must not restore/build/test/package source؛
 - Development runtime state is isolated under `/var/lib/developer/runtime/vitreum-development`; Product/Developer infrastructure ports remain separate and Production remains governed by `main` after Development acceptance.
 
 ## 1.1.6 — 2026-12-05

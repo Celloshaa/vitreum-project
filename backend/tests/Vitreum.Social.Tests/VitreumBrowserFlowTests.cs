@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp;
@@ -12,16 +11,16 @@ using Xunit;
 namespace Vitreum.Social.Tests;
 
 [DependsOn(typeof(SocialTestModule))]
-public sealed class AdvancedSocialTestModule : AbpModule
+public sealed class VitreumBrowserTestModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         context.Services.Replace(
-            ServiceDescriptor.Singleton<IAdvancedBrowserBridge, FakeAdvancedBrowserBridge>());
+            ServiceDescriptor.Singleton<IVitreumBrowserBridge, FakeVitreumBrowserBridge>());
     }
 }
 
-internal sealed class FakeAdvancedBrowserBridge : IAdvancedBrowserBridge
+internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
 {
     internal string? StartedProfileId { get; private set; }
 
@@ -31,18 +30,16 @@ internal sealed class FakeAdvancedBrowserBridge : IAdvancedBrowserBridge
 
     internal string? StatusExpectedPlatformUserId { get; private set; }
 
-    internal AdvancedViewerInput? LastInput { get; private set; }
-
     internal int StopCalls { get; private set; }
 
     internal int DisconnectCalls { get; private set; }
 
     internal string? DisconnectExpectedPlatformUserId { get; private set; }
 
-    internal AdvancedBrowserBridgeStatus Current { get; set; } =
+    internal VitreumBrowserBridgeStatus Current { get; set; } =
         new("not_started", false, false, null);
 
-    public Task<AdvancedBrowserBridgeStatus> StartAsync(
+    public Task<VitreumBrowserBridgeStatus> StartAsync(
         string profileId,
         string expectedUsername,
         string expectedPlatformUserId,
@@ -55,7 +52,7 @@ internal sealed class FakeAdvancedBrowserBridge : IAdvancedBrowserBridge
         return Task.FromResult(Current);
     }
 
-    public Task<AdvancedBrowserBridgeStatus> GetStatusAsync(
+    public Task<VitreumBrowserBridgeStatus> GetStatusAsync(
         string profileId,
         string expectedPlatformUserId,
         CancellationToken cancellationToken = default)
@@ -64,32 +61,7 @@ internal sealed class FakeAdvancedBrowserBridge : IAdvancedBrowserBridge
         return Task.FromResult(Current);
     }
 
-    public Task<byte[]> GetFrameAsync(
-        string profileId,
-        CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(Encoding.UTF8.GetBytes("viewer-frame"));
-    }
-
-    public async Task CopyStreamAsync(
-        string profileId,
-        Stream destination,
-        CancellationToken cancellationToken = default)
-    {
-        var bytes = Encoding.UTF8.GetBytes("viewer-stream");
-        await destination.WriteAsync(bytes, cancellationToken);
-    }
-
-    public Task<AdvancedBrowserBridgeStatus> SendInputAsync(
-        string profileId,
-        AdvancedViewerInput input,
-        CancellationToken cancellationToken = default)
-    {
-        LastInput = input;
-        return Task.FromResult(Current);
-    }
-
-    public Task<AdvancedBrowserBridgeStatus> StopAsync(
+    public Task<VitreumBrowserBridgeStatus> StopAsync(
         string profileId,
         CancellationToken cancellationToken = default)
     {
@@ -98,7 +70,7 @@ internal sealed class FakeAdvancedBrowserBridge : IAdvancedBrowserBridge
         return Task.FromResult(Current);
     }
 
-    public Task<AdvancedBrowserBridgeStatus> DisconnectAsync(
+    public Task<VitreumBrowserBridgeStatus> DisconnectAsync(
         string profileId,
         string expectedPlatformUserId,
         CancellationToken cancellationToken = default)
@@ -111,7 +83,7 @@ internal sealed class FakeAdvancedBrowserBridge : IAdvancedBrowserBridge
 }
 
 [Collection("Social integration")]
-public sealed class AdvancedBrowserFlowTests : AbpIntegratedTest<AdvancedSocialTestModule>
+public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTestModule>
 {
     protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
     {
@@ -125,11 +97,11 @@ public sealed class AdvancedBrowserFlowTests : AbpIntegratedTest<AdvancedSocialT
         var principal = await CreateConnectedPrincipalAsync(
             "vitreum_expected",
             cancellationToken);
-        var advanced = GetRequiredService<IAdvancedBrowserService>();
-        var bridge = Assert.IsType<FakeAdvancedBrowserBridge>(
-            GetRequiredService<IAdvancedBrowserBridge>());
+        var browser = GetRequiredService<IVitreumBrowserService>();
+        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
+            GetRequiredService<IVitreumBrowserBridge>());
 
-        var status = await advanced.StartAsync(principal, cancellationToken);
+        var status = await browser.StartAsync(principal, cancellationToken);
 
         Assert.Equal("reauth_required", status.State);
         Assert.True(status.ViewerActive);
@@ -146,46 +118,33 @@ public sealed class AdvancedBrowserFlowTests : AbpIntegratedTest<AdvancedSocialT
         var cancellationToken = TestContext.Current.CancellationToken;
         var identity = GetRequiredService<VitreumIdentityService>();
         var principal = await identity.CreateUserAsync(cancellationToken);
-        var advanced = GetRequiredService<IAdvancedBrowserService>();
+        var browser = GetRequiredService<IVitreumBrowserService>();
 
         var exception = await Assert.ThrowsAsync<BusinessException>(
-            () => advanced.StartAsync(principal, cancellationToken));
+            () => browser.StartAsync(principal, cancellationToken));
 
-        Assert.Equal("social.advanced_official_required", exception.Code);
+        Assert.Equal("social.vitreum_browser_official_required", exception.Code);
     }
 
     [Fact]
-    public async Task ViewerStateFrameInputAndStopStayBehindTheSameBridge()
+    public async Task ViewerStatusAndStopStayBehindTheSameBridge()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var principal = await CreateConnectedPrincipalAsync(
             "vitreum_expected",
             cancellationToken);
-        var advanced = GetRequiredService<IAdvancedBrowserService>();
-        var bridge = Assert.IsType<FakeAdvancedBrowserBridge>(
-            GetRequiredService<IAdvancedBrowserBridge>());
+        var browser = GetRequiredService<IVitreumBrowserService>();
+        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
+            GetRequiredService<IVitreumBrowserBridge>());
 
-        await advanced.StartAsync(principal, cancellationToken);
+        await browser.StartAsync(principal, cancellationToken);
         bridge.Current = new("challenge_required", true, true, "vitreum_expected");
 
-        var status = await advanced.GetStatusAsync(principal, cancellationToken);
-        var frame = await advanced.GetFrameAsync(principal, cancellationToken);
-        await using var streamed = new MemoryStream();
-        await advanced.StreamFramesAsync(principal, streamed, cancellationToken);
-        var input = new AdvancedViewerInput(
-            "key",
-            "down",
-            Key: "a",
-            Code: "KeyA",
-            Text: "a");
-        await advanced.SendInputAsync(principal, input, cancellationToken);
-        var stopped = await advanced.StopAsync(principal, cancellationToken);
+        var status = await browser.GetStatusAsync(principal, cancellationToken);
+        var stopped = await browser.StopAsync(principal, cancellationToken);
 
         Assert.Equal("challenge_required", status.State);
         Assert.Equal(bridge.ExpectedPlatformUserId, bridge.StatusExpectedPlatformUserId);
-        Assert.Equal("viewer-frame", Encoding.UTF8.GetString(frame));
-        Assert.Equal("viewer-stream", Encoding.UTF8.GetString(streamed.ToArray()));
-        Assert.Equal(input, bridge.LastInput);
         Assert.Equal(1, bridge.StopCalls);
         Assert.Equal("closed", stopped.State);
         Assert.False(stopped.ViewerActive);
@@ -198,12 +157,12 @@ public sealed class AdvancedBrowserFlowTests : AbpIntegratedTest<AdvancedSocialT
         var principal = await CreateConnectedPrincipalAsync(
             "vitreum_expected",
             cancellationToken);
-        var advanced = GetRequiredService<IAdvancedBrowserService>();
-        var bridge = Assert.IsType<FakeAdvancedBrowserBridge>(
-            GetRequiredService<IAdvancedBrowserBridge>());
+        var browser = GetRequiredService<IVitreumBrowserService>();
+        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
+            GetRequiredService<IVitreumBrowserBridge>());
 
-        await advanced.StartAsync(principal, cancellationToken);
-        var disconnected = await advanced.DisconnectAsync(principal, cancellationToken);
+        await browser.StartAsync(principal, cancellationToken);
+        var disconnected = await browser.DisconnectAsync(principal, cancellationToken);
 
         Assert.Equal(1, bridge.DisconnectCalls);
         Assert.Equal(bridge.ExpectedPlatformUserId, bridge.DisconnectExpectedPlatformUserId);
@@ -218,18 +177,18 @@ public sealed class AdvancedBrowserFlowTests : AbpIntegratedTest<AdvancedSocialT
         var cancellationToken = TestContext.Current.CancellationToken;
         var identity = GetRequiredService<VitreumIdentityService>();
         var principal = await identity.CreateUserAsync(cancellationToken);
-        var advanced = GetRequiredService<IAdvancedBrowserService>();
+        var browser = GetRequiredService<IVitreumBrowserService>();
 
         var exception = await Assert.ThrowsAsync<BusinessException>(
-            () => advanced.DisconnectAsync(principal, cancellationToken));
+            () => browser.DisconnectAsync(principal, cancellationToken));
 
-        Assert.Equal("social.advanced_official_required", exception.Code);
+        Assert.Equal("social.vitreum_browser_official_required", exception.Code);
     }
 
     [Fact]
-    public void ViewerApiHasNoCredentialFieldsAndDisablesAuditing()
+    public void ViewerStatusHasNoCredentialFieldsAndDisablesAuditing()
     {
-        var names = typeof(AdvancedViewerInput)
+        var names = typeof(VitreumBrowserStatus)
             .GetProperties()
             .Select(property => property.Name)
             .ToArray();
@@ -241,7 +200,7 @@ public sealed class AdvancedBrowserFlowTests : AbpIntegratedTest<AdvancedSocialT
             name.Contains("challenge", StringComparison.OrdinalIgnoreCase));
 
         Assert.NotEmpty(
-            typeof(AdvancedBrowserController)
+            typeof(VitreumBrowserController)
                 .GetCustomAttributes(typeof(DisableAuditingAttribute), inherit: true));
     }
 

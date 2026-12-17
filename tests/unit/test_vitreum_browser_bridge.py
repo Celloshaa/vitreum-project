@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 POC = ROOT / "poc" / "instagram_connection"
 sys.path.insert(0, str(POC))
 
-from advanced_browser_bridge import AdvancedBrowserViewerManager  # noqa: E402
+from vitreum_browser_bridge import VitreumBrowserViewerManager  # noqa: E402
 
 
 class FakeController:
@@ -64,7 +64,7 @@ class FakeProjectionGateway:
     def start(self, debugging_port: int, target_id: str) -> str:
         self.start_calls.append((debugging_port, target_id))
         index = len(self.start_calls)
-        return "/advanced-projection/test-lease" if index == 1 else f"/advanced-projection/test-lease-{index}"
+        return "/vitreum-browser-projection/test-lease" if index == 1 else f"/vitreum-browser-projection/test-lease-{index}"
 
     def stop(self, projection_path: str | None = None) -> None:
         self.stop_calls += 1
@@ -135,14 +135,14 @@ class FakeCdp:
         self.session = False
 
 
-class AdvancedBrowserBridgeTests(unittest.TestCase):
+class VitreumBrowserBridgeTests(unittest.TestCase):
     def manager(self, cdp: FakeCdp):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         runtime = FakeRuntime(Path(temp.name))
         route = object()
         projection = FakeProjectionGateway()
-        manager = AdvancedBrowserViewerManager(
+        manager = VitreumBrowserViewerManager(
             runtime,
             route_factory=lambda: route,
             cdp_factory=lambda _port: cdp,
@@ -171,7 +171,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
             routes.append(route)
             return route
 
-        manager = AdvancedBrowserViewerManager(
+        manager = VitreumBrowserViewerManager(
             runtime_factory=runtime_factory,
             route_factory=route_factory,
             cdp_factory=lambda _port: cdp_by_start.pop(0),
@@ -192,7 +192,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(1, len(cdp_a.navigate_calls))
         self.assertEqual(1, cdp_a.ready_calls)
         self.assertEqual([(9222, "target-1")], projection.start_calls)
-        self.assertEqual("/advanced-projection/test-lease", state["projectionPath"])
+        self.assertEqual("/vitreum-browser-projection/test-lease", state["projectionPath"])
         self.assertEqual(["https://www.instagram.com/"], cdp_a.navigate_calls)
 
         second = manager.start("tenant-b", "other_account", "platform-other")
@@ -209,7 +209,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
             [(9222, "target-1"), (9222, "target-1")],
             projection.start_calls,
         )
-        self.assertEqual("/advanced-projection/test-lease-2", second["projectionPath"])
+        self.assertEqual("/vitreum-browser-projection/test-lease-2", second["projectionPath"])
         self.assertEqual(0, runtime_a.stop_calls)
         self.assertEqual(0, runtime_b.stop_calls)
 
@@ -217,7 +217,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertEqual("closed", stopped_a["state"])
         self.assertEqual(1, runtime_a.stop_calls)
         self.assertEqual(0, runtime_b.stop_calls)
-        self.assertEqual(["/advanced-projection/test-lease"], projection.stop_paths)
+        self.assertEqual(["/vitreum-browser-projection/test-lease"], projection.stop_paths)
         active_b = manager.status("tenant-b", "platform-other")
         self.assertEqual("reauth_required", active_b["state"])
         self.assertTrue(active_b["viewerActive"])
@@ -226,7 +226,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertEqual("closed", stopped_b["state"])
         self.assertEqual(1, runtime_b.stop_calls)
         self.assertEqual(
-            ["/advanced-projection/test-lease", "/advanced-projection/test-lease-2"],
+            ["/vitreum-browser-projection/test-lease", "/vitreum-browser-projection/test-lease-2"],
             projection.stop_paths,
         )
 
@@ -257,7 +257,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertIsNone(state["projectionPath"])
         self.assertTrue(state["profileStored"])
         self.assertEqual(1, projection.stop_calls)
-        self.assertEqual(["/advanced-projection/test-lease"], projection.stop_paths)
+        self.assertEqual(["/vitreum-browser-projection/test-lease"], projection.stop_paths)
         self.assertEqual(1, runtime.stop_calls)
         self.assertFalse(runtime.session.active)
         self.assertEqual(["tenant-a"], runtime.controller.checkpoint_calls)
@@ -297,7 +297,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         first_cdp = FakeCdp(session=True, authenticated_username="expected_account")
         first_runtime = FakeRuntime(root)
         first_projection = FakeProjectionGateway()
-        first_manager = AdvancedBrowserViewerManager(
+        first_manager = VitreumBrowserViewerManager(
             first_runtime,
             route_factory=object,
             cdp_factory=lambda _port: first_cdp,
@@ -314,7 +314,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
 
         restarted_projection = FakeProjectionGateway()
         restarted_runtime = FakeRuntime(root)
-        restarted_manager = AdvancedBrowserViewerManager(
+        restarted_manager = VitreumBrowserViewerManager(
             restarted_runtime,
             route_factory=lambda: object(),
             cdp_factory=lambda _port: FakeCdp(session=True, authenticated_username="expected_account"),
@@ -456,7 +456,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         started = manager.start("tenant-a", "expected_account", "platform-expected")
         self.assertEqual("authenticated", started["state"])
         profile_dir = runtime.controller.profile_dir("tenant-a")
-        marker = profile_dir / ".vitreum-advanced-auth.json"
+        marker = profile_dir / ".vitreum-browser-auth.json"
         self.assertTrue(marker.is_file())
         activations_before = len(runtime.session.activations)
 

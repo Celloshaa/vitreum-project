@@ -13,11 +13,11 @@ from .runtime import (
     VitreumBrowserRuntimeError,
     resolve_chromium_executable,
 )
-from .session import AdvancedBrowserSession, AdvancedBrowserState, RouteAdapter
+from .session import VitreumBrowserSession, VitreumBrowserState, RouteAdapter
 
 __all__ = [
-    "AdvancedBrowserSession",
-    "AdvancedBrowserState",
+    "VitreumBrowserSession",
+    "VitreumBrowserState",
     "BrowserControlError",
     "BrowserState",
     "ChromeController",

@@ -35,7 +35,7 @@ class FlameRouteAdapter:
     ) -> None:
         self.route_id = route_id
         if bundle is None:
-            configured_bundle = os.getenv("VITREUM_ADVANCED_ROUTE_BUNDLE", "").strip()
+            configured_bundle = os.getenv("VITREUM_BROWSER_ROUTE_BUNDLE", "").strip()
             bundle = Path(configured_bundle).expanduser() if configured_bundle else DEFAULT_BUNDLE
         self.bundle = Path(bundle)
         self.state = state

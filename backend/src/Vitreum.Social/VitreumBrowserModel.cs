@@ -1,0 +1,22 @@
+namespace Vitreum.Social;
+
+public sealed record VitreumBrowserStatus(
+    string State,
+    bool ViewerActive,
+    bool ProfileStored,
+    string? ProjectionPath = null);
+
+internal sealed record VitreumBrowserBridgeStatus(
+    string State,
+    bool ViewerActive,
+    bool ProfileStored,
+    string? ExpectedUsername,
+    string? ProjectionPath = null);
+
+internal sealed record VitreumBrowserBridgeStart(
+    string ProfileId,
+    string ExpectedUsername,
+    string ExpectedPlatformUserId);
+
+internal sealed record VitreumBrowserBridgeDisconnect(
+    string ExpectedPlatformUserId);

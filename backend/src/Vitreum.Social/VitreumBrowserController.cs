@@ -7,25 +7,25 @@ using Vitreum.Identity;
 namespace Vitreum.Social;
 
 [DisableAuditing]
-[Route("api/social/advanced/viewer")]
-public sealed class AdvancedBrowserController : AbpControllerBase
+[Route("api/social/vitreum-browser/viewer")]
+public sealed class VitreumBrowserController : AbpControllerBase
 {
-    private readonly IAdvancedBrowserService _advanced;
+    private readonly IVitreumBrowserService _browser;
     private readonly VitreumRequestSession _requestSession;
-    private readonly AdvancedProjectionLease _projectionLease;
+    private readonly VitreumBrowserProjectionLease _projectionLease;
 
-    public AdvancedBrowserController(
-        IAdvancedBrowserService advanced,
+    public VitreumBrowserController(
+        IVitreumBrowserService browser,
         VitreumRequestSession requestSession,
-        AdvancedProjectionLease projectionLease)
+        VitreumBrowserProjectionLease projectionLease)
     {
-        _advanced = advanced;
+        _browser = browser;
         _requestSession = requestSession;
         _projectionLease = projectionLease;
     }
 
     [HttpGet("status")]
-    public async Task<ActionResult<AdvancedViewerStatus>> GetStatus(
+    public async Task<ActionResult<VitreumBrowserStatus>> GetStatus(
         CancellationToken cancellationToken)
     {
         var principal = await ResolvePrincipalAsync(cancellationToken);
@@ -35,7 +35,7 @@ public sealed class AdvancedBrowserController : AbpControllerBase
         }
 
         Response.Headers.CacheControl = "no-store";
-        var status = await _advanced.GetStatusAsync(principal.Value, cancellationToken);
+        var status = await _browser.GetStatusAsync(principal.Value, cancellationToken);
         if (status.ProjectionPath is { } path &&
             !_projectionLease.Authorize(principal.Value, VitreumRequestSession.ReadSessionId(Request)!.Value, path))
         {
@@ -45,7 +45,7 @@ public sealed class AdvancedBrowserController : AbpControllerBase
     }
 
     [HttpPost("start")]
-    public async Task<ActionResult<AdvancedViewerStatus>> Start(
+    public async Task<ActionResult<VitreumBrowserStatus>> Start(
         CancellationToken cancellationToken)
     {
         var principal = await ResolvePrincipalAsync(cancellationToken);
@@ -56,7 +56,7 @@ public sealed class AdvancedBrowserController : AbpControllerBase
 
         Response.Headers.CacheControl = "no-store";
         var sessionId = VitreumRequestSession.ReadSessionId(Request)!.Value;
-        var status = await _advanced.StartAsync(principal.Value, cancellationToken);
+        var status = await _browser.StartAsync(principal.Value, cancellationToken);
         if (status.ProjectionPath is { } path && !_projectionLease.Bind(principal.Value, sessionId, path))
         {
             return StatusCode(StatusCodes.Status403Forbidden);
@@ -65,7 +65,7 @@ public sealed class AdvancedBrowserController : AbpControllerBase
     }
 
     [HttpPost("stop")]
-    public async Task<ActionResult<AdvancedViewerStatus>> Stop(
+    public async Task<ActionResult<VitreumBrowserStatus>> Stop(
         CancellationToken cancellationToken)
     {
         var principal = await ResolvePrincipalAsync(cancellationToken);
@@ -80,13 +80,13 @@ public sealed class AdvancedBrowserController : AbpControllerBase
         {
             return StatusCode(StatusCodes.Status403Forbidden);
         }
-        var status = await _advanced.StopAsync(principal.Value, cancellationToken);
+        var status = await _browser.StopAsync(principal.Value, cancellationToken);
         _projectionLease.Revoke(principal.Value, sessionId);
         return status;
     }
 
     [HttpPost("disconnect")]
-    public async Task<ActionResult<AdvancedViewerStatus>> Disconnect(
+    public async Task<ActionResult<VitreumBrowserStatus>> Disconnect(
         CancellationToken cancellationToken)
     {
         var principal = await ResolvePrincipalAsync(cancellationToken);
@@ -101,7 +101,7 @@ public sealed class AdvancedBrowserController : AbpControllerBase
         {
             return StatusCode(StatusCodes.Status403Forbidden);
         }
-        var status = await _advanced.DisconnectAsync(principal.Value, cancellationToken);
+        var status = await _browser.DisconnectAsync(principal.Value, cancellationToken);
         _projectionLease.Revoke(principal.Value, sessionId);
         return status;
     }

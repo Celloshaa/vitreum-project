@@ -5,10 +5,10 @@
     "version": "v1"
   },
   "paths": {
-    "/api/social/advanced/viewer/status": {
+    "/api/social/vitreum-browser/viewer/status": {
       "get": {
         "tags": [
-          "AdvancedBrowser"
+          "VitreumBrowser"
         ],
         "responses": {
           "200": {
@@ -16,17 +16,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               }
             }
@@ -34,10 +34,10 @@
         }
       }
     },
-    "/api/social/advanced/viewer/start": {
+    "/api/social/vitreum-browser/viewer/start": {
       "post": {
         "tags": [
-          "AdvancedBrowser"
+          "VitreumBrowser"
         ],
         "responses": {
           "200": {
@@ -45,17 +45,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               }
             }
@@ -63,10 +63,10 @@
         }
       }
     },
-    "/api/social/advanced/viewer/stop": {
+    "/api/social/vitreum-browser/viewer/stop": {
       "post": {
         "tags": [
-          "AdvancedBrowser"
+          "VitreumBrowser"
         ],
         "responses": {
           "200": {
@@ -74,17 +74,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               }
             }
@@ -92,10 +92,10 @@
         }
       }
     },
-    "/api/social/advanced/viewer/disconnect": {
+    "/api/social/vitreum-browser/viewer/disconnect": {
       "post": {
         "tags": [
-          "AdvancedBrowser"
+          "VitreumBrowser"
         ],
         "responses": {
           "200": {
@@ -103,17 +103,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               }
             }
@@ -9836,7 +9836,7 @@
         },
         "additionalProperties": false
       },
-      "Vitreum.Social.AdvancedViewerStatus": {
+      "Vitreum.Social.VitreumBrowserStatus": {
         "type": "object",
         "properties": {
           "state": {
@@ -11578,7 +11578,7 @@
   },
   "tags": [
     {
-      "name": "AdvancedBrowser"
+      "name": "VitreumBrowser"
     },
     {
       "name": "GoogleAuth"

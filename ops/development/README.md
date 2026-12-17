@@ -23,7 +23,7 @@ The GitHub-hosted canonical artifact contains:
 
 - `backend/`: self-contained Linux x64 Vitreum.Host publish;
 - `frontend/`: exact static React build;
-- `runtime/`: packaged Advanced browser bridge/product-owned browser runtime source;
+- `runtime/`: packaged Vitreum Browser bridge, projection runtime and product-owned browser runtime source;
 - `postgres/root/`: portable PostgreSQL 15 Debian 12 runtime;
 - `deployment/`: this target runtime configuration;
 - `manifest.json`: exact Git SHA and runtime-contract metadata.

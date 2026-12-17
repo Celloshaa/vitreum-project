@@ -55,7 +55,7 @@ if ! flock -n 9; then
 fi
 rm -f "$READY_FILE"
 
-for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$WORKERS_AI_TOKEN_FILE"   "$WORKERS_AI_CONFIG_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
+for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/vitreum_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$WORKERS_AI_TOKEN_FILE"   "$WORKERS_AI_CONFIG_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
   test -e "$required" || { echo "missing runtime dependency: $required" >&2; exit 66; }
 done
 for required in "$NODE_BIN" "$NODE_LIBRARY_ROOT/libatomic.so.1" "$PROJECTION_SERVER" "$PROJECTION_ASSET_ROOT/viewer.js" "$PROJECTION_ASSET_ROOT/viewer.css" "$PROJECTION_ASSET_ROOT/media-worker.js" "$PROJECTION_ASSET_ROOT/audio-worklet.js"; do
@@ -199,9 +199,9 @@ export VITREUM_BROWSER_BRIDGE_HOST=127.0.0.1
 export VITREUM_BROWSER_BRIDGE_PORT=1811
 export VITREUM_BROWSER_PROFILES_ROOT="$PROFILES_ROOT"
 export VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT="$PROFILE_ARTIFACTS_ROOT"
-export VITREUM_ADVANCED_ROUTE_ID=flame_trial_premium
-export VITREUM_ADVANCED_ROUTE_BUNDLE="$ROUTE_BUNDLE_FILE"
-export VITREUM_ADVANCED_ROUTE_PORT=0
+export VITREUM_BROWSER_ROUTE_ID=flame_trial_premium
+export VITREUM_BROWSER_ROUTE_BUNDLE="$ROUTE_BUNDLE_FILE"
+export VITREUM_BROWSER_ROUTE_PORT=0
 export PYTHONPATH="$RELEASE_ROOT/runtime/src:$RELEASE_ROOT/runtime/poc/instagram_connection:$RELEASE_ROOT/runtime/poc/zernio_connection"
 export PYTHONUNBUFFERED=1
 
@@ -223,7 +223,7 @@ for _ in {1..60}; do
 done
 curl --fail --silent --max-time 2 http://127.0.0.1:1812/health >/dev/null
 
-setsid "$PYTHON_BIN" "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   >"$LOG_DIR/browser-bridge.log" 2>&1 &
+setsid "$PYTHON_BIN" "$RELEASE_ROOT/runtime/poc/instagram_connection/vitreum_browser_bridge.py"   >"$LOG_DIR/browser-bridge.log" 2>&1 &
 bridge_pid=$!
 
 for _ in {1..60}; do

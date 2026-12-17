@@ -136,7 +136,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Instagram is connected")).toBeInTheDocument();
     expect(screen.getByText("@vitreum_test")).toBeInTheDocument();
     expect(screen.queryByText(/Zernio|provider|durable browser|second login/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Disconnect account" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Disconnect Instagram account" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     expect(screen.getByRole("link", { name: "Instagram Coaching" })).toBeInTheDocument();

@@ -5,7 +5,7 @@ import { InstagramInvitations } from "./InstagramInvitations";
 const calls = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), create: vi.fn(), revoke: vi.fn() }));
 vi.mock("@/api/instagramAccountHealth", () => ({ listInstagramInvitations: calls.list, getInstagramInvitation: calls.get, createInstagramInvitation: calls.create, revokeInstagramInvitation: calls.revoke }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
-it("creates, inspects, paginates and revokes official invitations without starting Second Login", async () => {
+it("creates, inspects, paginates and revokes official invitations without activating Instagram Coaching", async () => {
   calls.list.mockResolvedValue({ items: [{ id: "invite", status: "pending", expiresAt: "2026-12-20" }], nextCursor: "next", hasMore: true });
   calls.get.mockResolvedValue({ id: "invite", status: "pending", inviteUrl: "https://zernio.com/invite/fictional" });
   calls.create.mockResolvedValue({ id: "invite", state: "succeeded" });

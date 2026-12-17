@@ -1,32 +1,11 @@
 import { Link, Navigate } from "react-router";
 
+import { googleAuthErrorMessage } from "@/api/errors";
 import { useSession } from "@/api/queries";
 import { LoadingScreen } from "@/shared/LoadingState";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
 import { readSessionState } from "./sessionState";
-
-function authMessage(sessionError: unknown) {
-  const code = new URLSearchParams(window.location.search).get("auth_error");
-
-  if (code === "google_not_configured") {
-    return "Google sign-in is not available yet.";
-  }
-
-  if (code === "google_denied") {
-    return "Google sign-in was canceled.";
-  }
-
-  if (code) {
-    return "We couldn’t sign you in with Google. Please try again.";
-  }
-
-  if (sessionError) {
-    return "We couldn’t check your login. Please try again.";
-  }
-
-  return null;
-}
 
 export default function EntryPage() {
   const session = useSession();
@@ -40,7 +19,10 @@ export default function EntryPage() {
     return <Navigate replace to="/dashboard" />;
   }
 
-  const message = authMessage(session.error);
+  const message = googleAuthErrorMessage(
+    new URLSearchParams(window.location.search).get("auth_error"),
+    session.error
+  );
 
   return (
     <main className="mx-auto grid min-h-screen w-full max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">

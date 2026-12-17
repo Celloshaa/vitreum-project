@@ -1,23 +1,37 @@
 import { Chip } from "@heroui/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
+import { getErrorMessage } from "@/api/errors";
 import {
-  useAdvancedViewerStatus,
-  useDisconnectAdvancedViewer,
+  useDisconnectVitreumBrowser,
   useInstagramStatus,
   useSession,
-  useStartAdvancedViewer,
-  useStopAdvancedViewer
+  useStartVitreumBrowser,
+  useStopVitreumBrowser,
+  useVitreumBrowserStatus
 } from "@/api/queries";
 import { signedInInstagramGate } from "@/features/session/routeState";
 import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
-import { LoadingScreen } from "@/shared/LoadingState";
+import {
+  selectCoachingActivationPending,
+  selectCoachingBeginActivation,
+  selectCoachingDismissSuccess,
+  selectCoachingHandoffReady,
+  selectCoachingMarkHandoffReady,
+  selectCoachingSuccessDismissed,
+  useAppStore
+} from "@/shared/appStore";
+import {
+  FullPageLoading,
+  LoadingScreen,
+  LoadingStatus,
+  TopProgressBar
+} from "@/shared/LoadingState";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
-const activationHandoffKey = "vitreum:advanced:activation-pending";
 const viewerCloseDelayMs = 650;
 const successAutoDismissMs = 3200;
 
@@ -30,14 +44,14 @@ function viewerMessage(state: string | null | undefined) {
     case "challenge_required":
       return "Instagram needs an extra verification step. Complete it in Instagram to continue.";
     case "authenticated":
-      return "Instagram Coaching is on for this Instagram account. You don’t need to sign in again.";
+      return "Instagram Coaching is on. You’re logged in to Instagram and don’t need to sign in again.";
     case "wrong_account":
       return "This isn’t the Instagram account connected to Vitreum. Sign in with the connected account to continue.";
     case "closed":
       return "The activation window is closed. You can continue again whenever you’re ready.";
     case "not_started":
     default:
-      return "Turn on Instagram Coaching to enable the additional interaction features for this connected account.";
+      return "Turn on Instagram Coaching for your connected Instagram account. You’ll sign in on Instagram once to activate it.";
   }
 }
 
@@ -54,17 +68,24 @@ function viewerChip(state: string | null | undefined) {
   return { label: "Off", color: "default" as const };
 }
 
-export default function AdvancedPage() {
+export default function InstagramCoachingPage() {
   const navigate = useNavigate();
   const session = useSession();
   const instagram = useInstagramStatus(Boolean(session.data?.authenticated));
   const sessionState = readSessionState(session);
   const connectionState = readInstagramStatusState(instagram);
   const officialReady = connectionState === "connected";
-  const viewer = useAdvancedViewerStatus(Boolean(sessionState === "signed_in" && officialReady));
-  const startViewer = useStartAdvancedViewer();
-  const stopViewer = useStopAdvancedViewer();
-  const disconnectViewer = useDisconnectAdvancedViewer();
+  const viewer = useVitreumBrowserStatus(Boolean(sessionState === "signed_in" && officialReady));
+  const startViewer = useStartVitreumBrowser();
+  const stopViewer = useStopVitreumBrowser();
+  const disconnectViewer = useDisconnectVitreumBrowser();
+
+  const activationPending = useAppStore(selectCoachingActivationPending);
+  const handoffReady = useAppStore(selectCoachingHandoffReady);
+  const successDismissed = useAppStore(selectCoachingSuccessDismissed);
+  const beginActivationWorkflow = useAppStore(selectCoachingBeginActivation);
+  const markHandoffReady = useAppStore(selectCoachingMarkHandoffReady);
+  const dismissSuccess = useAppStore(selectCoachingDismissSuccess);
 
   const viewerActive = Boolean(viewer.data?.viewerActive);
   const projectionPath = viewer.data?.projectionPath ?? null;
@@ -72,13 +93,15 @@ export default function AdvancedPage() {
   const chip = viewerChip(state);
   const isActive = state === "authenticated";
   const mutationError = startViewer.isError || stopViewer.isError || disconnectViewer.isError;
-  const [successDismissed, setSuccessDismissed] = useState(false);
-  const [handoffReady, setHandoffReady] = useState(false);
+  const statusError =
+    viewer.isError && !viewer.data
+      ? getErrorMessage(
+          viewer.error,
+          "We couldn’t check Instagram Coaching right now. Please try again."
+        )
+      : null;
   const autoCloseRequested = useRef(false);
   const stopViewerRef = useRef(stopViewer.mutate);
-  const activationPending =
-    typeof window !== "undefined" &&
-    window.sessionStorage.getItem(activationHandoffKey) === "1";
   const closingViewer = state === "authenticated" && viewerActive && !stopViewer.isError;
   const finishingActivation =
     isActive && activationPending && !successDismissed && !stopViewer.isError && !handoffReady;
@@ -105,19 +128,15 @@ export default function AdvancedPage() {
 
   useEffect(() => {
     if (!isActive || !activationPending || successDismissed || viewerActive || handoffReady) return;
-    const timer = window.setTimeout(() => setHandoffReady(true), viewerCloseDelayMs);
+    const timer = window.setTimeout(() => markHandoffReady(), viewerCloseDelayMs);
     return () => window.clearTimeout(timer);
-  }, [isActive, activationPending, successDismissed, viewerActive, handoffReady]);
+  }, [isActive, activationPending, successDismissed, viewerActive, handoffReady, markHandoffReady]);
 
   useEffect(() => {
     if (!showSuccessHandoff) return;
-    const timer = window.setTimeout(() => {
-      window.sessionStorage.removeItem(activationHandoffKey);
-      setHandoffReady(false);
-      setSuccessDismissed(true);
-    }, successAutoDismissMs);
+    const timer = window.setTimeout(() => dismissSuccess(), successAutoDismissMs);
     return () => window.clearTimeout(timer);
-  }, [showSuccessHandoff]);
+  }, [showSuccessHandoff, dismissSuccess]);
 
   useEffect(() => {
     if (!viewerActive || closingViewer) return;
@@ -132,10 +151,8 @@ export default function AdvancedPage() {
 
   const beginActivation = () => {
     disconnectViewer.reset();
-    window.sessionStorage.setItem(activationHandoffKey, "1");
+    beginActivationWorkflow();
     autoCloseRequested.current = false;
-    setHandoffReady(false);
-    setSuccessDismissed(false);
     startViewer.mutate();
   };
 
@@ -149,66 +166,40 @@ export default function AdvancedPage() {
   if (disconnectViewer.isPending) {
     return (
       <ProductShell instagramConnected>
-        <div
-          aria-label="Turning off Instagram Coaching"
-          className="vitreum-progress-track fixed inset-x-0 top-0 z-50"
-          role="progressbar"
-        >
-          <div className="vitreum-progress-bar" />
-        </div>
-        <div
-          aria-live="polite"
-          className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 text-center"
-          role="status"
-        >
-          <div className="size-12 animate-spin rounded-full border-2 border-accent/25 border-t-accent" aria-hidden="true" />
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight">Signing you out of Instagram…</h1>
-          <p className="mt-3 text-sm leading-6 text-foreground/60">
-            Turning off Instagram Coaching for {usernameLabel}. Your Instagram account stays connected to Vitreum.
-          </p>
-        </div>
+        <TopProgressBar
+          className="fixed inset-x-0 top-0 z-50"
+          label="Turning off Instagram Coaching"
+        />
+        <LoadingStatus
+          description={`Turning off Instagram Coaching for ${usernameLabel}. Your Instagram account stays connected to Vitreum.`}
+          showSpinner
+          title="Signing you out of Instagram…"
+        />
       </ProductShell>
     );
   }
 
   if (startViewer.isPending) {
     return (
-      <div className="fixed inset-0 z-50 bg-background">
-        <div aria-label="Preparing Vitreum Browser" className="vitreum-progress-track" role="progressbar">
-          <div className="vitreum-progress-bar" />
-        </div>
-        <div
-          aria-live="polite"
-          className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center"
-          role="status"
-        >
-          <p className="text-sm font-medium text-foreground/80">Preparing Vitreum Browser…</p>
-          <p className="text-sm leading-6 text-foreground/55">Opening Instagram for your login…</p>
-        </div>
-      </div>
+      <FullPageLoading
+        description="Opening Instagram for your login…"
+        progressLabel="Preparing Vitreum Browser"
+        title="Preparing Vitreum Browser…"
+      />
     );
   }
 
   if (finishingActivation && !viewerActive) {
     return (
       <ProductShell instagramConnected>
-        <div
-          aria-label="Finishing activation"
-          className="vitreum-progress-track fixed inset-x-0 top-0 z-50"
-          role="progressbar"
-        >
-          <div className="vitreum-progress-bar" />
-        </div>
-        <div
-          aria-live="polite"
-          className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 text-center"
-          role="status"
-        >
-          <h1 className="text-2xl font-semibold tracking-tight">Finishing your Instagram login…</h1>
-          <p className="mt-3 text-sm leading-6 text-foreground/60">
-            Closing the sign-in window and returning to Vitreum…
-          </p>
-        </div>
+        <TopProgressBar
+          className="fixed inset-x-0 top-0 z-50"
+          label="Finishing activation"
+        />
+        <LoadingStatus
+          description="Closing the sign-in window and returning to Vitreum…"
+          title="Finishing your Instagram login…"
+        />
       </ProductShell>
     );
   }
@@ -242,13 +233,10 @@ export default function AdvancedPage() {
     return (
       <div className="fixed inset-0 z-50 overflow-hidden bg-white">
         {closingViewer ? (
-          <div
-            aria-label="Finishing activation"
-            className="vitreum-progress-track absolute inset-x-0 top-0 z-20"
-            role="progressbar"
-          >
-            <div className="vitreum-progress-bar" />
-          </div>
+          <TopProgressBar
+            className="absolute inset-x-0 top-0 z-20"
+            label="Finishing activation"
+          />
         ) : null}
         {projectionPath ? (
           <iframe
@@ -272,7 +260,10 @@ export default function AdvancedPage() {
         </div>
         {mutationError ? (
           <div className="absolute inset-x-4 bottom-10 z-20 mx-auto max-w-md rounded-2xl bg-danger px-4 py-2 text-center text-xs text-white shadow-lg">
-            We couldn’t finish your Instagram login. Please try again.
+            {getErrorMessage(
+              stopViewer.error ?? startViewer.error,
+              "We couldn’t finish your Instagram login. Please try again."
+            )}
           </div>
         ) : null}
       </div>
@@ -296,7 +287,7 @@ export default function AdvancedPage() {
 
         {disconnectViewer.isSuccess ? (
           <div className="vitreum-inset rounded-2xl p-4 text-sm leading-6 text-foreground/70" role="status">
-            You’re signed out of Instagram. Instagram Coaching is off.
+            You’re signed out of Instagram on this device. Instagram Coaching is off, and your Instagram account stays connected to Vitreum.
           </div>
         ) : null}
 
@@ -304,10 +295,10 @@ export default function AdvancedPage() {
           <SurfaceCard.Header>
             <div className="flex w-full items-start justify-between gap-4">
               <div>
-                <SurfaceCard.Title>{isActive ? "Instagram connected" : "Instagram login"}</SurfaceCard.Title>
+                <SurfaceCard.Title>{isActive ? "Instagram login is active" : "Instagram login"}</SurfaceCard.Title>
                 <SurfaceCard.Description>
                   {isActive
-                    ? "Your Instagram login is reused automatically, just like your connected account."
+                    ? "Your Instagram login is reused automatically when you sign in, separate from your connected Instagram account."
                     : "Vitreum does not save your Instagram password or verification codes."}
                 </SurfaceCard.Description>
               </div>
@@ -315,22 +306,32 @@ export default function AdvancedPage() {
             </div>
           </SurfaceCard.Header>
           <SurfaceCard.Content className="space-y-4">
-            <div className="vitreum-inset rounded-xl p-4 text-sm text-foreground/70">
-              {viewerMessage(state)}
-            </div>
+            {statusError ? (
+              <p className="text-sm text-danger" role="alert">{statusError}</p>
+            ) : (
+              <div className="vitreum-inset rounded-xl p-4 text-sm text-foreground/70">
+                {viewerMessage(state)}
+              </div>
+            )}
 
             {mutationError ? (
               <p className="text-sm text-danger">
                 {disconnectViewer.isError
-                  ? "We couldn’t sign you out of Instagram. Please try again."
-                  : "We couldn’t finish the activation. Please try again."}
+                  ? getErrorMessage(
+                      disconnectViewer.error,
+                      "We couldn’t sign you out of Instagram. Please try again."
+                    )
+                  : getErrorMessage(
+                      startViewer.error ?? stopViewer.error,
+                      "We couldn’t finish the activation. Please try again."
+                    )}
               </p>
             ) : null}
 
             <div className="flex flex-wrap gap-3">
               {!isActive ? (
                 <ActionButton
-                  disabled={startViewer.isPending || viewer.isPending}
+                  disabled={startViewer.isPending || viewer.isPending || Boolean(statusError)}
                   onClick={beginActivation}
                 >
                   {startViewer.isPending

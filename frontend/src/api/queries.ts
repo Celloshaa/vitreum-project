@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  disconnectAdvancedViewer,
-  getAdvancedViewerStatus,
-  startAdvancedViewer,
-  stopAdvancedViewer
-} from "./advanced";
+  disconnectVitreumBrowser,
+  getVitreumBrowserStatus,
+  startVitreumBrowser,
+  stopVitreumBrowser
+} from "./vitreumBrowser";
 import {
   completeInstagramConnect,
   disconnectInstagram,
@@ -17,7 +17,7 @@ import { getSession, logout, startSession } from "./session";
 
 export const sessionQueryKey = ["identity", "session"] as const;
 export const instagramStatusQueryKey = ["social", "instagram", "status"] as const;
-export const advancedViewerStatusQueryKey = ["social", "advanced", "viewer", "status"] as const;
+export const vitreumBrowserStatusQueryKey = ["social", "vitreum-browser", "viewer", "status"] as const;
 
 export function useSession() {
   return useQuery({
@@ -45,7 +45,7 @@ export function useLogout() {
     onSuccess: () => {
       queryClient.setQueryData(sessionQueryKey, { authenticated: false });
       queryClient.removeQueries({ queryKey: instagramStatusQueryKey });
-      queryClient.removeQueries({ queryKey: advancedViewerStatusQueryKey });
+      queryClient.removeQueries({ queryKey: vitreumBrowserStatusQueryKey });
       queryClient.removeQueries({ queryKey: instagramPublishingKey });
     }
   });
@@ -88,10 +88,10 @@ export function useDisconnectInstagram() {
   });
 }
 
-export function useAdvancedViewerStatus(enabled = true) {
+export function useVitreumBrowserStatus(enabled = true) {
   return useQuery({
-    queryKey: advancedViewerStatusQueryKey,
-    queryFn: getAdvancedViewerStatus,
+    queryKey: vitreumBrowserStatusQueryKey,
+    queryFn: getVitreumBrowserStatus,
     enabled,
     staleTime: 0,
     refetchInterval: (query) => {
@@ -102,38 +102,38 @@ export function useAdvancedViewerStatus(enabled = true) {
   });
 }
 
-export function useStartAdvancedViewer() {
+export function useStartVitreumBrowser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: startAdvancedViewer,
+    mutationFn: startVitreumBrowser,
     onSuccess: (status) => {
-      queryClient.setQueryData(advancedViewerStatusQueryKey, status);
+      queryClient.setQueryData(vitreumBrowserStatusQueryKey, status);
     }
   });
 }
 
-export function useStopAdvancedViewer() {
+export function useStopVitreumBrowser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: stopAdvancedViewer,
+    mutationFn: stopVitreumBrowser,
     onSuccess: (status) => {
-      queryClient.setQueryData(advancedViewerStatusQueryKey, status);
+      queryClient.setQueryData(vitreumBrowserStatusQueryKey, status);
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: advancedViewerStatusQueryKey });
+      await queryClient.invalidateQueries({ queryKey: vitreumBrowserStatusQueryKey });
     }
   });
 }
 
-export function useDisconnectAdvancedViewer() {
+export function useDisconnectVitreumBrowser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: disconnectAdvancedViewer,
+    mutationFn: disconnectVitreumBrowser,
     onSuccess: (status) => {
-      queryClient.setQueryData(advancedViewerStatusQueryKey, status);
+      queryClient.setQueryData(vitreumBrowserStatusQueryKey, status);
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: advancedViewerStatusQueryKey });
+      await queryClient.invalidateQueries({ queryKey: vitreumBrowserStatusQueryKey });
     }
   });
 }

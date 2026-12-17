@@ -1,23 +1,11 @@
 import { api } from "./client";
-import { AppError } from "./errors";
-
-async function requireSessionData(
-  request: Promise<{ data?: { authenticated?: boolean }; response: Response }>
-) {
-  const { data, response } = await request;
-  if (!data) {
-    throw new AppError(
-      "api.empty_response",
-      "The server returned an empty login response.",
-      response.status,
-      response.headers.get("x-correlation-id") ?? undefined
-    );
-  }
-  return data;
-}
+import { requireData } from "./requireData";
 
 export function getSession() {
-  return requireSessionData(api.GET("/api/auth/session"));
+  return requireData(
+    api.GET("/api/auth/session"),
+    "The server returned an empty login response."
+  );
 }
 
 export type LoginCredentials = {
@@ -26,10 +14,11 @@ export type LoginCredentials = {
 };
 
 export function startSession(credentials: LoginCredentials) {
-  return requireSessionData(
+  return requireData(
     api.POST("/api/auth/session", {
       body: credentials
-    })
+    }),
+    "The server returned an empty login response."
   );
 }
 

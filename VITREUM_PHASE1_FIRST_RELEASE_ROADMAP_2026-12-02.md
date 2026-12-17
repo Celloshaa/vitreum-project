@@ -23,14 +23,14 @@ The first release must deliver a usable Vitreum built around:
 
 ## Headline roadmap and current status
 
-**Current P1-02 rewrite status (verified 2026-12-04):** Foundation P1-02.05, Customer/Identity/PostgreSQL P1-02.06, official Zernio account lifecycle P1-02.07, provider-trusted Social event ingress P1-02.08 and real React identity/official-connect/Advanced-entry shell P1-02.09 are **REWRITE_ACCEPTED**. Latest full-green executable checkpoint is `099562d40afc4fa27baf660a5d65604ff237ca5d`, run `47454493439` success. P1-02.10 is **IN_PROGRESS** on the owner-approved dedicated Vitreum Browser path: generic route/profile lifecycle is hosted-green, and the next work is the concrete one-active-slot Chromium-compatible Vitreum runtime with durable per-customer profiles and session-scoped routing. Final Admin/Coach/Content behavior remains intentionally undefined in this foundation phase. The prior 29-row baseline before these migrations is preserved as **historical evidence** in docs/evidence/VITREUM_REWRITE_AUDIT_BASELINE_2026-12-04.md. See HANDOFF_CURRENT.md for current operational status and VITREUM_PROJECT_REFERENCE.md for product/business meaning.
+**Current P1-02 rewrite status (verified 2026-12-04):** Foundation P1-02.05, Customer/Identity/PostgreSQL P1-02.06, official Zernio account lifecycle P1-02.07, provider-trusted Social event ingress P1-02.08 and real React identity/official-connect/Instagram Coaching entry shell P1-02.09 are **REWRITE_ACCEPTED**. Latest full-green executable checkpoint is `099562d40afc4fa27baf660a5d65604ff237ca5d`, run `47454493439` success. P1-02.10 is **IN_PROGRESS** on the owner-approved dedicated Vitreum Browser path: generic route/profile lifecycle is hosted-green, and the next work is the concrete one-active-slot Chromium-compatible Vitreum runtime with durable per-customer profiles and session-scoped routing. Final Admin/Coach/Content behavior remains intentionally undefined in this foundation phase. The prior 29-row baseline before these migrations is preserved as **historical evidence** in docs/evidence/VITREUM_REWRITE_AUDIT_BASELINE_2026-12-04.md. See HANDOFF_CURRENT.md for current operational status and VITREUM_PROJECT_REFERENCE.md for product/business meaning.
 
 | # | Phase 1 capability | Current status |
 |---|---|---|
 | 1 | Zernio official Instagram/social transport | **PARTIAL REWRITE_ACCEPTED** — official account connect/reconnect/health/disconnect P1-02.07 accepted; broad DM/publishing/admin paths not all migrated |
 | 2 | Vitreum login, identity, sessions and tenant isolation | **PARTIAL REWRITE_ACCEPTED** — tenant-scoped Identity/PostgreSQL and session status/logout accepted P1-02.06; real customer login/register UI not finished |
 | 3 | Social event ingress foundation | **REWRITE_ACCEPTED P1-02.08** — signed provider ingress, tenant routing and durable dedupe/replay accepted; final Admin behavior deliberately deferred |
-| 4 | Advanced Community login/session + browser/proxy actuator | **IN PROGRESS** — dedicated Vitreum Browser runtime selected; generic profile/route lifecycle full-CI green; concrete runtime backend remains |
+| 4 | Instagram Coaching login + browser/proxy actuator | **IN PROGRESS** — dedicated Vitreum Browser runtime selected; generic profile/route lifecycle full-CI green; login flow implemented; live verification pending |
 | 5 | Measured multi-customer Community interaction simulation | **NOT_MIGRATED** — no rewritten live/calibration acceptance |
 | 6 | Real Phase-1 Social Interaction Coach | **OPEN; current Coach is test scaffolding only** |
 | 7 | Business Truth / Knowledge / RAG | **OPEN shared product foundation** |
@@ -132,9 +132,9 @@ The first release must deliver a usable Vitreum built around:
 
 ---
 
-# Item 4 — Advanced Community login/session + browser/proxy actuator
+# Item 4 — Instagram Coaching login + browser/proxy actuator
 
-**Outcome:** in the dashboard the customer first connects Instagram through Zernio as the official provider connection. If Advanced Community interaction is enabled, the customer then performs a separate Instagram authentication into one durable browser profile. The current runtime decision is a dedicated Vitreum Browser built on a normal Chromium-compatible runtime behind `RuntimeBackend`. Phase 1 uses one logical active browser slot and switches durable customer profiles into it rather than keeping one running browser per customer. The current purchased/shared route is bound only to the active Advanced browser session, never host-wide; per-customer routing is optional later if evidence requires it.
+**Outcome:** in the dashboard the customer first connects Instagram through Zernio as the official provider connection. If Instagram Coaching is enabled, the customer then performs a separate Instagram login into one durable browser profile. The current runtime decision is a dedicated Vitreum Browser built on a normal Chromium-compatible runtime behind `RuntimeBackend`. Phase 1 uses one logical active browser slot and switches durable customer profiles into it rather than keeping one running browser per customer. The current purchased/shared route is bound only to the active Vitreum Browser login, never host-wide; per-customer routing is optional later if evidence requires it.
 
 **Status:** **IN PROGRESS.**
 
@@ -155,14 +155,14 @@ Code/evidence:
 
 Current architecture:
 - customer enters the Vitreum dashboard and connects Instagram officially through Zernio first;
-- Advanced Community is a separate optional browser authentication, not a replacement for Zernio;
+- Instagram Coaching is a separate optional Instagram login in Vitreum Browser, not a replacement for Zernio;
 - dedicated Vitreum Browser is the current runtime decision; Developer Browser is no longer a product runtime dependency;
 - Vitreum owns the generic profile/session/control policy and keeps the exact Chrome/Chromium distribution replaceable behind `RuntimeBackend`;
 - one logical Chrome profile belongs to each customer;
 - profiles are persisted while inactive and switched into the active browser runtime as needed;
 - normal stop/start/profile switching should not require re-login while the Instagram session remains valid;
 - durable customer profile portability to a compatible replacement host remains a requirement and is **not yet proven**; historical `ProfileVault` encryption tests do not authorize another unrequested encryption/recovery layer;
-- the same purchased/shared route may be reused across customer sessions, but Vitreum scopes it only to the active Advanced browser session/profile; host and unrelated browser traffic remain native.
+- the same purchased/shared route may be reused across customers, but Vitreum scopes it only to the active Vitreum Browser login profile; host and unrelated browser traffic remain native.
 
 ### B. QA account/session authority
 
@@ -203,7 +203,7 @@ Important product distinction:
 - Premium Residential Sticky is useful current route/adaptor evidence;
 - it is **not** part of the durable customer identity contract;
 - the same purchased/shared route may serve multiple customer sessions initially;
-- route application is session-scoped to the active Advanced browser session/profile, never host-wide;
+- route application is login-scoped to the active Vitreum Browser login profile, never host-wide;
 - a dedicated/static IP per customer is **not a current requirement** and should be introduced only if measured safety/continuity evidence later justifies it.
 
 ### E. Second-login presentation — decided

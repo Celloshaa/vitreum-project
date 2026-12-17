@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from .controller import ChromeController, NativeChromeBackend
-from .session import AdvancedBrowserSession
+from .session import VitreumBrowserSession
 from .profile_store import PortableProfileStore
 
 
@@ -62,10 +62,10 @@ def resolve_chromium_executable(
 
 
 class VitreumBrowserRuntime:
-    """One managed dedicated browser runtime slot for Advanced sessions.
+    """One managed dedicated Vitreum Browser runtime slot.
 
     The runtime owns one normal Chromium-compatible process backend, one
-    ChromeController and one AdvancedBrowserSession. Customer continuity lives
+    ChromeController and one VitreumBrowserSession. Customer continuity lives
     in durable profile directories under profiles_root. Switching customers
     reuses the single logical runtime slot while preserving inactive profiles.
     """
@@ -117,7 +117,7 @@ class VitreumBrowserRuntime:
             self.backend,
             profile_store=profile_store,
         )
-        self.session = AdvancedBrowserSession(self.controller)
+        self.session = VitreumBrowserSession(self.controller)
 
     @property
     def profiles_root(self) -> Path:

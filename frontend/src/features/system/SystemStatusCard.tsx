@@ -1,7 +1,7 @@
 import { Chip } from "@heroui/react";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
-import { AppError } from "@/api/errors";
+import { AppError, getErrorMessage } from "@/api/errors";
 
 import { useSystemStatus } from "./useSystemStatus";
 
@@ -18,13 +18,14 @@ export function SystemStatusCard() {
 
   let message = "Waiting for backend readiness.";
   if (status.isError) {
-    if (status.error instanceof AppError) {
-      message = status.error.traceId
-        ? `${status.error.message} · Trace ${status.error.traceId}`
-        : status.error.message;
-    } else {
-      message = "The service status could not be loaded.";
-    }
+    const errorText = getErrorMessage(
+      status.error,
+      "The service status could not be loaded."
+    );
+    message =
+      status.error instanceof AppError && status.error.traceId
+        ? `${errorText} · Trace ${status.error.traceId}`
+        : errorText;
   } else if (status.data?.status === "ready") {
     message = "Backend API is responding.";
   }

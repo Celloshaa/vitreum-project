@@ -36,9 +36,9 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddSingleton(ZernioWebhookContract.FromConfiguration(configuration));
         services.AddSingleton(ZernioRecoveryContract.FromConfiguration(configuration));
 
-        var browserBridge = AdvancedBrowserBridgeContract.FromConfiguration(configuration);
+        var browserBridge = VitreumBrowserBridgeContract.FromConfiguration(configuration);
         services.AddSingleton(browserBridge);
-        services.AddHttpClient<IAdvancedBrowserBridge, HttpAdvancedBrowserBridge>(client =>
+        services.AddHttpClient<IVitreumBrowserBridge, HttpVitreumBrowserBridge>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(45);
         });
@@ -54,8 +54,8 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddSingleton<IZernioConnectionAdministration>(serviceProvider =>
             serviceProvider.GetRequiredService<ZernioRestV2Gateway>());
         services.AddTransient<IInstagramConnectionService, InstagramConnectionService>();
-        services.AddSingleton<AdvancedProjectionLease>();
-        services.AddTransient<IAdvancedBrowserService, AdvancedBrowserService>();
+        services.AddSingleton<VitreumBrowserProjectionLease>();
+        services.AddTransient<IVitreumBrowserService, VitreumBrowserService>();
         services.AddTransient<IZernioWebhookIngress, ZernioWebhookIngress>();
 
         Configure<AbpDbContextOptions>(options => options.UseNpgsql());
