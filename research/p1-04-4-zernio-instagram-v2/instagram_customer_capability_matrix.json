@@ -12764,10 +12764,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhook",
-        "reviewedOpenApiVersion": "2.20261216.181225",
+        "reviewedOpenApiVersion": "2.20261217.122132",
         "operationSummary": "Create a webhook"
       },
-      "requestSha256": "8bc09ba50add86ac22c3dff1ff252a7762cd08a5ff7be6dfe98c394a1bdba6fb",
+      "requestSha256": "c002ce334ed8cdf6831280fbe5c513e0f51be0062740ab844e0929e7566be80c",
       "adapterMappings": [
         {
           "file": "ZernioGateway.Webhooks.cs",
@@ -13016,10 +13016,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "createWebhookTest",
-        "reviewedOpenApiVersion": "2.20261216.181225",
+        "reviewedOpenApiVersion": "2.20261217.122132",
         "operationSummary": "Send a test event to a webhook"
       },
-      "requestSha256": "7e89278512923451f6042e02bd29c657ac3a14b05e2ea10744ba16c8cd09e7bc",
+      "requestSha256": "a3dc120b49f6fde40f8528da55c5a3a965808919f2298c4fc1c8a13631cdf590",
       "adapterMappings": [
         {
           "file": "ZernioGateway.Webhooks.cs",
@@ -15262,10 +15262,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getAdMetrics",
-        "reviewedOpenApiVersion": "2.20261216.181225",
+        "reviewedOpenApiVersion": "2.20261217.122132",
         "operationSummary": "Read the metrics of ads by id, or one ad day by day with its breakdowns"
       },
-      "requestSha256": "eba82859f0f4217d4b14aae4cea8f5074fe2d3c0f40b88d004983dd12eb189c1",
+      "requestSha256": "2c4f09e6cb9eef58120e32793e611cac450d593bf8f2f9404da00bb3b7431499",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -15335,6 +15335,15 @@
           "status": "missing_must_implement",
           "reason": "Meta attribution windows for the breakdowns, comma-separated.",
           "providerDescription": "Meta attribution windows for the breakdowns, comma-separated."
+        },
+        {
+          "field": "query.connectionId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "Only with breakdowns: the ads connection the live breakdowns read through, in place of the one that synced the ads. One that does not reach the ad account answers 422. On Meta, the Facebook or Instagram account id v1 took in accountId works too.",
+          "providerDescription": "Only with breakdowns: the ads connection the live breakdowns read through, in place of the one that synced the ads. One that does not reach the ad account answers 422. On Meta, the Facebook or Instagram account id v1 took in accountId works too."
         }
       ],
       "scopeDecision": {
@@ -15827,10 +15836,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getCampaignMetrics",
-        "reviewedOpenApiVersion": "2.20261216.181225",
+        "reviewedOpenApiVersion": "2.20261217.122132",
         "operationSummary": "Read the delivery metrics or the uploaded results of each campaign over a range"
       },
-      "requestSha256": "b79bfd1b7755911b8f05c208aa242c8a393661273e9984424a4ffff1c05526c1",
+      "requestSha256": "264f44b96de031ecf9cd3a899642253477d41458b58b847d4e56c264ddb28cb4",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -15938,6 +15947,15 @@
           "status": "missing_must_implement",
           "reason": "The attribution model the uploaded results are counted under. Defaults to last_click. Not with metrics, which read delivery.",
           "providerDescription": "The attribution model the uploaded results are counted under. Defaults to last_click. Not with metrics, which read delivery."
+        },
+        {
+          "field": "query.connectionId",
+          "schema": {
+            "type": "string"
+          },
+          "status": "missing_must_implement",
+          "reason": "Only with breakdowns: the ads connection the live breakdowns read through, in place of the one that synced the ads. One that does not reach the ad account answers 422. On Meta, the Facebook or Instagram account id v1 took in accountId works too.",
+          "providerDescription": "Only with breakdowns: the ads connection the live breakdowns read through, in place of the one that synced the ads. One that does not reach the ad account answers 422. On Meta, the Facebook or Instagram account id v1 took in accountId works too."
         }
       ],
       "scopeDecision": {
@@ -29724,10 +29742,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "updateWebhook",
-        "reviewedOpenApiVersion": "2.20261216.181225",
+        "reviewedOpenApiVersion": "2.20261217.122132",
         "operationSummary": "Update a webhook"
       },
-      "requestSha256": "6b6980434d114873443be0ff41f713c75a67a5b03bcbd2250a850c28c26cb750",
+      "requestSha256": "18432a9067bccb92083d92486cf69fe01ba26f40d05da3026dae97797674a98b",
       "adapterMappings": [
         {
           "file": "ZernioGateway.Webhooks.cs",

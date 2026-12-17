@@ -3279,6 +3279,10 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue WorkflowRunStarted = new("workflow.run.started");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue WorkflowRunCompleted = new("workflow.run.completed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue WorkflowRunFailed = new("workflow.run.failed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationCheckCompleted = new("automation.check.completed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationActionApplied = new("automation.action.applied");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationActionFailed = new("automation.action.failed");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationActionUnknown = new("automation.action.unknown");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationAlertOpened = new("automation.alert.opened");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationAlertEscalated = new("automation.alert.escalated");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue AutomationAlertResolved = new("automation.alert.resolved");
@@ -3321,6 +3325,7 @@ public readonly record struct InstagramProviderCreateWebhookRequestEventsItemVal
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ManagedAdsAccountResumed = new("managed_ads.account.resumed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ManagedAdsVerificationActionNeeded = new("managed_ads.verification.action_needed");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ManagedAdsVerificationVerified = new("managed_ads.verification.verified");
+    public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ManagedAdsBalanceLow = new("managed_ads.balance.low");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue ManagedAdsAdReview = new("managed_ads.ad.review");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue SmsRegistrationActionRequired = new("sms.registration.action_required");
     public static readonly InstagramProviderCreateWebhookRequestEventsItemValue SmsRegistrationStatusUpdated = new("sms.registration.status_updated");
@@ -3474,6 +3479,10 @@ public readonly record struct InstagramProviderCreateWebhookTestRequestEventValu
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunStarted = new("workflow.run.started");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunCompleted = new("workflow.run.completed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue WorkflowRunFailed = new("workflow.run.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationCheckCompleted = new("automation.check.completed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionApplied = new("automation.action.applied");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionFailed = new("automation.action.failed");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionUnknown = new("automation.action.unknown");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertOpened = new("automation.alert.opened");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertEscalated = new("automation.alert.escalated");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationAlertResolved = new("automation.alert.resolved");
@@ -3516,6 +3525,7 @@ public readonly record struct InstagramProviderCreateWebhookTestRequestEventValu
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsAccountResumed = new("managed_ads.account.resumed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsVerificationActionNeeded = new("managed_ads.verification.action_needed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsVerificationVerified = new("managed_ads.verification.verified");
+    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsBalanceLow = new("managed_ads.balance.low");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsAdReview = new("managed_ads.ad.review");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue SmsRegistrationActionRequired = new("sms.registration.action_required");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue SmsRegistrationStatusUpdated = new("sms.registration.status_updated");
@@ -3551,11 +3561,6 @@ public readonly record struct InstagramProviderCreateWebhookTestRequestEventValu
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversationReferred = new("conversation.referred");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversionDeliveryFailed = new("conversion.delivery_failed");
     public static readonly InstagramProviderCreateWebhookTestRequestEventValue ConversionDelivered = new("conversion.delivered");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationCheckCompleted = new("automation.check.completed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionApplied = new("automation.action.applied");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionFailed = new("automation.action.failed");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue AutomationActionUnknown = new("automation.action.unknown");
-    public static readonly InstagramProviderCreateWebhookTestRequestEventValue ManagedAdsBalanceLow = new("managed_ads.balance.low");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderCreativeTestJobStatusValue>))]
@@ -5510,6 +5515,10 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue WorkflowRunStarted = new("workflow.run.started");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue WorkflowRunCompleted = new("workflow.run.completed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue WorkflowRunFailed = new("workflow.run.failed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationCheckCompleted = new("automation.check.completed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionApplied = new("automation.action.applied");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionFailed = new("automation.action.failed");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionUnknown = new("automation.action.unknown");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationAlertOpened = new("automation.alert.opened");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationAlertEscalated = new("automation.alert.escalated");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationAlertResolved = new("automation.alert.resolved");
@@ -5552,6 +5561,7 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ManagedAdsAccountResumed = new("managed_ads.account.resumed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ManagedAdsVerificationActionNeeded = new("managed_ads.verification.action_needed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ManagedAdsVerificationVerified = new("managed_ads.verification.verified");
+    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ManagedAdsBalanceLow = new("managed_ads.balance.low");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ManagedAdsAdReview = new("managed_ads.ad.review");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue SmsRegistrationActionRequired = new("sms.registration.action_required");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue SmsRegistrationStatusUpdated = new("sms.registration.status_updated");
@@ -5587,11 +5597,6 @@ public readonly record struct InstagramProviderUpdateWebhookRequestEventsItemVal
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversationReferred = new("conversation.referred");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversionDeliveryFailed = new("conversion.delivery_failed");
     public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ConversionDelivered = new("conversion.delivered");
-    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationCheckCompleted = new("automation.check.completed");
-    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionApplied = new("automation.action.applied");
-    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionFailed = new("automation.action.failed");
-    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue AutomationActionUnknown = new("automation.action.unknown");
-    public static readonly InstagramProviderUpdateWebhookRequestEventsItemValue ManagedAdsBalanceLow = new("managed_ads.balance.low");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderUpdatedConversationStatusValue>))]

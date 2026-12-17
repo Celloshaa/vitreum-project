@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "openapi": {
     "url": "https://zernio.com/openapi-v2.json",
-    "apiVersion": "2.20261216.181225",
+    "apiVersion": "2.20261217.122132",
     "server": "https://api.zernio.com/v2",
-    "sha256": "abb2a9d51b58cc50e753d99314a6e2853f0097b247dd18880981c08805989373",
-    "retrievedAtUtc": "2026-12-16T18:24:30Z",
+    "sha256": "c2be8c81283c9da569f6cc82d86bd2af43b5ef264dcba6626b03b452b834ba72",
+    "retrievedAtUtc": "2026-12-17T12:35:38Z",
     "operationCount": 1295,
     "pathCount": 923
   },

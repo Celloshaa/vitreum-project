@@ -2,9 +2,9 @@
   "schemaVersion": 2,
   "authority": {
     "url": "https://zernio.com/openapi-v2.json",
-    "apiVersion": "2.20261216.181225",
+    "apiVersion": "2.20261217.122132",
     "server": "https://api.zernio.com/v2",
-    "sha256": "abb2a9d51b58cc50e753d99314a6e2853f0097b247dd18880981c08805989373"
+    "sha256": "c2be8c81283c9da569f6cc82d86bd2af43b5ef264dcba6626b03b452b834ba72"
   },
   "includedOperationCount": 170,
   "generatedModelCount": {
@@ -1317,8 +1317,8 @@
       "method": "POST",
       "path": "/webhooks",
       "requestBodyType": "InstagramProviderCreateWebhookRequest",
-      "requestBodySchemaSha256": "0120c3d0b440aad2f537362637b847b0bf833cfbb393a6fd8a397f93d5f9a6a6",
-      "requestBodySchemaClosureSha256": "558d6e30c99c7a6ffb781c52881320f5d2bc5105eaed0408a0cf40d64a81bd3c",
+      "requestBodySchemaSha256": "a08f35893913ca1b14b063b1cbdece71ae8967a2e1b14f28f791be250cb90c62",
+      "requestBodySchemaClosureSha256": "9c31a01c7fa4c88cfe857479d3a6bc7edb91079cf2a4980b364c6c56d49ba87b",
       "responseType": "InstagramProviderCreatedWebhook",
       "itemType": "InstagramProviderCreatedWebhook",
       "responseSchemaSha256": "12ce4dd0c01508ab7bd031c728cbf106896664f9f7575d742ed7b030c376e108",
@@ -1359,8 +1359,8 @@
       "method": "POST",
       "path": "/webhooks/{webhookId}/tests",
       "requestBodyType": "InstagramProviderCreateWebhookTestRequest",
-      "requestBodySchemaSha256": "bfb25c9ca2e49924a8be9a414868b55cdb10b6600d39808c3e3c8e19b25c073d",
-      "requestBodySchemaClosureSha256": "66ddf6291d30d12a1fa643ec101cefe03624e8b1799b7bc3901646c4f75cef5c",
+      "requestBodySchemaSha256": "064ad069ea4347a0dffd9d3a26492c48a760396be3e1fec3c3d9668b66315e23",
+      "requestBodySchemaClosureSha256": "8b218b58128add45f91717149568651f359c734f1af6bd5f28f8077db16d20e3",
       "responseType": "InstagramProviderWebhookTest",
       "itemType": "InstagramProviderWebhookTest",
       "responseSchemaSha256": "cb94154edf4de15ced8926540ca70d60f37f4d95e098fcb6974c8f88ca22f6d9",
@@ -3067,8 +3067,8 @@
       "method": "PATCH",
       "path": "/webhooks/{webhookId}",
       "requestBodyType": "InstagramProviderUpdateWebhookRequest",
-      "requestBodySchemaSha256": "ebdfc12dcd4c941188de62328dd1c9c1c17913648ea4d0a63c42e2a20fa5b039",
-      "requestBodySchemaClosureSha256": "f9de2149fb391d72f08b42c1c248d73c50867577fc9f19fe17fd4304ce15cd2f",
+      "requestBodySchemaSha256": "2160ba4097ea2cc9799e5a571528157667c65072dd3cc1bf2e4ac82accf40b7e",
+      "requestBodySchemaClosureSha256": "af8a56ae25a3b0dd1eabb4084b469139147e59ebc4370eaa3fb110660b2aa957",
       "responseType": "InstagramProviderWebhook",
       "itemType": "InstagramProviderWebhook",
       "responseSchemaSha256": "39b8237aa77c0f1f0646062b7d83bcbd933d56fe1108777c9bb0ca9b40506366",
@@ -62838,8 +62838,8 @@
       "vitreumProperty": "Events",
       "csharpType": "List<InstagramProviderCreateWebhookRequestEventsItemValue>",
       "required": true,
-      "schemaSha256": "78213c727087f241932671ed6a7448acd709d8319d313cfb00b33d177d143756",
-      "schemaClosureSha256": "7c3fc24542c1e5f88554a84d267d257b5bc0fd42e521bf6a3ee3f8937c3bc87d",
+      "schemaSha256": "f15aadc690c808c06f9f61c4049a345cf25c3c3c95c50a8ba63d43424c97625a",
+      "schemaClosureSha256": "9e52e84bf585bdb70ceb3a473a6baa5c583ca953986732ba6285f42b2293e573",
       "rawFallback": false
     },
     {
@@ -62926,8 +62926,8 @@
       "vitreumProperty": "Event",
       "csharpType": "InstagramProviderCreateWebhookTestRequestEventValue?",
       "required": false,
-      "schemaSha256": "1280ff35579b6019465241ed6aabf07fe8951adc6a587f87b3e892cf0dc71b92",
-      "schemaClosureSha256": "a1cb16004a0ec5c12f37150963aa9cb9be0e20f95c117dcb23392ec46cdcff90",
+      "schemaSha256": "a1b3bf1997cd09ec8d8f29256e2d9c593b49d76220a4ba289fad523fa2392eaf",
+      "schemaClosureSha256": "e86323b70b11c6842e55aec26cf5356c0001aa9d594faf1e1bc986548d98123b",
       "rawFallback": false
     },
     {
@@ -69603,8 +69603,8 @@
       "vitreumProperty": "Events",
       "csharpType": "List<InstagramProviderUpdateWebhookRequestEventsItemValue>?",
       "required": false,
-      "schemaSha256": "8abb28101d822551b2548a320549ec7e3edb2350e7659b745d2f4b9c1e5fa3fd",
-      "schemaClosureSha256": "c5718f402d9deb30c6ba14b47e614d14c79e30f96522e933f20f0c025375d94c",
+      "schemaSha256": "f15aadc690c808c06f9f61c4049a345cf25c3c3c95c50a8ba63d43424c97625a",
+      "schemaClosureSha256": "9e52e84bf585bdb70ceb3a473a6baa5c583ca953986732ba6285f42b2293e573",
       "rawFallback": false
     },
     {
@@ -69982,6 +69982,6 @@
       "rawFallback": false
     }
   ],
-  "generatedSourceSha256": "ceac5421978a703e1c15d8c70721a716c261b1188aac6bda1ae6db87e10a0336",
-  "selectedSchemaAggregateSha256": "9537087a628d95f129ba7a9d5cc39c5e449284f580b44926c44d89afdcb18f21"
+  "generatedSourceSha256": "5b25a966ea239b875a50a73bbdaae04fbc2ef77d462572450769dc80b1313067",
+  "selectedSchemaAggregateSha256": "386c7c8621409184a97907f5a6f4f3f822277d56cceb0cdc2488f7d55238691e"
 }
