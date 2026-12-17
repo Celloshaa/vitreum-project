@@ -83,6 +83,16 @@ function sendProjectionMessage(
   });
 }
 
+async function expectProjectionErrorAfterBackendConfirmation() {
+  setUpActiveProjection();
+  renderPage();
+  const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+  sendProjectionMessage(frame, "error");
+  await waitFor(() => {
+    expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
+  });
+}
+
 describe("AdvancedCoachingPage", () => {
   afterEach(() => {
     cleanup();
@@ -219,15 +229,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("confirms a viewer failure with backend status before showing the error in flow", async () => {
-    setUpActiveProjection();
-    renderPage();
-    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
-
-    sendProjectionMessage(frame, "error");
-
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
-    });
+    await expectProjectionErrorAfterBackendConfirmation();
     expect(mocks.viewer.refetch).toHaveBeenCalledTimes(1);
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
@@ -255,16 +257,8 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("shows the projection error when the authoritative status check fails", async () => {
-    setUpActiveProjection();
     mocks.viewer.refetch.mockRejectedValue(new Error("unavailable"));
-    renderPage();
-    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
-
-    sendProjectionMessage(frame, "error");
-
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
-    });
+    await expectProjectionErrorAfterBackendConfirmation();
   });
 
   it("keeps the closing projection visible when teardown reports a disconnect", () => {
