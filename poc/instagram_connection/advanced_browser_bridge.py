@@ -486,7 +486,7 @@ class AdvancedBrowserViewerManager:
             self._clear_verified_auth(active.profile_id)
             active.verified_username = None
         if active.verified_username and has_session:
-            return self._stop_locked(profile_id, "authenticated")
+            return self._stop_locked(active.profile_id, "authenticated")
 
         identity_probe = getattr(active.cdp, "authenticated_identity", None)
         observed_identity = identity_probe() if callable(identity_probe) else None
@@ -518,7 +518,7 @@ class AdvancedBrowserViewerManager:
             # The session is verified and checkpointed. Close the browser and
             # projection immediately so inner Instagram pages are never left on
             # screen and no runtime resources stay allocated for a finished login.
-            return self._stop_locked(profile_id, "authenticated")
+            return self._stop_locked(active.profile_id, "authenticated")
 
         if active.cdp.visible_login_form() and not has_session:
             return self._status_payload(
