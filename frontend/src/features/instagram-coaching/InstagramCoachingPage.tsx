@@ -156,11 +156,7 @@ export default function InstagramCoachingPage() {
   useEffect(() => {
     if (!viewerActive || !projectionPath || projectionPhase !== "loading") return;
     const timer = window.setTimeout(() => {
-      setProjectionStatus(current =>
-        current.path === projectionPath && current.phase === "loading"
-          ? { path: projectionPath, phase: "error" }
-          : current
-      );
+      setProjectionStatus({ path: projectionPath, phase: "error" });
     }, projectionReadyTimeoutMs);
     return () => window.clearTimeout(timer);
   }, [viewerActive, projectionPath, projectionPhase]);
