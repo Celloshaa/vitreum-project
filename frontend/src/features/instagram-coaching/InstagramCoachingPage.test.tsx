@@ -228,9 +228,11 @@ describe("InstagramCoachingPage", () => {
     renderPage();
     expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
     expect(readinessTimeouts).toHaveLength(1);
+    const [readinessTimeout] = readinessTimeouts;
+    expect(readinessTimeout).toBeTypeOf("function");
 
     act(() => {
-      readinessTimeouts[0]();
+      readinessTimeout?.();
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
