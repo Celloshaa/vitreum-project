@@ -8,7 +8,7 @@ async function requireSessionData(
   if (!data) {
     throw new AppError(
       "api.empty_response",
-      "The server returned an empty session response.",
+      "The server returned an empty login response.",
       response.status,
       response.headers.get("x-correlation-id") ?? undefined
     );

@@ -21,3 +21,10 @@ export function stopAdvancedViewer() {
     "The server returned an empty Advanced viewer stop result."
   );
 }
+
+export function disconnectAdvancedViewer() {
+  return requireData(
+    api.POST("/api/social/advanced/viewer/disconnect"),
+    "The server returned an empty Instagram Coaching disconnect result."
+  );
+}

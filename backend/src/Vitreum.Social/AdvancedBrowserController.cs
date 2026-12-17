@@ -85,6 +85,27 @@ public sealed class AdvancedBrowserController : AbpControllerBase
         return status;
     }
 
+    [HttpPost("disconnect")]
+    public async Task<ActionResult<AdvancedViewerStatus>> Disconnect(
+        CancellationToken cancellationToken)
+    {
+        var principal = await ResolvePrincipalAsync(cancellationToken);
+        if (principal is null)
+        {
+            return Unauthorized();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        var sessionId = VitreumRequestSession.ReadSessionId(Request)!.Value;
+        if (!_projectionLease.CanStop(principal.Value, sessionId))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+        var status = await _advanced.DisconnectAsync(principal.Value, cancellationToken);
+        _projectionLease.Revoke(principal.Value, sessionId);
+        return status;
+    }
+
     [HttpGet("projection-access")]
     [ApiExplorerSettings(IgnoreApi = true)]
     public async Task<IActionResult> AuthorizeProjection(CancellationToken cancellationToken)

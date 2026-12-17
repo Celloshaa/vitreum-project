@@ -81,6 +81,11 @@ internal interface IAdvancedBrowserBridge
     Task<AdvancedBrowserBridgeStatus> StopAsync(
         string profileId,
         CancellationToken cancellationToken = default);
+
+    Task<AdvancedBrowserBridgeStatus> DisconnectAsync(
+        string profileId,
+        string expectedPlatformUserId,
+        CancellationToken cancellationToken = default);
 }
 
 internal sealed class HttpAdvancedBrowserBridge : IAdvancedBrowserBridge
@@ -187,6 +192,20 @@ internal sealed class HttpAdvancedBrowserBridge : IAdvancedBrowserBridge
                 HttpMethod.Post,
                 $"v1/viewer/{Uri.EscapeDataString(profileId)}/stop"),
             cancellationToken);
+    }
+
+    public Task<AdvancedBrowserBridgeStatus> DisconnectAsync(
+        string profileId,
+        string expectedPlatformUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var request = CreateRequest(
+            HttpMethod.Post,
+            $"v1/viewer/{Uri.EscapeDataString(profileId)}/disconnect");
+        request.Content = JsonContent.Create(
+            new AdvancedBrowserBridgeDisconnect(expectedPlatformUserId),
+            options: JsonOptions);
+        return SendStatusAsync(request, cancellationToken);
     }
 
     private HttpRequestMessage CreateRequest(HttpMethod method, string path)

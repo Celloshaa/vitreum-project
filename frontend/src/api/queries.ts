@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  disconnectAdvancedViewer,
   getAdvancedViewerStatus,
   startAdvancedViewer,
   stopAdvancedViewer
@@ -115,6 +116,19 @@ export function useStopAdvancedViewer() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: stopAdvancedViewer,
+    onSuccess: (status) => {
+      queryClient.setQueryData(advancedViewerStatusQueryKey, status);
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: advancedViewerStatusQueryKey });
+    }
+  });
+}
+
+export function useDisconnectAdvancedViewer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: disconnectAdvancedViewer,
     onSuccess: (status) => {
       queryClient.setQueryData(advancedViewerStatusQueryKey, status);
     },

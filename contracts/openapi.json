@@ -92,6 +92,35 @@
         }
       }
     },
+    "/api/social/advanced/viewer/disconnect": {
+      "post": {
+        "tags": [
+          "AdvancedBrowser"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/google/start": {
       "get": {
         "tags": [

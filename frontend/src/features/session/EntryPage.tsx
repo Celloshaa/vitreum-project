@@ -22,7 +22,7 @@ function authMessage(sessionError: unknown) {
   }
 
   if (sessionError) {
-    return "We couldn’t check your session. Please try again.";
+    return "We couldn’t check your login. Please try again.";
   }
 
   return null;

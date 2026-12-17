@@ -35,6 +35,10 @@ internal sealed class FakeAdvancedBrowserBridge : IAdvancedBrowserBridge
 
     internal int StopCalls { get; private set; }
 
+    internal int DisconnectCalls { get; private set; }
+
+    internal string? DisconnectExpectedPlatformUserId { get; private set; }
+
     internal AdvancedBrowserBridgeStatus Current { get; set; } =
         new("not_started", false, false, null);
 
@@ -91,6 +95,17 @@ internal sealed class FakeAdvancedBrowserBridge : IAdvancedBrowserBridge
     {
         StopCalls++;
         Current = new("closed", false, true, ExpectedUsername);
+        return Task.FromResult(Current);
+    }
+
+    public Task<AdvancedBrowserBridgeStatus> DisconnectAsync(
+        string profileId,
+        string expectedPlatformUserId,
+        CancellationToken cancellationToken = default)
+    {
+        DisconnectCalls++;
+        DisconnectExpectedPlatformUserId = expectedPlatformUserId;
+        Current = new("not_started", false, true, ExpectedUsername);
         return Task.FromResult(Current);
     }
 }
@@ -174,6 +189,41 @@ public sealed class AdvancedBrowserFlowTests : AbpIntegratedTest<AdvancedSocialT
         Assert.Equal(1, bridge.StopCalls);
         Assert.Equal("closed", stopped.State);
         Assert.False(stopped.ViewerActive);
+    }
+
+    [Fact]
+    public async Task DisconnectClearsTheBoundProfileLoginWithoutRemovingTheProfile()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedPrincipalAsync(
+            "vitreum_expected",
+            cancellationToken);
+        var advanced = GetRequiredService<IAdvancedBrowserService>();
+        var bridge = Assert.IsType<FakeAdvancedBrowserBridge>(
+            GetRequiredService<IAdvancedBrowserBridge>());
+
+        await advanced.StartAsync(principal, cancellationToken);
+        var disconnected = await advanced.DisconnectAsync(principal, cancellationToken);
+
+        Assert.Equal(1, bridge.DisconnectCalls);
+        Assert.Equal(bridge.ExpectedPlatformUserId, bridge.DisconnectExpectedPlatformUserId);
+        Assert.Equal("not_started", disconnected.State);
+        Assert.False(disconnected.ViewerActive);
+        Assert.True(disconnected.ProfileStored);
+    }
+
+    [Fact]
+    public async Task DisconnectRequiresHealthyOfficialInstagramBinding()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        var advanced = GetRequiredService<IAdvancedBrowserService>();
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(
+            () => advanced.DisconnectAsync(principal, cancellationToken));
+
+        Assert.Equal("social.advanced_official_required", exception.Code);
     }
 
     [Fact]

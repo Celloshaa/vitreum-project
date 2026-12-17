@@ -68,7 +68,7 @@ export function ProductShell({
                   onClick={() => setOpen(false)}
                   to="/advanced"
                 >
-                  Advanced Interaction
+                  Instagram Coaching
                 </Link>
               </>
             ) : null}

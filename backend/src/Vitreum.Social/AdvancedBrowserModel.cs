@@ -30,3 +30,6 @@ internal sealed record AdvancedBrowserBridgeStart(
     string ProfileId,
     string ExpectedUsername,
     string ExpectedPlatformUserId);
+
+internal sealed record AdvancedBrowserBridgeDisconnect(
+    string ExpectedPlatformUserId);

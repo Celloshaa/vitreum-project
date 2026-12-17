@@ -130,8 +130,9 @@ class FakeCdp:
             "metaUserId": "17841423585864345",
         }
 
-    def clear_instagram_auth(self) -> None:
+    def clear_instagram_auth(self, *, strict: bool = False) -> None:
         self.clear_calls += 1
+        self.session = False
 
 
 class AdvancedBrowserBridgeTests(unittest.TestCase):
@@ -448,6 +449,79 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertFalse(stopped["viewerActive"])
         self.assertEqual(1, projection.stop_calls)
         self.assertEqual(1, runtime.stop_calls)
+
+    def test_disconnect_clears_instagram_login_but_keeps_the_browser_profile(self) -> None:
+        cdp = FakeCdp(session=True, authenticated_username="expected_account")
+        manager, runtime, _route, projection = self.manager(cdp)
+        started = manager.start("tenant-a", "expected_account", "platform-expected")
+        self.assertEqual("authenticated", started["state"])
+        profile_dir = runtime.controller.profile_dir("tenant-a")
+        marker = profile_dir / ".vitreum-advanced-auth.json"
+        self.assertTrue(marker.is_file())
+        activations_before = len(runtime.session.activations)
+
+        disconnected = manager.disconnect("tenant-a", "platform-expected")
+
+        self.assertEqual("not_started", disconnected["state"])
+        self.assertFalse(disconnected["viewerActive"])
+        self.assertTrue(disconnected["profileStored"])
+        self.assertEqual(1, cdp.clear_calls)
+        self.assertFalse(cdp.session)
+        self.assertFalse(marker.exists())
+        self.assertTrue(profile_dir.is_dir())
+        self.assertEqual(activations_before + 1, len(runtime.session.activations))
+        self.assertEqual(2, runtime.stop_calls)
+        self.assertEqual(1, projection.stop_calls)
+        status = manager.status("tenant-a", "platform-expected")
+        self.assertEqual("not_started", status["state"])
+        self.assertFalse(status["viewerActive"])
+        self.assertTrue(status["profileStored"])
+
+    def test_disconnect_closes_an_active_prelogin_viewer_and_clears_auth(self) -> None:
+        cdp = FakeCdp(login_form=True)
+        manager, runtime, _route, projection = self.manager(cdp)
+        manager.start("tenant-a", "expected_account", "platform-expected")
+
+        disconnected = manager.disconnect("tenant-a", "platform-expected")
+
+        self.assertEqual("not_started", disconnected["state"])
+        self.assertFalse(disconnected["viewerActive"])
+        self.assertTrue(disconnected["profileStored"])
+        self.assertEqual(1, cdp.clear_calls)
+        self.assertEqual(1, projection.stop_calls)
+        self.assertEqual(1, runtime.stop_calls)
+
+    def test_disconnect_keeps_profile_available_for_a_new_login(self) -> None:
+        cdp = FakeCdp(session=True, authenticated_username="expected_account")
+        manager, runtime, _route, _projection = self.manager(cdp)
+        manager.start("tenant-a", "expected_account", "platform-expected")
+        profile_dir = runtime.controller.profile_dir("tenant-a")
+        manager.disconnect("tenant-a", "platform-expected")
+
+        cdp.login_form = True
+        cdp.authenticated_username = None
+        restarted = manager.start("tenant-a", "expected_account", "platform-expected")
+
+        self.assertEqual("reauth_required", restarted["state"])
+        self.assertTrue(restarted["viewerActive"])
+        self.assertTrue(restarted["profileStored"])
+        self.assertTrue(profile_dir.is_dir())
+        self.assertEqual("tenant-a", runtime.session.activations[-1][0])
+        self.assertEqual("https://www.instagram.com/", cdp.navigate_calls[-1])
+
+    def test_disconnect_does_not_touch_a_mismatched_bound_profile(self) -> None:
+        cdp = FakeCdp(session=True, authenticated_username="expected_account")
+        manager, runtime, _route, projection = self.manager(cdp)
+        manager.start("tenant-a", "expected_account", "platform-expected")
+
+        result = manager.disconnect("tenant-a", "platform-other")
+
+        self.assertEqual("not_started", result["state"])
+        self.assertEqual(0, cdp.clear_calls)
+        self.assertEqual(1, projection.stop_calls)
+        self.assertEqual(1, runtime.stop_calls)
+        still_authenticated = manager.status("tenant-a", "platform-expected")
+        self.assertEqual("authenticated", still_authenticated["state"])
 
     def test_shutdown_releases_active_runtime_once(self) -> None:
         cdp = FakeCdp()

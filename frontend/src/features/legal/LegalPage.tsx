@@ -9,7 +9,7 @@ const privacySections: LegalSection[] = [
   {
     title: "Google account data",
     paragraphs: [
-      "When you choose Continue with Google, Vitreum receives the stable Google account identifier needed to map your Google account to your Vitreum identity, plus the email address and basic profile information Google provides with the openid, email, and profile scopes. We use this information to authenticate you, create or resolve your Vitreum user and workspace, and maintain your Vitreum session.",
+      "When you choose Continue with Google, Vitreum receives the stable Google account identifier needed to map your Google account to your Vitreum identity, plus the email address and basic profile information Google provides with the openid, email, and profile scopes. We use this information to authenticate you, create or resolve your Vitreum user and workspace, and keep you logged in to Vitreum.",
       "Vitreum does not expose Google authentication tokens to the browser and does not retain Google access or refresh tokens for sign-in-only authentication."
     ]
   },

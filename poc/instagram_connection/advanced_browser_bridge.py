@@ -328,7 +328,7 @@ class CdpViewer:
             "metaUserId": meta_user_id,
         }
 
-    def clear_instagram_auth(self) -> None:
+    def clear_instagram_auth(self, *, strict: bool = False) -> None:
         try:
             cookies = self.command("Network.getAllCookies").get("cookies") or []
             for cookie in cookies:
@@ -343,12 +343,18 @@ class CdpViewer:
                         "path": str(cookie.get("path") or "/"),
                     },
                 )
-            self.command(
-                "Storage.clearDataForOrigin",
-                {"origin": "https://www.instagram.com", "storageTypes": "all"},
-            )
-        except Exception:
-            pass
+            for origin in ("https://www.instagram.com", "https://instagram.com"):
+                self.command(
+                    "Storage.clearDataForOrigin",
+                    {"origin": origin, "storageTypes": "all"},
+                )
+        except Exception as exc:
+            if strict:
+                raise ViewerError(
+                    "auth_clear_failed",
+                    "Instagram login state could not be cleared",
+                    status=503,
+                ) from exc
 
 def _normalized_username(value: str) -> str:
     return value.strip().lstrip("@").casefold()
@@ -741,6 +747,116 @@ class AdvancedBrowserViewerManager:
                 active.verified_username = None
             return self._finish(active, "closed")
 
+    def disconnect(self, profile_id: str, expected_platform_user_id: str) -> dict[str, Any]:
+        """Sign the bound Instagram account out while preserving its browser profile.
+
+        Only Instagram authentication data is removed from the profile. Browser
+        preferences and other profile state remain so the same profile can be
+        reused on a later Instagram login.
+        """
+        profile_id = str(profile_id).strip()
+        expected_platform_user_id = str(expected_platform_user_id).strip()
+        if not profile_id or not expected_platform_user_id:
+            raise ViewerError(
+                "disconnect_invalid",
+                "Profile and expected platform user ID are required",
+                status=400,
+            )
+
+        with self._profile_lock(profile_id):
+            with self._lock:
+                active = self._sessions.get(profile_id)
+            if active is not None:
+                if active.expected_platform_user_id != expected_platform_user_id:
+                    raise ViewerError(
+                        "wrong_account",
+                        "The active browser profile belongs to a different Instagram account",
+                        status=409,
+                    )
+                active.cdp.clear_instagram_auth(strict=True)
+                self._clear_verified_auth(profile_id)
+                active.verified_username = None
+                return self._finish(active, "not_started")
+
+            if self._read_verified_platform_user_id(profile_id) != expected_platform_user_id:
+                return self._status_payload(
+                    profile_id,
+                    "",
+                    "not_started",
+                    viewer_active=False,
+                )
+
+            if not self._profile_stored(profile_id):
+                self._clear_verified_auth(profile_id)
+                payload = self._status_payload(
+                    profile_id,
+                    "",
+                    "not_started",
+                    viewer_active=False,
+                )
+                with self._lock:
+                    self._terminal[profile_id] = payload
+                return payload
+
+            with self._lock:
+                self._terminal.pop(profile_id, None)
+            route: Any | None = None
+            runtime: Any | None = None
+            try:
+                route = self.route_factory()
+                runtime = self._runtime_factory()
+                state = runtime.session.activate(
+                    profile_id,
+                    route=route,
+                    start_url="about:blank",
+                )
+                cdp = self.cdp_factory(state.browser.debugging_port)
+                cdp.wait_ready()
+                cdp.clear_instagram_auth(strict=True)
+                self._clear_verified_auth(profile_id)
+                try:
+                    runtime.stop()
+                except Exception as exc:
+                    raise ViewerError(
+                        "profile_state_unavailable",
+                        "Browser profile state could not be stored",
+                        status=503,
+                    ) from exc
+                runtime = None
+            except ViewerError:
+                if runtime is not None:
+                    try:
+                        runtime.stop()
+                    except Exception:
+                        pass
+                raise
+            except Exception as exc:
+                if runtime is not None:
+                    try:
+                        runtime.stop()
+                    except Exception:
+                        pass
+                elif route is not None:
+                    try:
+                        route.stop()
+                    except Exception:
+                        pass
+                raise ViewerError(
+                    "disconnect_failed",
+                    "Instagram login state could not be cleared",
+                    status=503,
+                ) from exc
+
+            payload = self._status_payload(
+                profile_id,
+                "",
+                "not_started",
+                viewer_active=False,
+            )
+            with self._lock:
+                self._terminal[profile_id] = payload
+            return payload
+
     def shutdown(self) -> None:
         with self._lock:
             active_list = list(self._sessions.values())
@@ -769,6 +885,10 @@ class AdvancedBrowserViewerManager:
 class StartRequest(BaseModel):
     profileId: str = Field(min_length=1, max_length=96)
     expectedUsername: str = Field(min_length=1, max_length=128)
+    expectedPlatformUserId: str = Field(min_length=1, max_length=256)
+
+
+class DisconnectRequest(BaseModel):
     expectedPlatformUserId: str = Field(min_length=1, max_length=256)
 
 
@@ -888,6 +1008,21 @@ def stop_viewer(
 ) -> dict[str, Any]:
     _authorize(x_vitreum_browser_bridge_secret)
     return _call(lambda: _manager_instance().stop(profile_id))
+
+
+@app.post("/v1/viewer/{profile_id}/disconnect")
+def disconnect_viewer(
+    profile_id: str,
+    request: DisconnectRequest,
+    x_vitreum_browser_bridge_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    _authorize(x_vitreum_browser_bridge_secret)
+    return _call(
+        lambda: _manager_instance().disconnect(
+            profile_id,
+            request.expectedPlatformUserId,
+        )
+    )
 
 
 def main() -> None:

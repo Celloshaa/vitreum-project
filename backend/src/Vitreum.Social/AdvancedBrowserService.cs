@@ -29,6 +29,10 @@ public interface IAdvancedBrowserService
     Task<AdvancedViewerStatus> StopAsync(
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default);
+
+    Task<AdvancedViewerStatus> DisconnectAsync(
+        VitreumPrincipal principal,
+        CancellationToken cancellationToken = default);
 }
 
 internal sealed class AdvancedBrowserService : IAdvancedBrowserService
@@ -124,6 +128,25 @@ internal sealed class AdvancedBrowserService : IAdvancedBrowserService
     {
         var status = await BridgeCallAsync(
             () => _bridge.StopAsync(ProfileId(principal), cancellationToken));
+        return PublicStatus(status);
+    }
+
+    public async Task<AdvancedViewerStatus> DisconnectAsync(
+        VitreumPrincipal principal,
+        CancellationToken cancellationToken = default)
+    {
+        var expectedPlatformUserId =
+            await _connections.GetBoundPlatformUserIdAsync(principal, cancellationToken);
+        if (string.IsNullOrWhiteSpace(expectedPlatformUserId))
+        {
+            throw new BusinessException("social.advanced_official_required");
+        }
+
+        var status = await BridgeCallAsync(
+            () => _bridge.DisconnectAsync(
+                ProfileId(principal),
+                expectedPlatformUserId,
+                cancellationToken));
         return PublicStatus(status);
     }
 

@@ -130,7 +130,7 @@ describe("DashboardPage", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the connected Instagram account and unlocks Advanced Interaction in the menu", () => {
+  it("shows the connected Instagram account and unlocks Instagram Coaching in the menu", () => {
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
 
     expect(screen.getByText("Instagram is connected")).toBeInTheDocument();
@@ -139,10 +139,10 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("button", { name: "Disconnect account" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    expect(screen.getByRole("link", { name: "Advanced Interaction" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Instagram Coaching" })).toBeInTheDocument();
   });
 
-  it("keeps Advanced Interaction hidden until Instagram is connected", () => {
+  it("keeps Instagram Coaching hidden until Instagram is connected", () => {
     hooks.instagram.mockReturnValue({ isPending: false, data: { state: "disconnected" }, error: null });
 
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
@@ -150,7 +150,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Connect your Instagram account")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Connect Instagram" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    expect(screen.queryByRole("link", { name: "Advanced Interaction" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Instagram Coaching" })).not.toBeInTheDocument();
   });
 
   it("shows stored account health and probes Instagram only when requested", async () => {
