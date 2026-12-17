@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAppStore } from "@/shared/appStore";
 
-import InstagramCoachingPage from "./InstagramCoachingPage";
+import AdvancedCoachingPage from "./AdvancedCoachingPage";
 
 const workflowStorageKey = "vitreum:instagram-coaching:workflow";
 
@@ -46,7 +46,7 @@ vi.mock("@/api/queries", () => ({
 }));
 
 function renderPage() {
-  render(<MemoryRouter><InstagramCoachingPage /></MemoryRouter>);
+  render(<MemoryRouter><AdvancedCoachingPage /></MemoryRouter>);
 }
 
 function sendProjectionMessage(
@@ -65,7 +65,7 @@ function sendProjectionMessage(
   });
 }
 
-describe("InstagramCoachingPage", () => {
+describe("AdvancedCoachingPage", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();

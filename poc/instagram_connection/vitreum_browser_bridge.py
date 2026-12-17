@@ -23,6 +23,57 @@ from vitreum.browser.session import LoopbackSocks5Route
 
 
 INSTAGRAM_URL = "https://www.instagram.com/accounts/login/"
+LOGIN_SURFACE_SCRIPT = r"""
+(() => {
+  const visible = (el) => {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.visibility !== "hidden" && style.display !== "none" &&
+      rect.width > 0 && rect.height > 0;
+  };
+  const username = [...document.querySelectorAll(
+    'input[name="username"],input[name="email"],input[autocomplete~="username"]'
+  )].find(visible);
+  const password = [...document.querySelectorAll('input[type="password"]')].find(visible);
+  const code = [...document.querySelectorAll(
+    'input[autocomplete="one-time-code"],input[name="verificationCode"],' +
+    'input[name="security_code"],input[inputmode="numeric"]'
+  )].find(visible);
+  const entry = [...document.querySelectorAll('button, [role="button"]')].find((el) => {
+    if (!visible(el)) return false;
+    const label = (el.innerText || el.getAttribute("aria-label") || "")
+      .replace(/\s+/g, " ").trim().toLowerCase();
+    return label === "log in";
+  });
+  return {
+    href: location.href,
+    login: Boolean(username && password),
+    code: Boolean(code),
+    entry: Boolean(entry),
+  };
+})()
+"""
+LANDING_LOGIN_BUTTON_SCRIPT = r"""
+(() => {
+  const visible = (el) => {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.visibility !== "hidden" && style.display !== "none" &&
+      rect.width > 0 && rect.height > 0;
+  };
+  const button = [...document.querySelectorAll('button, [role="button"]')].find((el) => {
+    if (!visible(el)) return false;
+    const label = (el.innerText || el.getAttribute("aria-label") || "")
+      .replace(/\s+/g, " ").trim().toLowerCase();
+    return label === "log in";
+  });
+  if (!button) return false;
+  button.click();
+  return true;
+})()
+"""
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1811
 STATE = Path(__file__).resolve().parent / ".state"
@@ -175,17 +226,33 @@ class CdpViewer:
     def navigate(self, url: str) -> None:
         self.command("Page.enable")
         self.command("Page.navigate", {"url": url})
-        deadline = time.monotonic() + self.timeout
+        deadline = time.monotonic() + max(self.timeout * 4.0, 0.05)
+        clicked_entry = False
         while time.monotonic() < deadline:
-            current = str(self.current_url() or "")
+            try:
+                surface = self._login_surface()
+            except ViewerError:
+                time.sleep(0.1)
+                continue
+            current = str(surface.get("href") or "")
             if (
                 current.startswith("https://www.instagram.com/")
                 and "zernio.com" not in current
                 and "/oauth/" not in current
             ):
+                if bool(surface.get("login") or surface.get("code")):
+                    return
+                if current.startswith("https://www.instagram.com/accounts/login"):
+                    if not clicked_entry and bool(surface.get("entry")):
+                        try:
+                            clicked_entry = bool(self.evaluate(LANDING_LOGIN_BUTTON_SCRIPT))
+                        except ViewerError:
+                            clicked_entry = False
+                    time.sleep(0.1)
+                    continue
                 return
-            time.sleep(0.05)
-        raise ViewerError("navigation_timeout", "Instagram page did not become ready", status=503)
+            time.sleep(0.1)
+        raise ViewerError("navigation_timeout", "Instagram login page did not become ready", status=503)
 
     def command(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         self._seq += 1
@@ -240,29 +307,13 @@ class CdpViewer:
             for cookie in cookies
         )
 
+    def _login_surface(self) -> dict[str, Any]:
+        result = self.evaluate(LOGIN_SURFACE_SCRIPT)
+        return dict(result) if isinstance(result, dict) else {}
+
     def visible_login_form(self) -> bool:
-        expression = r"""
-(() => {
-  const visible = (el) => {
-    if (!el) return false;
-    const style = getComputedStyle(el);
-    const rect = el.getBoundingClientRect();
-    return style.visibility !== 'hidden' && style.display !== 'none' &&
-      rect.width > 0 && rect.height > 0;
-  };
-  const username = [...document.querySelectorAll(
-    'input[name="username"],input[name="email"],input[autocomplete~="username"]'
-  )].find(visible);
-  const password = [...document.querySelectorAll('input[type="password"]')].find(visible);
-  const code = [...document.querySelectorAll(
-    'input[autocomplete="one-time-code"],input[name="verificationCode"],' +
-    'input[name="security_code"],input[inputmode="numeric"]'
-  )].find(visible);
-  return {login: !!username && !!password, code: !!code};
-})()
-"""
-        result = self.evaluate(expression) or {}
-        return bool(result.get("login") or result.get("code"))
+        surface = self._login_surface()
+        return bool(surface.get("login") or surface.get("code"))
 
     def visible_challenge(self) -> bool:
         expression = r"""
@@ -805,11 +856,17 @@ class VitreumBrowserViewerManager:
                 navigate = getattr(cdp, "navigate", None)
                 if callable(navigate):
                     navigate(INSTAGRAM_URL)
+                login_probe = getattr(cdp, "visible_login_form", None)
+                try:
+                    login_form_visible = bool(login_probe()) if callable(login_probe) else False
+                except ViewerError:
+                    login_form_visible = False
                 _log_event(
                     "browser.navigation.completed",
                     correlation_id,
                     profileId=profile_id,
                     destination="instagram_login",
+                    loginFormVisible=login_form_visible,
                     durationMs=_elapsed_ms(stage_started),
                 )
             except Exception as exc:

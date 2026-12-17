@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 POC = ROOT / "poc" / "instagram_connection"
 sys.path.insert(0, str(POC))
 
-from vitreum_browser_bridge import VitreumBrowserViewerManager  # noqa: E402
+from vitreum_browser_bridge import CdpViewer, VitreumBrowserViewerManager  # noqa: E402
 
 
 class FakeController:
@@ -138,6 +138,74 @@ class FakeCdp:
     def clear_instagram_auth(self, *, strict: bool = False) -> None:
         self.clear_calls += 1
         self.session = False
+
+
+class StubCdpViewer(CdpViewer):
+    def __init__(self, responses: list[object]) -> None:
+        super().__init__(9222, timeout=0.2)
+        self._responses = list(responses)
+        self.commands: list[tuple[str, dict[str, object]]] = []
+        self.evaluate_calls: list[str] = []
+
+    def command(self, method: str, params: dict[str, object] | None = None) -> dict[str, object]:
+        self.commands.append((method, params or {}))
+        return {}
+
+    def evaluate(self, expression: str) -> object:
+        self.evaluate_calls.append(expression)
+        return self._responses.pop(0)
+
+
+class CdpViewerNavigationTests(unittest.TestCase):
+    def test_navigate_reveals_login_form_when_mobile_landing_appears(self) -> None:
+        viewer = StubCdpViewer(
+            [
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "login": False,
+                    "code": False,
+                    "entry": True,
+                },
+                True,
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+            ]
+        )
+
+        viewer.navigate("https://www.instagram.com/accounts/login/")
+
+        self.assertEqual(
+            [
+                ("Page.enable", {}),
+                ("Page.navigate", {"url": "https://www.instagram.com/accounts/login/"}),
+            ],
+            viewer.commands,
+        )
+        self.assertEqual(3, len(viewer.evaluate_calls))
+        self.assertIn("entry", viewer.evaluate_calls[0])
+        self.assertIn("button.click()", viewer.evaluate_calls[1])
+        self.assertIn("login", viewer.evaluate_calls[2])
+
+    def test_navigate_keeps_existing_instagram_session_without_clicking_login_entry(self) -> None:
+        viewer = StubCdpViewer(
+            [
+                {
+                    "href": "https://www.instagram.com/",
+                    "login": False,
+                    "code": False,
+                    "entry": True,
+                }
+            ]
+        )
+
+        viewer.navigate("https://www.instagram.com/accounts/login/")
+
+        self.assertEqual(1, len(viewer.evaluate_calls))
+        self.assertNotIn("button.click()", viewer.evaluate_calls[0])
 
 
 class VitreumBrowserBridgeTests(unittest.TestCase):
@@ -447,6 +515,8 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         for entry in events:
             if entry["event"] != "browser.stop.start":
                 self.assertEqual(next(iter(activation_ids)), entry["correlationId"])
+        navigation = next(entry for entry in events if entry["event"] == "browser.navigation.completed")
+        self.assertTrue(navigation["loginFormVisible"])
         self.assertNotIn("Expected.Account", output.getvalue())
         self.assertNotIn("platform-secret-id", output.getvalue())
         self.assertNotIn("instagram.com", output.getvalue())

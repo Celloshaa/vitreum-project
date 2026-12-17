@@ -73,7 +73,7 @@ function viewerChip(state: string | null | undefined) {
   return { label: "Off", color: "default" as const };
 }
 
-export default function InstagramCoachingPage() {
+export default function AdvancedCoachingPage() {
   const navigate = useNavigate();
   const session = useSession();
   const instagram = useInstagramStatus(Boolean(session.data?.authenticated));
