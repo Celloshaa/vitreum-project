@@ -117,6 +117,12 @@ const view = new DOMBrowserView(root, connection, {
 view.setViewportMode("responsive");
 reportPhase("loading");
 
+window.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || event.defaultPrevented) return;
+  event.preventDefault();
+  sendToParent("dismiss");
+});
+
 window.addEventListener(
   "pagehide",
   () => {
