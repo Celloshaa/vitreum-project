@@ -69,6 +69,7 @@ describe("InstagramCoachingPage", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   beforeEach(() => {
@@ -207,24 +208,29 @@ describe("InstagramCoachingPage", () => {
     expect(frame.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows the projection error in flow after readiness failure or timeout and lets the customer leave with Escape", async () => {
-    vi.useFakeTimers();
+  it("shows the projection error in flow after readiness failure or timeout and lets the customer leave with Escape", () => {
     mocks.viewer.data = {
       state: "reauth_required",
       viewerActive: true,
       profileStored: true,
       projectionPath: "/vitreum-browser-projection/test-lease"
     };
+    const originalSetTimeout = window.setTimeout;
+    const readinessTimeouts: Array<() => void> = [];
+    vi.spyOn(window, "setTimeout").mockImplementation(((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
+      if (timeout === 45000 && typeof handler === "function") {
+        readinessTimeouts.push(() => handler(...args));
+        return 0;
+      }
+      return originalSetTimeout(handler, timeout, ...args);
+    }) as typeof window.setTimeout);
 
     renderPage();
     expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
+    expect(readinessTimeouts).toHaveLength(1);
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(44999);
-    });
-    expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1);
+    act(() => {
+      readinessTimeouts[0]();
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
