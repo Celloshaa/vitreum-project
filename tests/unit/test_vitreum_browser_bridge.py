@@ -162,6 +162,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
             [
                 {
                     "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
                     "login": False,
                     "code": False,
                     "entry": True,
@@ -169,6 +170,21 @@ class CdpViewerNavigationTests(unittest.TestCase):
                 {"x": 159.0, "y": 490.0},
                 {
                     "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
                     "login": True,
                     "code": False,
                     "entry": False,
@@ -209,16 +225,78 @@ class CdpViewerNavigationTests(unittest.TestCase):
                 ],
                 matches,
             )
-        self.assertEqual(3, len(viewer.evaluate_calls))
+        self.assertEqual(5, len(viewer.evaluate_calls))
         self.assertIn("entry", viewer.evaluate_calls[0])
         self.assertIn("getBoundingClientRect", viewer.evaluate_calls[1])
-        self.assertIn("login", viewer.evaluate_calls[2])
+        for expression in viewer.evaluate_calls[2:]:
+            self.assertIn("login", expression)
+
+    def test_navigate_waits_for_complete_document_before_returning_or_clicking(self) -> None:
+        viewer = StubCdpViewer(
+            [
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "loading",
+                    "login": True,
+                    "code": False,
+                    "entry": True,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "loading",
+                    "login": False,
+                    "code": False,
+                    "entry": True,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": False,
+                    "code": False,
+                    "entry": True,
+                },
+                {"x": 159.0, "y": 490.0},
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+            ]
+        )
+
+        viewer.navigate("https://www.instagram.com/accounts/login/")
+
+        self.assertEqual(7, len(viewer.evaluate_calls))
+        self.assertIn("getBoundingClientRect", viewer.evaluate_calls[3])
+        mouse_commands = [
+            params
+            for method, params in viewer.commands
+            if method == "Input.dispatchMouseEvent"
+        ]
+        self.assertEqual(2, len(mouse_commands))
 
     def test_navigate_keeps_existing_instagram_session_without_clicking_login_entry(self) -> None:
         viewer = StubCdpViewer(
             [
                 {
                     "href": "https://www.instagram.com/",
+                    "ready": "complete",
                     "login": False,
                     "code": False,
                     "entry": True,

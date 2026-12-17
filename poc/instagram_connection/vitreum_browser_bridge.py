@@ -48,6 +48,7 @@ LOGIN_SURFACE_SCRIPT = r"""
   });
   return {
     href: location.href,
+    ready: document.readyState,
     login: Boolean(username && password),
     code: Boolean(code),
     entry: Boolean(entry),
@@ -227,7 +228,8 @@ class CdpViewer:
         self.command("Page.enable")
         self.command("Page.navigate", {"url": url})
         deadline = time.monotonic() + max(self.timeout * 4.0, 0.05)
-        clicked_entry = False
+        clicked_at: float | None = None
+        stable_login_polls = 0
         while time.monotonic() < deadline:
             try:
                 surface = self._login_surface()
@@ -239,15 +241,23 @@ class CdpViewer:
                 current.startswith("https://www.instagram.com/")
                 and "zernio.com" not in current
                 and "/oauth/" not in current
+                and surface.get("ready") == "complete"
             ):
                 if bool(surface.get("login") or surface.get("code")):
-                    return
+                    stable_login_polls += 1
+                    if stable_login_polls >= 3:
+                        return
+                    time.sleep(0.1)
+                    continue
+                stable_login_polls = 0
                 if current.startswith("https://www.instagram.com/accounts/login"):
-                    if not clicked_entry and bool(surface.get("entry")):
+                    retry_due = clicked_at is None or time.monotonic() - clicked_at >= 2.0
+                    if retry_due and bool(surface.get("entry")):
                         try:
-                            clicked_entry = self._click_landing_login_entry()
+                            if self._click_landing_login_entry():
+                                clicked_at = time.monotonic()
                         except ViewerError:
-                            clicked_entry = False
+                            pass
                     time.sleep(0.1)
                     continue
                 return
