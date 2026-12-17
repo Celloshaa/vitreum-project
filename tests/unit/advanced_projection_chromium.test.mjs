@@ -269,10 +269,13 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     await viewer.mouse.wheel(0, deltaY);
   }
 
+  const debugTaps = [];
   async function touchStartPoint(locator) {
     const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
       `Projected touch target did not settle: ${locator}`, 15);
-    return { x: box.x + box.width / 2, y: box.y + Math.min(24, box.height / 2) };
+    const point = { x: box.x + box.width / 2, y: box.y + Math.min(24, box.height / 2) };
+    debugTaps.push({ locator: String(locator), box, point });
+    return point;
   }
 
   async function tap(locator) {
@@ -437,6 +440,9 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     }));
     const sourceDiag = await readSource(`(() => {
       const active = document.activeElement;
+      const rects = {};
+      for (const id of ["layout", "selectable", "password", "eye", "challenge-input", "challenge-check"])
+        rects[id] = (() => { const node = document.getElementById(id); const r = node.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })();
       const password = document.querySelector("#password");
       const rect = password.getBoundingClientRect();
       const point = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -450,9 +456,13 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
           hit: { tag: point?.tagName, id: point?.id },
         },
         events: window.sourceEvents,
+        rects,
       };
     })()`);
-    throw new Error(`Password click diagnostic: ${JSON.stringify({ passwordBox, viewerDiag, sourceDiag })}`, { cause: error });
+    const replayRects = {};
+    for (const id of ["layout", "selectable", "password", "eye"])
+      replayRects[id] = await dom.locator(`#${id}`).boundingBox({ timeout: 500 }).catch(() => undefined);
+    throw new Error(`Password click diagnostic: ${JSON.stringify({ passwordBox, viewerDiag, sourceDiag, replayRects, debugTaps })}`, { cause: error });
   }
   await viewer.keyboard.type(probeValue);
   await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
