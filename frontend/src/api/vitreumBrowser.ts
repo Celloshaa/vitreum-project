@@ -8,9 +8,22 @@ export function getVitreumBrowserStatus() {
   );
 }
 
+const maxViewportDimension = 8192;
+
+function currentViewport() {
+  const width = Math.round(window.visualViewport?.width ?? window.innerWidth);
+  const height = Math.round(window.visualViewport?.height ?? window.innerHeight);
+  return {
+    width: Math.min(maxViewportDimension, Math.max(1, width)),
+    height: Math.min(maxViewportDimension, Math.max(1, height))
+  };
+}
+
 export function startVitreumBrowser() {
   return requireData(
-    api.POST("/api/social/vitreum-browser/viewer/start"),
+    api.POST("/api/social/vitreum-browser/viewer/start", {
+      body: currentViewport()
+    }),
     "Instagram sign-in could not be started."
   );
 }

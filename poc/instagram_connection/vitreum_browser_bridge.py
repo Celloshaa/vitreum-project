@@ -75,6 +75,7 @@ LANDING_LOGIN_BUTTON_SCRIPT = r"""
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 })()
 """
+MAX_VIEWPORT_DIMENSION = 8192
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1811
 STATE = Path(__file__).resolve().parent / ".state"
@@ -147,10 +148,20 @@ class ProjectionGateway:
             raise ViewerError("projection_unavailable", "Invalid projection response", status=503)
         return parsed
 
-    def start(self, debugging_port: int, target_id: str, *, correlation_id: str = "") -> str:
+    def start(
+        self,
+        debugging_port: int,
+        target_id: str,
+        *,
+        viewport_width: int,
+        viewport_height: int,
+        correlation_id: str = "",
+    ) -> str:
         payload: dict[str, Any] = {
             "debuggingPort": int(debugging_port),
             "targetId": str(target_id),
+            "width": int(viewport_width),
+            "height": int(viewport_height),
         }
         if correlation_id:
             payload["correlationId"] = correlation_id
@@ -768,12 +779,22 @@ class VitreumBrowserViewerManager:
         profile_id: str,
         expected_username: str,
         expected_platform_user_id: str,
+        *,
+        viewport_width: int,
+        viewport_height: int,
     ) -> dict[str, Any]:
         profile_id = str(profile_id).strip()
         expected_username = str(expected_username).strip()
         expected_platform_user_id = str(expected_platform_user_id).strip()
         if not profile_id or not expected_username or not expected_platform_user_id:
             raise ViewerError("start_invalid", "Profile, expected username and platform user ID are required", status=400)
+        try:
+            width = int(viewport_width)
+            height = int(viewport_height)
+        except (TypeError, ValueError):
+            raise ViewerError("viewport_invalid", "Customer viewport dimensions are invalid", status=400) from None
+        if not (1 <= width <= MAX_VIEWPORT_DIMENSION and 1 <= height <= MAX_VIEWPORT_DIMENSION):
+            raise ViewerError("viewport_invalid", "Customer viewport dimensions are invalid", status=400)
 
         started_monotonic = time.monotonic()
         correlation_id = _new_correlation_id()
@@ -799,6 +820,8 @@ class VitreumBrowserViewerManager:
                 "browser.activation.start",
                 correlation_id,
                 profileId=profile_id,
+                viewportWidth=width,
+                viewportHeight=height,
             )
             if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
                 if self._profile_stored(profile_id):
@@ -872,6 +895,8 @@ class VitreumBrowserViewerManager:
                 projection_path = self.projection_gateway.start(
                     state.browser.debugging_port,
                     target_id,
+                    viewport_width=width,
+                    viewport_height=height,
                     correlation_id=correlation_id,
                 )
                 _log_event(
@@ -1263,6 +1288,8 @@ class StartRequest(BaseModel):
     profileId: str = Field(min_length=1, max_length=96)
     expectedUsername: str = Field(min_length=1, max_length=128)
     expectedPlatformUserId: str = Field(min_length=1, max_length=256)
+    width: int = Field(ge=1, le=MAX_VIEWPORT_DIMENSION)
+    height: int = Field(ge=1, le=MAX_VIEWPORT_DIMENSION)
 
 
 class DisconnectRequest(BaseModel):
@@ -1361,7 +1388,11 @@ def start_viewer(
     _authorize(x_vitreum_browser_bridge_secret)
     return _call(
         lambda: _manager_instance().start(
-            request.profileId, request.expectedUsername, request.expectedPlatformUserId
+            request.profileId,
+            request.expectedUsername,
+            request.expectedPlatformUserId,
+            viewport_width=request.width,
+            viewport_height=request.height,
         )
     )
 

@@ -1,5 +1,7 @@
 namespace Vitreum.Social;
 
+public sealed record VitreumBrowserStartRequest(int Width, int Height);
+
 public sealed record VitreumBrowserStatus(
     string State,
     bool ViewerActive,
@@ -16,7 +18,9 @@ internal sealed record VitreumBrowserBridgeStatus(
 internal sealed record VitreumBrowserBridgeStart(
     string ProfileId,
     string ExpectedUsername,
-    string ExpectedPlatformUserId);
+    string ExpectedPlatformUserId,
+    int Width,
+    int Height);
 
 internal sealed record VitreumBrowserBridgeDisconnect(
     string ExpectedPlatformUserId);

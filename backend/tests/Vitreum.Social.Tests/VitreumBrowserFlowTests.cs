@@ -28,6 +28,10 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
 
     internal string? ExpectedPlatformUserId { get; private set; }
 
+    internal int? StartedWidth { get; private set; }
+
+    internal int? StartedHeight { get; private set; }
+
     internal string? StatusExpectedPlatformUserId { get; private set; }
 
     internal int StopCalls { get; private set; }
@@ -43,11 +47,15 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
         string profileId,
         string expectedUsername,
         string expectedPlatformUserId,
+        int width,
+        int height,
         CancellationToken cancellationToken = default)
     {
         StartedProfileId = profileId;
         ExpectedUsername = expectedUsername;
         ExpectedPlatformUserId = expectedPlatformUserId;
+        StartedWidth = width;
+        StartedHeight = height;
         Current = new("reauth_required", true, true, expectedUsername);
         return Task.FromResult(Current);
     }
@@ -101,7 +109,7 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
             GetRequiredService<IVitreumBrowserBridge>());
 
-        var status = await browser.StartAsync(principal, cancellationToken);
+        var status = await browser.StartAsync(principal, 390, 844, cancellationToken);
 
         Assert.Equal("reauth_required", status.State);
         Assert.True(status.ViewerActive);
@@ -110,6 +118,8 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         Assert.Equal("vitreum_expected", bridge.ExpectedUsername);
         Assert.NotNull(bridge.ExpectedPlatformUserId);
         Assert.StartsWith("instagram-", bridge.ExpectedPlatformUserId);
+        Assert.Equal(390, bridge.StartedWidth);
+        Assert.Equal(844, bridge.StartedHeight);
     }
 
     [Fact]
@@ -121,7 +131,7 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         var browser = GetRequiredService<IVitreumBrowserService>();
 
         var exception = await Assert.ThrowsAsync<BusinessException>(
-            () => browser.StartAsync(principal, cancellationToken));
+            () => browser.StartAsync(principal, 390, 844, cancellationToken));
 
         Assert.Equal("social.vitreum_browser_official_required", exception.Code);
     }
@@ -137,7 +147,7 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
             GetRequiredService<IVitreumBrowserBridge>());
 
-        await browser.StartAsync(principal, cancellationToken);
+        await browser.StartAsync(principal, 390, 844, cancellationToken);
         bridge.Current = new("challenge_required", true, true, "vitreum_expected");
 
         var status = await browser.GetStatusAsync(principal, cancellationToken);
@@ -161,7 +171,7 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
             GetRequiredService<IVitreumBrowserBridge>());
 
-        await browser.StartAsync(principal, cancellationToken);
+        await browser.StartAsync(principal, 390, 844, cancellationToken);
         var disconnected = await browser.DisconnectAsync(principal, cancellationToken);
 
         Assert.Equal(1, bridge.DisconnectCalls);

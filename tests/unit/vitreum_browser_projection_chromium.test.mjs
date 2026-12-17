@@ -191,6 +191,12 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     mobile: navigator.userAgentData?.mobile ?? null,
   }));
   const sourceCdp = await source.context().newCDPSession(source);
+  const readSource = async expression => {
+    const { result } = await sourceCdp.send("Runtime.evaluate", { expression, returnByValue: true });
+    return result.value;
+  };
+  const sourceLayout = () => readSource(
+    '({ width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, screenWidth: screen.width, screenHeight: screen.height, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches, coarse: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints, userAgent: navigator.userAgent, platform: navigator.platform, language: navigator.language, mobileHint: navigator.userAgentData?.mobile ?? null })');
   const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
@@ -202,11 +208,24 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => (await fetch(`${origin}/health`)).ok, "DOM projection relay did not become healthy");
   const start = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
-    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId }) });
+    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, width: 1000, height: 700 }) });
   assert.equal(start.status, 200);
   console.info("DOM relay attached to the Vitreum-owned fixture target");
   const { projectionPath } = await start.json();
   assert.equal((await fetch(origin + projectionPath)).status, 403);
+
+  const initialLayout = await eventually(async () => {
+    const viewport = await sourceLayout();
+    return viewport?.width === 1000 && viewport.height === 700 ? viewport : undefined;
+  }, "Source viewport did not use the activation viewport before viewer connection", 60);
+  assert.deepEqual({
+    width: initialLayout.width, height: initialLayout.height, clientWidth: initialLayout.clientWidth,
+    screenWidth: initialLayout.screenWidth, screenHeight: initialLayout.screenHeight,
+    layoutWidth: initialLayout.layoutWidth, touch: initialLayout.touchPoints > 0,
+  }, {
+    width: 1000, height: 700, clientWidth: 1000, screenWidth: 1000, screenHeight: 700,
+    layoutWidth: 640, touch: true,
+  });
 
   viewerBrowser = await chromium.launch({ executablePath, timeout: 10000 });
   const context = await viewerBrowser.newContext({
@@ -317,12 +336,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   }
 
   // The viewer's dimensions drive the source viewport through FloeBrowser's native responsive mode.
-  const readSource = async expression => {
-    const { result } = await sourceCdp.send("Runtime.evaluate", { expression, returnByValue: true });
-    return result.value;
-  };
-  const sourceLayout = () => readSource(
-    '({ width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, screenWidth: screen.width, screenHeight: screen.height, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches, coarse: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints, userAgent: navigator.userAgent, platform: navigator.platform, language: navigator.language, mobileHint: navigator.userAgentData?.mobile ?? null })');
   const mobileLayout = await eventually(async () => {
     const viewport = await sourceLayout();
     return viewport?.width === 390 && viewport.layoutWidth === 180 && viewport.coarse && viewport.touchPoints > 0

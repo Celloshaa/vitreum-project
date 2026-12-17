@@ -84,10 +84,18 @@ await build({
 await patch("host/session.js", [
   [
     "new PlaywrightSourceBrowser();",
-    "new PlaywrightSourceBrowser({ mobileViewport: options?.mobileViewport });",
+    "new PlaywrightSourceBrowser({ mobileViewport: options?.mobileViewport, initialViewport: options?.initialViewport });",
   ],
 ]);
 await patch("host/playwright-source.js", [
+  [
+    "            this.ownedSources.add(source);\n        }\n        catch (error) {",
+    `            this.ownedSources.add(source);
+            if (this.options.initialViewport)
+                await source.setViewportSize(this.options.initialViewport, 1);
+        }
+        catch (error) {`,
+  ],
   [
     "                    await page.setViewportSize(size);",
     `                    if (this.options.mobileViewport) {

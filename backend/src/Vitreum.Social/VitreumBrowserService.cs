@@ -11,6 +11,8 @@ public interface IVitreumBrowserService
 
     Task<VitreumBrowserStatus> StartAsync(
         VitreumPrincipal principal,
+        int viewportWidth,
+        int viewportHeight,
         CancellationToken cancellationToken = default);
 
     Task<VitreumBrowserStatus> StopAsync(
@@ -56,6 +58,8 @@ internal sealed class VitreumBrowserService : IVitreumBrowserService
 
     public async Task<VitreumBrowserStatus> StartAsync(
         VitreumPrincipal principal,
+        int viewportWidth,
+        int viewportHeight,
         CancellationToken cancellationToken = default)
     {
         var official = await _connections.GetIdentityAsync(principal, cancellationToken);
@@ -71,6 +75,8 @@ internal sealed class VitreumBrowserService : IVitreumBrowserService
                 ProfileId(principal),
                 official.Username,
                 official.PlatformUserId,
+                viewportWidth,
+                viewportHeight,
                 cancellationToken));
         return PublicStatus(status);
     }

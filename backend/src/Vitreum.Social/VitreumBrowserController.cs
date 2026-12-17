@@ -45,7 +45,9 @@ public sealed class VitreumBrowserController : AbpControllerBase
     }
 
     [HttpPost("start")]
+    [Consumes("application/json")]
     public async Task<ActionResult<VitreumBrowserStatus>> Start(
+        [FromBody] VitreumBrowserStartRequest request,
         CancellationToken cancellationToken)
     {
         var principal = await ResolvePrincipalAsync(cancellationToken);
@@ -53,10 +55,16 @@ public sealed class VitreumBrowserController : AbpControllerBase
         {
             return Unauthorized();
         }
+        if (request is null)
+        {
+            return BadRequest();
+        }
 
         Response.Headers.CacheControl = "no-store";
         var sessionId = VitreumRequestSession.ReadSessionId(Request)!.Value;
-        var status = await _browser.StartAsync(principal.Value, cancellationToken);
+        var width = Math.Clamp(request.Width, 1, 8192);
+        var height = Math.Clamp(request.Height, 1, 8192);
+        var status = await _browser.StartAsync(principal.Value, width, height, cancellationToken);
         if (status.ProjectionPath is { } path && !_projectionLease.Bind(principal.Value, sessionId, path))
         {
             return StatusCode(StatusCodes.Status403Forbidden);

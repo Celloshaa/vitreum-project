@@ -185,18 +185,26 @@ async function closeAllSessions() {
   await Promise.all([...sessions.values()].map((session) => closeSession(session, "shutdown")));
 }
 
-async function startSession(debuggingPort, targetId, correlationId) {
+async function startSession(debuggingPort, targetId, correlationId, viewportWidth, viewportHeight) {
   const startedAt = Date.now();
   let stage = "validate";
   let browser;
   let mediaBridge;
-  logEvent("projection.session.start", { correlationId });
+  logEvent("projection.session.start", {
+    correlationId,
+    viewportWidth,
+    viewportHeight,
+  });
   try {
     if (!Number.isInteger(debuggingPort) || debuggingPort < 1 || debuggingPort > 65535) {
       throw new Error("debugging_port_invalid");
     }
     if (typeof targetId !== "string" || targetId.length < 1 || targetId.length > 128) {
       throw new Error("target_id_invalid");
+    }
+    if (!Number.isInteger(viewportWidth) || viewportWidth < 1 || viewportWidth > 8192 ||
+        !Number.isInteger(viewportHeight) || viewportHeight < 1 || viewportHeight > 8192) {
+      throw new Error("viewport_invalid");
     }
 
     stage = "cdp_connect";
@@ -226,6 +234,7 @@ async function startSession(debuggingPort, targetId, correlationId) {
     const attachStartedAt = Date.now();
     session.projection = await BrowserSession.attach(page, {
       mobileViewport: true,
+      initialViewport: { width: viewportWidth, height: viewportHeight },
       authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
       mediaBridge: session.mediaBridge,
       onMediaFrame: (frame) => session.sender?.push(frame),
@@ -296,7 +305,9 @@ async function requestHandler(req, res) {
       const session = await startSession(
         Number(body.debuggingPort),
         String(body.targetId ?? ""),
-        safeCorrelationId(body.correlationId)
+        safeCorrelationId(body.correlationId),
+        Number(body.width),
+        Number(body.height)
       );
       sendJson(res, 200, { projectionPath: session.projectionPath });
     } catch {
