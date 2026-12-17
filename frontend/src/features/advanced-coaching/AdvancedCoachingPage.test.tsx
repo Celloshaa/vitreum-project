@@ -260,6 +260,26 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
   });
 
+  it("keeps the closing projection visible when teardown reports a disconnect", () => {
+    vi.useFakeTimers();
+    useAppStore.getState().coaching.beginActivation();
+    mocks.viewer.data = {
+      state: "authenticated",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/vitreum-browser-projection/home-lease"
+    };
+
+    renderPage();
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+    sendProjectionMessage(frame, "ready");
+    sendProjectionMessage(frame, "error");
+
+    expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
+  });
+
   it("keeps the embedded projection layout-fixed without resizing on visual viewport changes", () => {
     mocks.viewer.data = {
       state: "reauth_required",

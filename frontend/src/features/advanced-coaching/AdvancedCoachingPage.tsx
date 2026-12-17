@@ -117,6 +117,7 @@ export default function AdvancedCoachingPage() {
       ? projectionStatus.phase
       : "loading";
   const closingViewer = state === "authenticated" && viewerActive && !stopViewer.isError;
+  const viewerStopping = closingViewer || (viewerActive && stopViewer.isPending);
   const finishingActivation =
     isActive && activationPending && !successDismissed && !stopViewer.isError && !handoffReady;
   const showSuccessHandoff =
@@ -140,6 +141,7 @@ export default function AdvancedCoachingPage() {
       if (data.type === "ready") {
         setProjectionStatus({ path: projectionPath, phase: "ready" });
       } else if (data.type === "error") {
+        if (viewerStopping) return;
         setProjectionStatus({ path: projectionPath, phase: "error" });
       } else if (data.type === "loading") {
         setProjectionStatus(current =>
@@ -151,7 +153,7 @@ export default function AdvancedCoachingPage() {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [viewerActive, projectionPath]);
+  }, [viewerActive, projectionPath, viewerStopping]);
 
   useEffect(() => {
     if (!viewerActive || !projectionPath || projectionPhase !== "loading") return;
@@ -315,7 +317,7 @@ export default function AdvancedCoachingPage() {
   }
 
   if (viewerActive) {
-    const showProjection = Boolean(projectionPath) && projectionPhase !== "error";
+    const showProjection = Boolean(projectionPath) && (projectionPhase !== "error" || viewerStopping);
     return (
       <div className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-white">
         {closingViewer ? (
