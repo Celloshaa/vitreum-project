@@ -138,6 +138,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         challengeContext.fillRect(10, 10, 100, 28);
       };
       paintChallenge("#b02020");
+      window.sourceEvents = [];
+      for (const type of ["mousedown", "click", "focusin"])
+        document.addEventListener(type, event => {
+          window.sourceEvents.push({ type, id: event.target?.id, tag: event.target?.tagName, x: event.clientX, y: event.clientY });
+        }, true);
       challengeCanvas.addEventListener("click", () => {
         window.challengeCanvasClicks = (window.challengeCanvasClicks || 0) + 1;
         paintChallenge("#208020");
@@ -403,7 +408,14 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await source.frameLocator('iframe[title="Embedded origin"]').locator("#next").textContent(), "Activated");
 
   const projectedPassword = dom.locator("#password");
+  await viewer.evaluate(() => {
+    window.viewerMouse = [];
+    addEventListener("mousedown", event => {
+      window.viewerMouse.push({ x: event.clientX, y: event.clientY, target: event.target?.className });
+    }, true);
+  });
   await click(projectedPassword);
+  const passwordBox = await projectedPassword.boundingBox({ timeout: 500 }).catch(() => undefined);
   try {
     await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
   } catch (error) {
@@ -421,6 +433,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         connected: node.isConnected,
       })),
       sink: document.querySelector(".floe-input-sink")?.className,
+      mouse: window.viewerMouse,
     }));
     const sourceDiag = await readSource(`(() => {
       const active = document.activeElement;
@@ -436,9 +449,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
           rect: [rect.left, rect.top, rect.width, rect.height],
           hit: { tag: point?.tagName, id: point?.id },
         },
+        events: window.sourceEvents,
       };
     })()`);
-    throw new Error(`Password click diagnostic: ${JSON.stringify({ viewerDiag, sourceDiag })}`, { cause: error });
+    throw new Error(`Password click diagnostic: ${JSON.stringify({ passwordBox, viewerDiag, sourceDiag })}`, { cause: error });
   }
   await viewer.keyboard.type(probeValue);
   await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
