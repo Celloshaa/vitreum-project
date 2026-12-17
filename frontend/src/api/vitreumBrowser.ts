@@ -4,27 +4,27 @@ import { requireData } from "./requireData";
 export function getVitreumBrowserStatus() {
   return requireData(
     api.GET("/api/social/vitreum-browser/viewer/status"),
-    "The server returned an empty Vitreum Browser status."
+    "Instagram status could not be loaded."
   );
 }
 
 export function startVitreumBrowser() {
   return requireData(
     api.POST("/api/social/vitreum-browser/viewer/start"),
-    "The server returned an empty Vitreum Browser start result."
+    "Instagram sign-in could not be started."
   );
 }
 
 export function stopVitreumBrowser() {
   return requireData(
     api.POST("/api/social/vitreum-browser/viewer/stop"),
-    "The server returned an empty Vitreum Browser stop result."
+    "Instagram sign-in could not be closed."
   );
 }
 
 export function disconnectVitreumBrowser() {
   return requireData(
     api.POST("/api/social/vitreum-browser/viewer/disconnect"),
-    "The server returned an empty Instagram Coaching disconnect result."
+    "Advanced Coaching could not be deactivated."
   );
 }

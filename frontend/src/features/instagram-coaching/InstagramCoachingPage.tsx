@@ -1,5 +1,5 @@
 import { Chip } from "@heroui/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { getErrorMessage } from "@/api/errors";
@@ -25,6 +25,7 @@ import {
 } from "@/shared/appStore";
 import {
   FullPageLoading,
+  LoadingIndicator,
   LoadingScreen,
   LoadingStatus,
   TopProgressBar
@@ -34,24 +35,28 @@ import { SurfaceCard } from "@/shared/SurfaceCard";
 
 const viewerCloseDelayMs = 650;
 const successAutoDismissMs = 3200;
+const projectionReadyTimeoutMs = 45000;
+const projectionMessageSource = "vitreum-projection";
+
+type ProjectionPhase = "loading" | "ready" | "error";
 
 function viewerMessage(state: string | null | undefined) {
   switch (state) {
     case "reauth_required":
-      return "Continue in Instagram to finish turning on Instagram Coaching.";
+      return "Continue in Instagram to finish activating Advanced Coaching.";
     case "viewer_active":
       return "Finish signing in to Instagram. We’ll confirm the connected account automatically.";
     case "challenge_required":
       return "Instagram needs an extra verification step. Complete it in Instagram to continue.";
     case "authenticated":
-      return "Instagram Coaching is on. You’re logged in to Instagram and don’t need to sign in again.";
+      return "Advanced Coaching is on. You’re logged in to Instagram and don’t need to sign in again.";
     case "wrong_account":
       return "This isn’t the Instagram account connected to Vitreum. Sign in with the connected account to continue.";
     case "closed":
       return "The activation window is closed. You can continue again whenever you’re ready.";
     case "not_started":
     default:
-      return "Turn on Instagram Coaching for your connected Instagram account. You’ll sign in on Instagram once to activate it.";
+      return "Activate Advanced Coaching for your connected Instagram account. You’ll sign in on Instagram once to activate it.";
   }
 }
 
@@ -97,11 +102,20 @@ export default function InstagramCoachingPage() {
     viewer.isError && !viewer.data
       ? getErrorMessage(
           viewer.error,
-          "We couldn’t check Instagram Coaching right now. Please try again."
+          "We couldn’t check Advanced Coaching right now. Please try again."
         )
       : null;
   const autoCloseRequested = useRef(false);
   const stopViewerRef = useRef(stopViewer.mutate);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [projectionStatus, setProjectionStatus] = useState<{
+    path: string;
+    phase: ProjectionPhase;
+  }>({ path: "", phase: "loading" });
+  const projectionPhase: ProjectionPhase =
+    projectionPath && projectionStatus.path === projectionPath
+      ? projectionStatus.phase
+      : "loading";
   const closingViewer = state === "authenticated" && viewerActive && !stopViewer.isError;
   const finishingActivation =
     isActive && activationPending && !successDismissed && !stopViewer.isError && !handoffReady;
@@ -114,6 +128,42 @@ export default function InstagramCoachingPage() {
   useEffect(() => {
     stopViewerRef.current = stopViewer.mutate;
   }, [stopViewer.mutate]);
+
+  useEffect(() => {
+    if (!viewerActive || !projectionPath) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const sourceWindow = iframeRef.current?.contentWindow;
+      if (!sourceWindow || event.source !== sourceWindow) return;
+      const data = event.data as { source?: unknown; type?: unknown } | null;
+      if (!data || data.source !== projectionMessageSource) return;
+      if (data.type === "ready") {
+        setProjectionStatus({ path: projectionPath, phase: "ready" });
+      } else if (data.type === "error") {
+        setProjectionStatus({ path: projectionPath, phase: "error" });
+      } else if (data.type === "loading") {
+        setProjectionStatus(current =>
+          current.path === projectionPath && current.phase === "ready"
+            ? current
+            : { path: projectionPath, phase: "loading" }
+        );
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [viewerActive, projectionPath]);
+
+  useEffect(() => {
+    if (!viewerActive || !projectionPath || projectionPhase !== "loading") return;
+    const timer = window.setTimeout(() => {
+      setProjectionStatus(current =>
+        current.path === projectionPath && current.phase === "loading"
+          ? { path: projectionPath, phase: "error" }
+          : current
+      );
+    }, projectionReadyTimeoutMs);
+    return () => window.clearTimeout(timer);
+  }, [viewerActive, projectionPath, projectionPhase]);
 
   useEffect(() => {
     if (state !== "authenticated" || !viewerActive || stopViewer.isError) {
@@ -160,7 +210,7 @@ export default function InstagramCoachingPage() {
   if (gate) return gate;
 
   if (viewer.isPending) {
-    return <LoadingScreen message="Loading Instagram Coaching…" />;
+    return <LoadingScreen message="Loading…" />;
   }
 
   if (disconnectViewer.isPending) {
@@ -168,10 +218,10 @@ export default function InstagramCoachingPage() {
       <ProductShell instagramConnected>
         <TopProgressBar
           className="fixed inset-x-0 top-0 z-50"
-          label="Turning off Instagram Coaching"
+          label="Deactivating Advanced Coaching"
         />
         <LoadingStatus
-          description={`Turning off Instagram Coaching for ${usernameLabel}. Your Instagram account stays connected to Vitreum.`}
+          description={`Deactivating Advanced Coaching for ${usernameLabel}. Your Instagram account stays connected to Vitreum.`}
           showSpinner
           title="Signing you out of Instagram…"
         />
@@ -182,9 +232,8 @@ export default function InstagramCoachingPage() {
   if (startViewer.isPending) {
     return (
       <FullPageLoading
-        description="Opening Instagram for your login…"
-        progressLabel="Preparing Vitreum Browser"
-        title="Preparing Vitreum Browser…"
+        progressLabel="Loading Instagram"
+        title="Loading…"
       />
     );
   }
@@ -197,8 +246,8 @@ export default function InstagramCoachingPage() {
           label="Finishing activation"
         />
         <LoadingStatus
-          description="Closing the sign-in window and returning to Vitreum…"
-          title="Finishing your Instagram login…"
+          description="Returning to Advanced Coaching…"
+          title="Finishing activation…"
         />
       </ProductShell>
     );
@@ -217,9 +266,9 @@ export default function InstagramCoachingPage() {
               <path d="m4.5 10.5 3.25 3.25L15.5 6" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight">Instagram Coaching is on</h1>
+          <h1 className="mt-5 text-2xl font-semibold tracking-tight">Advanced Coaching is on</h1>
           <p className="mt-3 text-sm leading-6 text-foreground/65">
-            {instagram.data?.username ? `@${instagram.data.username} is ready for Instagram Coaching.` : "Your Instagram account is ready for Instagram Coaching."}
+            {instagram.data?.username ? `@${instagram.data.username} is ready for Advanced Coaching.` : "Your Instagram account is ready for Advanced Coaching."}
           </p>
           <div className="vitreum-inset mt-6 rounded-2xl p-4 text-sm leading-6 text-foreground/70">
             You’re logged in to Instagram. You won’t need to log in again unless Instagram asks you to.
@@ -230,40 +279,52 @@ export default function InstagramCoachingPage() {
   }
 
   if (viewerActive) {
+    const showProjection = Boolean(projectionPath) && projectionPhase !== "error";
     return (
-      <div className="fixed inset-0 z-50 overflow-hidden bg-white">
+      <div className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-white">
         {closingViewer ? (
           <TopProgressBar
-            className="absolute inset-x-0 top-0 z-20"
+            className="fixed inset-x-0 top-0 z-30"
             label="Finishing activation"
           />
         ) : null}
-        {projectionPath ? (
+        {showProjection ? (
           <iframe
-            className={`vitreum-projection-frame block h-full w-full border-0 bg-white${closingViewer ? " is-closing" : ""}`}
+            ref={iframeRef}
+            className={`vitreum-projection-frame block h-dvh w-full shrink-0 border-0 bg-white${closingViewer ? " is-closing" : ""}`}
             referrerPolicy="no-referrer"
-            src={projectionPath}
+            src={projectionPath ?? ""}
             title="Instagram sign-in"
           />
         ) : (
           <div
-            className="flex h-full items-center justify-center px-6 text-center text-sm leading-6 text-neutral-600"
+            className="flex min-h-dvh w-full shrink-0 items-center justify-center px-6 text-center text-sm leading-6 text-neutral-600"
             role="alert"
           >
             Instagram couldn’t open correctly. Press Esc to return and try again.
           </div>
         )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-4">
+        {mutationError ? (
+          <div className="mx-4 my-4 max-w-md rounded-2xl bg-danger px-4 py-2 text-center text-xs text-white shadow-lg sm:mx-auto">
+            {getErrorMessage(
+              stopViewer.error ?? startViewer.error,
+              "We couldn’t finish activating Advanced Coaching. Please try again."
+            )}
+          </div>
+        ) : null}
+        <footer className="flex w-full shrink-0 justify-center bg-white px-4 py-3">
           <span className="select-none text-[11px] font-medium tracking-[0.08em] text-neutral-500/70">
             Secured by Vitreum
           </span>
-        </div>
-        {mutationError ? (
-          <div className="absolute inset-x-4 bottom-10 z-20 mx-auto max-w-md rounded-2xl bg-danger px-4 py-2 text-center text-xs text-white shadow-lg">
-            {getErrorMessage(
-              stopViewer.error ?? startViewer.error,
-              "We couldn’t finish your Instagram login. Please try again."
-            )}
+        </footer>
+        {projectionPath && projectionPhase === "loading" ? (
+          <div
+            aria-busy="true"
+            aria-live="polite"
+            className="fixed inset-0 z-20 flex items-center justify-center bg-white"
+            role="status"
+          >
+            <LoadingIndicator message="Loading…" />
           </div>
         ) : null}
       </div>
@@ -274,20 +335,20 @@ export default function InstagramCoachingPage() {
     <ProductShell instagramConnected>
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
-          <p className="text-sm font-medium text-accent">Instagram Coaching</p>
+          <p className="text-sm font-medium text-accent">Advanced Coaching</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            {isActive ? "Instagram Coaching is on" : "Activate Instagram Coaching"}
+            {isActive ? "Advanced Coaching is on" : "Activate Advanced Coaching"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/60">
             {isActive
-              ? `Instagram Coaching is on for ${usernameLabel}. You’re logged in to Instagram and don’t need to sign in again.`
-              : "Sign in on Instagram once to turn on Instagram Coaching for your connected account."}
+              ? `Advanced Coaching is on for ${usernameLabel}. You’re logged in to Instagram and don’t need to sign in again.`
+              : "Sign in on Instagram once to activate Advanced Coaching for your connected account."}
           </p>
         </div>
 
         {disconnectViewer.isSuccess ? (
           <div className="vitreum-inset rounded-2xl p-4 text-sm leading-6 text-foreground/70" role="status">
-            You’re signed out of Instagram on this device. Instagram Coaching is off, and your Instagram account stays connected to Vitreum.
+            You’re signed out of Instagram on this device. Advanced Coaching is off, and your Instagram account stays connected to Vitreum.
           </div>
         ) : null}
 
@@ -334,11 +395,7 @@ export default function InstagramCoachingPage() {
                   disabled={startViewer.isPending || viewer.isPending || Boolean(statusError)}
                   onClick={beginActivation}
                 >
-                  {startViewer.isPending
-                    ? "Opening Instagram…"
-                    : state === "closed" || state === "wrong_account"
-                      ? "Continue in Instagram"
-                      : "Activate Instagram Coaching"}
+                  Activate Advanced Coaching
                 </ActionButton>
               ) : (
                 <ActionButton
@@ -346,7 +403,7 @@ export default function InstagramCoachingPage() {
                   disabled={disconnectViewer.isPending}
                   onClick={() => disconnectViewer.mutate()}
                 >
-                  {disconnectViewer.isError ? "Try again" : "Turn off Instagram Coaching"}
+                  {disconnectViewer.isError ? "Try again" : "Deactivate Advanced Coaching"}
                 </ActionButton>
               )}
               <ActionButton quiet onClick={() => navigate("/dashboard")}>Instagram account</ActionButton>
@@ -354,7 +411,7 @@ export default function InstagramCoachingPage() {
 
             {isActive ? (
               <p className="text-xs leading-5 text-foreground/55">
-                Turning off Instagram Coaching signs you out of Instagram on this device. Your Instagram account stays connected to Vitreum.
+                Deactivating Advanced Coaching signs you out of Instagram on this device. Your Instagram account stays connected to Vitreum.
               </p>
             ) : null}
           </SurfaceCard.Content>

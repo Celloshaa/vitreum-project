@@ -47,8 +47,8 @@ const errorMessages: Readonly<Record<string, string>> = {
   "social.instagram_queue_job_not_found": "The Instagram queue job wasn’t found. Please refresh and try again.",
   "social.authorization_url_missing": "Instagram authorization could not be started. Please try again.",
 
-  "social.vitreum_browser_official_required": "Connect your Instagram account and make sure it’s healthy before turning on Instagram Coaching.",
-  "social.vitreum_browser_unavailable": "Vitreum Browser couldn’t start right now. Please try again in a moment."
+  "social.vitreum_browser_official_required": "Connect your Instagram account and make sure it’s healthy before activating Advanced Coaching.",
+  "social.vitreum_browser_unavailable": "Instagram couldn’t open right now. Please try again in a moment."
 };
 
 const authQueryMessages: Readonly<Record<string, string>> = {
@@ -63,7 +63,7 @@ export function messageForErrorCode(code: string): string | undefined {
     return "Instagram didn’t confirm this action. Please refresh and check the result before trying again.";
   }
   if (code.startsWith("social.vitreum_browser_")) {
-    return "Vitreum Browser couldn’t complete that action. Please try again.";
+    return "Instagram sign-in couldn’t complete that action. Please try again.";
   }
   if (code.startsWith("social.")) {
     return "We couldn’t complete that Instagram action. Please try again.";

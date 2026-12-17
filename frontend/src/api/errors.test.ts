@@ -16,7 +16,7 @@ describe("central API error catalog", () => {
         new AppError("social.vitreum_browser_unavailable", "raw bridge failure", 503),
         "fallback"
       )
-    ).toBe("Vitreum Browser couldn’t start right now. Please try again in a moment.");
+    ).toBe("Instagram couldn’t open right now. Please try again in a moment.");
   });
 
   it("normalizes API envelopes through the same catalog", () => {
@@ -35,7 +35,7 @@ describe("central API error catalog", () => {
     );
 
     expect(error.code).toBe("social.vitreum_browser_unavailable");
-    expect(error.message).toBe("Vitreum Browser couldn’t start right now. Please try again in a moment.");
+    expect(error.message).toBe("Instagram couldn’t open right now. Please try again in a moment.");
     expect(error.traceId).toBe("trace-1");
   });
 

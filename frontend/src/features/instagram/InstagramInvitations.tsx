@@ -22,7 +22,7 @@ export function InstagramInvitations() {
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer">Official connection invitations</summary>
     {open && <div className="space-y-2">
-      <p>Single-use official connection links. Share only with the intended account owner. These do not activate Instagram Coaching.</p>
+      <p>Single-use official connection links. Share only with the intended account owner. These do not activate Advanced Coaching.</p>
       <form onSubmit={event => { event.preventDefault(); create.mutate(); }}>
         <label>Invitation login <select value={login} onChange={event => setLogin(event.target.value === "1" ? 1 : 0)}>
           <option value="0">Instagram</option><option value="1">Facebook (linked Page required)</option>

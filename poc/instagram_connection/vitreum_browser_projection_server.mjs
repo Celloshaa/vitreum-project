@@ -29,6 +29,48 @@ if (!assetRoot) {
 const sessions = new Map();
 const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_COMMAND_BYTES });
 const mediaWss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 64 });
+const viewerPhases = new Set(["loading", "ready", "error"]);
+const lifecycleMessageTypes = new Set(["hello", "session_access", "tabs", "projection", "state", "control", "error"]);
+
+function logEvent(event, fields = {}) {
+  const record = { ts: new Date().toISOString(), event, ...fields };
+  console.log(JSON.stringify(record));
+}
+
+function elapsedMs(startedAt) {
+  return Date.now() - startedAt;
+}
+
+function safeCorrelationId(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return /^[A-Za-z0-9_-]{1,64}$/.test(text) ? text : crypto.randomBytes(8).toString("hex");
+}
+
+function safeErrorReason(error) {
+  const message = String(error?.message ?? "");
+  if (/^[A-Za-z0-9_.-]{1,64}$/.test(message)) return message;
+  return String(error?.name || "error");
+}
+
+function safeProtocolDetails(message, session) {
+  const details = {};
+  if (typeof message.status === "string") details.status = message.status;
+  if (typeof message.active === "boolean") details.active = message.active;
+  if (typeof message.mode === "string") details.mode = message.mode;
+  if (message.state && typeof message.state === "object") {
+    if (typeof message.state.status === "string") details.stateStatus = message.state.status;
+    const activeTab = typeof message.state.active === "string"
+      ? message.state.active
+      : typeof message.state.id === "string"
+        ? message.state.id
+        : null;
+    if (activeTab) details.tabMatchesTarget = activeTab === session.targetId;
+  }
+  if (message.type === "projection" && typeof message.target === "string") {
+    details.targetMatchesSession = message.target === session.targetId;
+  }
+  return details;
+}
 
 function sendJson(res, status, value) {
   const body = Buffer.from(JSON.stringify(value));
@@ -113,10 +155,16 @@ async function choosePage(browser, targetId) {
   throw new Error("source_target_missing");
 }
 
-async function closeSession(session) {
+async function closeSession(session, reason = "stop") {
   if (!session || session.closing) return;
   session.closing = true;
   sessions.delete(session.token);
+  const closingStartedAt = Date.now();
+  logEvent("projection.session.closing", {
+    correlationId: session.correlationId,
+    reason,
+    sinceSessionStartMs: elapsedMs(session.startedAt),
+  });
 
   session.socket?.close(1000, "projection_closed");
   session.sender?.close();
@@ -125,31 +173,57 @@ async function closeSession(session) {
   await session.mediaBridge?.close().catch(() => {});
   // Closing this attached Playwright connection leaves the runtime-owned Chrome alive.
   await session.browser.close().catch(() => {});
+  logEvent("projection.session.closed", {
+    correlationId: session.correlationId,
+    reason,
+    durationMs: elapsedMs(closingStartedAt),
+    totalDurationMs: elapsedMs(session.startedAt),
+  });
 }
 
 async function closeAllSessions() {
-  await Promise.all([...sessions.values()].map((session) => closeSession(session)));
+  await Promise.all([...sessions.values()].map((session) => closeSession(session, "shutdown")));
 }
 
-async function startSession(debuggingPort, targetId) {
-  if (!Number.isInteger(debuggingPort) || debuggingPort < 1 || debuggingPort > 65535) {
-    throw new Error("debugging_port_invalid");
-  }
-  if (typeof targetId !== "string" || targetId.length < 1 || targetId.length > 128) {
-    throw new Error("target_id_invalid");
-  }
-
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
-  const token = crypto.randomBytes(32).toString("base64url");
-  const session = {
-    token,
-    projectionPath: `/vitreum-browser-projection/${token}`,
-    browser,
-    mediaBridge: new NativeMediaBridge(),
-    closing: false,
-  };
+async function startSession(debuggingPort, targetId, correlationId) {
+  const startedAt = Date.now();
+  let stage = "validate";
+  let browser;
+  let mediaBridge;
+  logEvent("projection.session.start", { correlationId });
   try {
+    if (!Number.isInteger(debuggingPort) || debuggingPort < 1 || debuggingPort > 65535) {
+      throw new Error("debugging_port_invalid");
+    }
+    if (typeof targetId !== "string" || targetId.length < 1 || targetId.length > 128) {
+      throw new Error("target_id_invalid");
+    }
+
+    stage = "cdp_connect";
+    const connectStartedAt = Date.now();
+    browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
+    logEvent("projection.cdp.connected", { correlationId, durationMs: elapsedMs(connectStartedAt) });
+
+    const token = crypto.randomBytes(32).toString("base64url");
+    mediaBridge = new NativeMediaBridge();
+    const session = {
+      token,
+      correlationId,
+      startedAt,
+      viewerConnectedAt: null,
+      targetId,
+      projectionPath: `/vitreum-browser-projection/${token}`,
+      browser,
+      mediaBridge,
+      closing: false,
+    };
+    stage = "target_discovery";
+    const targetStartedAt = Date.now();
     const page = await choosePage(browser, targetId);
+    logEvent("projection.target.selected", { correlationId, durationMs: elapsedMs(targetStartedAt) });
+
+    stage = "projection_attach";
+    const attachStartedAt = Date.now();
     session.projection = await BrowserSession.attach(page, {
       mobileViewport: true,
       authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
@@ -158,13 +232,21 @@ async function startSession(debuggingPort, targetId) {
       onMediaRetired: (scope) => session.sender?.retire(scope.target, scope.view, scope.stream),
       resourceURL: (id, tab) => `${session.projectionPath}/resource/${encodeURIComponent(tab)}/${encodeURIComponent(id)}`,
     });
+    logEvent("projection.session.attached", { correlationId, durationMs: elapsedMs(attachStartedAt) });
+    sessions.set(token, session);
+    logEvent("projection.session.ready", { correlationId, durationMs: elapsedMs(startedAt) });
+    return session;
   } catch (error) {
-    await session.mediaBridge?.close().catch(() => {});
-    await browser.close().catch(() => {});
+    await mediaBridge?.close().catch(() => {});
+    await browser?.close().catch(() => {});
+    logEvent("projection.session.failed", {
+      correlationId,
+      stage,
+      reason: safeErrorReason(error),
+      durationMs: elapsedMs(startedAt),
+    });
     throw error;
   }
-  sessions.set(token, session);
-  return session;
 }
 
 async function serveAsset(res, fileName, contentType) {
@@ -211,7 +293,11 @@ async function requestHandler(req, res) {
     }
     try {
       const body = await readJson(req);
-      const session = await startSession(Number(body.debuggingPort), String(body.targetId ?? ""));
+      const session = await startSession(
+        Number(body.debuggingPort),
+        String(body.targetId ?? ""),
+        safeCorrelationId(body.correlationId)
+      );
       sendJson(res, 200, { projectionPath: session.projectionPath });
     } catch {
       sendJson(res, 503, { code: "projection_unavailable" });
@@ -234,7 +320,7 @@ async function requestHandler(req, res) {
     if (projectionPath) {
       const token = tokenFromPath(projectionPath);
       const session = token ? sessions.get(token) : null;
-      if (session) await closeSession(session);
+      if (session) await closeSession(session, "stop");
       sendJson(res, 200, { stopped: Boolean(session) });
       return;
     }
@@ -272,6 +358,37 @@ async function requestHandler(req, res) {
   }
   if (url.pathname === session.projectionPath || url.pathname === `${session.projectionPath}/`) {
     serveViewerDocument(res);
+    return;
+  }
+
+  if (url.pathname === `${session.projectionPath}/viewer-status` && req.method === "POST") {
+    let body = {};
+    try {
+      body = await readJson(req, 1024);
+    } catch {
+      sendJson(res, 400, { code: "invalid_request" });
+      return;
+    }
+    const phase = typeof body.phase === "string" && viewerPhases.has(body.phase) ? body.phase : "";
+    if (!phase) {
+      sendJson(res, 400, { code: "invalid_phase" });
+      return;
+    }
+    const reason = typeof body.reason === "string" && /^[a-z0-9_-]{1,32}$/.test(body.reason)
+      ? body.reason
+      : undefined;
+    const event = phase === "ready"
+      ? "projection.viewer.ready"
+      : phase === "error"
+        ? "projection.viewer.failed"
+        : "projection.viewer.loading";
+    logEvent(event, {
+      correlationId: session.correlationId,
+      ...(reason ? { reason } : {}),
+      sinceSessionStartMs: elapsedMs(session.startedAt),
+      ...(session.viewerConnectedAt ? { sinceViewerConnectedMs: Date.now() - session.viewerConnectedAt } : {}),
+    });
+    sendJson(res, 200, { recorded: true });
     return;
   }
 
@@ -354,10 +471,18 @@ server.on("upgrade", (req, socket, head) => {
 
 mediaWss.on("connection", (socket, session) => {
   if (session.closing || session.mediaSocket || !session.controller) {
+    logEvent("projection.media.rejected", {
+      correlationId: session.correlationId,
+      reason: "unavailable",
+    });
     socket.close(1008, "media_unavailable");
     return;
   }
   session.mediaSocket = socket;
+  logEvent("projection.media.connected", {
+    correlationId: session.correlationId,
+    sinceSessionStartMs: elapsedMs(session.startedAt),
+  });
   session.sender = new MediaSender((chunk) => new Promise((resolve, reject) => {
     if (socket.readyState !== WebSocket.OPEN) {
       reject(new Error("media_disconnected"));
@@ -382,15 +507,25 @@ mediaWss.on("connection", (socket, session) => {
     session.sender = undefined;
     if (session.mediaSocket === socket) session.mediaSocket = undefined;
     void session.controller?.setMedia(false).catch(() => {});
+    logEvent("projection.media.closed", { correlationId: session.correlationId });
   });
 });
 
 wss.on("connection", async (socket, req, session) => {
   if (session.closing || session.socket) {
+    logEvent("projection.viewer.rejected", {
+      correlationId: session.correlationId,
+      reason: "viewer_in_use",
+    });
     socket.close(1008, "viewer_in_use");
     return;
   }
+  const socketOpenedAt = Date.now();
   session.socket = socket;
+  logEvent("projection.viewer.socket_open", {
+    correlationId: session.correlationId,
+    sinceSessionStartMs: elapsedMs(session.startedAt),
+  });
   const mediaToken = crypto.randomBytes(32).toString("base64url");
   const uploadToken = crypto.randomBytes(32).toString("base64url");
   session.mediaToken = mediaToken;
@@ -414,10 +549,14 @@ wss.on("connection", async (socket, req, session) => {
 
   const revalidate = setInterval(async () => {
     if (!await authorizeViewer(req, session.projectionPath)) {
+      logEvent("projection.viewer.rejected", {
+        correlationId: session.correlationId,
+        reason: "unauthorized",
+      });
       socket.close(1008, "unauthorized");
     }
   }, 5000);
-  socket.once("close", async () => {
+  socket.once("close", async code => {
     clearInterval(revalidate);
     pending.length = 0;
     session.controller = undefined;
@@ -430,23 +569,57 @@ wss.on("connection", async (socket, req, session) => {
     const granted = await opening?.catch(() => undefined);
     await granted?.close().catch(() => {});
     session.socket = undefined;
+    logEvent("projection.viewer.closed", {
+      correlationId: session.correlationId,
+      code,
+      sinceSessionStartMs: elapsedMs(session.startedAt),
+    });
   });
 
   try {
     opening = session.projection.connect(message => {
+      if (message && lifecycleMessageTypes.has(message.type)) {
+        logEvent("projection.message.outbound", {
+          correlationId: session.correlationId,
+          type: message.type,
+          ...safeProtocolDetails(message, session),
+        });
+      }
       if (socket.readyState !== WebSocket.OPEN) return;
-      if (socket.bufferedAmount > 16 * 1024 * 1024) socket.close(1013, "viewer_too_slow");
-      else socket.send(JSON.stringify(message));
+      if (socket.bufferedAmount > 16 * 1024 * 1024) {
+        logEvent("projection.viewer.rejected", {
+          correlationId: session.correlationId,
+          reason: "viewer_too_slow",
+        });
+        socket.close(1013, "viewer_too_slow");
+      } else {
+        socket.send(JSON.stringify(message));
+      }
     }, { media: false, audio: false, restoreClosedTabs: false });
 
     connection = await opening;
     if (session.closing || socket.readyState !== WebSocket.OPEN) return;
     session.controller = connection;
+    session.viewerConnectedAt = Date.now();
+    logEvent("projection.viewer.connected", {
+      correlationId: session.correlationId,
+      durationMs: elapsedMs(socketOpenedAt),
+      sinceSessionStartMs: elapsedMs(session.startedAt),
+    });
     socket.send(JSON.stringify({ type: "carrier", mediaToken, uploadToken }));
+    logEvent("projection.message.outbound", {
+      correlationId: session.correlationId,
+      type: "carrier",
+    });
     for (const message of pending.splice(0)) {
       void connection.receive(message).catch(() => socket.close(1011, "projection_error"));
     }
   } catch {
+    logEvent("projection.viewer.failed", {
+      correlationId: session.correlationId,
+      reason: "connect_failed",
+      durationMs: elapsedMs(socketOpenedAt),
+    });
     socket.close(1011, "projection_unavailable");
   }
 });
@@ -461,3 +634,4 @@ process.once("SIGTERM", () => void shutdown());
 process.once("SIGINT", () => void shutdown());
 
 server.listen(port, host);
+logEvent("projection.listening", { host, port });

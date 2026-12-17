@@ -143,7 +143,7 @@ export default function DashboardPage() {
 
             {connected ? (
               <p className="text-sm leading-6 text-foreground/65">
-                Open the menu when you’re ready to turn on Instagram Coaching for this account.
+                Open the menu when you’re ready to activate Advanced Coaching for this account.
               </p>
             ) : null}
 

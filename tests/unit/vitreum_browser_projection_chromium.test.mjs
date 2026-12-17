@@ -217,6 +217,14 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await context.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
   context.setDefaultTimeout(10000);
   const viewer = await context.newPage();
+  await viewer.addInitScript(() => {
+    window.__vitreumProjectionMessages = [];
+    window.addEventListener("message", event => {
+      if (event.data?.source === "vitreum-projection") {
+        window.__vitreumProjectionMessages.push({ type: event.data.type, origin: event.origin });
+      }
+    });
+  });
   const viewerCdp = await context.newCDPSession(viewer);
   const probeValue = "fixture-only-password";
   let passwordPhase = "before";
@@ -256,6 +264,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const dom = viewer.frameLocator("#projection iframe").first();
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
   assert.equal(receivedDOM, true);
+  const readyMessage = await eventually(async () => {
+    const messages = await viewer.evaluate(() => window.__vitreumProjectionMessages ?? []);
+    return messages.find(message => message.type === "ready");
+  }, "Projection viewer did not report readiness after presenting the source page");
+  assert.deepEqual(readyMessage, { type: "ready", origin });
 
   async function click(locator) {
     const box = await eventually(() => locator.boundingBox({ timeout: 500 }),

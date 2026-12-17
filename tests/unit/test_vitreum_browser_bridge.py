@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import contextlib
+import io
+import json
 import sys
 import tempfile
 import unittest
@@ -58,11 +61,13 @@ class FakeRuntime:
 class FakeProjectionGateway:
     def __init__(self) -> None:
         self.start_calls: list[tuple[int, str]] = []
+        self.correlation_ids: list[str] = []
         self.stop_calls = 0
         self.stop_paths: list[str | None] = []
 
-    def start(self, debugging_port: int, target_id: str) -> str:
+    def start(self, debugging_port: int, target_id: str, *, correlation_id: str = "") -> str:
         self.start_calls.append((debugging_port, target_id))
+        self.correlation_ids.append(correlation_id)
         index = len(self.start_calls)
         return "/vitreum-browser-projection/test-lease" if index == 1 else f"/vitreum-browser-projection/test-lease-{index}"
 
@@ -193,7 +198,9 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(1, cdp_a.ready_calls)
         self.assertEqual([(9222, "target-1")], projection.start_calls)
         self.assertEqual("/vitreum-browser-projection/test-lease", state["projectionPath"])
-        self.assertEqual(["https://www.instagram.com/"], cdp_a.navigate_calls)
+        self.assertEqual(["https://www.instagram.com/accounts/login/"], cdp_a.navigate_calls)
+        self.assertEqual(1, len(projection.correlation_ids))
+        self.assertRegex(projection.correlation_ids[0], r"^[0-9a-f]{32}$")
 
         second = manager.start("tenant-b", "other_account", "platform-other")
 
@@ -230,7 +237,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             projection.stop_paths,
         )
 
-    def test_start_normalizes_restored_oauth_tab_to_instagram_root(self) -> None:
+    def test_start_normalizes_restored_oauth_tab_to_instagram_login(self) -> None:
         cdp = FakeCdp(
             url=(
                 "https://www.instagram.com/accounts/login/?next="
@@ -242,8 +249,8 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
 
         state = manager.start("tenant-a", "expected_account", "platform-expected")
 
-        self.assertEqual(["https://www.instagram.com/"], cdp.navigate_calls)
-        self.assertEqual("https://www.instagram.com/", cdp.current_url())
+        self.assertEqual(["https://www.instagram.com/accounts/login/"], cdp.navigate_calls)
+        self.assertEqual("https://www.instagram.com/accounts/login/", cdp.current_url())
         self.assertEqual("reauth_required", state["state"])
 
     def test_authenticated_current_user_closes_browser_after_checkpointing_session(self) -> None:
@@ -405,6 +412,45 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertTrue(state["viewerActive"])
         self.assertEqual(0, projection.stop_calls)
         self.assertEqual(0, runtime.stop_calls)
+    def test_start_and_stop_emit_correlated_safe_lifecycle_logs(self) -> None:
+        cdp = FakeCdp(login_form=True)
+        manager, _runtime, _route, projection = self.manager(cdp)
+        output = io.StringIO()
+
+        with contextlib.redirect_stdout(output):
+            manager.start("tenant-a", "Expected.Account", "platform-secret-id")
+            manager.stop("tenant-a")
+
+        events = [json.loads(line) for line in output.getvalue().splitlines() if line.strip()]
+        names = [entry["event"] for entry in events]
+        self.assertEqual(
+            [
+                "browser.activation.start",
+                "browser.runtime.ready",
+                "browser.readiness.ready",
+                "browser.target.discovered",
+                "browser.projection.started",
+                "browser.navigation.completed",
+                "browser.viewer.state",
+                "browser.activation.completed",
+                "browser.stop.start",
+                "browser.session.closing",
+                "browser.projection.stopped",
+                "browser.runtime.stopped",
+                "browser.session.closed",
+            ],
+            names,
+        )
+        activation_ids = {entry["correlationId"] for entry in events if entry["event"].startswith("browser.activation")}
+        self.assertEqual(1, len(activation_ids))
+        self.assertEqual([next(iter(activation_ids))], projection.correlation_ids)
+        for entry in events:
+            if entry["event"] != "browser.stop.start":
+                self.assertEqual(next(iter(activation_ids)), entry["correlationId"])
+        self.assertNotIn("Expected.Account", output.getvalue())
+        self.assertNotIn("platform-secret-id", output.getvalue())
+        self.assertNotIn("instagram.com", output.getvalue())
+
     def test_stop_closes_viewer_and_releases_browser_for_unverified_session(self) -> None:
         cdp = FakeCdp()
         manager, runtime, route, projection = self.manager(cdp)
@@ -507,7 +553,8 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertTrue(restarted["profileStored"])
         self.assertTrue(profile_dir.is_dir())
         self.assertEqual("tenant-a", runtime.session.activations[-1][0])
-        self.assertEqual("https://www.instagram.com/", cdp.navigate_calls[-1])
+        self.assertEqual("https://www.instagram.com/accounts/login/", cdp.navigate_calls[-1])
+        self.assertTrue(restarted["viewerActive"])
 
     def test_disconnect_does_not_touch_a_mismatched_bound_profile(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")

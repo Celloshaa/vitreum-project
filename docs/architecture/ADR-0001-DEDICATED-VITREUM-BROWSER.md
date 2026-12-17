@@ -1,5 +1,7 @@
 # ADR-0001 — Dedicated Vitreum Browser Runtime
 
+> Current authoritative product experience rules for this runtime and its DOM projection: [`VITREUM_BROWSER_PRODUCT_RULES.md`](./VITREUM_BROWSER_PRODUCT_RULES.md). That document supersedes conflicting wording or UX descriptions below; customer-facing name is **Advanced Coaching**.
+
 Date: 2026-12-04
 Status: **ACCEPTED — owner decision**
 Scope: P1-02 Vitreum Browser runtime
@@ -18,7 +20,7 @@ Exact supporting Vitreum evidence before this decision:
 
 ## Decision
 
-Vitreum will use a **dedicated Vitreum Browser runtime** for Instagram Coaching.
+Vitreum will use a **dedicated Vitreum Browser runtime** for Advanced Coaching.
 
 This means:
 
@@ -38,7 +40,7 @@ These three concerns are independent and must not be collapsed into one architec
 
 1. **Dedicated Vitreum Browser runtime** — the Vitreum-owned Chromium process/target, customer profile, browser session, lifecycle, checkpoint/recovery and ownership model.
 2. **Network route** — the replaceable outbound network adapter used by that browser session. Xray is only the current owner-approved Development route. It may be replaced later without changing browser identity, profile/session semantics or presentation. Network routing is not FloeBrowser and is not part of the projection architecture.
-3. **Presentation/projection** — the mechanism that exposes the live browser content and human interaction to the end user. The accepted Instagram Coaching login presentation is the FloeBrowser live DOM projection described below. It consumes the browser target; it must not depend on which approved network route the browser uses.
+3. **Presentation/projection** — the mechanism that exposes the live browser content and human interaction to the end user. The accepted Advanced Coaching login presentation is the FloeBrowser live DOM projection described below. It consumes the browser target; it must not depend on which approved network route the browser uses.
 
 A change in one layer does not authorize redesign of either of the other two. In particular, a projection/input defect must be repaired in the presentation/integration layer rather than hidden by changing the network route, and replacing Xray does not justify changing FloeBrowser or the Dedicated Vitreum Browser runtime.
 
@@ -80,15 +82,15 @@ Phase 1 optimizes for correctness and low server waste:
 5. concurrency/browser pools are deferred until measured demand requires them;
 6. normal Chromium child processes are implementation detail and do not change the one-logical-runtime-slot rule.
 
-## Instagram Coaching login presentation
+## Advanced Coaching login presentation
 
-“Instagram Coaching” is the customer-facing name of the optional Vitreum Browser Instagram login/activation surface. The retired “Advanced Interaction” label referred to the same surface and must not be read as a second coaching product, a second Growth Coach workflow, or another coaching feature.
+“Advanced Coaching” is the customer-facing name of the optional Vitreum Browser Instagram login/activation surface. The retired “Advanced Interaction” label referred to the same surface and must not be read as a second coaching product, a second Growth Coach workflow, or another coaching feature.
 
 The December 13 incident exposed two defects in the then-current Vitreum/FloeBrowser integration: Instagram's password eye did not reveal the expected locally typed value in the projected view, and the Android challenge flow became gray/unresponsive during a real challenge.
 
 These defects do **not** change the accepted product presentation architecture.
 
-Vitreum Browser Instagram Coaching login uses a live DOM-based projection of the real Vitreum-owned Chromium target. The required user experience is the previous clean FloeBrowser `DOMBrowserView` experience: the user should feel they are directly operating the website, not watching a remote desktop.
+Vitreum Browser Advanced Coaching login uses a live DOM-based projection of the real Vitreum-owned Chromium target. The required user experience is the previous clean FloeBrowser `DOMBrowserView` experience: the user should feel they are directly operating the website, not watching a remote desktop.
 
 The authoritative projection model is:
 
@@ -103,7 +105,7 @@ The authoritative projection model is:
 - FloeBrowser's native DOM projection renders bullets/visibility for ordinary password inputs and the source website controls their reveal/hide state; Vitreum must not keep a password shadow, intercept plaintext, or add a custom input replacement;
 - sensitive typed values are never persisted, logged, audited, telemetry-recorded or broadcast; credentials and challenge answers are entered only into the real website shown by the source browser.
 
-A full-page screenshot, JPEG/video stream, CDP screencast, canvas remote desktop, VNC-style surface or equivalent rasterized presentation is **not** an accepted final implementation for Instagram Coaching login.
+A full-page screenshot, JPEG/video stream, CDP screencast, canvas remote desktop, VNC-style surface or equivalent rasterized presentation is **not** an accepted final implementation for Advanced Coaching login.
 
 The integration priority is binding:
 
@@ -113,7 +115,7 @@ The integration priority is binding:
 4. this ADR does **not** authorize an agent to replace FloeBrowser. If the steps above produce reproducible evidence that FloeBrowser cannot satisfy a required invariant, stop and return that evidence to the owner;
 5. only an explicit owner architecture decision may authorize evaluation of another live DOM/native-interaction projection implementation, and only an explicit owner decision after that may authorize Vitreum to implement an equivalent DOM projection itself.
 
-The presentation class is therefore frozen independently of implementation difficulty: no agent may degrade Instagram Coaching login into full-page pixels, screenshot/video/screencast/canvas/VNC-style presentation as a workaround.
+The presentation class is therefore frozen independently of implementation difficulty: no agent may degrade Advanced Coaching login into full-page pixels, screenshot/video/screencast/canvas/VNC-style presentation as a workaround.
 
 Official FloeBrowser documentation reviewed for this decision states that the browser surface is DOM-based rather than screen capture, supports source scrolling, native text focus/carets/IME, navigation, same-origin and cross-origin iframe DOM/input/navigation, and user-operable DOM-based CAPTCHA widgets. Site admission and image-challenge compatibility remain provider/site qualification concerns and must never be bypassed.
 
@@ -132,15 +134,15 @@ The Dedicated Vitreum Browser runtime slot, Chromium target, durable profile, se
 
 ### Verified account binding and persistent login state
 
-The Instagram Coaching login belongs to the same Instagram account that the customer connected through the official Zernio connection. Provider numeric identifiers are not compared across provider ID spaces: the bridge verifies the Instagram current-user response against the active `sessionid`/`ds_user_id` cookies and compares the normalized username from that response with the official Zernio username. A mismatch clears the Instagram authentication state and fails closed as `wrong_account`.
+The Advanced Coaching login belongs to the same Instagram account that the customer connected through the official Zernio connection. Provider numeric identifiers are not compared across provider ID spaces: the bridge verifies the Instagram current-user response against the active `sessionid`/`ds_user_id` cookies and compares the normalized username from that response with the official Zernio username. A mismatch clears the Instagram authentication state and fails closed as `wrong_account`.
 
 After this verification:
 
 - the bridge records the verified platform-user binding privately in the customer profile directory (`.vitreum-browser-auth.json`, mode `0600`) and updates the encrypted portable profile artifact immediately through the live profile checkpoint without stopping Chrome;
-- once the response is `authenticated`, the bridge checkpoints the encrypted profile and immediately retires the projection lease and closes the dedicated browser, so inner Instagram pages are never left on screen and no browser resources remain allocated. The Instagram Coaching page shows a calm top horizontal loading line, then “Instagram Coaching is on” with the connected account and a plain note that the customer is logged in to Instagram. If a still-active viewer cannot be stopped, the projection returns and the page offers a visible retry;
+- once the response is `authenticated`, the bridge checkpoints the encrypted profile and immediately retires the projection lease and closes the dedicated browser, so inner Instagram pages are never left on screen and no browser resources remain allocated. The Advanced Coaching page shows a calm top horizontal loading line, then “Advanced Coaching is on” with the connected account and a plain note that the customer is logged in to Instagram. If a still-active viewer cannot be stopped, the projection returns and the page offers a visible retry;
 - closing the viewer always retires the projection lease and releases the dedicated browser; the encrypted profile is checkpointed on stop;
-- status after a runtime restart reads the verified binding and reports `authenticated` with `viewerActive: false` without launching Chrome. Opening Instagram Coaching again reuses the existing Instagram login like an officially connected account and shows “Instagram Coaching is on” rather than a sign-in prompt; calling start for the same verified account also returns that state without launching a browser.
-- “Turn off Instagram Coaching” removes Instagram login cookies and origin storage from the customer profile and removes the binding marker, while preserving the profile directory and encrypted checkpoint for later login; it does not disconnect the official Zernio/Instagram account.
+- status after a runtime restart reads the verified binding and reports `authenticated` with `viewerActive: false` without launching Chrome. Opening Advanced Coaching again reuses the existing Instagram login like an officially connected account and shows “Advanced Coaching is on” rather than a sign-in prompt; calling start for the same verified account also returns that state without launching a browser.
+- “Deactivate Advanced Coaching” removes Instagram login cookies and origin storage from the customer profile and removes the binding marker, while preserving the profile directory and encrypted checkpoint for later login; it does not disconnect the official Zernio/Instagram account.
 - sessions, cookies, storage and browser metadata stay inside the customer's dedicated browser profile and encrypted artifact, never in product logs or ordinary state files.
 
 The acceptance evidence for this behavior is recorded under the deployed release acceptance directory; clean-target restore demonstrates the artifact alone is sufficient to recover the login when the external profile key is available. Cross-host worker recovery still requires the approved shared artifact mount and key provisioned through the secrets authority; that operational migration gate (P1-02.13) is not claimed as proven by local Development restore.
@@ -167,7 +169,7 @@ browser leaves an existing checkpoint intact for recovery.
 - This is **not** a global deprecation of Developer Browser. Developer Browser remains an operator/model tool for general web work outside the product-owned customer runtime, including authorized website navigation, provider/admin dashboards, API-key retrieval when authorized, and similar project operations.
 - The prior Developer Browser investigation remains evidence explaining this decision, not a current dependency.
 - `ChromeController`, `VitreumBrowserSession`, `ProxyBinding`, `AuthenticatedHttpProxyAdapter` and `FlameRouteAdapter` remain reusable.
-- P1-02.10 and P1-02.11 have deployed acceptance evidence for the Vitreum-owned runtime and the real Instagram Coaching login flow; remaining owner/Shrimp status is tracked in the task store.
+- P1-02.10 and P1-02.11 have deployed acceptance evidence for the Vitreum-owned runtime and the real Advanced Coaching login flow; remaining owner/Shrimp status is tracked in the task store.
 - Local clean-target encrypted-profile restore is acceptance-proven; cross-host shared-mount/key worker recovery remains P1-02.13 until that operational environment is exercised.
 
 ## Non-decisions / still open

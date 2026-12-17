@@ -46,8 +46,8 @@ public static class VitreumErrorCatalog
             ["social.instagram_queue_job_not_found"] = "The Instagram queue job wasn’t found. Please refresh and try again.",
             ["social.authorization_url_missing"] = "Instagram authorization could not be started. Please try again.",
 
-            ["social.vitreum_browser_official_required"] = "Connect your Instagram account and make sure it’s healthy before turning on Instagram Coaching.",
-            ["social.vitreum_browser_unavailable"] = "Vitreum Browser couldn’t start right now. Please try again in a moment.",
+            ["social.vitreum_browser_official_required"] = "Connect your Instagram account and make sure it’s healthy before activating Advanced Coaching.",
+            ["social.vitreum_browser_unavailable"] = "Instagram couldn’t open right now. Please try again in a moment.",
         };
 
     public static string MessageFor(string code)
@@ -65,7 +65,7 @@ public static class VitreumErrorCatalog
 
         if (code.StartsWith("social.vitreum_browser_", StringComparison.Ordinal))
         {
-            return "Vitreum Browser couldn’t complete that action. Please try again.";
+            return "Instagram sign-in couldn’t complete that action. Please try again.";
         }
 
         if (code.StartsWith("social.", StringComparison.Ordinal))

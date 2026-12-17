@@ -49,6 +49,22 @@ function renderPage() {
   render(<MemoryRouter><InstagramCoachingPage /></MemoryRouter>);
 }
 
+function sendProjectionMessage(
+  frame: HTMLIFrameElement,
+  type: string,
+  options: { origin?: string; source?: Window | null; sourceTag?: string } = {}
+) {
+  act(() => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { source: options.sourceTag ?? "vitreum-projection", type },
+        origin: options.origin ?? window.location.origin,
+        source: "source" in options ? options.source ?? null : frame.contentWindow
+      })
+    );
+  });
+}
+
 describe("InstagramCoachingPage", () => {
   afterEach(() => {
     cleanup();
@@ -63,6 +79,7 @@ describe("InstagramCoachingPage", () => {
       profileStored: false,
       projectionPath: null
     };
+    mocks.viewer.isPending = false;
     mocks.viewer.isError = false;
     mocks.viewer.error = null;
     mocks.start.isPending = false;
@@ -78,31 +95,32 @@ describe("InstagramCoachingPage", () => {
     vi.clearAllMocks();
   });
 
-  it("offers Instagram Coaching activation without inventing a credential form", () => {
+  it("offers Advanced Coaching activation without inventing a credential form", () => {
     renderPage();
 
     expect(screen.getByText("Off")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Activate Instagram Coaching" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activate Advanced Coaching" })).toBeInTheDocument();
     expect(screen.getAllByText(/sign in on Instagram once/i).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(/password|otp|challenge/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/advanced interaction/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/instagram coaching/i)).not.toBeInTheDocument();
   });
 
-  it("shows a full-page preparing state with a top loading line while Vitreum Browser starts", () => {
+  it("shows only a generic loading state while Instagram starts", () => {
     mocks.start.isPending = true;
     renderPage();
 
-    expect(screen.getByRole("progressbar", { name: "Preparing Vitreum Browser" })).toBeInTheDocument();
-    expect(screen.getByText("Preparing Vitreum Browser…")).toBeInTheDocument();
-    expect(screen.getByText(/Opening Instagram for your login/i)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Loading Instagram" })).toBeInTheDocument();
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.queryByText(/preparing|vitreum browser|launch|opening instagram/i)).not.toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Activate Instagram Coaching" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Activate Advanced Coaching" })).not.toBeInTheDocument();
   });
 
   it("records activation intent in the shared store and starts the browser", () => {
     renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Activate Instagram Coaching" }));
+    fireEvent.click(screen.getByRole("button", { name: "Activate Advanced Coaching" }));
 
     expect(useAppStore.getState().coaching.activationPending).toBe(true);
     expect(JSON.parse(window.sessionStorage.getItem(workflowStorageKey) ?? "{}")).toEqual({
@@ -111,7 +129,7 @@ describe("InstagramCoachingPage", () => {
     expect(mocks.start.mutate).toHaveBeenCalledTimes(1);
   });
 
-  it("renders the Instagram projection without toolbar chrome or session wording", () => {
+  it("covers the projection with one generic loading indicator until the page reports ready", () => {
     mocks.viewer.data = {
       state: "reauth_required",
       viewerActive: true,
@@ -122,8 +140,9 @@ describe("InstagramCoachingPage", () => {
     renderPage();
 
     const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
-    expect(frame).toBeInTheDocument();
     expect(frame.getAttribute("src")).toBe("/vitreum-browser-projection/test-lease");
+    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByText(/preparing|vitreum browser|launch|opening instagram/i)).not.toBeInTheDocument();
     expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
     expect(screen.queryByText("instagram.com")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /close|closing|try again/i })).not.toBeInTheDocument();
@@ -131,6 +150,106 @@ describe("InstagramCoachingPage", () => {
     expect(screen.queryByText(/does not save your Instagram password or verification codes/i)).not.toBeInTheDocument();
     expect(screen.queryByAltText("Interactive Instagram page")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/password|otp|challenge/i)).not.toBeInTheDocument();
+
+    sendProjectionMessage(frame, "ready");
+
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(screen.queryByText(/preparing|vitreum browser|launch/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
+  });
+
+  it("accepts readiness only from the same-origin projection document", () => {
+    mocks.viewer.data = {
+      state: "reauth_required",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/vitreum-browser-projection/test-lease"
+    };
+
+    renderPage();
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+    const loadingIndicator = () => screen.queryByText("Loading…");
+
+    expect(loadingIndicator()).toBeInTheDocument();
+    sendProjectionMessage(frame, "ready", { origin: "https://untrusted.example" });
+    expect(loadingIndicator()).toBeInTheDocument();
+    sendProjectionMessage(frame, "ready", { source: null });
+    expect(loadingIndicator()).toBeInTheDocument();
+    sendProjectionMessage(frame, "ready", { sourceTag: "other-app" });
+    expect(loadingIndicator()).toBeInTheDocument();
+
+    sendProjectionMessage(frame, "ready");
+    expect(loadingIndicator()).not.toBeInTheDocument();
+    sendProjectionMessage(frame, "loading");
+    expect(loadingIndicator()).not.toBeInTheDocument();
+  });
+
+  it("keeps the full-height projected page clean with the Vitreum footer appended after it", () => {
+    mocks.viewer.data = {
+      state: "reauth_required",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/vitreum-browser-projection/test-lease"
+    };
+
+    renderPage();
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+    sendProjectionMessage(frame, "ready");
+
+    const container = frame.closest(".fixed") as HTMLElement;
+    expect(container).toHaveClass("fixed", "inset-0", "overflow-y-auto", "overflow-x-hidden", "bg-white");
+    expect(container).not.toHaveClass("overflow-hidden");
+    expect(frame).toHaveClass("h-dvh", "w-full", "shrink-0", "border-0");
+    const footer = screen.getByText("Secured by Vitreum").closest("footer") as HTMLElement;
+    expect(footer).toHaveClass("w-full", "shrink-0", "bg-white");
+    expect(footer.className).not.toMatch(/\babsolute\b|\bfixed\b/);
+    expect(container.firstElementChild).toBe(frame);
+    expect(frame.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows the projection error in flow after readiness failure or timeout and lets the customer leave with Escape", () => {
+    vi.useFakeTimers();
+    mocks.viewer.data = {
+      state: "reauth_required",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/vitreum-browser-projection/test-lease"
+    };
+
+    renderPage();
+    expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(44999);
+    });
+    expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the projection error immediately when the viewer reports failure", () => {
+    mocks.viewer.data = {
+      state: "reauth_required",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/vitreum-browser-projection/test-lease"
+    };
+
+    renderPage();
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+    sendProjectionMessage(frame, "error");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
   });
 
   it("keeps the embedded projection layout-fixed without resizing on visual viewport changes", () => {
@@ -224,7 +343,7 @@ describe("InstagramCoachingPage", () => {
     expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
     expect(frame).toHaveClass("vitreum-projection-frame", "is-closing");
     expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
-    expect(screen.queryByText("Instagram Coaching is on")).not.toBeInTheDocument();
+    expect(screen.queryByText("Advanced Coaching is on")).not.toBeInTheDocument();
     expect(mocks.stop.mutate).not.toHaveBeenCalled();
 
     act(() => {
@@ -252,7 +371,7 @@ describe("InstagramCoachingPage", () => {
 
     expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
     expect(screen.getByTitle("Instagram sign-in")).not.toHaveClass("is-closing");
-    expect(screen.getByText(/couldn’t finish your Instagram login/i)).toBeInTheDocument();
+    expect(screen.getByText(/couldn’t finish activating Advanced Coaching/i)).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
@@ -271,17 +390,17 @@ describe("InstagramCoachingPage", () => {
     renderPage();
 
     expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
-    expect(screen.getByText("Finishing your Instagram login…")).toBeInTheDocument();
-    expect(screen.getByText(/Closing the sign-in window and returning to Vitreum/i)).toBeInTheDocument();
-    expect(screen.queryByText("Instagram Coaching is on")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Finishing activation…" })).toBeInTheDocument();
+    expect(screen.getByText("Returning to Advanced Coaching…")).toBeInTheDocument();
+    expect(screen.queryByText("Advanced Coaching is on")).not.toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
 
     act(() => {
       vi.advanceTimersByTime(650);
     });
 
-    expect(screen.getByRole("heading", { name: "Instagram Coaching is on" })).toBeInTheDocument();
-    expect(screen.getByText(/@vitreum_test is ready for Instagram Coaching/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Advanced Coaching is on" })).toBeInTheDocument();
+    expect(screen.getByText("@vitreum_test is ready for Advanced Coaching.")).toBeInTheDocument();
     expect(screen.getByText(/You’re logged in to Instagram/i)).toBeInTheDocument();
     expect(screen.queryByText(/session/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
@@ -291,9 +410,9 @@ describe("InstagramCoachingPage", () => {
     });
 
     expect(screen.getByText("On")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Instagram Coaching is on" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Turn off Instagram Coaching" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Activate Instagram Coaching" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Advanced Coaching is on" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Deactivate Advanced Coaching" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Activate Advanced Coaching" })).not.toBeInTheDocument();
     expect(useAppStore.getState().coaching.activationPending).toBe(false);
     expect(window.sessionStorage.getItem(workflowStorageKey)).toBeNull();
   });
@@ -308,19 +427,19 @@ describe("InstagramCoachingPage", () => {
 
     renderPage();
 
-    expect(screen.getByRole("heading", { name: "Instagram Coaching is on" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Advanced Coaching is on" })).toBeInTheDocument();
     expect(screen.getByText("Instagram login is active")).toBeInTheDocument();
     expect(screen.getAllByText(/You’re logged in to Instagram/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/login is reused automatically/i)).toBeInTheDocument();
     expect(screen.getByText(/separate from your connected Instagram account/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Turn off Instagram Coaching" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Activate Instagram Coaching|Continue in Instagram/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Deactivate Advanced Coaching" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Activate Advanced Coaching|Continue in Instagram/i })).not.toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
     expect(screen.queryByText(/session/i)).not.toBeInTheDocument();
   });
 
-  it("shows a real signing-out process while turning off Instagram Coaching", () => {
+  it("shows a real signing-out process while deactivating Advanced Coaching", () => {
     mocks.disconnect.isPending = true;
     mocks.viewer.data = {
       state: "authenticated",
@@ -331,8 +450,9 @@ describe("InstagramCoachingPage", () => {
 
     renderPage();
 
-    expect(screen.getByRole("progressbar", { name: "Turning off Instagram Coaching" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Deactivating Advanced Coaching" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Signing you out of Instagram…" })).toBeInTheDocument();
+    expect(screen.getByText(/Deactivating Advanced Coaching for @vitreum_test/i)).toBeInTheDocument();
     expect(screen.getByText(/Your Instagram account stays connected to Vitreum/i)).toBeInTheDocument();
   });
 
@@ -346,10 +466,10 @@ describe("InstagramCoachingPage", () => {
 
     renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Turn off Instagram Coaching" }));
+    fireEvent.click(screen.getByRole("button", { name: "Deactivate Advanced Coaching" }));
 
     expect(mocks.disconnect.mutate).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/signs you out of Instagram on this device/i)).toBeInTheDocument();
+    expect(screen.getByText(/Deactivating Advanced Coaching signs you out of Instagram on this device/i)).toBeInTheDocument();
   });
 
   it("shows a clear retry state when sign-out fails", () => {
@@ -379,9 +499,9 @@ describe("InstagramCoachingPage", () => {
 
     renderPage();
 
-    expect(screen.getByText("You’re signed out of Instagram on this device. Instagram Coaching is off, and your Instagram account stays connected to Vitreum.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Activate Instagram Coaching" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Turn off Instagram Coaching" })).not.toBeInTheDocument();
+    expect(screen.getByText("You’re signed out of Instagram on this device. Advanced Coaching is off, and your Instagram account stays connected to Vitreum.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Activate Advanced Coaching" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Deactivate Advanced Coaching" })).not.toBeInTheDocument();
   });
 
   it("shows fail-closed state for the wrong Instagram account", () => {

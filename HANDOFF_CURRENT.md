@@ -5,11 +5,11 @@
 This section supersedes older checkpoints below where they conflict.
 
 - **Current branch/worktree:** `task/p1-02-20-dom-projection-ux` on `/var/lib/developer/repositories/vitreum-task-p1-04-6`, based on `d5211e951890dfc19f29c48d0eb3430ee29fab98`, at `ac1bfd32a13a3d69e284af4d89f97cbd36626651`. Full hosted Verify Vitreum run `50070037630` succeeded on that exact SHA (`scope=full`, `build_artifacts=true`): `product-verify`, `backend-verify`, `frontend-verify` and `build` green. Canonical artifact `17122964309` (`vitreum-ac1bfd32a13a3d69e284af4d89f97cbd36626651`) GitHub digest `sha256:adaaecafeeeb2606fcd11210b1b3fbbf79da58898faee7ed6f7c5232e7efcb9c`, archive checksum `sha256:52e0d2d7051a99271ae84ae90df426d47ee6172d198f58f737077a6bb92aa78a`, manifest SHA matched, `vitreum_browser_bridge` and `vitreum_browser_projection` keys present. Activated at `/var/lib/developer/runtime/vitreum-development/releases/ac1bfd32a13a3d69e284af4d89f97cbd36626651`; `current` symlink and `ready.json` match; local `5055`, origin `8790`, and public `https://vitreum-dev.7x0.ir/health/ready` returned `200 Healthy`; deployed public JS chunks match artifact checksums. Preserved tenant profiles (`tenant-3a257e393f3ab1de024673c84026eae3`, `tenant-3a2591c087cc7008dd40db57eee39d46`) and `vitreum_scout`; verified-auth marker data was renamed to `.vitreum-browser-auth.json` with unchanged schema. `vitreum-zernio.service` remains inactive/disabled.
-- **Internal name:** `Vitreum Browser` / `VitreumBrowser` everywhere in backend, contracts, frontend, bridge, projection, runtime, ops, CI and documentation. Customer feature name: **Instagram Coaching** (route `/instagram-coaching`). The former “Advanced Interaction” label is retired; it referred only to this Instagram Coaching login/activation surface, not to a second coaching product, a second Growth Coach workflow, or another coaching feature. Legacy/advanced aliases and migration paths were removed.
+- **Internal name:** `Vitreum Browser` / `VitreumBrowser` everywhere in backend, contracts, frontend, bridge, projection, runtime, ops, CI and documentation. Customer feature name: **Advanced Coaching** (route `/instagram-coaching`), with actions **Activate Advanced Coaching**, **Advanced Coaching is on**, and **Deactivate Advanced Coaching**. Authoritative product rules: `docs/architecture/VITREUM_BROWSER_PRODUCT_RULES.md`.
 - **Central architecture:** TanStack Query owns server state; one typed Zustand store (`frontend/src/shared/appStore.ts`) owns shared client workflow state with selector hooks; React Router owns URL state; local React state is limited to ephemeral UI. Shared loading primitives live in `frontend/src/shared/LoadingState.tsx`.
 - **Central errors:** backend `VitreumExceptionToErrorInfoConverter` + `VitreumErrorCatalog` centralize safe client messages for `identity.*` and `social.*`; frontend `frontend/src/api/errors.ts` centralizes the matching catalog, `normalizeApiError`, `getErrorMessage` and `googleAuthErrorMessage`. Sensitive exception details and stack traces stay server-side.
-- **Instagram Coaching login UX:** full-screen FloeBrowser DOM projection iframe with no Instagram top bar or Close button, subtle bottom `Secured by Vitreum`, Escape cancels, automatic smooth close/handoff after authentication, top progress bar and success state, no customer-facing session/saved-session wording.
-- **Sign-out separation:** turning off Instagram Coaching removes only Instagram login cookies/origin storage from the customer browser profile while preserving the durable profile and encrypted checkpoint; the official Zernio/Instagram connection remains connected. The Vitreum shell sign-out removes only the Vitreum login.
+- **Advanced Coaching login UX:** full-screen FloeBrowser DOM projection iframe with no Instagram top bar or Close button, clean full-height Instagram, `Secured by Vitreum` appended after the page (never overlaid), Escape cancels, generic loading indicator until the actual page is ready, automatic smooth close/handoff after authentication, top progress bar and success state, no customer-facing session/saved-session wording.
+- **Deactivation separation:** deactivating Advanced Coaching removes only Instagram login cookies/origin storage from the customer browser profile while preserving the durable profile and encrypted checkpoint; the official Zernio/Instagram connection remains connected. The Vitreum shell sign-out removes only the Vitreum login.
 - **Historical checkpoints below** remain evidence of earlier states; where they mention old names, routes, session wording or outdated behavior, the current sections/authorities and live code take precedence.
 
 ## Current continuation checkpoint — 2026-12-16 — Priority 1 closed, Priority 2 ready (historical)
@@ -144,7 +144,7 @@ Accepted P1-02 work through:
 - P1-02.06 — Customer/Identity/session/tenant/PostgreSQL;
 - P1-02.07 — official Zernio account lifecycle;
 - P1-02.08 — trusted signed Social event ingress/dedupe/replay;
-- P1-02.09 — real React identity/official-connect/Instagram Coaching entry shell;
+- P1-02.09 — real React identity/official-connect/Advanced Coaching entry shell;
 - P1-02.10 — dedicated Vitreum Browser runtime, durable profiles and session-scoped route.
 
 `P1-02.12` is the **current active gate**. The canonical Development deployment artifact is already hosted-built and target-consumption was attempted, but the modern stack is **not online yet**: first real target startup stopped at PostgreSQL Unix-socket creation before backend/bridge/Caddy. Cloudflare still routes `vitreum-dev.7x0.ir` to the legacy 8787 origin. `P1-02.11` implementation remains hosted-green, but final real Instagram acceptance still waits on completed online Development acceptance.
@@ -302,12 +302,12 @@ Current proxy-route authority:
 
 Last fully qualified exit: `104.138.225.199`; host direct egress during that qualification: `13.140.199.254`. Because the route is only 30-minute Sticky, treat `104.138.225.199` as the **last fully qualified exit**, not as a permanent IP guarantee. Re-check immediately before Instagram.
 
-## 8.2 Instagram Coaching implementation and login persistence
+## 8.2 Advanced Coaching implementation and login persistence
 
 Owner-facing routes in the current frontend:
 
 - `/dashboard` — official Instagram connection status and shell entry to the product;
-- `/instagram-coaching` — **Instagram Coaching** login activation/status and the interactive real-page projection.
+- `/instagram-coaching` — **Advanced Coaching** login activation/status and the interactive real-page projection.
 
 Current flow:
 
@@ -319,8 +319,8 @@ Current flow:
 6. the bridge reports only high-level states such as `reauth_required`, `viewer_active`, `challenge_required`, `authenticated`, `wrong_account`, `closed`;
 7. when an Instagram session cookie exists, the bridge reads the visible profile identity and compares it with the official expected username;
 8. wrong account -> Instagram auth/storage is cleared and the runtime closes fail-closed;
-9. correct account -> state becomes `authenticated`, the bridge checkpoints the encrypted profile, retires the projection lease, closes the dedicated browser, and the page shows the top progress line then “Instagram Coaching is on”;
-10. “Turn off Instagram Coaching” clears only Instagram login cookies/origin storage from the profile, removes `.vitreum-browser-auth.json`, preserves the durable profile directory/encrypted checkpoint, and does not disconnect the official Zernio/Instagram account.
+9. correct account -> state becomes `authenticated`, the bridge checkpoints the encrypted profile, retires the projection lease, closes the dedicated browser, and the page shows the top progress line then “Advanced Coaching is on”;
+10. “Deactivate Advanced Coaching” clears only Instagram login cookies/origin storage from the profile, removes `.vitreum-browser-auth.json`, preserves the durable profile directory/encrypted checkpoint, and does not disconnect the official Zernio/Instagram account.
 
 Persistence truth:
 
@@ -329,7 +329,7 @@ Persistence truth:
 
 ## 8.3 Owner online testing entry
 
-The owner tests the deployed Development product at `https://vitreum-dev.7x0.ir`: sign in to Vitreum, confirm the official Instagram account is connected, open `/instagram-coaching`, and use **Activate Instagram Coaching** for the real Instagram login. Turning off Instagram Coaching signs out of Instagram on this device while keeping the official Instagram account connected to Vitreum. The mobile projection uses natural sizing/touch behavior and closes automatically after authentication.
+The owner tests the deployed Development product at `https://vitreum-dev.7x0.ir`: sign in to Vitreum, confirm the official Instagram account is connected, open `/instagram-coaching`, and use **Activate Advanced Coaching** for the real Instagram login. Deactivating Advanced Coaching signs out of Instagram on this device while keeping the official Instagram account connected to Vitreum. The mobile projection uses natural sizing/touch behavior and closes automatically after authentication.
 
 ## 9. Exact stop point / active task
 
