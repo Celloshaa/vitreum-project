@@ -114,7 +114,7 @@ The prototype is **not yet the desired Conversation Engine**:
 - no contradiction or stale-source policy.
 - no tests yet for owner answer/resume, wrong-tenant routing, overlapping updates, stale prices, temporary promotions or multi-message waits.
 
-The current modern frontend exposes Instagram connection and Advanced Interaction, but no mature Inbox or Business Knowledge surface. This means Gate B can design those surfaces without preserving an established Knowledge Studio UI, while keeping the current rule: **customer language must not expose Zernio/provider implementation details**.
+The current modern frontend exposes Instagram connection and the Instagram Coaching login/activation surface (formerly called Advanced Interaction), but no mature Inbox or Business Knowledge surface. This means Gate B can design those surfaces without preserving an established Knowledge Studio UI, while keeping the current rule: **customer language must not expose Zernio/provider implementation details**.
 
 ---
 

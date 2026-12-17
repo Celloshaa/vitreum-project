@@ -62,10 +62,10 @@ Before contacting Instagram:
 
 1. use the **Dedicated Vitreum Browser** product runtime, not Developer Browser as the customer runtime;
 2. use the same durable Vitreum customer profile/runtime slot; product profile identity is tenant-derived and must remain independent of Instagram username and proxy IP;
-3. bind route `flame_trial_premium` only to the active Advanced browser session/profile, never host-wide;
+3. bind route `flame_trial_premium` only to the active Vitreum Browser session/profile, never host-wide;
 4. confirm browser egress and host egress separately immediately before account contact;
 5. require the official Zernio Instagram binding to be healthy; it supplies the expected Instagram username for identity verification;
-6. if login/re-authentication is required, present the real Instagram page through the approved interactive live-view UX; no Vitreum credential/OTP/challenge form exists;
+6. if login/re-authentication is required, present the real Instagram page through the Vitreum Browser projected Instagram login inside Instagram Coaching; no Vitreum credential/OTP/challenge form exists;
 7. verify the exact `vitreum_1` Instagram identity after authentication; a wrong account fails closed and its Instagram auth is cleared;
 8. close/release the interactive browser after success/stop while preserving the durable profile;
 9. stop on challenge/restriction/identity/route ambiguity. Do not Like, Follow, Comment, publish, message or perform another write unless separately authorized.
