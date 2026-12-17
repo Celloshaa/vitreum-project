@@ -186,13 +186,53 @@ export default function AdvancedCoachingPage() {
 
   useEffect(() => {
     if (!viewerActive || closingViewer) return;
+    let active = true;
+    const attached = new Set<Window>();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !stopViewer.isPending) {
-        stopViewerRef.current();
+      if (event.key !== "Escape" || stopViewer.isPending) return;
+      event.preventDefault();
+      event.stopPropagation();
+      stopViewerRef.current();
+    };
+    // Keyboard focus moves into the same-origin projection documents, so attach
+    // the Escape shortcut to every framed window as FloeBrowser mounts them.
+    const attach = (target: Window | null) => {
+      if (!active || !target || attached.has(target)) return;
+      attached.add(target);
+      target.addEventListener("keydown", onKeyDown, true);
+      try {
+        target.document.querySelectorAll("iframe").forEach(frame => {
+          try {
+            attach(frame.contentWindow);
+          } catch {
+            // A cross-origin frame cannot receive a parent Escape listener.
+          }
+        });
+      } catch {
+        // A frame without same-origin access is skipped until it can be read.
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const scan = () => {
+      attach(window);
+      try {
+        attach(iframeRef.current?.contentWindow ?? null);
+      } catch {
+        // The projection frame is replaced while the viewer opens or reloads.
+      }
+    };
+    scan();
+    const timer = window.setInterval(scan, 250);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      attached.forEach(target => {
+        try {
+          target.removeEventListener("keydown", onKeyDown, true);
+        } catch {
+          // The document may already have been discarded by navigation.
+        }
+      });
+    };
   }, [viewerActive, closingViewer, stopViewer.isPending]);
 
   const beginActivation = () => {

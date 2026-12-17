@@ -7,12 +7,14 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 POC = ROOT / "poc" / "instagram_connection"
 sys.path.insert(0, str(POC))
 
+import vitreum_browser_bridge as browser_bridge  # noqa: E402
 from vitreum_browser_bridge import CdpViewer, ViewerError, VitreumBrowserViewerManager  # noqa: E402
 
 
@@ -152,7 +154,7 @@ class FakeCdp:
 
 class StubCdpViewer(CdpViewer):
     def __init__(self, responses: list[object]) -> None:
-        super().__init__(9222, timeout=0.2)
+        super().__init__(9222, timeout=1.0)
         self._responses = list(responses)
         self.commands: list[tuple[str, dict[str, object]]] = []
         self.evaluate_calls: list[str] = []
@@ -167,6 +169,7 @@ class StubCdpViewer(CdpViewer):
 
 
 class CdpViewerNavigationTests(unittest.TestCase):
+    @mock.patch.object(browser_bridge, "LOGIN_FORM_STABLE_POLLS", 3)
     def test_navigate_reveals_login_form_when_mobile_landing_appears(self) -> None:
         viewer = StubCdpViewer(
             [
@@ -241,6 +244,74 @@ class CdpViewerNavigationTests(unittest.TestCase):
         for expression in viewer.evaluate_calls[2:]:
             self.assertIn("login", expression)
 
+    @mock.patch.object(browser_bridge, "LOGIN_FORM_STABLE_POLLS", 3)
+    def test_navigate_treats_transient_login_form_as_unstable_and_opens_landing_entry(self) -> None:
+        viewer = StubCdpViewer(
+            [
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": False,
+                    "code": False,
+                    "entry": True,
+                },
+                {"x": 159.0, "y": 490.0},
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+                {
+                    "href": "https://www.instagram.com/accounts/login/",
+                    "ready": "complete",
+                    "login": True,
+                    "code": False,
+                    "entry": False,
+                },
+            ]
+        )
+
+        viewer.navigate("https://www.instagram.com/accounts/login/")
+
+        self.assertEqual(7, len(viewer.evaluate_calls))
+        self.assertIn("getBoundingClientRect", viewer.evaluate_calls[3])
+        mouse_commands = [
+            params
+            for method, params in viewer.commands
+            if method == "Input.dispatchMouseEvent"
+        ]
+        self.assertEqual(
+            [
+                {"type": "mousePressed", "x": 159.0, "y": 490.0, "button": "left", "clickCount": 1},
+                {"type": "mouseReleased", "x": 159.0, "y": 490.0, "button": "left", "clickCount": 1},
+            ],
+            mouse_commands,
+        )
+
+    @mock.patch.object(browser_bridge, "LOGIN_FORM_STABLE_POLLS", 3)
     def test_navigate_waits_for_complete_document_before_returning_or_clicking(self) -> None:
         viewer = StubCdpViewer(
             [
@@ -301,6 +372,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
         ]
         self.assertEqual(2, len(mouse_commands))
 
+    @mock.patch.object(browser_bridge, "LOGIN_FORM_STABLE_POLLS", 3)
     def test_navigate_keeps_existing_instagram_session_without_clicking_login_entry(self) -> None:
         viewer = StubCdpViewer(
             [

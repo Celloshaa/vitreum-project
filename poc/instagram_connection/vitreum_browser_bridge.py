@@ -76,6 +76,8 @@ LANDING_LOGIN_BUTTON_SCRIPT = r"""
 })()
 """
 MAX_VIEWPORT_DIMENSION = 8192
+LOGIN_FORM_STABLE_POLLS = 25
+LOGIN_FORM_POLL_SECONDS = 0.1
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1811
 STATE = Path(__file__).resolve().parent / ".state"
@@ -245,7 +247,7 @@ class CdpViewer:
             try:
                 surface = self._login_surface()
             except ViewerError:
-                time.sleep(0.1)
+                time.sleep(LOGIN_FORM_POLL_SECONDS)
                 continue
             current = str(surface.get("href") or "")
             if (
@@ -256,9 +258,9 @@ class CdpViewer:
             ):
                 if bool(surface.get("login") or surface.get("code")):
                     stable_login_polls += 1
-                    if stable_login_polls >= 3:
+                    if stable_login_polls >= LOGIN_FORM_STABLE_POLLS:
                         return
-                    time.sleep(0.1)
+                    time.sleep(LOGIN_FORM_POLL_SECONDS)
                     continue
                 stable_login_polls = 0
                 if current.startswith("https://www.instagram.com/accounts/login"):
@@ -269,10 +271,11 @@ class CdpViewer:
                                 clicked_at = time.monotonic()
                         except ViewerError:
                             pass
-                    time.sleep(0.1)
+                    time.sleep(LOGIN_FORM_POLL_SECONDS)
                     continue
                 return
-            time.sleep(0.1)
+            stable_login_polls = 0
+            time.sleep(LOGIN_FORM_POLL_SECONDS)
         raise ViewerError("navigation_timeout", "Instagram login page did not become ready", status=503)
 
     def command(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
