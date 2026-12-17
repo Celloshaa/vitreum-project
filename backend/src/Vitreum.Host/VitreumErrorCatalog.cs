@@ -11,7 +11,7 @@ namespace Vitreum.Host;
 
 public static class VitreumErrorCatalog
 {
-    private static readonly IReadOnlyDictionary<string, string> KnownMessages =
+    private static readonly Dictionary<string, string> KnownMessages =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["identity.invalid_credentials"] = "The email or password you entered is incorrect.",
@@ -49,8 +49,6 @@ public static class VitreumErrorCatalog
             ["social.vitreum_browser_official_required"] = "Connect your Instagram account and make sure it’s healthy before turning on Instagram Coaching.",
             ["social.vitreum_browser_unavailable"] = "Vitreum Browser couldn’t start right now. Please try again in a moment.",
         };
-
-    public static IReadOnlyDictionary<string, string> Messages => KnownMessages;
 
     public static string MessageFor(string code)
     {
