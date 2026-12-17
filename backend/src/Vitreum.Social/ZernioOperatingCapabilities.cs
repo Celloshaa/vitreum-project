@@ -248,8 +248,7 @@ internal sealed partial class ZernioOperatingPort
                 throw Refused("instagram_automation_takeover_unsupported");
             if (command is ActivateCommentAutomation { Rewind: { } rewind } &&
                 (rewind.WindowHours is < 1 or > 168 || rewind.Enabled &&
-                    (automation.Kind.Value != "comment" || automation.ExtensionData is not { } fields ||
-                     !fields.TryGetValue("trigger", out var trigger) || Read(trigger, "type") != "comment.keyword")))
+                    (automation.Kind.Value != "comment" || automation.Trigger is not { Type: "comment.keyword" })))
                 throw Refused("instagram_automation_invalid_rewind");
         }
 
@@ -1157,21 +1156,25 @@ internal sealed partial class ZernioOperatingPort
     private static bool OwnsInstagramAutomation(InstagramProviderAutomation automation, string accountId, string profileId)
     {
         if (string.IsNullOrWhiteSpace(accountId) || string.IsNullOrWhiteSpace(profileId) ||
-            automation.ExtensionData is not { } fields || !fields.TryGetValue("trigger", out var trigger))
+            automation.Trigger is not { } trigger)
             return false;
         if (automation.Kind.Value is "comment" or "sequence")
-            return Read(trigger, "accountId") == accountId && Read(trigger, "profileId") == profileId;
+            return trigger.AccountId == accountId && trigger.ProfileId == profileId;
         if (automation.Kind.Value == "workflow")
-            return Read(trigger, "accountId") == accountId;
-        var scope = automation.Kind.Value switch
+            return trigger.AccountId == accountId;
+        var scopeProfileId = automation.Kind.Value switch
         {
-            "event" => trigger,
-            "scheduled" when fields.TryGetValue("subjects", out var subjects) => subjects,
-            _ => default
+            "event" => trigger.ProfileId,
+            "scheduled" when automation.Subjects is { } subjects => subjects.ProfileId,
+            _ => null
         };
-        return scope.ValueKind == JsonValueKind.Object && Read(scope, "profileId") == profileId &&
-            scope.TryGetProperty("accountIds", out var accounts) && accounts.ValueKind == JsonValueKind.Array &&
-            accounts.GetArrayLength() == 1 && accounts[0].ValueKind == JsonValueKind.String && accounts[0].GetString() == accountId;
+        var scopeAccountIds = automation.Kind.Value switch
+        {
+            "event" => trigger.AccountIds,
+            "scheduled" when automation.Subjects is { } subjects => subjects.AccountIds,
+            _ => null
+        };
+        return scopeProfileId == profileId && scopeAccountIds is { Count: 1 } && scopeAccountIds[0] == accountId;
     }
 
     private InstagramProviderAutomation RequireOwnedInstagramAutomation(string id, string accountId, string profileId)
