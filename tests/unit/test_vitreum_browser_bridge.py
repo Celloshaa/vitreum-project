@@ -166,7 +166,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
                     "code": False,
                     "entry": True,
                 },
-                True,
+                {"x": 159.0, "y": 490.0},
                 {
                     "href": "https://www.instagram.com/accounts/login/",
                     "login": True,
@@ -183,11 +183,35 @@ class CdpViewerNavigationTests(unittest.TestCase):
                 ("Page.enable", {}),
                 ("Page.navigate", {"url": "https://www.instagram.com/accounts/login/"}),
             ],
-            viewer.commands,
+            viewer.commands[:2],
         )
+        mouse_commands = [
+            (method, params)
+            for method, params in viewer.commands
+            if method == "Input.dispatchMouseEvent"
+        ]
+        self.assertEqual(2, len(mouse_commands))
+        for event_type in ("mousePressed", "mouseReleased"):
+            matches = [
+                params
+                for _, params in mouse_commands
+                if params.get("type") == event_type
+            ]
+            self.assertEqual(
+                [
+                    {
+                        "type": event_type,
+                        "x": 159.0,
+                        "y": 490.0,
+                        "button": "left",
+                        "clickCount": 1,
+                    }
+                ],
+                matches,
+            )
         self.assertEqual(3, len(viewer.evaluate_calls))
         self.assertIn("entry", viewer.evaluate_calls[0])
-        self.assertIn("button.click()", viewer.evaluate_calls[1])
+        self.assertIn("getBoundingClientRect", viewer.evaluate_calls[1])
         self.assertIn("login", viewer.evaluate_calls[2])
 
     def test_navigate_keeps_existing_instagram_session_without_clicking_login_entry(self) -> None:
@@ -205,7 +229,13 @@ class CdpViewerNavigationTests(unittest.TestCase):
         viewer.navigate("https://www.instagram.com/accounts/login/")
 
         self.assertEqual(1, len(viewer.evaluate_calls))
-        self.assertNotIn("button.click()", viewer.evaluate_calls[0])
+        self.assertEqual(
+            [
+                ("Page.enable", {}),
+                ("Page.navigate", {"url": "https://www.instagram.com/accounts/login/"}),
+            ],
+            viewer.commands,
+        )
 
 
 class VitreumBrowserBridgeTests(unittest.TestCase):

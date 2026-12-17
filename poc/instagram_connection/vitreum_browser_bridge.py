@@ -69,9 +69,9 @@ LANDING_LOGIN_BUTTON_SCRIPT = r"""
       .replace(/\s+/g, " ").trim().toLowerCase();
     return label === "log in";
   });
-  if (!button) return false;
-  button.click();
-  return true;
+  if (!button) return null;
+  const rect = button.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 })()
 """
 DEFAULT_HOST = "127.0.0.1"
@@ -245,7 +245,7 @@ class CdpViewer:
                 if current.startswith("https://www.instagram.com/accounts/login"):
                     if not clicked_entry and bool(surface.get("entry")):
                         try:
-                            clicked_entry = bool(self.evaluate(LANDING_LOGIN_BUTTON_SCRIPT))
+                            clicked_entry = self._click_landing_login_entry()
                         except ViewerError:
                             clicked_entry = False
                     time.sleep(0.1)
@@ -306,6 +306,25 @@ class CdpViewer:
             and bool(cookie.get("value"))
             for cookie in cookies
         )
+
+    def _click_landing_login_entry(self) -> bool:
+        point = self.evaluate(LANDING_LOGIN_BUTTON_SCRIPT)
+        if not isinstance(point, dict):
+            return False
+        x = point.get("x")
+        y = point.get("y")
+        if not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+            return False
+        position = {"x": float(x), "y": float(y)}
+        self.command(
+            "Input.dispatchMouseEvent",
+            {"type": "mousePressed", **position, "button": "left", "clickCount": 1},
+        )
+        self.command(
+            "Input.dispatchMouseEvent",
+            {"type": "mouseReleased", **position, "button": "left", "clickCount": 1},
+        )
+        return True
 
     def _login_surface(self) -> dict[str, Any]:
         result = self.evaluate(LOGIN_SURFACE_SCRIPT)
