@@ -129,13 +129,6 @@ export default function AdvancedCoachingPage() {
   ]);
 
   useEffect(() => {
-    if (!restoringViewer) return;
-    if (viewerActive || startViewer.isError || startViewer.isSuccess) {
-      setRestoringViewer(false);
-    }
-  }, [restoringViewer, viewerActive, startViewer.isError, startViewer.isSuccess]);
-
-  useEffect(() => {
     let disposed = false;
     let resuming = false;
 
@@ -159,7 +152,11 @@ export default function AdvancedCoachingPage() {
           latest.state !== "authenticated" &&
           latest.state !== "wrong_account"
         ) {
-          startViewerRef.current();
+          startViewerRef.current(undefined, {
+            onSettled: () => {
+              if (!disposed) setRestoringViewer(false);
+            }
+          });
           return;
         }
         setRestoringViewer(false);

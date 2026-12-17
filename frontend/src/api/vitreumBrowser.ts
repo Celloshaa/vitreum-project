@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, postApiKeepalive } from "./client";
 import { requireData } from "./requireData";
 
 export function getVitreumBrowserStatus() {
@@ -56,25 +56,5 @@ export function setVitreumBrowserVisibility(visibility: VitreumBrowserVisibility
 }
 
 export function notifyVitreumBrowserVisibility(visibility: "hidden" | "closed") {
-  const body = JSON.stringify({ visibility });
-  try {
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-      if (navigator.sendBeacon(visibilityPath, new Blob([body], { type: "application/json" }))) {
-        return;
-      }
-    }
-  } catch {
-    // Fall through to a keepalive request.
-  }
-  try {
-    void fetch(visibilityPath, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body,
-      keepalive: true
-    }).catch(() => {});
-  } catch {
-    // The page is already closing.
-  }
+  postApiKeepalive(visibilityPath, { visibility });
 }
