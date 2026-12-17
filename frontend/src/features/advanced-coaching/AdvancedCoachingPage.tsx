@@ -195,11 +195,20 @@ export default function AdvancedCoachingPage() {
       stopViewerRef.current();
     };
     // Keyboard focus moves into the same-origin projection documents, so attach
-    // the Escape shortcut to every framed window as FloeBrowser mounts them.
-    const attach = (target: Window | null) => {
+    // the Escape shortcut to every framed window as its native load event fires.
+    function onFrameLoad() {
+      attach(window);
+      try {
+        attach(iframeRef.current?.contentWindow ?? null);
+      } catch {
+        // The projection frame is replaced while the viewer opens or reloads.
+      }
+    }
+    function attach(target: Window | null) {
       if (!active || !target || attached.has(target)) return;
       attached.add(target);
       target.addEventListener("keydown", onKeyDown, true);
+      target.addEventListener("load", onFrameLoad, true);
       try {
         target.document.querySelectorAll("iframe").forEach(frame => {
           try {
@@ -211,29 +220,20 @@ export default function AdvancedCoachingPage() {
       } catch {
         // A frame without same-origin access is skipped until it can be read.
       }
-    };
-    const scan = () => {
-      attach(window);
-      try {
-        attach(iframeRef.current?.contentWindow ?? null);
-      } catch {
-        // The projection frame is replaced while the viewer opens or reloads.
-      }
-    };
-    scan();
-    const timer = window.setInterval(scan, 250);
+    }
+    onFrameLoad();
     return () => {
       active = false;
-      window.clearInterval(timer);
       attached.forEach(target => {
         try {
           target.removeEventListener("keydown", onKeyDown, true);
+          target.removeEventListener("load", onFrameLoad, true);
         } catch {
           // The document may already have been discarded by navigation.
         }
       });
     };
-  }, [viewerActive, closingViewer, stopViewer.isPending]);
+  }, [viewerActive, closingViewer, stopViewer.isPending, projectionPath]);
 
   const beginActivation = () => {
     disconnectViewer.reset();

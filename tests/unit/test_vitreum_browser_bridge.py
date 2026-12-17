@@ -7,14 +7,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 POC = ROOT / "poc" / "instagram_connection"
 sys.path.insert(0, str(POC))
 
-import vitreum_browser_bridge as browser_bridge  # noqa: E402
 from vitreum_browser_bridge import CdpViewer, ViewerError, VitreumBrowserViewerManager  # noqa: E402
 
 
@@ -152,12 +150,81 @@ class FakeCdp:
         self.session = False
 
 
+class FakeCdpConnection:
+    def __init__(self) -> None:
+        self.frame_id = "frame-main"
+        self.loader_id = "loader-current"
+        self.sent: list[tuple[str, dict[str, object]]] = []
+        self.incoming: list[dict[str, object]] = []
+        self.closed = False
+
+    def send(self, payload: str) -> None:
+        message = json.loads(payload)
+        message_id = int(message["id"])
+        method = str(message["method"])
+        params = dict(message.get("params") or {})
+        self.sent.append((method, params))
+        if method == "Page.navigate":
+            self.incoming.extend(
+                [
+                    {
+                        "id": message_id,
+                        "result": {"frameId": self.frame_id, "loaderId": self.loader_id},
+                    },
+                    {
+                        "method": "Page.lifecycleEvent",
+                        "params": {
+                            "name": "networkIdle",
+                            "frameId": self.frame_id,
+                            "loaderId": "loader-previous",
+                        },
+                    },
+                    {
+                        "method": "Page.lifecycleEvent",
+                        "params": {
+                            "name": "networkIdle",
+                            "frameId": "frame-other",
+                            "loaderId": self.loader_id,
+                        },
+                    },
+                    {
+                        "method": "Page.lifecycleEvent",
+                        "params": {
+                            "name": "load",
+                            "frameId": self.frame_id,
+                            "loaderId": self.loader_id,
+                        },
+                    },
+                    {
+                        "method": "Page.lifecycleEvent",
+                        "params": {
+                            "name": "networkIdle",
+                            "frameId": self.frame_id,
+                            "loaderId": self.loader_id,
+                        },
+                    },
+                ]
+            )
+        else:
+            self.incoming.append({"id": message_id, "result": {}})
+
+    def recv(self) -> str:
+        return json.dumps(self.incoming.pop(0))
+
+    def close(self) -> None:
+        self.closed = True
+
+
 class StubCdpViewer(CdpViewer):
     def __init__(self, responses: list[object]) -> None:
         super().__init__(9222, timeout=1.0)
         self._responses = list(responses)
         self.commands: list[tuple[str, dict[str, object]]] = []
         self.evaluate_calls: list[str] = []
+        self.connection = FakeCdpConnection()
+
+    def _open_connection(self) -> FakeCdpConnection:
+        return self.connection
 
     def command(self, method: str, params: dict[str, object] | None = None) -> dict[str, object]:
         self.commands.append((method, params or {}))
@@ -169,7 +236,6 @@ class StubCdpViewer(CdpViewer):
 
 
 class CdpViewerNavigationTests(unittest.TestCase):
-    @mock.patch.object(browser_bridge, "LOGIN_FORM_STABLE_POLLS", 3)
     def test_navigate_reveals_login_form_when_mobile_landing_appears(self) -> None:
         viewer = StubCdpViewer(
             [
@@ -181,27 +247,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
                     "entry": True,
                 },
                 {"x": 159.0, "y": 490.0},
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
+                {"login": True, "code": False},
             ]
         )
 
@@ -210,10 +256,12 @@ class CdpViewerNavigationTests(unittest.TestCase):
         self.assertEqual(
             [
                 ("Page.enable", {}),
+                ("Page.setLifecycleEventsEnabled", {"enabled": True}),
                 ("Page.navigate", {"url": "https://www.instagram.com/accounts/login/"}),
             ],
-            viewer.commands[:2],
+            viewer.connection.sent,
         )
+        self.assertTrue(viewer.connection.closed)
         mouse_commands = [
             (method, params)
             for method, params in viewer.commands
@@ -238,14 +286,13 @@ class CdpViewerNavigationTests(unittest.TestCase):
                 ],
                 matches,
             )
-        self.assertEqual(5, len(viewer.evaluate_calls))
+        self.assertEqual(3, len(viewer.evaluate_calls))
         self.assertIn("entry", viewer.evaluate_calls[0])
         self.assertIn("getBoundingClientRect", viewer.evaluate_calls[1])
-        for expression in viewer.evaluate_calls[2:]:
-            self.assertIn("login", expression)
+        self.assertIn("MutationObserver", viewer.evaluate_calls[2])
+        self.assertIn("login", viewer.evaluate_calls[2])
 
-    @mock.patch.object(browser_bridge, "LOGIN_FORM_STABLE_POLLS", 3)
-    def test_navigate_treats_transient_login_form_as_unstable_and_opens_landing_entry(self) -> None:
+    def test_navigate_accepts_direct_login_form_after_matching_network_idle(self) -> None:
         viewer = StubCdpViewer(
             [
                 {
@@ -254,65 +301,16 @@ class CdpViewerNavigationTests(unittest.TestCase):
                     "login": True,
                     "code": False,
                     "entry": False,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": False,
-                    "code": False,
-                    "entry": True,
-                },
-                {"x": 159.0, "y": 490.0},
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
+                }
             ]
         )
 
         viewer.navigate("https://www.instagram.com/accounts/login/")
 
-        self.assertEqual(7, len(viewer.evaluate_calls))
-        self.assertIn("getBoundingClientRect", viewer.evaluate_calls[3])
-        mouse_commands = [
-            params
-            for method, params in viewer.commands
-            if method == "Input.dispatchMouseEvent"
-        ]
-        self.assertEqual(
-            [
-                {"type": "mousePressed", "x": 159.0, "y": 490.0, "button": "left", "clickCount": 1},
-                {"type": "mouseReleased", "x": 159.0, "y": 490.0, "button": "left", "clickCount": 1},
-            ],
-            mouse_commands,
-        )
+        self.assertEqual(1, len(viewer.evaluate_calls))
+        self.assertEqual([], viewer.commands)
 
-    @mock.patch.object(browser_bridge, "LOGIN_FORM_STABLE_POLLS", 3)
-    def test_navigate_waits_for_complete_document_before_returning_or_clicking(self) -> None:
+    def test_navigate_fails_when_document_is_not_complete_at_network_idle(self) -> None:
         viewer = StubCdpViewer(
             [
                 {
@@ -321,14 +319,19 @@ class CdpViewerNavigationTests(unittest.TestCase):
                     "login": True,
                     "code": False,
                     "entry": True,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "loading",
-                    "login": False,
-                    "code": False,
-                    "entry": True,
-                },
+                }
+            ]
+        )
+
+        with self.assertRaises(ViewerError) as raised:
+            viewer.navigate("https://www.instagram.com/accounts/login/")
+
+        self.assertEqual("navigation_timeout", raised.exception.code)
+        self.assertEqual([], viewer.commands)
+
+    def test_navigate_fails_when_landing_login_form_never_appears(self) -> None:
+        viewer = StubCdpViewer(
+            [
                 {
                     "href": "https://www.instagram.com/accounts/login/",
                     "ready": "complete",
@@ -337,42 +340,15 @@ class CdpViewerNavigationTests(unittest.TestCase):
                     "entry": True,
                 },
                 {"x": 159.0, "y": 490.0},
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
-                {
-                    "href": "https://www.instagram.com/accounts/login/",
-                    "ready": "complete",
-                    "login": True,
-                    "code": False,
-                    "entry": False,
-                },
+                {"login": False, "code": False},
             ]
         )
 
-        viewer.navigate("https://www.instagram.com/accounts/login/")
+        with self.assertRaises(ViewerError) as raised:
+            viewer.navigate("https://www.instagram.com/accounts/login/")
 
-        self.assertEqual(7, len(viewer.evaluate_calls))
-        self.assertIn("getBoundingClientRect", viewer.evaluate_calls[3])
-        mouse_commands = [
-            params
-            for method, params in viewer.commands
-            if method == "Input.dispatchMouseEvent"
-        ]
-        self.assertEqual(2, len(mouse_commands))
+        self.assertEqual("navigation_timeout", raised.exception.code)
 
-    @mock.patch.object(browser_bridge, "LOGIN_FORM_STABLE_POLLS", 3)
     def test_navigate_keeps_existing_instagram_session_without_clicking_login_entry(self) -> None:
         viewer = StubCdpViewer(
             [
@@ -389,13 +365,8 @@ class CdpViewerNavigationTests(unittest.TestCase):
         viewer.navigate("https://www.instagram.com/accounts/login/")
 
         self.assertEqual(1, len(viewer.evaluate_calls))
-        self.assertEqual(
-            [
-                ("Page.enable", {}),
-                ("Page.navigate", {"url": "https://www.instagram.com/accounts/login/"}),
-            ],
-            viewer.commands,
-        )
+        self.assertEqual([], viewer.commands)
+        self.assertTrue(viewer.connection.closed)
 
 
 class VitreumBrowserBridgeTests(unittest.TestCase):

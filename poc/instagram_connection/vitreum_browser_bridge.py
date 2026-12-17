@@ -75,9 +75,45 @@ LANDING_LOGIN_BUTTON_SCRIPT = r"""
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 })()
 """
+LOGIN_FORM_WAIT_SCRIPT = r"""
+(() => new Promise((resolve) => {
+  const visible = (el) => {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.visibility !== "hidden" && style.display !== "none" &&
+      rect.width > 0 && rect.height > 0;
+  };
+  const inspect = () => {
+    const username = [...document.querySelectorAll(
+      'input[name="username"],input[name="email"],input[autocomplete~="username"]'
+    )].find(visible);
+    const password = [...document.querySelectorAll('input[type="password"]')].find(visible);
+    const code = [...document.querySelectorAll(
+      'input[autocomplete="one-time-code"],input[name="verificationCode"],' +
+      'input[name="security_code"],input[inputmode="numeric"]'
+    )].find(visible);
+    return { login: Boolean(username && password), code: Boolean(code) };
+  };
+  let observer = null;
+  const settle = () => {
+    const state = inspect();
+    if (!state.login && !state.code) return false;
+    if (observer) observer.disconnect();
+    resolve(state);
+    return true;
+  };
+  observer = new MutationObserver(settle);
+  if (!settle()) {
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+    });
+  }
+}))()
+"""
 MAX_VIEWPORT_DIMENSION = 8192
-LOGIN_FORM_STABLE_POLLS = 25
-LOGIN_FORM_POLL_SECONDS = 0.1
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1811
 STATE = Path(__file__).resolve().parent / ".state"
@@ -237,46 +273,107 @@ class CdpViewer:
             raise ViewerError("page_missing", "Browser page target identity is unavailable", status=503)
         return self._page_target_id
 
+    def _open_connection(self) -> Any:
+        return websocket.create_connection(
+            self.page_websocket_url(),
+            timeout=self.timeout,
+            suppress_origin=True,
+        )
+
     def navigate(self, url: str) -> None:
-        self.command("Page.enable")
-        self.command("Page.navigate", {"url": url})
-        deadline = time.monotonic() + max(self.timeout * 4.0, 0.05)
-        clicked_at: float | None = None
-        stable_login_polls = 0
-        while time.monotonic() < deadline:
-            try:
-                surface = self._login_surface()
-            except ViewerError:
-                time.sleep(LOGIN_FORM_POLL_SECONDS)
-                continue
-            current = str(surface.get("href") or "")
-            if (
-                current.startswith("https://www.instagram.com/")
-                and "zernio.com" not in current
-                and "/oauth/" not in current
-                and surface.get("ready") == "complete"
-            ):
-                if bool(surface.get("login") or surface.get("code")):
-                    stable_login_polls += 1
-                    if stable_login_polls >= LOGIN_FORM_STABLE_POLLS:
+        connection = self._open_connection()
+        try:
+            events: list[dict[str, Any]] = []
+            replies: dict[int, dict[str, Any]] = {}
+            deadline = time.monotonic() + max(self.timeout * 4.0, 0.05)
+
+            def receive_one() -> None:
+                while time.monotonic() < deadline:
+                    try:
+                        raw = connection.recv()
+                    except websocket.WebSocketTimeoutException:
+                        continue
+                    if not raw:
+                        continue
+                    message = json.loads(raw)
+                    if not isinstance(message, dict):
+                        continue
+                    if "id" in message:
+                        replies[int(message["id"])] = message
+                    elif "method" in message:
+                        events.append(message)
+                    return
+                raise ViewerError(
+                    "navigation_timeout",
+                    "Instagram login page did not become ready",
+                    status=503,
+                )
+
+            def send_command(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+                self._seq += 1
+                message_id = self._seq
+                connection.send(
+                    json.dumps({"id": message_id, "method": method, "params": params or {}})
+                )
+                while message_id not in replies:
+                    receive_one()
+                reply = replies.pop(message_id)
+                if "error" in reply:
+                    error = reply["error"]
+                    message = error.get("message") if isinstance(error, dict) else error
+                    raise ViewerError("cdp_error", str(message), status=503)
+                return dict(reply.get("result") or {})
+
+            def wait_lifecycle(name: str, frame_id: str, loader_id: str) -> None:
+                while True:
+                    for index, event in enumerate(events):
+                        if event.get("method") != "Page.lifecycleEvent":
+                            continue
+                        params = event.get("params") or {}
+                        if params.get("name") != name:
+                            continue
+                        if frame_id and str(params.get("frameId") or "") != frame_id:
+                            continue
+                        if loader_id and str(params.get("loaderId") or "") != loader_id:
+                            continue
+                        events.pop(index)
                         return
-                    time.sleep(LOGIN_FORM_POLL_SECONDS)
-                    continue
-                stable_login_polls = 0
-                if current.startswith("https://www.instagram.com/accounts/login"):
-                    retry_due = clicked_at is None or time.monotonic() - clicked_at >= 2.0
-                    if retry_due and bool(surface.get("entry")):
-                        try:
-                            if self._click_landing_login_entry():
-                                clicked_at = time.monotonic()
-                        except ViewerError:
-                            pass
-                    time.sleep(LOGIN_FORM_POLL_SECONDS)
-                    continue
-                return
-            stable_login_polls = 0
-            time.sleep(LOGIN_FORM_POLL_SECONDS)
-        raise ViewerError("navigation_timeout", "Instagram login page did not become ready", status=503)
+                    receive_one()
+
+            send_command("Page.enable")
+            send_command("Page.setLifecycleEventsEnabled", {"enabled": True})
+            navigation = send_command("Page.navigate", {"url": url})
+            frame_id = str(navigation.get("frameId") or "")
+            loader_id = str(navigation.get("loaderId") or "")
+            wait_lifecycle("networkIdle", frame_id, loader_id)
+        finally:
+            connection.close()
+
+        surface = self._login_surface()
+        current = str(surface.get("href") or "")
+        if not (
+            current.startswith("https://www.instagram.com/")
+            and "zernio.com" not in current
+            and "/oauth/" not in current
+            and surface.get("ready") == "complete"
+        ):
+            raise ViewerError(
+                "navigation_timeout",
+                "Instagram login page did not become ready",
+                status=503,
+            )
+        if bool(surface.get("login") or surface.get("code")):
+            return
+        if current.startswith("https://www.instagram.com/accounts/login") and bool(surface.get("entry")):
+            if self._click_landing_login_entry():
+                observed = self.evaluate(LOGIN_FORM_WAIT_SCRIPT)
+                if isinstance(observed, dict) and bool(observed.get("login") or observed.get("code")):
+                    return
+        raise ViewerError(
+            "navigation_timeout",
+            "Instagram login page did not become ready",
+            status=503,
+        )
 
     def command(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         self._seq += 1
