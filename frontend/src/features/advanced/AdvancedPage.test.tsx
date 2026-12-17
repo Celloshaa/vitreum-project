@@ -196,7 +196,8 @@ describe("AdvancedPage", () => {
     expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
   });
 
-  it("hands off successful activation calmly before returning to the normal Active page", () => {
+  it("shows a top loading line after the browser closes, then hands off calmly to the Active page", () => {
+    vi.useFakeTimers();
     window.sessionStorage.setItem("vitreum:advanced:activation-pending", "1");
     mocks.viewer.data = {
       state: "authenticated",
@@ -207,18 +208,47 @@ describe("AdvancedPage", () => {
 
     renderPage();
 
+    expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
+    expect(screen.getByText("Finishing activation…")).toBeInTheDocument();
+    expect(screen.getByText(/Closing the sign-in window/i)).toBeInTheDocument();
+    expect(screen.queryByText("Advanced Interaction activated successfully")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+
+    act(() => {
+      vi.advanceTimersByTime(650);
+    });
+
     expect(screen.getByText("Advanced Interaction activated successfully")).toBeInTheDocument();
     expect(screen.getByText(/@vitreum_test is connected/i)).toBeInTheDocument();
     expect(screen.getByText(/sign-in is saved/i)).toBeInTheDocument();
-    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByText(/Advanced Interaction is active for this Instagram account/i)).toBeInTheDocument();
+    expect(screen.getByText(/Advanced Interaction is already active for @vitreum_test/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/already connected/i).length).toBeGreaterThan(0);
     expect(screen.queryByText("Advanced Interaction activated successfully")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Activate Advanced Interaction" })).not.toBeInTheDocument();
     expect(window.sessionStorage.getItem("vitreum:advanced:activation-pending")).toBeNull();
+  });
+
+  it("shows an already-connected state without starting a second sign-in", () => {
+    mocks.viewer.data = {
+      state: "authenticated",
+      viewerActive: false,
+      profileStored: true,
+      projectionPath: null
+    };
+
+    renderPage();
+
+    expect(screen.getByRole("heading", { name: "Already connected" })).toBeInTheDocument();
+    expect(screen.getByText("Instagram already connected")).toBeInTheDocument();
+    expect(screen.getByText(/You’re already connected/i)).toBeInTheDocument();
+    expect(screen.getByText(/reused automatically/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Activate Advanced Interaction|Continue in Instagram/i })).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
   });
 
   it("shows fail-closed state for the wrong Instagram account", () => {

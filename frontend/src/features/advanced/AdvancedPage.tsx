@@ -28,7 +28,7 @@ function viewerMessage(state: string | null | undefined) {
     case "challenge_required":
       return "Instagram needs an extra verification step. Complete it in Instagram to continue.";
     case "authenticated":
-      return "Advanced Interaction is active for this Instagram account.";
+      return "You’re already connected. No second sign-in is needed for this Instagram account.";
     case "wrong_account":
       return "This isn’t the Instagram account connected to Vitreum. Sign in with the connected account to continue.";
     case "runtime_busy":
@@ -75,20 +75,24 @@ export default function AdvancedPage() {
   const isActive = state === "authenticated";
   const mutationError = startViewer.isError || stopViewer.isError;
   const [successDismissed, setSuccessDismissed] = useState(false);
+  const [handoffReady, setHandoffReady] = useState(false);
   const autoCloseRequested = useRef(false);
   const stopViewerRef = useRef(stopViewer.mutate);
   const activationPending =
     typeof window !== "undefined" &&
     window.sessionStorage.getItem(activationHandoffKey) === "1";
   const closingViewer = state === "authenticated" && viewerActive && !stopViewer.isError;
-  const showSuccessHandoff = isActive && !viewerActive && activationPending && !successDismissed;
+  const finishingActivation =
+    isActive && activationPending && !successDismissed && !stopViewer.isError && !handoffReady;
+  const showSuccessHandoff =
+    isActive && !viewerActive && activationPending && !successDismissed && handoffReady;
 
   useEffect(() => {
     stopViewerRef.current = stopViewer.mutate;
   }, [stopViewer.mutate]);
 
   useEffect(() => {
-    if (state !== "authenticated" || !viewerActive) {
+    if (state !== "authenticated" || !viewerActive || stopViewer.isError) {
       autoCloseRequested.current = false;
       return;
     }
@@ -96,17 +100,25 @@ export default function AdvancedPage() {
     autoCloseRequested.current = true;
     const timer = window.setTimeout(() => stopViewerRef.current(), viewerCloseDelayMs);
     return () => window.clearTimeout(timer);
-  }, [state, viewerActive]);
+  }, [state, viewerActive, stopViewer.isError]);
+
+  useEffect(() => {
+    if (!isActive || !activationPending || successDismissed || viewerActive || handoffReady) return;
+    const timer = window.setTimeout(() => setHandoffReady(true), viewerCloseDelayMs);
+    return () => window.clearTimeout(timer);
+  }, [isActive, activationPending, successDismissed, viewerActive, handoffReady]);
 
   const beginActivation = () => {
     window.sessionStorage.setItem(activationHandoffKey, "1");
     autoCloseRequested.current = false;
+    setHandoffReady(false);
     setSuccessDismissed(false);
     startViewer.mutate();
   };
 
   const continueAfterSuccess = () => {
     window.sessionStorage.removeItem(activationHandoffKey);
+    setHandoffReady(false);
     setSuccessDismissed(true);
   };
 
@@ -115,6 +127,27 @@ export default function AdvancedPage() {
 
   if (viewer.isPending) {
     return <LoadingScreen message="Loading Advanced Interaction…" />;
+  }
+
+  if (finishingActivation && !viewerActive) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
+        <div className="flex min-h-12 shrink-0 items-center border-b border-white/10 bg-black/95 px-4 py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">Instagram</p>
+            <p className="truncate text-[11px] text-white/55">Finishing activation…</p>
+          </div>
+        </div>
+        <div className="relative min-h-0 flex-1 bg-background">
+          <div aria-label="Finishing activation" className="vitreum-progress-track" role="progressbar">
+            <div className="vitreum-progress-bar" />
+          </div>
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm leading-6 text-foreground/60">
+            Closing the sign-in window and saving your connected session…
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (showSuccessHandoff) {
@@ -208,11 +241,11 @@ export default function AdvancedPage() {
         <div>
           <p className="text-sm font-medium text-accent">Advanced Interaction</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            {isActive ? "Advanced Interaction" : "Activate Advanced Interaction"}
+            {isActive ? "Already connected" : "Activate Advanced Interaction"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/60">
             {isActive
-              ? "Your Instagram account is ready for Advanced Interaction."
+              ? `Advanced Interaction is already active for ${instagram.data?.username ? `@${instagram.data.username}` : "your Instagram account"}. You don’t need to sign in again.`
               : "Sign in on Instagram once to activate the additional interaction features for your connected account."}
           </p>
         </div>
@@ -221,10 +254,10 @@ export default function AdvancedPage() {
           <SurfaceCard.Header>
             <div className="flex w-full items-start justify-between gap-4">
               <div>
-                <SurfaceCard.Title>{isActive ? "Instagram access" : "Instagram activation"}</SurfaceCard.Title>
+                <SurfaceCard.Title>{isActive ? "Instagram already connected" : "Instagram activation"}</SurfaceCard.Title>
                 <SurfaceCard.Description>
                   {isActive
-                    ? "Your account stays ready for future Advanced Interaction use."
+                    ? "Your saved Instagram sign-in is reused automatically, just like your connected account."
                     : "Vitreum does not save your Instagram password or verification codes."}
                 </SurfaceCard.Description>
               </div>

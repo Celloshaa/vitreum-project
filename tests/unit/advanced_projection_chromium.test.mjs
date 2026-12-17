@@ -138,11 +138,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         challengeContext.fillRect(10, 10, 100, 28);
       };
       paintChallenge("#b02020");
-      window.sourceEvents = [];
-      for (const type of ["mousedown", "click", "focusin"])
-        document.addEventListener(type, event => {
-          window.sourceEvents.push({ type, id: event.target?.id, tag: event.target?.tagName, x: event.clientX, y: event.clientY });
-        }, true);
       challengeCanvas.addEventListener("click", () => {
         window.challengeCanvasClicks = (window.challengeCanvasClicks || 0) + 1;
         paintChallenge("#208020");
@@ -269,13 +264,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     await viewer.mouse.wheel(0, deltaY);
   }
 
-  const debugTaps = [];
   async function touchStartPoint(locator) {
     const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
       `Projected touch target did not settle: ${locator}`, 15);
-    const point = { x: box.x + box.width / 2, y: box.y + Math.min(24, box.height / 2) };
-    debugTaps.push({ locator: String(locator), box, point });
-    return point;
+    return { x: box.x + box.width / 2, y: box.y + Math.min(24, box.height / 2) };
   }
 
   async function tap(locator) {
@@ -334,7 +326,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     "Source viewport height did not follow the viewer", 40);
   t.diagnostic("Source layout switched between mobile and desktop widths through native responsive projection");
 
-  await tap(dom.locator("#selectable"));
+  await tap(dom.getByRole("heading", { name: "Source website" }));
   await eventually(async () => {
     const state = await viewer.evaluate(() => ({
       active: document.activeElement?.matches?.("textarea.floe-input-sink, .floe-input-proxy") ?? false,
@@ -411,59 +403,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await source.frameLocator('iframe[title="Embedded origin"]').locator("#next").textContent(), "Activated");
 
   const projectedPassword = dom.locator("#password");
-  await viewer.evaluate(() => {
-    window.viewerMouse = [];
-    addEventListener("mousedown", event => {
-      window.viewerMouse.push({ x: event.clientX, y: event.clientY, target: event.target?.className });
-    }, true);
-  });
   await click(projectedPassword);
-  const passwordBox = await projectedPassword.boundingBox({ timeout: 500 }).catch(() => undefined);
-  try {
-    await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
-  } catch (error) {
-    const viewerDiag = await viewer.evaluate(() => ({
-      active: {
-        tag: document.activeElement?.tagName,
-        id: document.activeElement?.id,
-        type: document.activeElement?.type,
-        className: document.activeElement?.className,
-      },
-      proxies: Array.from(document.querySelectorAll(".floe-input-proxy")).map(node => ({
-        tag: node.tagName,
-        type: node.type,
-        id: node.id,
-        connected: node.isConnected,
-      })),
-      sink: document.querySelector(".floe-input-sink")?.className,
-      mouse: window.viewerMouse,
-    }));
-    const sourceDiag = await readSource(`(() => {
-      const active = document.activeElement;
-      const rects = {};
-      for (const id of ["layout", "selectable", "password", "eye", "challenge-input", "challenge-check"])
-        rects[id] = (() => { const node = document.getElementById(id); const r = node.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })();
-      const password = document.querySelector("#password");
-      const rect = password.getBoundingClientRect();
-      const point = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      return {
-        active: { tag: active?.tagName, id: active?.id, type: active?.type },
-        password: {
-          type: password.type,
-          disabled: password.disabled,
-          readOnly: password.readOnly,
-          rect: [rect.left, rect.top, rect.width, rect.height],
-          hit: { tag: point?.tagName, id: point?.id },
-        },
-        events: window.sourceEvents,
-        rects,
-      };
-    })()`);
-    const replayRects = {};
-    for (const id of ["layout", "selectable", "password", "eye"])
-      replayRects[id] = await dom.locator(`#${id}`).boundingBox({ timeout: 500 }).catch(() => undefined);
-    throw new Error(`Password click diagnostic: ${JSON.stringify({ passwordBox, viewerDiag, sourceDiag, replayRects, debugTaps })}`, { cause: error });
-  }
+  await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
   await viewer.keyboard.type(probeValue);
   await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
   assert.equal(await projectedPassword.getAttribute("type"), "password");

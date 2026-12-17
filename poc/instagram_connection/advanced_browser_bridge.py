@@ -486,13 +486,7 @@ class AdvancedBrowserViewerManager:
             self._clear_verified_auth(active.profile_id)
             active.verified_username = None
         if active.verified_username and has_session:
-            return self._status_payload(
-                active.profile_id,
-                active.expected_username,
-                "authenticated",
-                viewer_active=True,
-                projection_path=active.projection_path,
-            )
+            return self._stop_locked(profile_id, "authenticated")
 
         identity_probe = getattr(active.cdp, "authenticated_identity", None)
         observed_identity = identity_probe() if callable(identity_probe) else None
@@ -521,13 +515,10 @@ class AdvancedBrowserViewerManager:
                         status=503,
                     ) from exc
             active.verified_username = observed_username
-            return self._status_payload(
-                active.profile_id,
-                active.expected_username,
-                "authenticated",
-                viewer_active=True,
-                projection_path=active.projection_path,
-            )
+            # The session is verified and checkpointed. Close the browser and
+            # projection immediately so inner Instagram pages are never left on
+            # screen and no runtime resources stay allocated for a finished login.
+            return self._stop_locked(profile_id, "authenticated")
 
         if active.cdp.visible_login_form() and not has_session:
             return self._status_payload(
@@ -567,6 +558,18 @@ class AdvancedBrowserViewerManager:
                 )
             if self._active is not None:
                 return self._inspect_locked(self._active)
+
+            if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
+                if self._profile_stored(profile_id):
+                    payload = self._status_payload(
+                        profile_id,
+                        expected_username,
+                        "authenticated",
+                        viewer_active=False,
+                    )
+                    self._terminal[profile_id] = payload
+                    return payload
+                self._clear_verified_auth(profile_id)
 
             self._terminal.pop(profile_id, None)
             route = self._route
@@ -651,12 +654,14 @@ class AdvancedBrowserViewerManager:
             ):
                 return terminal
             if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
-                return self._status_payload(
-                    profile_id,
-                    "",
-                    "authenticated",
-                    viewer_active=False,
-                )
+                if self._profile_stored(profile_id):
+                    return self._status_payload(
+                        profile_id,
+                        "",
+                        "authenticated",
+                        viewer_active=False,
+                    )
+                self._clear_verified_auth(profile_id)
             return self._status_payload(
                 profile_id,
                 "",
@@ -668,14 +673,18 @@ class AdvancedBrowserViewerManager:
         active = self._active
         expected_username = active.expected_username if active and active.profile_id == profile_id else ""
         if active is not None and active.profile_id == profile_id:
-            # Viewer closure only retires the projection lease. The dedicated
-            # browser and its source tab remain alive for explicit closure.
+            # Retire the projection lease and release the dedicated browser.
+            # Stopping the runtime checkpoints the encrypted profile first.
             try:
                 if self.projection_gateway is not None:
                     try:
                         self.projection_gateway.stop()
                     except Exception:
                         pass
+                try:
+                    self.runtime.stop()
+                except Exception:
+                    pass
             finally:
                 self._active = None
         payload = self._status_payload(

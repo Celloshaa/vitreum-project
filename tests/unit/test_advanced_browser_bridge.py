@@ -188,19 +188,19 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertEqual("https://www.instagram.com/", cdp.current_url())
         self.assertEqual("reauth_required", state["state"])
 
-    def test_authenticated_current_user_shows_real_instagram_page_open(self) -> None:
+    def test_authenticated_current_user_closes_browser_after_checkpointing_session(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
         manager, runtime, _route, projection = self.manager(cdp)
 
         state = manager.start("tenant-a", "expected_account", "platform-expected")
 
         self.assertEqual("authenticated", state["state"])
-        self.assertTrue(state["viewerActive"])
-        self.assertEqual("/advanced-projection/test-lease", state["projectionPath"])
+        self.assertFalse(state["viewerActive"])
+        self.assertIsNone(state["projectionPath"])
         self.assertTrue(state["profileStored"])
-        self.assertEqual(0, projection.stop_calls)
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertTrue(runtime.session.active)
+        self.assertEqual(1, projection.stop_calls)
+        self.assertEqual(1, runtime.stop_calls)
+        self.assertFalse(runtime.session.active)
         self.assertEqual(["tenant-a"], runtime.controller.checkpoint_calls)
 
     def test_correct_identity_accepts_provider_and_web_id_spaces_and_preserves_runtime(self) -> None:
@@ -210,12 +210,12 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         state = manager.start("tenant-a", "@expected.account", "28416625661330921")
 
         self.assertEqual("authenticated", state["state"])
-        self.assertTrue(state["viewerActive"])
-        self.assertEqual("/advanced-projection/test-lease", state["projectionPath"])
+        self.assertFalse(state["viewerActive"])
+        self.assertIsNone(state["projectionPath"])
         self.assertTrue(state["profileStored"])
-        self.assertEqual(0, projection.stop_calls)
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertTrue(runtime.session.active)
+        self.assertEqual(1, projection.stop_calls)
+        self.assertEqual(1, runtime.stop_calls)
+        self.assertFalse(runtime.session.active)
 
     def test_verified_authenticated_viewer_reuses_verification_without_repolling(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
@@ -225,8 +225,9 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         second = manager.status("tenant-a", "platform-expected")
 
         self.assertEqual("authenticated", first["state"])
+        self.assertFalse(first["viewerActive"])
         self.assertEqual("authenticated", second["state"])
-        self.assertTrue(second["viewerActive"])
+        self.assertFalse(second["viewerActive"])
         self.assertEqual(1, cdp.identity_calls)
 
     def test_verified_identity_survives_manager_restart_and_stays_account_bound(self) -> None:
@@ -250,7 +251,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
             "platform-expected",
         )
         self.assertEqual("authenticated", authenticated["state"])
-        self.assertTrue(authenticated["viewerActive"])
+        self.assertFalse(authenticated["viewerActive"])
 
         restarted_projection = FakeProjectionGateway()
         restarted_runtime = FakeRuntime(root)
@@ -272,10 +273,12 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
 
         restored = restarted_manager.start("tenant-a", "expected_account", "platform-expected")
         self.assertEqual("authenticated", restored["state"])
-        self.assertTrue(restored["viewerActive"])
+        self.assertFalse(restored["viewerActive"])
+        self.assertIsNone(restored["projectionPath"])
         self.assertTrue(restored["profileStored"])
-        self.assertEqual(1, len(restarted_runtime.session.activations))
-        self.assertEqual(1, len(restarted_projection.start_calls))
+        self.assertEqual(0, len(restarted_runtime.session.activations))
+        self.assertEqual(0, len(restarted_projection.start_calls))
+        self.assertEqual(0, restarted_runtime.stop_calls)
 
     def test_wrong_identity_fails_closed_clears_auth_and_preserves_source_tab(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="wrong_account", username="wrong_account")
@@ -287,8 +290,8 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertFalse(state["viewerActive"])
         self.assertEqual(1, cdp.clear_calls)
         self.assertEqual(1, projection.stop_calls)
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertTrue(runtime.session.active)
+        self.assertEqual(1, runtime.stop_calls)
+        self.assertFalse(runtime.session.active)
 
     def test_dom_username_alone_cannot_authenticate_without_authenticated_current_user(self) -> None:
         cdp = FakeCdp(session=True, username="expected_account")
@@ -343,7 +346,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertTrue(state["viewerActive"])
         self.assertEqual(0, projection.stop_calls)
         self.assertEqual(0, runtime.stop_calls)
-    def test_stop_closes_viewer_but_keeps_source_tab_alive(self) -> None:
+    def test_stop_closes_viewer_and_releases_browser_for_unverified_session(self) -> None:
         cdp = FakeCdp()
         manager, runtime, route, projection = self.manager(cdp)
         manager.start("tenant-a", "expected_account", "platform-expected")
@@ -353,28 +356,40 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertEqual("closed", state["state"])
         self.assertFalse(state["viewerActive"])
         self.assertEqual(1, projection.stop_calls)
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertTrue(runtime.session.active)
+        self.assertEqual(1, runtime.stop_calls)
+        self.assertFalse(runtime.session.active)
 
         reopened = manager.start("tenant-a", "expected_account", "platform-expected")
         self.assertEqual("viewer_active", reopened["state"])
         self.assertEqual(route, runtime.session.activations[1][1])
-        self.assertEqual(0, runtime.stop_calls)
+        self.assertEqual(1, runtime.stop_calls)
         self.assertEqual(2, len(projection.start_calls))
 
-    def test_stop_after_verified_identity_keeps_active_state_and_source_tab(self) -> None:
+    def test_verified_identity_closes_browser_and_reuses_session_without_launch(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
         manager, runtime, _route, projection = self.manager(cdp)
         started = manager.start("tenant-a", "expected_account", "platform-expected")
-        self.assertTrue(started["viewerActive"])
+
+        self.assertEqual("authenticated", started["state"])
+        self.assertFalse(started["viewerActive"])
+        self.assertEqual(1, projection.stop_calls)
+        self.assertEqual(1, runtime.stop_calls)
+        self.assertFalse(runtime.session.active)
+
+        restarted = manager.start("tenant-a", "expected_account", "platform-expected")
+        self.assertEqual("authenticated", restarted["state"])
+        self.assertFalse(restarted["viewerActive"])
+        self.assertTrue(restarted["profileStored"])
+        self.assertEqual(1, projection.stop_calls)
+        self.assertEqual(1, runtime.stop_calls)
+        self.assertEqual(1, len(runtime.session.activations))
+        self.assertEqual(1, cdp.identity_calls)
 
         stopped = manager.stop("tenant-a")
-
         self.assertEqual("authenticated", stopped["state"])
         self.assertFalse(stopped["viewerActive"])
         self.assertEqual(1, projection.stop_calls)
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertTrue(runtime.session.active)
+        self.assertEqual(1, runtime.stop_calls)
 
     def test_shutdown_releases_active_runtime_once(self) -> None:
         cdp = FakeCdp()
