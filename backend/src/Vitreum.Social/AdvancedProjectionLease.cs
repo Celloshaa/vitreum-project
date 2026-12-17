@@ -6,19 +6,31 @@ public sealed class AdvancedProjectionLease
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
     private readonly object _lock = new();
-    private Lease? _active;
+    private readonly Dictionary<string, Lease> _leases = new(StringComparer.Ordinal);
 
     internal bool Bind(VitreumPrincipal principal, Guid sessionId, string path)
     {
         lock (_lock)
         {
-            if (_active is { } held && held.Path == path)
+            RemoveExpired();
+            if (_leases.TryGetValue(path, out var held))
             {
-                return held.Principal == principal && held.SessionId == sessionId &&
-                    held.ExpiresAt > DateTimeOffset.UtcNow;
+                if (held.ExpiresAt > DateTimeOffset.UtcNow)
+                {
+                    return held.Principal == principal && held.SessionId == sessionId;
+                }
+                _leases.Remove(path);
             }
 
-            _active = new(principal, sessionId, path, DateTimeOffset.UtcNow.Add(Lifetime));
+            foreach (var key in _leases
+                         .Where(pair => pair.Value.Principal == principal)
+                         .Select(pair => pair.Key)
+                         .ToList())
+            {
+                _leases.Remove(key);
+            }
+
+            _leases[path] = new(principal, sessionId, path, DateTimeOffset.UtcNow.Add(Lifetime));
             return true;
         }
     }
@@ -27,9 +39,14 @@ public sealed class AdvancedProjectionLease
     {
         lock (_lock)
         {
-            return _active is { } held && held.Principal == principal && held.SessionId == sessionId &&
-                held.ExpiresAt > DateTimeOffset.UtcNow &&
-                (requestPath == held.Path || requestPath.StartsWith(held.Path + "/", StringComparison.Ordinal));
+            RemoveExpired();
+            var now = DateTimeOffset.UtcNow;
+            return _leases.Values.Any(held =>
+                held.Principal == principal &&
+                held.SessionId == sessionId &&
+                held.ExpiresAt > now &&
+                (requestPath == held.Path ||
+                 requestPath.StartsWith(held.Path + "/", StringComparison.Ordinal)));
         }
     }
 
@@ -37,8 +54,10 @@ public sealed class AdvancedProjectionLease
     {
         lock (_lock)
         {
-            return _active is not { } held || held.Principal != principal ||
-                held.SessionId == sessionId || held.ExpiresAt <= DateTimeOffset.UtcNow;
+            RemoveExpired();
+            return _leases.Values.All(held =>
+                held.Principal != principal ||
+                held.SessionId == sessionId);
         }
     }
 
@@ -46,11 +65,27 @@ public sealed class AdvancedProjectionLease
     {
         lock (_lock)
         {
-            if (_active is { } held && held.Principal == principal &&
-                (held.SessionId == sessionId || held.ExpiresAt <= DateTimeOffset.UtcNow))
+            RemoveExpired();
+            foreach (var key in _leases
+                         .Where(pair => pair.Value.Principal == principal &&
+                             pair.Value.SessionId == sessionId)
+                         .Select(pair => pair.Key)
+                         .ToList())
             {
-                _active = null;
+                _leases.Remove(key);
             }
+        }
+    }
+
+    private void RemoveExpired()
+    {
+        var now = DateTimeOffset.UtcNow;
+        foreach (var key in _leases
+                     .Where(pair => pair.Value.ExpiresAt <= now)
+                     .Select(pair => pair.Key)
+                     .ToList())
+        {
+            _leases.Remove(key);
         }
     }
 

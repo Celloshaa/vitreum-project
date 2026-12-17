@@ -79,7 +79,8 @@ await build({
 });
 
 // Mobile sites depend on Chromium's real mobile viewport and touch emulation,
-// not only on a narrow desktop viewport. Keep both in sync with the viewer.
+// not only on a narrow desktop viewport. Keep the native desktop Chrome
+// identity untouched and synchronize sizing and touch with the viewer.
 await patch("host/session.js", [
   [
     "new PlaywrightSourceBrowser();",

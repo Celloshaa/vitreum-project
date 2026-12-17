@@ -10,10 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 POC = ROOT / "poc" / "instagram_connection"
 sys.path.insert(0, str(POC))
 
-from advanced_browser_bridge import (  # noqa: E402
-    AdvancedBrowserViewerManager,
-    ViewerError,
-)
+from advanced_browser_bridge import AdvancedBrowserViewerManager  # noqa: E402
 
 
 class FakeController:
@@ -62,13 +59,16 @@ class FakeProjectionGateway:
     def __init__(self) -> None:
         self.start_calls: list[tuple[int, str]] = []
         self.stop_calls = 0
+        self.stop_paths: list[str | None] = []
 
     def start(self, debugging_port: int, target_id: str) -> str:
         self.start_calls.append((debugging_port, target_id))
-        return "/advanced-projection/test-lease"
+        index = len(self.start_calls)
+        return "/advanced-projection/test-lease" if index == 1 else f"/advanced-projection/test-lease-{index}"
 
-    def stop(self) -> None:
+    def stop(self, projection_path: str | None = None) -> None:
         self.stop_calls += 1
+        self.stop_paths.append(projection_path)
 
 
 class FakeCdp:
@@ -149,28 +149,85 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         )
         return manager, runtime, route, projection
 
-    def test_start_uses_same_runtime_slot_and_real_instagram_url(self) -> None:
-        cdp = FakeCdp(login_form=True)
-        manager, runtime, route, projection = self.manager(cdp)
+    def test_start_uses_independent_runtime_per_profile_and_real_instagram_url(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        cdp_a = FakeCdp(login_form=True)
+        cdp_b = FakeCdp(login_form=True)
+        cdp_by_start = [cdp_a, cdp_b]
+        runtimes: list[FakeRuntime] = []
+        routes: list[object] = []
+        projection = FakeProjectionGateway()
+
+        def runtime_factory() -> FakeRuntime:
+            runtime = FakeRuntime(root)
+            runtimes.append(runtime)
+            return runtime
+
+        def route_factory() -> object:
+            route = object()
+            routes.append(route)
+            return route
+
+        manager = AdvancedBrowserViewerManager(
+            runtime_factory=runtime_factory,
+            route_factory=route_factory,
+            cdp_factory=lambda _port: cdp_by_start.pop(0),
+            projection_gateway=projection,
+        )
 
         state = manager.start("tenant-a", "expected_account", "platform-expected")
 
         self.assertEqual("reauth_required", state["state"])
         self.assertTrue(state["viewerActive"])
+        self.assertEqual(2, len(runtimes))
+        probe, runtime_a = runtimes
+        self.assertEqual(0, len(probe.session.activations))
         self.assertEqual(
-            [("tenant-a", route, "about:blank")],
-            runtime.session.activations,
+            [("tenant-a", routes[0], "about:blank")],
+            runtime_a.session.activations,
         )
-        self.assertEqual(1, cdp.ready_calls)
+        self.assertEqual(1, len(cdp_a.navigate_calls))
+        self.assertEqual(1, cdp_a.ready_calls)
         self.assertEqual([(9222, "target-1")], projection.start_calls)
         self.assertEqual("/advanced-projection/test-lease", state["projectionPath"])
-        self.assertEqual(["https://www.instagram.com/"], cdp.navigate_calls)
+        self.assertEqual(["https://www.instagram.com/"], cdp_a.navigate_calls)
 
-        with self.assertRaises(ViewerError) as exc:
-            manager.start("tenant-b", "other_account", "platform-other")
+        second = manager.start("tenant-b", "other_account", "platform-other")
 
-        self.assertEqual("runtime_busy", exc.exception.code)
-        self.assertEqual(1, len(runtime.session.activations))
+        self.assertEqual("reauth_required", second["state"])
+        self.assertTrue(second["viewerActive"])
+        self.assertEqual(3, len(runtimes))
+        runtime_b = runtimes[2]
+        self.assertEqual(
+            [("tenant-b", routes[1], "about:blank")],
+            runtime_b.session.activations,
+        )
+        self.assertEqual(
+            [(9222, "target-1"), (9222, "target-1")],
+            projection.start_calls,
+        )
+        self.assertEqual("/advanced-projection/test-lease-2", second["projectionPath"])
+        self.assertEqual(0, runtime_a.stop_calls)
+        self.assertEqual(0, runtime_b.stop_calls)
+
+        stopped_a = manager.stop("tenant-a")
+        self.assertEqual("closed", stopped_a["state"])
+        self.assertEqual(1, runtime_a.stop_calls)
+        self.assertEqual(0, runtime_b.stop_calls)
+        self.assertEqual(["/advanced-projection/test-lease"], projection.stop_paths)
+        active_b = manager.status("tenant-b", "platform-other")
+        self.assertEqual("reauth_required", active_b["state"])
+        self.assertTrue(active_b["viewerActive"])
+
+        stopped_b = manager.stop("tenant-b")
+        self.assertEqual("closed", stopped_b["state"])
+        self.assertEqual(1, runtime_b.stop_calls)
+        self.assertEqual(
+            ["/advanced-projection/test-lease", "/advanced-projection/test-lease-2"],
+            projection.stop_paths,
+        )
 
     def test_start_normalizes_restored_oauth_tab_to_instagram_root(self) -> None:
         cdp = FakeCdp(
@@ -199,6 +256,7 @@ class AdvancedBrowserBridgeTests(unittest.TestCase):
         self.assertIsNone(state["projectionPath"])
         self.assertTrue(state["profileStored"])
         self.assertEqual(1, projection.stop_calls)
+        self.assertEqual(["/advanced-projection/test-lease"], projection.stop_paths)
         self.assertEqual(1, runtime.stop_calls)
         self.assertFalse(runtime.session.active)
         self.assertEqual(["tenant-a"], runtime.controller.checkpoint_calls)

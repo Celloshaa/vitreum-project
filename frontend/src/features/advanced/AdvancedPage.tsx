@@ -31,8 +31,6 @@ function viewerMessage(state: string | null | undefined) {
       return "You’re already connected. No second sign-in is needed for this Instagram account.";
     case "wrong_account":
       return "This isn’t the Instagram account connected to Vitreum. Sign in with the connected account to continue.";
-    case "runtime_busy":
-      return "Advanced Interaction is already open in another session. Try again shortly.";
     case "closed":
       return "The activation window is closed. You can continue again whenever you’re ready.";
     case "not_started":
@@ -47,9 +45,6 @@ function viewerChip(state: string | null | undefined) {
   }
   if (state === "wrong_account") {
     return { label: "Needs attention", color: "danger" as const };
-  }
-  if (state === "runtime_busy") {
-    return { label: "Try again shortly", color: "warning" as const };
   }
   if (state === "reauth_required" || state === "challenge_required" || state === "viewer_active") {
     return { label: "In progress", color: "warning" as const };
@@ -129,6 +124,31 @@ export default function AdvancedPage() {
     return <LoadingScreen message="Loading Advanced Interaction…" />;
   }
 
+  if (startViewer.isPending) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
+        <div className="flex min-h-12 shrink-0 items-center border-b border-white/10 bg-black/95 px-4 py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">Instagram</p>
+            <p className="truncate text-[11px] text-white/55">Preparing Vitreum Browser…</p>
+          </div>
+        </div>
+        <div className="relative min-h-0 flex-1 bg-background">
+          <div aria-label="Preparing Vitreum Browser" className="vitreum-progress-track" role="progressbar">
+            <div className="vitreum-progress-bar" />
+          </div>
+          <div
+            aria-live="polite"
+            className="flex h-full items-center justify-center px-6 text-center text-sm leading-6 text-foreground/60"
+            role="status"
+          >
+            Starting the browser and opening Instagram…
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (finishingActivation && !viewerActive) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
@@ -166,9 +186,9 @@ export default function AdvancedPage() {
                 <path d="m4.5 10.5 3.25 3.25L15.5 6" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight">Advanced Interaction activated successfully</h1>
+            <h1 className="mt-5 text-2xl font-semibold tracking-tight">You’re all set — Advanced Interaction is active</h1>
             <p className="mt-3 text-sm leading-6 text-foreground/65">
-              {instagram.data?.username ? `@${instagram.data.username} is connected for Advanced Interaction.` : "Your Instagram account is connected for Advanced Interaction."}
+              {instagram.data?.username ? `@${instagram.data.username} is connected and ready for Advanced Interaction.` : "Your Instagram account is connected and ready for Advanced Interaction."}
             </p>
             <div className="vitreum-inset mt-6 rounded-2xl p-4 text-left text-sm leading-6 text-foreground/70">
               Your Instagram sign-in is saved. You won’t need to sign in again unless Instagram asks you to.

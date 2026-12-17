@@ -138,9 +138,6 @@ async function startSession(debuggingPort, targetId) {
   if (typeof targetId !== "string" || targetId.length < 1 || targetId.length > 128) {
     throw new Error("target_id_invalid");
   }
-  if (sessions.size > 0) {
-    throw new Error("projection_busy");
-  }
 
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
   const token = crypto.randomBytes(32).toString("base64url");
@@ -216,9 +213,8 @@ async function requestHandler(req, res) {
       const body = await readJson(req);
       const session = await startSession(Number(body.debuggingPort), String(body.targetId ?? ""));
       sendJson(res, 200, { projectionPath: session.projectionPath });
-    } catch (error) {
-      const busy = error instanceof Error && error.message === "projection_busy";
-      sendJson(res, busy ? 409 : 503, { code: busy ? "projection_busy" : "projection_unavailable" });
+    } catch {
+      sendJson(res, 503, { code: "projection_unavailable" });
     }
     return;
   }
@@ -226,6 +222,20 @@ async function requestHandler(req, res) {
   if (url.pathname === "/internal/stop" && req.method === "POST") {
     if (!internalAuthorized(req)) {
       sendJson(res, 401, { code: "unauthorized" });
+      return;
+    }
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      body = {};
+    }
+    const projectionPath = typeof body.projectionPath === "string" ? body.projectionPath : "";
+    if (projectionPath) {
+      const token = tokenFromPath(projectionPath);
+      const session = token ? sessions.get(token) : null;
+      if (session) await closeSession(session);
+      sendJson(res, 200, { stopped: Boolean(session) });
       return;
     }
     await closeAllSessions();

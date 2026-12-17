@@ -76,8 +76,11 @@ class ProjectionGateway:
             raise ViewerError("projection_unavailable", "Invalid projection lease", status=503)
         return projection_path
 
-    def stop(self) -> None:
-        self._request("/internal/stop", {})
+    def stop(self, projection_path: str | None = None) -> None:
+        payload: dict[str, Any] = {}
+        if projection_path:
+            payload["projectionPath"] = str(projection_path)
+        self._request("/internal/stop", payload)
 
 
 class CdpViewer:
@@ -359,28 +362,50 @@ class ActiveViewer:
     cdp: Any
     projection_path: str
     started_at: float
+    runtime: Any
+    route: Any
     verified_username: str | None = None
 
 
 class AdvancedBrowserViewerManager:
-    """Own one short-lived interactive viewer over the accepted browser slot."""
+    """Own independent short-lived viewers per customer browser profile.
+
+    Each active Advanced login gets its own on-demand browser runtime, route
+    adapter and projection lease. Different customer profiles can start and
+    stop concurrently without an application-level queue or single-slot cap;
+    only operations on the same profile are serialized by a per-profile lock.
+    Verified sessions are checkpointed and the browser/projection are stopped
+    immediately.
+    """
 
     def __init__(
         self,
-        runtime: Any,
+        runtime: Any | None = None,
         *,
+        runtime_factory: Callable[[], Any] | None = None,
         route_factory: Callable[[], Any],
         cdp_factory: Callable[[int], Any] = CdpViewer,
         projection_gateway: Any | None = None,
     ) -> None:
+        if runtime_factory is None:
+            if runtime is None:
+                raise ValueError("runtime or runtime_factory is required")
+            runtime_factory = lambda: runtime
+        if runtime is None:
+            runtime = runtime_factory()
         self.runtime = runtime
+        self._runtime_factory = runtime_factory
         self.route_factory = route_factory
         self.cdp_factory = cdp_factory
         self.projection_gateway = projection_gateway
         self._lock = threading.RLock()
-        self._active: ActiveViewer | None = None
+        self._profile_locks: dict[str, threading.Lock] = {}
+        self._sessions: dict[str, ActiveViewer] = {}
         self._terminal: dict[str, dict[str, Any]] = {}
-        self._route: Any | None = None
+
+    def _profile_lock(self, profile_id: str) -> threading.Lock:
+        with self._lock:
+            return self._profile_locks.setdefault(profile_id, threading.Lock())
 
     def _profile_stored(self, profile_id: str) -> bool:
         try:
@@ -452,21 +477,40 @@ class AdvancedBrowserViewerManager:
             "projectionPath": projection_path if viewer_active else None,
         }
 
-    def _active_for(self, profile_id: str) -> ActiveViewer:
-        active = self._active
-        if active is None or active.profile_id != profile_id:
-            raise ViewerError("viewer_not_active", "Viewer is not active", status=404)
-        return active
-
-    def _inspect_locked(self, active: ActiveViewer) -> dict[str, Any]:
+    def _finish(self, active: ActiveViewer, state: str) -> dict[str, Any]:
+        with self._lock:
+            if self._sessions.get(active.profile_id) is active:
+                self._sessions.pop(active.profile_id, None)
         try:
-            browser_state = self.runtime.session.state()
+            if self.projection_gateway is not None:
+                try:
+                    self.projection_gateway.stop(active.projection_path)
+                except Exception:
+                    pass
+            try:
+                active.runtime.stop()
+            except Exception:
+                pass
+        finally:
+            payload = self._status_payload(
+                active.profile_id,
+                active.expected_username,
+                state,
+                viewer_active=False,
+            )
+            with self._lock:
+                self._terminal[active.profile_id] = payload
+        return payload
+
+    def _inspect(self, active: ActiveViewer) -> dict[str, Any]:
+        try:
+            browser_state = active.runtime.session.state()
         except Exception as exc:
-            self._stop_locked(active.profile_id, "unavailable")
+            self._finish(active, "unavailable")
             raise ViewerError("runtime_unavailable", "Browser runtime is unavailable", status=503) from exc
 
         if browser_state is None or time.time() - active.started_at >= 15 * 60:
-            return self._stop_locked(active.profile_id, "closed")
+            return self._finish(active, "closed")
 
         url = str(active.cdp.current_url() or "")
         path = url.split("instagram.com", 1)[-1] if "instagram.com" in url else url
@@ -486,7 +530,7 @@ class AdvancedBrowserViewerManager:
             self._clear_verified_auth(active.profile_id)
             active.verified_username = None
         if active.verified_username and has_session:
-            return self._stop_locked(active.profile_id, "authenticated")
+            return self._finish(active, "authenticated")
 
         identity_probe = getattr(active.cdp, "authenticated_identity", None)
         observed_identity = identity_probe() if callable(identity_probe) else None
@@ -502,9 +546,9 @@ class AdvancedBrowserViewerManager:
                 try:
                     active.cdp.clear_instagram_auth()
                 finally:
-                    return self._stop_locked(active.profile_id, "wrong_account")
+                    return self._finish(active, "wrong_account")
             self._persist_verified_auth(active.profile_id, active.expected_platform_user_id)
-            checkpoint = getattr(self.runtime.controller, "checkpoint_active", None)
+            checkpoint = getattr(active.runtime.controller, "checkpoint_active", None)
             if callable(checkpoint):
                 try:
                     checkpoint(active.profile_id)
@@ -518,7 +562,7 @@ class AdvancedBrowserViewerManager:
             # The session is verified and checkpointed. Close the browser and
             # projection immediately so inner Instagram pages are never left on
             # screen and no runtime resources stay allocated for a finished login.
-            return self._stop_locked(active.profile_id, "authenticated")
+            return self._finish(active, "authenticated")
 
         if active.cdp.visible_login_form() and not has_session:
             return self._status_payload(
@@ -549,15 +593,17 @@ class AdvancedBrowserViewerManager:
         if not profile_id or not expected_username or not expected_platform_user_id:
             raise ViewerError("start_invalid", "Profile, expected username and platform user ID are required", status=400)
 
-        with self._lock:
-            if self._active is not None and self._active.profile_id != profile_id:
-                raise ViewerError(
-                    "runtime_busy",
-                    "The Advanced browser runtime is busy with another customer",
-                    status=409,
-                )
-            if self._active is not None:
-                return self._inspect_locked(self._active)
+        with self._profile_lock(profile_id):
+            with self._lock:
+                active = self._sessions.get(profile_id)
+            if active is not None:
+                if active.expected_platform_user_id != expected_platform_user_id:
+                    self._clear_verified_auth(profile_id)
+                    try:
+                        active.cdp.clear_instagram_auth()
+                    finally:
+                        return self._finish(active, "wrong_account")
+                return self._inspect(active)
 
             if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
                 if self._profile_stored(profile_id):
@@ -567,24 +613,25 @@ class AdvancedBrowserViewerManager:
                         "authenticated",
                         viewer_active=False,
                     )
-                    self._terminal[profile_id] = payload
+                    with self._lock:
+                        self._terminal[profile_id] = payload
                     return payload
                 self._clear_verified_auth(profile_id)
 
-            self._terminal.pop(profile_id, None)
-            route = self._route
-            liveness = getattr(route, "is_alive", None)
-            if route is None or (callable(liveness) and not liveness()):
-                route = self.route_factory()
-            state = self.runtime.session.activate(
-                profile_id,
-                route=route,
-                start_url="about:blank",
-            )
-            self._route = route
-            cdp = self.cdp_factory(state.browser.debugging_port)
+            with self._lock:
+                self._terminal.pop(profile_id, None)
+            route: Any | None = None
+            runtime: Any | None = None
             projection_path = ""
             try:
+                route = self.route_factory()
+                runtime = self._runtime_factory()
+                state = runtime.session.activate(
+                    profile_id,
+                    route=route,
+                    start_url="about:blank",
+                )
+                cdp = self.cdp_factory(state.browser.debugging_port)
                 cdp.wait_ready()
                 if self.projection_gateway is None:
                     raise ViewerError(
@@ -602,11 +649,19 @@ class AdvancedBrowserViewerManager:
             except Exception:
                 if projection_path and self.projection_gateway is not None:
                     try:
-                        self.projection_gateway.stop()
+                        self.projection_gateway.stop(projection_path)
                     except Exception:
                         pass
-                self._route = None
-                self.runtime.stop()
+                if runtime is not None:
+                    try:
+                        runtime.stop()
+                    except Exception:
+                        pass
+                elif route is not None:
+                    try:
+                        route.stop()
+                    except Exception:
+                        pass
                 raise
 
             active = ActiveViewer(
@@ -616,9 +671,12 @@ class AdvancedBrowserViewerManager:
                 cdp,
                 projection_path,
                 time.time(),
+                runtime,
+                route,
             )
-            self._active = active
-            return self._inspect_locked(active)
+            with self._lock:
+                self._sessions[profile_id] = active
+            return self._inspect(active)
 
     def status(self, profile_id: str, expected_platform_user_id: str) -> dict[str, Any]:
         profile_id = str(profile_id).strip()
@@ -630,24 +688,20 @@ class AdvancedBrowserViewerManager:
                 status=400,
             )
 
-        with self._lock:
-            if self._active is not None:
-                if self._active.profile_id != profile_id:
-                    return self._status_payload(
-                        profile_id,
-                        "",
-                        "runtime_busy",
-                        viewer_active=False,
-                    )
-                if self._active.expected_platform_user_id != expected_platform_user_id:
+        with self._profile_lock(profile_id):
+            with self._lock:
+                active = self._sessions.get(profile_id)
+            if active is not None:
+                if active.expected_platform_user_id != expected_platform_user_id:
                     self._clear_verified_auth(profile_id)
                     try:
-                        self._active.cdp.clear_instagram_auth()
+                        active.cdp.clear_instagram_auth()
                     finally:
-                        return self._stop_locked(profile_id, "wrong_account")
-                return self._inspect_locked(self._active)
+                        return self._finish(active, "wrong_account")
+                return self._inspect(active)
 
-            terminal = self._terminal.get(profile_id)
+            with self._lock:
+                terminal = self._terminal.get(profile_id)
             if terminal is not None and (
                 terminal.get("state") != "authenticated"
                 or self._read_verified_platform_user_id(profile_id) == expected_platform_user_id
@@ -669,62 +723,47 @@ class AdvancedBrowserViewerManager:
                 viewer_active=False,
             )
 
-    def _stop_locked(self, profile_id: str, state: str) -> dict[str, Any]:
-        active = self._active
-        expected_username = active.expected_username if active and active.profile_id == profile_id else ""
-        if active is not None and active.profile_id == profile_id:
-            # Retire the projection lease and release the dedicated browser.
-            # Stopping the runtime checkpoints the encrypted profile first.
-            try:
-                if self.projection_gateway is not None:
-                    try:
-                        self.projection_gateway.stop()
-                    except Exception:
-                        pass
-                try:
-                    self.runtime.stop()
-                except Exception:
-                    pass
-            finally:
-                self._active = None
-        payload = self._status_payload(
-            profile_id,
-            expected_username,
-            state,
-            viewer_active=False,
-        )
-        self._terminal[profile_id] = payload
-        return payload
-
     def stop(self, profile_id: str) -> dict[str, Any]:
-        with self._lock:
-            if self._active is None:
-                return self._terminal.get(
-                    profile_id,
-                    self._status_payload(profile_id, "", "closed", viewer_active=False),
-                )
-            if self._active.profile_id != profile_id:
-                raise ViewerError("runtime_busy", "Another customer owns the active runtime", status=409)
-            if self._active.verified_username:
-                if self._active.cdp.has_instagram_session_cookie():
-                    return self._stop_locked(profile_id, "authenticated")
+        profile_id = str(profile_id).strip()
+        with self._profile_lock(profile_id):
+            with self._lock:
+                active = self._sessions.get(profile_id)
+            if active is None:
+                with self._lock:
+                    terminal = self._terminal.get(profile_id)
+                if terminal is not None:
+                    return terminal
+                return self._status_payload(profile_id, "", "closed", viewer_active=False)
+            if active.verified_username:
+                if active.cdp.has_instagram_session_cookie():
+                    return self._finish(active, "authenticated")
                 self._clear_verified_auth(profile_id)
-                self._active.verified_username = None
-            return self._stop_locked(profile_id, "closed")
+                active.verified_username = None
+            return self._finish(active, "closed")
 
     def shutdown(self) -> None:
         with self._lock:
-            active = self._active
-            if active is not None:
-                self._stop_locked(active.profile_id, "closed")
-            self._route = None
+            active_list = list(self._sessions.values())
+        for active in active_list:
+            with self._profile_lock(active.profile_id):
+                with self._lock:
+                    current = self._sessions.get(active.profile_id)
+                if current is not active:
+                    continue
+                try:
+                    if active.verified_username and active.cdp.has_instagram_session_cookie():
+                        self._finish(active, "authenticated")
+                    else:
+                        self._finish(active, "closed")
+                except Exception:
+                    self._finish(active, "closed")
+        live = False
+        try:
+            live = self.runtime.session.state() is not None
+        except Exception:
             live = False
-            try:
-                live = self.runtime.session.state() is not None
-            except Exception:
-                live = False
-            if live:
-                self.runtime.stop()
+        if live:
+            self.runtime.stop()
 
 
 class StartRequest(BaseModel):
@@ -776,13 +815,16 @@ def _manager_instance() -> AdvancedBrowserViewerManager:
         )
     ).expanduser()
     profile_key = os.getenv("VITREUM_BROWSER_PROFILE_KEY", "").strip() or None
-    runtime = VitreumBrowserRuntime(
-        profiles_root,
-        profile_artifacts_root=profile_artifacts_root,
-        profile_key=profile_key,
-    )
+    def runtime_factory() -> VitreumBrowserRuntime:
+        return VitreumBrowserRuntime(
+            profiles_root,
+            profile_artifacts_root=profile_artifacts_root,
+            profile_key=profile_key,
+        )
+
+    runtime = runtime_factory()
     route_id = os.getenv("VITREUM_ADVANCED_ROUTE_ID", "flame_trial_premium").strip()
-    route_port = int(os.getenv("VITREUM_ADVANCED_ROUTE_PORT", "1807"))
+    route_port = int(os.getenv("VITREUM_ADVANCED_ROUTE_PORT", "0"))
     socks5_port = os.getenv("VITREUM_ADVANCED_SOCKS5_PORT")
 
     def route_factory() -> FlameRouteAdapter | LoopbackSocks5Route:
@@ -797,6 +839,7 @@ def _manager_instance() -> AdvancedBrowserViewerManager:
     projection_gateway = ProjectionGateway(projection_base_url, _bridge_secret())
     _manager = AdvancedBrowserViewerManager(
         runtime,
+        runtime_factory=runtime_factory,
         route_factory=route_factory,
         projection_gateway=projection_gateway,
     )

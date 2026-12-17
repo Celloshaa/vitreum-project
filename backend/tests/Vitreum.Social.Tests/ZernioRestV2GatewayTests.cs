@@ -305,10 +305,10 @@ public sealed class ZernioRestV2GatewayTests
     {
         var fixture = CreateFixture();
         const string profile =
-            """{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureProfileField":{"retained":true}}""";
+            """{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"createdBy":"operator","contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureProfileField":{"retained":true}}""";
         fixture.Handler.Enqueue(
             HttpStatusCode.OK,
-            """{"data":[{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureListedField":"kept"}],"pagination":{"nextCursor":"cursor-2","hasMore":true}}""");
+            """{"data":[{"id":"profile-1","name":"Vitreum","description":null,"color":null,"timezone":"UTC","externalId":null,"isDefault":true,"createdBy":"operator","contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-11T00:00:00Z","updatedAt":"2026-12-11T00:00:00Z","futureListedField":"kept"}],"pagination":{"nextCursor":"cursor-2","hasMore":true}}""");
         fixture.Handler.Enqueue(HttpStatusCode.OK, profile);
         fixture.Handler.Enqueue(HttpStatusCode.OK, profile);
         fixture.Handler.Enqueue(
@@ -826,7 +826,7 @@ public sealed class ZernioRestV2GatewayTests
         Assert.True(f.Gateway.ListAutomationTemplates(new("cursor value", 10), providerTemplates: true).RequirePayload<InstagramProviderListAutomationTemplatesResponse>().Pagination.HasMore);
         Assert.Contains("cursor=cursor%20value", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
         Assert.Contains("source=zernio", f.Handler.Requests.Last().Url);
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"id\":\"comment-keyword-dm\",\"name\":\"Comment\",\"description\":\"Instagram comment\",\"publisher\":{\"type\":\"zernio\"},\"version\":1,\"inputs\":[],\"automations\":[]}");
+        f.Handler.Enqueue(HttpStatusCode.OK, "{\"id\":\"comment-keyword-dm\",\"name\":\"Comment\",\"description\":\"Instagram comment\",\"publisher\":{\"type\":\"zernio\"},\"visibility\":\"public\",\"version\":1,\"areas\":[],\"inputs\":[],\"automations\":[],\"installs\":0,\"share\":null}");
         Assert.Equal("comment-keyword-dm", f.Gateway.GetAutomationTemplate("comment-keyword-dm").RequirePayload<InstagramProviderAutomationTemplate1067EBDC>().Id);
         f.Handler.Enqueue(HttpStatusCode.OK, "{\"kind\":\"comment\",\"sample\":{\"description\":\"Keyword comment\",\"event\":{\"text\":\"price\"}}}");
         var sample = f.Gateway.GetAutomationDryRunSample("automation").RequirePayload<InstagramProviderGetAutomationDryRunSampleResponse>();
@@ -857,7 +857,7 @@ public sealed class ZernioRestV2GatewayTests
     public void OperatorProfileCreationCarriesIsolationIdentityAndRetentionSettings()
     {
         var f = CreateFixture();
-        f.Handler.Enqueue(HttpStatusCode.Created, """{"id":"profile-1","name":"Vitreum","description":"Workspace","color":"#123456","timezone":"UTC","externalId":"tenant-1","isDefault":false,"contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-15T00:00:00Z","updatedAt":"2026-12-15T00:00:00Z"}""");
+        f.Handler.Enqueue(HttpStatusCode.Created, """{"id":"profile-1","name":"Vitreum","description":"Workspace","color":"#123456","timezone":"UTC","externalId":"tenant-1","isDefault":false,"createdBy":"operator","contentRetention":"all","effectiveContentRetention":"standard","maxOutboundCallsPerHour":null,"maxDailyCallSpendUsd":null,"maxForwardedMinutesPerDay":null,"createdAt":"2026-12-15T00:00:00Z","updatedAt":"2026-12-15T00:00:00Z"}""");
         var profile = f.Gateway.CreateProfile(new InstagramProviderCreateProfileRequest { Name = "Vitreum", Description = "Workspace", Color = "#123456", Timezone = "UTC", ExternalId = "tenant-1", ContentRetention = new InstagramProviderCreateProfileRequestContentRetentionValue("all") }, "profile-command").RequirePayload<InstagramProviderProfile>();
         Assert.Equal("tenant-1", profile.ExternalId);
         Assert.Equal("profile-command", f.Handler.Requests.Last().IdempotencyKey);
@@ -894,7 +894,8 @@ public sealed class ZernioRestV2GatewayTests
         var f = CreateFixture();
         const string automation = """
             {"id":"automation","kind":"event","name":"Failure recovery","status":"paused","version":"v1",
-             "createdAt":"2026-12-15T00:00:00Z","updatedAt":"2026-12-15T00:00:00Z"}
+             "createdAt":"2026-12-15T00:00:00Z","updatedAt":"2026-12-15T00:00:00Z",
+             "trigger":{"type":"event"},"lastCheckAt":null,"nextCheckAt":null}
             """;
         var definition = JsonSerializer.Deserialize<InstagramProviderCreateAutomationRequest>("""
             {"name":"Failure recovery","status":"paused","trigger":{"type":"post.failed","profileId":"aaaaaaaaaaaaaaaaaaaaaaaa","accountIds":["bbbbbbbbbbbbbbbbbbbbbbbb"]},

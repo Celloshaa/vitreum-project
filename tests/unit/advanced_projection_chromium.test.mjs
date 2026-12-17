@@ -184,6 +184,12 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const source = browser.contexts()[0].pages()[0];
   source.setDefaultTimeout(10000);
   await source.goto(`http://127.0.0.1:${sitePort}`);
+  const nativeIdentity = await source.evaluate(() => ({
+    userAgent: navigator.userAgent,
+    platform: navigator.platform,
+    language: navigator.language,
+    mobile: navigator.userAgentData?.mobile ?? null,
+  }));
   const sourceCdp = await source.context().newCDPSession(source);
   const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
   const port = await freePort();
@@ -303,7 +309,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     return result.value;
   };
   const sourceLayout = () => readSource(
-    '({ width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, screenWidth: screen.width, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches, coarse: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints })');
+    '({ width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, screenWidth: screen.width, screenHeight: screen.height, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches, coarse: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints, userAgent: navigator.userAgent, platform: navigator.platform, language: navigator.language, mobileHint: navigator.userAgentData?.mobile ?? null })');
   const mobileLayout = await eventually(async () => {
     const viewport = await sourceLayout();
     return viewport?.width === 390 && viewport.layoutWidth === 180 && viewport.coarse && viewport.touchPoints > 0
@@ -314,6 +320,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(mobileLayout.width, mobileLayout.clientWidth, "Mobile source should not lose layout width to a desktop scrollbar");
   assert.equal(mobileLayout.screenWidth, 390);
   assert.equal(mobileLayout.touchPoints > 0, true);
+  assert.equal(mobileLayout.userAgent, nativeIdentity.userAgent, "Mobile projection must preserve native desktop Chrome UA");
+  assert.equal(mobileLayout.platform, nativeIdentity.platform, "Mobile projection must preserve native Chrome platform");
+  assert.equal(mobileLayout.language, nativeIdentity.language, "Mobile projection must preserve native Chrome language");
+  assert.equal(mobileLayout.mobileHint, nativeIdentity.mobile, "Mobile projection must preserve native UA-CH mobile hint");
+  assert.equal(/Android|Mobile/i.test(mobileLayout.userAgent), false, "Mobile projection must not spoof an Android phone fingerprint");
   await viewer.setViewportSize({ width: 1280, height: 800 });
   const desktopLayout = await eventually(async () => {
     const viewport = await sourceLayout();
@@ -322,8 +333,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.deepEqual({ width: desktopLayout.width, layoutWidth: desktopLayout.layoutWidth, narrow: desktopLayout.narrow },
     { width: 1280, layoutWidth: 640, narrow: false });
   await viewer.setViewportSize({ width: 390, height: 600 });
-  await eventually(async () => (await sourceLayout())?.height === 600,
-    "Source viewport height did not follow the viewer", 40);
+  await eventually(async () => {
+    const viewport = await sourceLayout();
+    return viewport?.height === 600 && viewport.screenHeight === 600 ? viewport : undefined;
+  }, "Source viewport height and screen sizing did not follow the viewer", 40);
   t.diagnostic("Source layout switched between mobile and desktop widths through native responsive projection");
 
   await tap(dom.getByRole("heading", { name: "Source website" }));
@@ -561,5 +574,19 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await readSource("location.pathname"), "/next");
   assert.equal(await readSource('document.querySelector("#state").getAttribute("aria-pressed")'), "true");
   assert.equal(await readSource('document.querySelector("#nested").scrollTop') > 30, true);
+  const unknownStop = await fetch(`${origin}/internal/stop`, { method: "POST",
+    headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
+    body: JSON.stringify({ projectionPath: `${restarted.projectionPath}-missing` }) });
+  assert.equal(unknownStop.status, 200);
+  assert.equal((await unknownStop.json()).stopped, false);
+  assert.equal(source.isClosed(), false);
+  assert.equal(await readSource("location.pathname"), "/next");
+  const scopedStop = await fetch(`${origin}/internal/stop`, { method: "POST",
+    headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
+    body: JSON.stringify({ projectionPath: restarted.projectionPath }) });
+  assert.equal(scopedStop.status, 200);
+  assert.equal((await scopedStop.json()).stopped, true);
+  assert.equal(source.isClosed(), false);
+  assert.equal(await readSource("location.pathname"), "/next");
   t.diagnostic("Viewer disconnect and relay stop preserved the live source tab and DOM state across reprojection");
 });

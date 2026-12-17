@@ -586,6 +586,7 @@ public sealed class SocialTransportTests
     private static string Automation(string id, string accountId, string profileId) => $$"""
         {"id":"{{id}}","kind":"comment","name":"Shop","status":"active","version":"v1",
         "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",
+        "lastCheckAt":null,"nextCheckAt":null,
         "trigger":{"type":"comment.keyword","accountId":"{{accountId}}","profileId":"{{profileId}}"}
         }
         """;
