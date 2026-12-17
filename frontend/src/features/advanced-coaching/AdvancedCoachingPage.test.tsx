@@ -385,7 +385,7 @@ describe("AdvancedCoachingPage", () => {
 
     expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Advanced Coaching is on" })).toBeInTheDocument();
-    expect(screen.getByText(/@vitreum_test is ready for Advanced Coaching/i)).toBeInTheDocument();
+    expect(screen.getByText(/Advanced Coaching is on for @vitreum_test\. You’re logged in to Instagram and don’t need to sign in again\./i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Deactivate Advanced Coaching" })).toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByText(/session/i)).not.toBeInTheDocument();
