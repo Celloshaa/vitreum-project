@@ -590,7 +590,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await readSource("location.pathname"), "/next");
   const restart = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
-    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId }) });
+    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, width: 390, height: 844 }) });
   assert.equal(restart.status, 200);
   const restarted = await restart.json();
   const resumedViewer = await context.newPage();
