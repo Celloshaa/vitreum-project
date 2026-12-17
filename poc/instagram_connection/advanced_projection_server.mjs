@@ -154,6 +154,7 @@ async function startSession(debuggingPort, targetId) {
   try {
     const page = await choosePage(browser, targetId);
     session.projection = await BrowserSession.attach(page, {
+      mobileViewport: true,
       authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
       mediaBridge: session.mediaBridge,
       onMediaFrame: (frame) => session.sender?.push(frame),

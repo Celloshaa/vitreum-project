@@ -1,4 +1,4 @@
-// Narrow presentation fixes against the published 0.1.28 files. Run only on a fresh install.
+// Narrow presentation and touch fixes against the published 0.1.28 files. Run only on a fresh install.
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
@@ -78,9 +78,114 @@ await build({
   outfile: join(upstream, "dist/assets/recorder.js"),
 });
 
+// Mobile sites depend on Chromium's real mobile viewport and touch emulation,
+// not only on a narrow desktop viewport. Keep both in sync with the viewer.
+await patch("host/session.js", [
+  [
+    "new PlaywrightSourceBrowser();",
+    "new PlaywrightSourceBrowser({ mobileViewport: options?.mobileViewport });",
+  ],
+]);
+await patch("host/playwright-source.js", [
+  [
+    "                    await page.setViewportSize(size);",
+    `                    if (this.options.mobileViewport) {
+                        await root.send('Emulation.setTouchEmulationEnabled', {
+                            enabled: true,
+                            maxTouchPoints: 5,
+                        });
+                        await root.send('Emulation.setDeviceMetricsOverride', {
+                            ...size,
+                            screenWidth: size.width,
+                            screenHeight: size.height,
+                            deviceScaleFactor,
+                            mobile: true,
+                        });
+                        return;
+                    }
+                    await page.setViewportSize(size);`,
+  ],
+]);
+
+// Viewers on touch devices need a real touch gesture in the source. The
+// upstream protocol only forwarded compatibility mouse events, which turn
+// every tap into a click and cannot scroll the source natively.
+await patch("shared/protocol.js", [
+  [
+    "kind: z.literal('pointer'),\n        phase:",
+    "kind: z.literal('pointer'),\n        touch: z.literal(true).optional(),\n        phase:",
+  ],
+]);
+await patch("host/engine.js", [
+  [
+    "            const captured = action.kind === 'pointer' && action.point.space === 'viewport';",
+    `            const touch = action.kind === 'pointer' && action.touch === true;
+            const captured = action.kind === 'pointer' && action.point.space === 'viewport';
+            if (touch && (action.button !== 'left' || (action.phase === 'down' ? this.heldButtons.size : !this.pointerOrigin?.touch)))
+                throw new CommandError('target_changed');`,
+  ],
+  [
+    "            const point = await this.resolvePoint(action.point, action.kind === 'wheel' ? action : undefined, captured);",
+    "            const point = touch && action.phase === 'up' ? {} : await this.resolvePoint(action.point, action.kind === 'wheel' ? action : undefined, captured);",
+  ],
+  [
+    "this.pointerOrigin = { node: action.point.node, epoch: command.epoch };",
+    "this.pointerOrigin = { node: action.point.node, epoch: command.epoch, touch };",
+  ],
+  [
+    "            await this.cdp.send('Input.dispatchMouseEvent', {\n                type: action.phase === 'down'",
+    `            if (touch) {
+                await this.cdp.send('Input.dispatchTouchEvent', {
+                    type: action.phase === 'down' ? 'touchStart' : action.phase === 'up' ? 'touchEnd' : 'touchMove',
+                    touchPoints: action.phase === 'up' ? [] : [point],
+                    modifiers: action.modifiers,
+                });
+            }
+            else await this.cdp.send('Input.dispatchMouseEvent', {
+                type: action.phase === 'down'`,
+  ],
+  [
+    `        if (this.heldButtons.size)
+            await release('Input.dispatchMouseEvent', {
+                type: 'mouseMoved',
+                x: -1,
+                y: -1,
+                button: 'none',
+            });
+        for (const button of this.heldButtons)
+            await release('Input.dispatchMouseEvent', {
+                type: 'mouseReleased',
+                button: button,
+                x: -1,
+                y: -1,
+            });`,
+    `        if (this.pointerOrigin?.touch) {
+            await release('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+        }
+        else {
+            if (this.heldButtons.size)
+                await release('Input.dispatchMouseEvent', {
+                    type: 'mouseMoved',
+                    x: -1,
+                    y: -1,
+                    button: 'none',
+                });
+            for (const button of this.heldButtons)
+                await release('Input.dispatchMouseEvent', {
+                    type: 'mouseReleased',
+                    button: button,
+                    x: -1,
+                    y: -1,
+                });
+        }`,
+  ],
+]);
+
 // Reusing the input proxy after a source type change must update the proxy's
 // own type before the next focus sync; otherwise a revealed source field stays
-// rendered as a password control over plaintext.
+// rendered as a password control over plaintext. Touch pointers use FloeBrowser's
+// existing DOM hit-testing and drag queue, and only editable targets engage the
+// hidden input sink so tapping a page or CAPTCHA tile never opens a keyboard.
 await patch("viewer/client.js", [
   [
     "    proxyFor(element) {\n        if (this.inputProxy?.node === element)\n            return this.inputProxy.control;\n        this.clearProxy();",
@@ -92,5 +197,166 @@ await patch("viewer/client.js", [
             return control;
         }
         this.clearProxy();`,
+  ],
+  [
+    "    bindInput() {",
+    `    lastTouchAt = -Infinity;
+    editableControl(target) {
+        if (!target || typeof target.closest !== 'function')
+            return false;
+        let control = target.closest('select, input, textarea, [contenteditable], [data-floebrowser-editable]');
+        if (!control) {
+            const label = target.closest('label');
+            control = label?.control ?? null;
+        }
+        if (!control)
+            return false;
+        if (control.tagName === 'SELECT')
+            return true;
+        if (control.tagName === 'TEXTAREA')
+            return !control.disabled && !control.readOnly;
+        if (control.tagName === 'INPUT') {
+            if (control.disabled || control.readOnly)
+                return false;
+            return /^(text|search|url|tel|email|password|number)$/.test(control.type);
+        }
+        const editable = control.getAttribute('contenteditable') ?? control.getAttribute('data-floebrowser-editable');
+        return editable !== 'false';
+    }
+    bindTouchInput() {
+        const action = (phase, point) => ({
+            kind: 'pointer',
+            touch: true,
+            phase,
+            point,
+            button: 'left',
+            buttons: phase === 'up' ? 0 : 1,
+            modifiers: 0,
+            clicks: 1,
+        });
+        this.listen(this.inputSurface, 'pointerdown', (event) => {
+            if (event.pointerType !== 'touch' || !event.isPrimary || !this.controlled || !this.ready)
+                return;
+            const hit = this.hit(event);
+            if (!hit || hit.target.closest('select'))
+                return;
+            const point = this.point(hit);
+            if (!point)
+                return;
+            event.preventDefault();
+            this.lastTouchAt = performance.now();
+            this.inputSurface.setPointerCapture(event.pointerId);
+            this.media.interact(event);
+            this.heldInput = true;
+            this.sourceFocus = undefined;
+            this.clearProxy();
+            this.inputEngaged = this.editableControl(hit.target);
+            if (this.inputEngaged)
+                this.sink.focus({ preventScroll: true });
+            else
+                this.sink.blur();
+            const drag = { target: hit.target, node: point.node, touchID: event.pointerId, active: true, inFlight: 0 };
+            this.drag = drag;
+            void this.sendDragAction(action('down', point), drag);
+        });
+        this.listen(this.inputSurface, 'pointermove', (event) => {
+            const drag = this.drag;
+            if (drag?.touchID !== event.pointerId || !drag.active)
+                return;
+            const point = this.dragPoint(event, drag);
+            if (!point)
+                return;
+            drag.queued = action('move', point);
+            if (!drag.inFlight)
+                this.flushDragMove();
+        });
+        this.listen(this.inputSurface, 'pointerup', (event) => {
+            const drag = this.drag;
+            if (drag?.touchID !== event.pointerId || !drag.active)
+                return;
+            event.preventDefault();
+            this.lastTouchAt = performance.now();
+            this.flushDragMove();
+            drag.active = false;
+            void this.sendDragAction(action('up', { node: drag.node, space: 'viewport', x: 0, y: 0 }), drag).then(() => {
+                if (this.drag === drag)
+                    this.drag = undefined;
+            });
+        });
+        this.listen(this.inputSurface, 'pointercancel', (event) => {
+            if (this.drag?.touchID !== event.pointerId)
+                return;
+            this.lastTouchAt = performance.now();
+            this.cancelInput();
+        });
+    }
+    bindInput() {`,
+  ],
+  [
+    "    bindInput() {\n        for (const target of [this.inputSurface, this.sink]) {",
+    "    bindInput() {\n        this.bindTouchInput();\n        for (const target of [this.inputSurface, this.sink]) {",
+  ],
+  [
+    "        this.listen(this.inputSurface, 'mousedown', (raw) => {\n            this.media.interact(raw);\n            const event = raw;",
+    `        this.listen(this.inputSurface, 'mousedown', (raw) => {
+            this.media.interact(raw);
+            const event = raw;
+            if (performance.now() - this.lastTouchAt < 500) {
+                event.preventDefault();
+                return;
+            }`,
+  ],
+  [
+    "            this.sourceFocus = undefined;\n            this.clearProxy();\n            this.sink.focus({ preventScroll: true });\n            this.heldInput = true;",
+    `            this.inputEngaged = this.editableControl(hit.target);
+            this.sourceFocus = undefined;
+            this.clearProxy();
+            if (this.inputEngaged)
+                this.sink.focus({ preventScroll: true });
+            else
+                this.sink.blur();
+            this.heldInput = true;`,
+  ],
+  [
+    "            if (!drag?.active)\n                return;\n            const event = raw;",
+    "            if (!drag?.active || drag.touchID !== undefined || performance.now() - this.lastTouchAt < 500)\n                return;\n            const event = raw;",
+  ],
+  [
+    "            const drag = this.drag;\n            if (drag?.active) {\n                if (!event.buttons) {",
+    `            const drag = this.drag;
+            if (performance.now() - this.lastTouchAt < 500 && !drag?.active)
+                return;
+            if (drag?.active) {
+                if (drag.touchID !== undefined)
+                    return;
+                if (!event.buttons) {`,
+  ],
+  [
+    "        if (!element?.isConnected) {\n            this.clearProxy();\n            this.sink.focus({ preventScroll: true });\n            return;\n        }",
+    `        if (!element?.isConnected) {
+            this.inputEngaged = false;
+            this.clearProxy();
+            this.sink.blur();
+            return;
+        }`,
+  ],
+  [
+    "        const proxy = this.proxyFor(element);\n        if (!proxy) {\n            this.sink.focus({ preventScroll: true });\n            return;\n        }",
+    `        if (!this.editableControl(element)) {
+            this.inputEngaged = false;
+            this.clearProxy();
+            this.sink.blur();
+            return;
+        }
+        const proxy = this.proxyFor(element);
+        if (!proxy) {
+            if (!(element.isContentEditable || element.hasAttribute('data-floebrowser-editable'))) {
+                this.inputEngaged = false;
+                this.sink.blur();
+                return;
+            }
+            this.sink.focus({ preventScroll: true });
+            return;
+        }`,
   ],
 ]);

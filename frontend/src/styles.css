@@ -65,3 +65,55 @@ body {
     color: rgb(250 250 250 / 48%);
   }
 }
+
+.vitreum-progress-track {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  background: rgb(0 0 0 / 8%);
+}
+
+.vitreum-progress-bar {
+  width: 34%;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--accent);
+  animation: vitreum-progress 1.1s ease-in-out infinite;
+}
+
+.vitreum-projection-frame {
+  transition: opacity 500ms ease;
+}
+
+.vitreum-projection-frame.is-closing {
+  opacity: 0;
+  transition-duration: 700ms;
+}
+
+@keyframes vitreum-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vitreum-progress-bar {
+    animation: vitreum-progress-fade 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes vitreum-progress-fade {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}

@@ -203,10 +203,15 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal((await fetch(origin + projectionPath)).status, 403);
 
   viewerBrowser = await chromium.launch({ executablePath, timeout: 10000 });
-  const context = await viewerBrowser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await viewerBrowser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
   await context.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
   context.setDefaultTimeout(10000);
   const viewer = await context.newPage();
+  const viewerCdp = await context.newCDPSession(viewer);
   const probeValue = "fixture-only-password";
   let passwordPhase = "before";
   let plaintextBeforeReveal = false;
@@ -259,19 +264,56 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     await viewer.mouse.wheel(0, deltaY);
   }
 
+  async function touchStartPoint(locator) {
+    const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
+      `Projected touch target did not settle: ${locator}`, 15);
+    return { x: box.x + box.width / 2, y: box.y + Math.min(24, box.height / 2) };
+  }
+
+  async function tap(locator) {
+    const point = await touchStartPoint(locator);
+    await viewerCdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ ...point, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
+    });
+    await delay(40);
+    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+
+  async function swipe(locator, distance = 140) {
+    const start = await touchStartPoint(locator);
+    await viewerCdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ ...start, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
+    });
+    const steps = 6;
+    for (let step = 1; step <= steps; step++) {
+      await viewerCdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: start.x, y: start.y - (distance * step) / steps, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
+      });
+      await delay(16);
+    }
+    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+
   // The viewer's dimensions drive the source viewport through FloeBrowser's native responsive mode.
   const readSource = async expression => {
     const { result } = await sourceCdp.send("Runtime.evaluate", { expression, returnByValue: true });
     return result.value;
   };
   const sourceLayout = () => readSource(
-    '({ width: innerWidth, height: innerHeight, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches })');
+    '({ width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, screenWidth: screen.width, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches, coarse: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints })');
   const mobileLayout = await eventually(async () => {
     const viewport = await sourceLayout();
-    return viewport?.width === 390 && viewport.layoutWidth === 180 ? viewport : undefined;
-  }, "Source viewport did not follow the mobile-width viewer", 60);
+    return viewport?.width === 390 && viewport.layoutWidth === 180 && viewport.coarse && viewport.touchPoints > 0
+      ? viewport : undefined;
+  }, "Source viewport did not follow the mobile touch viewer", 60);
   assert.deepEqual({ width: mobileLayout.width, layoutWidth: mobileLayout.layoutWidth, narrow: mobileLayout.narrow },
     { width: 390, layoutWidth: 180, narrow: true });
+  assert.equal(mobileLayout.width, mobileLayout.clientWidth, "Mobile source should not lose layout width to a desktop scrollbar");
+  assert.equal(mobileLayout.screenWidth, 390);
+  assert.equal(mobileLayout.touchPoints > 0, true);
   await viewer.setViewportSize({ width: 1280, height: 800 });
   const desktopLayout = await eventually(async () => {
     const viewport = await sourceLayout();
@@ -284,19 +326,36 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     "Source viewport height did not follow the viewer", 40);
   t.diagnostic("Source layout switched between mobile and desktop widths through native responsive projection");
 
+  await tap(dom.locator("#selectable"));
+  await eventually(async () => {
+    const state = await viewer.evaluate(() => ({
+      active: document.activeElement?.matches?.("textarea.floe-input-sink, .floe-input-proxy") ?? false,
+      proxy: Boolean(document.querySelector(".floe-input-proxy")),
+    }));
+    return !state.active && !state.proxy ? true : undefined;
+  }, "Tapping non-editable projected content engaged the input sink", 40);
+  t.diagnostic("Touch tap on non-editable content kept the viewer input sink unfocused");
+
   const challengeImage = dom.locator("#challenge-image");
   await eventually(async () => {
     const state = await challengeImage.evaluate(image => ({ complete: image.complete, width: image.naturalWidth })).catch(() => undefined);
     return state?.complete && state.width === 24 ? state : undefined;
   }, "Cross-origin challenge image did not load through the projection resource route", 100);
   const challengeInput = dom.locator("#challenge-input");
-  await click(challengeInput);
+  await tap(challengeInput);
   await viewer.waitForFunction(() => document.activeElement?.type === "text", {}, { timeout: 8000 });
   await viewer.keyboard.type("fixture-answer");
-  await click(dom.locator("#challenge-check"));
+  await tap(dom.locator("#challenge-check"));
   await dom.getByText("Challenge accepted", { exact: true }).waitFor({ timeout: 8000 });
   assert.equal(await readSource('document.querySelector("#challenge-status").textContent'), "Challenge accepted");
-  t.diagnostic("Interactive challenge-like content accepted projected input");
+  await eventually(async () => {
+    const state = await viewer.evaluate(() => ({
+      active: document.activeElement?.matches?.("textarea.floe-input-sink, .floe-input-proxy") ?? false,
+      proxy: Boolean(document.querySelector(".floe-input-proxy")),
+    }));
+    return !state.active && !state.proxy ? true : undefined;
+  }, "Tapping a non-editable check control left the input proxy engaged", 40);
+  t.diagnostic("Interactive challenge-like content accepted projected touch input");
 
   await readSource(`(() => {
     const canvas = document.querySelector("#challenge-canvas");
@@ -461,6 +520,20 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => await readSource("scrollY") > 30,
     "Wheel did not scroll the source document", 40);
   t.diagnostic("Native wheel input scrolled both the nested source container and the source page");
+  await source.evaluate(() => {
+    document.querySelector("#nested").scrollTop = 0;
+    window.scrollTo(0, 0);
+  });
+  await delay(150);
+  await swipe(dom.locator("#nested"));
+  await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
+    "Touch swipe did not scroll the source nested container", 60);
+  await source.evaluate(() => window.scrollTo(0, 0));
+  await delay(150);
+  await swipe(dom.locator("#page-scroll-target"));
+  await eventually(async () => await readSource("scrollY") > 30,
+    "Touch swipe did not scroll the source document", 60);
+  t.diagnostic("Native touch swipes scrolled both the nested source container and the source page");
   assert.ok(resourceStatuses.length >= 2, `Expected projected resource requests, saw ${resourceStatuses.length}`);
   assert.deepEqual([...new Set(resourceStatuses)], [200]);
 

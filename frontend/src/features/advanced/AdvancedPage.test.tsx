@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +35,10 @@ function renderPage() {
 }
 
 describe("AdvancedPage", () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   beforeEach(() => {
     mocks.viewer.data = {
@@ -139,7 +142,8 @@ describe("AdvancedPage", () => {
     expect(screen.queryByLabelText(/verification code|otp|challenge/i)).not.toBeInTheDocument();
   });
 
-  it("keeps the real Instagram page open after authentication with a calm connected header", () => {
+  it("closes the projection gently after authentication with a top loading line and one stop request", () => {
+    vi.useFakeTimers();
     window.sessionStorage.setItem("vitreum:advanced:activation-pending", "1");
     mocks.viewer.data = {
       state: "authenticated",
@@ -150,11 +154,46 @@ describe("AdvancedPage", () => {
 
     renderPage();
 
-    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+    const frame = screen.getByTitle("Instagram sign-in");
     expect(frame.getAttribute("src")).toBe("/advanced-projection/home-lease");
-    expect(screen.getByText("@vitreum_test connected · session saved")).toBeInTheDocument();
-    expect(screen.queryByText("Advanced Interaction is ready")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
+    expect(frame).toHaveClass("vitreum-projection-frame", "is-closing");
+    expect(screen.getByText("Finishing activation…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Closing…" })).toBeDisabled();
+    expect(screen.queryByText("Advanced Interaction activated successfully")).not.toBeInTheDocument();
+    expect(mocks.stop.mutate).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(650);
+    });
+    expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores the projection and offers a retry when closing fails", () => {
+    mocks.stop.isError = true;
+    window.sessionStorage.setItem("vitreum:advanced:activation-pending", "1");
+    mocks.viewer.data = {
+      state: "authenticated",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: "/advanced-projection/home-lease"
+    };
+
+    renderPage();
+
+    expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
+    expect(screen.getByTitle("Instagram sign-in")).not.toHaveClass("is-closing");
+    expect(screen.getByText(/couldn’t continue the Instagram session/i)).toBeInTheDocument();
+    const retry = screen.getByRole("button", { name: "Try again" });
+    expect(retry).toBeEnabled();
+
+    fireEvent.click(retry);
+    expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
   });
 
   it("hands off successful activation calmly before returning to the normal Active page", () => {
@@ -168,7 +207,7 @@ describe("AdvancedPage", () => {
 
     renderPage();
 
-    expect(screen.getByText("Advanced Interaction is ready")).toBeInTheDocument();
+    expect(screen.getByText("Advanced Interaction activated successfully")).toBeInTheDocument();
     expect(screen.getByText(/@vitreum_test is connected/i)).toBeInTheDocument();
     expect(screen.getByText(/sign-in is saved/i)).toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
@@ -177,7 +216,7 @@ describe("AdvancedPage", () => {
 
     expect(screen.getByText("Active")).toBeInTheDocument();
     expect(screen.getByText(/Advanced Interaction is active for this Instagram account/i)).toBeInTheDocument();
-    expect(screen.queryByText("Advanced Interaction is ready")).not.toBeInTheDocument();
+    expect(screen.queryByText("Advanced Interaction activated successfully")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Activate Advanced Interaction" })).not.toBeInTheDocument();
     expect(window.sessionStorage.getItem("vitreum:advanced:activation-pending")).toBeNull();
   });

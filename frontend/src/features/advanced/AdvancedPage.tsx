@@ -1,5 +1,5 @@
 import { Chip } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import {
@@ -17,6 +17,7 @@ import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
 const activationHandoffKey = "vitreum:advanced:activation-pending";
+const viewerCloseDelayMs = 650;
 
 function viewerMessage(state: string | null | undefined) {
   switch (state) {
@@ -74,13 +75,29 @@ export default function AdvancedPage() {
   const isActive = state === "authenticated";
   const mutationError = startViewer.isError || stopViewer.isError;
   const [successDismissed, setSuccessDismissed] = useState(false);
+  const autoCloseRequested = useRef(false);
+  const stopViewerRef = useRef(stopViewer.mutate);
+  stopViewerRef.current = stopViewer.mutate;
   const activationPending =
     typeof window !== "undefined" &&
     window.sessionStorage.getItem(activationHandoffKey) === "1";
+  const closingViewer = state === "authenticated" && viewerActive && !stopViewer.isError;
   const showSuccessHandoff = isActive && !viewerActive && activationPending && !successDismissed;
+
+  useEffect(() => {
+    if (state !== "authenticated" || !viewerActive) {
+      autoCloseRequested.current = false;
+      return;
+    }
+    if (autoCloseRequested.current) return;
+    autoCloseRequested.current = true;
+    const timer = window.setTimeout(() => stopViewerRef.current(), viewerCloseDelayMs);
+    return () => window.clearTimeout(timer);
+  }, [state, viewerActive]);
 
   const beginActivation = () => {
     window.sessionStorage.setItem(activationHandoffKey, "1");
+    autoCloseRequested.current = false;
     setSuccessDismissed(false);
     startViewer.mutate();
   };
@@ -113,7 +130,7 @@ export default function AdvancedPage() {
                 <path d="m4.5 10.5 3.25 3.25L15.5 6" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight">Advanced Interaction is ready</h1>
+            <h1 className="mt-5 text-2xl font-semibold tracking-tight">Advanced Interaction activated successfully</h1>
             <p className="mt-3 text-sm leading-6 text-foreground/65">
               {instagram.data?.username ? `@${instagram.data.username} is connected for Advanced Interaction.` : "Your Instagram account is connected for Advanced Interaction."}
             </p>
@@ -136,25 +153,32 @@ export default function AdvancedPage() {
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">Instagram</p>
             <p className="truncate text-[11px] text-white/55">
-              {state === "authenticated"
-                ? `${instagram.data?.username ? `@${instagram.data.username}` : "Account"} connected · session saved`
-                : "instagram.com"}
+              {closingViewer
+                ? "Finishing activation…"
+                : state === "authenticated"
+                  ? `${instagram.data?.username ? `@${instagram.data.username}` : "Account"} connected · session saved`
+                  : "instagram.com"}
             </p>
           </div>
           <button
-            className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/85 active:bg-white/10"
-            disabled={stopViewer.isPending}
+            className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-medium text-white/85 active:bg-white/10 disabled:opacity-60"
+            disabled={stopViewer.isPending || closingViewer}
             onClick={() => stopViewer.mutate()}
             type="button"
           >
-            {stopViewer.isPending ? "Closing…" : "Close"}
+            {stopViewer.isPending || closingViewer ? "Closing…" : stopViewer.isError ? "Try again" : "Close"}
           </button>
         </div>
 
         <div className="relative min-h-0 flex-1 overflow-hidden bg-white">
+          {closingViewer ? (
+            <div aria-label="Finishing activation" className="vitreum-progress-track" role="progressbar">
+              <div className="vitreum-progress-bar" />
+            </div>
+          ) : null}
           {projectionPath ? (
             <iframe
-              className="block h-full w-full border-0 bg-white"
+              className={`vitreum-projection-frame block h-full w-full border-0 bg-white${closingViewer ? " is-closing" : ""}`}
               referrerPolicy="no-referrer"
               src={projectionPath}
               title="Instagram sign-in"
