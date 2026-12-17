@@ -1,21 +1,56 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 
 namespace Vitreum.Social;
 
+internal static class HttpTimeoutConfiguration
+{
+    internal static TimeSpan ReadPositiveSeconds(
+        IConfiguration configuration,
+        string key,
+        int fallbackSeconds)
+    {
+        var raw = (configuration[key] ?? string.Empty).Trim();
+        if (raw.Length == 0)
+        {
+            return TimeSpan.FromSeconds(fallbackSeconds);
+        }
+
+        if (!long.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ||
+            seconds <= 0 ||
+            seconds > (long)TimeSpan.MaxValue.TotalSeconds)
+        {
+            throw new InvalidOperationException(
+                $"{key} must be a positive integer number of seconds.");
+        }
+
+        return TimeSpan.FromSeconds(seconds);
+    }
+}
+
 internal sealed record VitreumBrowserBridgeContract(Uri? BaseUri, string? Secret)
 {
+    internal TimeSpan HttpTimeout { get; init; } = TimeSpan.FromSeconds(45);
+
     internal bool IsConfigured => BaseUri is not null && !string.IsNullOrWhiteSpace(Secret);
 
     internal static VitreumBrowserBridgeContract FromConfiguration(IConfiguration configuration)
     {
         var baseUrl = (configuration["VITREUM_BROWSER_BRIDGE_BASE_URL"] ?? string.Empty).Trim();
         var secret = (configuration["VITREUM_BROWSER_BRIDGE_SECRET"] ?? string.Empty).Trim();
+        var httpTimeout = HttpTimeoutConfiguration.ReadPositiveSeconds(
+            configuration,
+            "VITREUM_BROWSER_BRIDGE_TIMEOUT_SECONDS",
+            45);
 
         if (baseUrl.Length == 0 && secret.Length == 0)
         {
-            return new VitreumBrowserBridgeContract(null, null);
+            return new VitreumBrowserBridgeContract(null, null)
+            {
+                HttpTimeout = httpTimeout
+            };
         }
 
         if (baseUrl.Length == 0 || secret.Length == 0)
@@ -33,7 +68,10 @@ internal sealed record VitreumBrowserBridgeContract(Uri? BaseUri, string? Secret
                 "VITREUM_BROWSER_BRIDGE_BASE_URL must be an absolute loopback HTTP(S) URL without credentials.");
         }
 
-        return new VitreumBrowserBridgeContract(uri, secret);
+        return new VitreumBrowserBridgeContract(uri, secret)
+        {
+            HttpTimeout = httpTimeout
+        };
     }
 }
 

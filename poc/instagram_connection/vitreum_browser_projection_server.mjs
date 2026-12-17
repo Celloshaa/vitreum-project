@@ -12,6 +12,34 @@ const port = Number.parseInt(process.env.VITREUM_PROJECTION_PORT ?? "1812", 10);
 const secret = (process.env.VITREUM_BROWSER_BRIDGE_SECRET ?? "").trim();
 const assetRoot = (process.env.VITREUM_PROJECTION_ASSET_ROOT ?? "").trim();
 const publicOrigin = (process.env.VITREUM_PUBLIC_ORIGIN ?? "https://vitreum-dev.7x0.ir").trim();
+const authUrl = (
+  process.env.VITREUM_PROJECTION_AUTH_URL ??
+  "http://127.0.0.1:5055/api/social/vitreum-browser/viewer/projection-access"
+).trim();
+const authTimeoutMs = parsePositiveIntegerEnv("VITREUM_PROJECTION_AUTH_TIMEOUT_MS", 3000);
+const authRevalidationMs = parsePositiveIntegerEnv("VITREUM_PROJECTION_AUTH_REVALIDATION_MS", 5000);
+
+function parsePositiveIntegerEnv(name, fallback) {
+  const raw = (process.env[name] ?? String(fallback)).trim();
+  if (!/^[1-9][0-9]*$/.test(raw)) {
+    throw new Error(`${name} must be a positive integer`);
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value)) {
+    throw new Error(`${name} must be a positive integer`);
+  }
+  return value;
+}
+
+const parsedAuthUrl = new URL(authUrl);
+if (
+  (parsedAuthUrl.protocol !== "http:" && parsedAuthUrl.protocol !== "https:") ||
+  !["127.0.0.1", "::1", "localhost"].includes(parsedAuthUrl.hostname.replace(/^\[|\]$/g, "")) ||
+  parsedAuthUrl.username ||
+  parsedAuthUrl.password
+) {
+  throw new Error("VITREUM_PROJECTION_AUTH_URL must be a loopback HTTP(S) URL without credentials");
+}
 
 if (host !== "127.0.0.1" && host !== "::1" && host !== "localhost") {
   throw new Error("VITREUM_PROJECTION_HOST must be loopback");
@@ -105,13 +133,13 @@ function sessionForPath(pathname) {
 
 async function authorizeViewer(req, path) {
   try {
-    const response = await fetch("http://127.0.0.1:5055/api/social/vitreum-browser/viewer/projection-access", {
+    const response = await fetch(authUrl, {
       headers: {
         Cookie: req.headers.cookie ?? "",
         "X-Vitreum-Projection-Path": path,
       },
       redirect: "error",
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(authTimeoutMs),
     });
     return response.status === 204;
   } catch {
@@ -557,17 +585,29 @@ wss.on("connection", async (socket, req, session) => {
     }
   });
 
-  const revalidate = setInterval(async () => {
-    if (!await authorizeViewer(req, session.projectionPath)) {
-      logEvent("projection.viewer.rejected", {
-        correlationId: session.correlationId,
-        reason: "unauthorized",
-      });
-      socket.close(1008, "unauthorized");
-    }
-  }, 5000);
+  let revalidationTimer;
+  let viewerClosed = false;
+  const scheduleRevalidation = () => {
+    if (viewerClosed || socket.readyState !== WebSocket.OPEN) return;
+    revalidationTimer = setTimeout(async () => {
+      if (viewerClosed || socket.readyState !== WebSocket.OPEN) return;
+      const allowed = await authorizeViewer(req, session.projectionPath);
+      if (viewerClosed || socket.readyState !== WebSocket.OPEN) return;
+      if (!allowed) {
+        logEvent("projection.viewer.rejected", {
+          correlationId: session.correlationId,
+          reason: "unauthorized",
+        });
+        socket.close(1008, "unauthorized");
+        return;
+      }
+      scheduleRevalidation();
+    }, authRevalidationMs);
+  };
+  scheduleRevalidation();
   socket.once("close", async code => {
-    clearInterval(revalidate);
+    viewerClosed = true;
+    clearTimeout(revalidationTimer);
     pending.length = 0;
     session.controller = undefined;
     session.sender?.close();

@@ -14,6 +14,8 @@ internal sealed record ZernioV2Contract(
     string? ConnectDomainHost,
     ZernioConnectionBranding Branding)
 {
+    internal TimeSpan HttpTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
     internal static ZernioV2Contract FromConfiguration(IConfiguration configuration)
     {
         var baseUrl = (configuration["ZERNIO_API_BASE"] ?? "https://api.zernio.com/v2").TrimEnd('/');
@@ -44,7 +46,13 @@ internal sealed record ZernioV2Contract(
             NullIfBlank(configuration["ZERNIO_API_KEY"]),
             loginMethod,
             ReadHostname(configuration, "ZERNIO_CONNECT_DOMAIN"),
-            ZernioConnectionBranding.FromConfiguration(configuration));
+            ZernioConnectionBranding.FromConfiguration(configuration))
+        {
+            HttpTimeout = HttpTimeoutConfiguration.ReadPositiveSeconds(
+                configuration,
+                "ZERNIO_HTTP_TIMEOUT_SECONDS",
+                30)
+        };
     }
 
     private static string? ReadHostname(IConfiguration configuration, string key)

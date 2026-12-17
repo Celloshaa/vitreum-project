@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import secrets
 import threading
@@ -116,6 +117,11 @@ LOGIN_FORM_WAIT_SCRIPT = r"""
 MAX_VIEWPORT_DIMENSION = 8192
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1811
+DEFAULT_PROJECTION_TIMEOUT_SECONDS = 12.0
+DEFAULT_CDP_TIMEOUT_SECONDS = 6.0
+DEFAULT_CDP_READY_TIMEOUT_SECONDS = 12.0
+DEFAULT_CDP_NAVIGATION_TIMEOUT_SECONDS = 24.0
+DEFAULT_CDP_READY_RETRY_SECONDS = 0.08
 STATE = Path(__file__).resolve().parent / ".state"
 
 
@@ -157,10 +163,18 @@ class ViewerError(RuntimeError):
 class ProjectionGateway:
     """Loopback client for the short-lived Chromium surface relay."""
 
-    def __init__(self, base_url: str, secret: str, *, timeout: float = 12.0) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        secret: str,
+        *,
+        timeout: float = DEFAULT_PROJECTION_TIMEOUT_SECONDS,
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.secret = secret
         self.timeout = float(timeout)
+        if not math.isfinite(self.timeout) or self.timeout <= 0:
+            raise ValueError("timeout must be positive")
 
     def _request(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
         body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -219,9 +233,28 @@ class ProjectionGateway:
 class CdpViewer:
     """Small, page-scoped CDP client for the active Vitreum Browser slot."""
 
-    def __init__(self, port: int, *, timeout: float = 6.0) -> None:
+    def __init__(
+        self,
+        port: int,
+        *,
+        timeout: float = DEFAULT_CDP_TIMEOUT_SECONDS,
+        navigation_timeout: float = DEFAULT_CDP_NAVIGATION_TIMEOUT_SECONDS,
+        ready_timeout: float = DEFAULT_CDP_READY_TIMEOUT_SECONDS,
+        ready_retry: float = DEFAULT_CDP_READY_RETRY_SECONDS,
+    ) -> None:
         self.port = int(port)
         self.timeout = float(timeout)
+        self.navigation_timeout = float(navigation_timeout)
+        self.ready_timeout = float(ready_timeout)
+        self.ready_retry = float(ready_retry)
+        for name, value in (
+            ("timeout", self.timeout),
+            ("navigation_timeout", self.navigation_timeout),
+            ("ready_timeout", self.ready_timeout),
+            ("ready_retry", self.ready_retry),
+        ):
+            if not math.isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be positive")
         self._seq = 0
         self._page_websocket_url: str | None = None
         self._page_target_id: str | None = None
@@ -233,15 +266,20 @@ class CdpViewer:
         ) as response:
             return json.loads(response.read().decode("utf-8"))
 
-    def wait_ready(self, timeout: float = 12.0) -> None:
-        deadline = time.monotonic() + timeout
+    def wait_ready(self, timeout: float | None = None) -> None:
+        wait_timeout = self.ready_timeout if timeout is None else float(timeout)
+        if not math.isfinite(wait_timeout) or wait_timeout <= 0:
+            raise ValueError("timeout must be positive")
+        deadline = time.monotonic() + wait_timeout
         while time.monotonic() < deadline:
             try:
                 self._json("/json/version")
                 self.page_websocket_url()
                 return
             except Exception:
-                time.sleep(0.08)
+                if time.monotonic() >= deadline:
+                    break
+                time.sleep(self.ready_retry)
         raise ViewerError("cdp_not_ready", "Browser viewer did not become ready", status=503)
 
     def page_websocket_url(self) -> str:
@@ -281,11 +319,12 @@ class CdpViewer:
         )
 
     def navigate(self, url: str) -> None:
-        connection = self._open_connection()
+        connection = None
         try:
+            connection = self._open_connection()
             events: list[dict[str, Any]] = []
             replies: dict[int, dict[str, Any]] = {}
-            deadline = time.monotonic() + max(self.timeout * 4.0, 0.05)
+            deadline = time.monotonic() + self.navigation_timeout
 
             def receive_one() -> None:
                 while time.monotonic() < deadline:
@@ -346,8 +385,29 @@ class CdpViewer:
             frame_id = str(navigation.get("frameId") or "")
             loader_id = str(navigation.get("loaderId") or "")
             wait_lifecycle("networkIdle", frame_id, loader_id)
+        except ViewerError:
+            raise
+        except websocket.WebSocketTimeoutException as exc:
+            raise ViewerError(
+                "navigation_timeout",
+                "Instagram login page did not become ready",
+                status=503,
+            ) from exc
+        except (OSError, websocket.WebSocketException) as exc:
+            raise ViewerError(
+                "cdp_unavailable",
+                "Browser viewer is unavailable",
+                status=503,
+            ) from exc
+        except json.JSONDecodeError as exc:
+            raise ViewerError(
+                "cdp_error",
+                "Invalid browser response",
+                status=503,
+            ) from exc
         finally:
-            connection.close()
+            if connection is not None:
+                connection.close()
 
         surface = self._login_surface()
         current = str(surface.get("href") or "")
@@ -378,28 +438,56 @@ class CdpViewer:
     def command(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         self._seq += 1
         message_id = self._seq
-        connection = websocket.create_connection(
-            self.page_websocket_url(),
-            timeout=self.timeout,
-            suppress_origin=True,
-        )
+        connection = None
+        deadline = time.monotonic() + self.timeout
         try:
+            connection = self._open_connection()
             connection.send(
                 json.dumps({"id": message_id, "method": method, "params": params or {}})
             )
-            deadline = time.monotonic() + self.timeout
             while time.monotonic() < deadline:
-                reply = json.loads(connection.recv())
-                if reply.get("id") != message_id:
+                try:
+                    raw = connection.recv()
+                except websocket.WebSocketTimeoutException:
+                    continue
+                if not raw:
+                    continue
+                reply = json.loads(raw)
+                if not isinstance(reply, dict) or reply.get("id") != message_id:
                     continue
                 if "error" in reply:
                     error = reply["error"]
                     message = error.get("message") if isinstance(error, dict) else error
                     raise ViewerError("cdp_error", str(message), status=503)
                 return dict(reply.get("result") or {})
+            raise ViewerError(
+                "cdp_timeout",
+                f"Timed out waiting for CDP command {method}",
+                status=503,
+            )
+        except ViewerError:
+            raise
+        except websocket.WebSocketTimeoutException as exc:
+            raise ViewerError(
+                "cdp_timeout",
+                f"Timed out waiting for CDP command {method}",
+                status=503,
+            ) from exc
+        except (OSError, websocket.WebSocketException) as exc:
+            raise ViewerError(
+                "cdp_unavailable",
+                "Browser viewer is unavailable",
+                status=503,
+            ) from exc
+        except json.JSONDecodeError as exc:
+            raise ViewerError(
+                "cdp_error",
+                "Invalid browser response",
+                status=503,
+            ) from exc
         finally:
-            connection.close()
-        raise ViewerError("cdp_timeout", f"Timed out waiting for CDP command {method}", status=503)
+            if connection is not None:
+                connection.close()
 
     def evaluate(self, expression: str) -> Any:
         result = self.command(
@@ -1419,6 +1507,19 @@ def _authorize(value: str | None) -> None:
         raise HTTPException(status_code=401, detail={"code": "bridge_unauthorized"})
 
 
+def _env_positive_seconds(name: str, default: float) -> float:
+    configured = os.getenv(name, "").strip()
+    if not configured:
+        return default
+    try:
+        value = float(configured)
+    except ValueError as exc:
+        raise RuntimeError(f"{name} must be a positive number of seconds") from exc
+    if not math.isfinite(value) or value <= 0:
+        raise RuntimeError(f"{name} must be a positive number of seconds")
+    return value
+
+
 def _manager_instance() -> VitreumBrowserViewerManager:
     global _manager
     if _manager is not None:
@@ -1448,21 +1549,63 @@ def _manager_instance() -> VitreumBrowserViewerManager:
     route_id = os.getenv("VITREUM_BROWSER_ROUTE_ID", "flame_trial_premium").strip()
     route_port = int(os.getenv("VITREUM_BROWSER_ROUTE_PORT", "0"))
     socks5_port = os.getenv("VITREUM_BROWSER_SOCKS5_PORT")
+    socks5_probe_timeout = _env_positive_seconds(
+        "VITREUM_BROWSER_SOCKS5_PROBE_TIMEOUT_SECONDS",
+        1.0,
+    )
 
     def route_factory() -> FlameRouteAdapter | LoopbackSocks5Route:
         if socks5_port is not None:
-            return LoopbackSocks5Route(int(socks5_port))
+            return LoopbackSocks5Route(
+                int(socks5_port),
+                probe_timeout=socks5_probe_timeout,
+            )
         return FlameRouteAdapter(route_id=route_id, listen_port=route_port)
 
     projection_base_url = os.getenv(
         "VITREUM_PROJECTION_BASE_URL",
         "http://127.0.0.1:1812",
     ).strip()
-    projection_gateway = ProjectionGateway(projection_base_url, _bridge_secret())
+    projection_timeout = _env_positive_seconds(
+        "VITREUM_BROWSER_PROJECTION_TIMEOUT_SECONDS",
+        DEFAULT_PROJECTION_TIMEOUT_SECONDS,
+    )
+    cdp_timeout = _env_positive_seconds(
+        "VITREUM_BROWSER_CDP_TIMEOUT_SECONDS",
+        DEFAULT_CDP_TIMEOUT_SECONDS,
+    )
+    cdp_ready_timeout = _env_positive_seconds(
+        "VITREUM_BROWSER_CDP_READY_TIMEOUT_SECONDS",
+        DEFAULT_CDP_READY_TIMEOUT_SECONDS,
+    )
+    cdp_navigation_timeout = _env_positive_seconds(
+        "VITREUM_BROWSER_CDP_NAVIGATION_TIMEOUT_SECONDS",
+        DEFAULT_CDP_NAVIGATION_TIMEOUT_SECONDS,
+    )
+    cdp_ready_retry = _env_positive_seconds(
+        "VITREUM_BROWSER_CDP_READY_RETRY_SECONDS",
+        DEFAULT_CDP_READY_RETRY_SECONDS,
+    )
+
+    def cdp_factory(port: int) -> CdpViewer:
+        return CdpViewer(
+            port,
+            timeout=cdp_timeout,
+            ready_timeout=cdp_ready_timeout,
+            navigation_timeout=cdp_navigation_timeout,
+            ready_retry=cdp_ready_retry,
+        )
+
+    projection_gateway = ProjectionGateway(
+        projection_base_url,
+        _bridge_secret(),
+        timeout=projection_timeout,
+    )
     _manager = VitreumBrowserViewerManager(
         runtime,
         runtime_factory=runtime_factory,
         route_factory=route_factory,
+        cdp_factory=cdp_factory,
         projection_gateway=projection_gateway,
     )
     return _manager

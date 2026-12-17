@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import math
 import socket
 from dataclasses import dataclass
 from typing import Protocol
@@ -22,15 +23,22 @@ class RouteAdapter(Protocol):
 class LoopbackSocks5Route:
     """Use a supervisor-owned SOCKS5 listener for one Chromium session."""
 
-    def __init__(self, port: int) -> None:
+    def __init__(self, port: int, *, probe_timeout: float = 1.0) -> None:
         if not 1 <= port <= 65535:
             raise ValueError("Invalid SOCKS5 listener port")
+        probe_timeout = float(probe_timeout)
+        if not math.isfinite(probe_timeout) or probe_timeout <= 0:
+            raise ValueError("probe_timeout must be positive")
         self._port = port
+        self._probe_timeout = probe_timeout
         self._active = False
 
     def _available(self) -> bool:
         try:
-            with socket.create_connection(("127.0.0.1", self._port), timeout=1) as listener:
+            with socket.create_connection(
+                ("127.0.0.1", self._port),
+                timeout=self._probe_timeout,
+            ) as listener:
                 # SOCKS5 greeting with no authentication, as required by Chromium.
                 listener.sendall(b"\x05\x01\x00")
                 with listener.makefile("rb") as response:

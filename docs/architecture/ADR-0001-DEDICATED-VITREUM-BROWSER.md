@@ -147,6 +147,39 @@ After this verification:
 
 The acceptance evidence for this behavior is recorded under the deployed release acceptance directory; clean-target restore demonstrates the artifact alone is sufficient to recover the login when the external profile key is available. Cross-host worker recovery still requires the approved shared artifact mount and key provisioned through the secrets authority; that operational migration gate (P1-02.13) is not claimed as proven by local Development restore.
 
+### Operational transport bounds and projection authorization
+
+Chrome's remote debugging endpoint exposes standard HTTP discovery (`/json/version`, `/json/list`); it has no push event announcing that a newly started process is ready for CDP attachment. The bridge therefore verifies those documented endpoints within a bounded startup wait and uses CDP `Page.enable`, `Page.setLifecycleEventsEnabled`, `Page.navigate` and the matching frame/loader `Page.lifecycleEvent` `networkIdle` signal for navigation readiness. Timeouts in this path are configurable transport/protocol bounds, not page-readiness timers:
+
+- `VITREUM_BROWSER_CDP_TIMEOUT_SECONDS` (default `6`) — CDP command and loopback HTTP timeout;
+- `VITREUM_BROWSER_CDP_READY_TIMEOUT_SECONDS` (default `12`) — startup discovery bound;
+- `VITREUM_BROWSER_CDP_READY_RETRY_SECONDS` (default `0.08`) — delay between bounded discovery probes;
+- `VITREUM_BROWSER_CDP_NAVIGATION_TIMEOUT_SECONDS` (default `24`) — navigation lifecycle bound;
+- `VITREUM_BROWSER_PROJECTION_TIMEOUT_SECONDS` (default `12`) — bridge-to-projection control lease bound;
+- `VITREUM_BROWSER_ROUTE_CONNECT_TIMEOUT_SECONDS` (default `20`) — authenticated upstream route connect/read bound;
+- `VITREUM_BROWSER_SOCKS5_PROBE_TIMEOUT_SECONDS` (default `1`) — loopback SOCKS5 route reachability probe bound.
+
+Retained resource/security bounds that are not product-state logic: the shared viewport dimension cap (`8192`, validated consistently by frontend, backend, bridge and browser controller), FloeBrowser protocol command payload cap, viewer outbound backpressure cap (`16 MiB`), pending control-message cap (`16`), media payload cap (`64 bytes`), and native browser process stop waits (`5 s`) used only to terminate or force-kill a child process.
+
+The projection lease authorization endpoint is validated as a loopback HTTP(S) URL without credentials and is invoked for every document/resource request, WebSocket upgrade and recurring WebSocket revalidation. Revalidation uses a non-overlapping schedule so a slow authorization response does not accumulate pending checks:
+
+- `VITREUM_PROJECTION_AUTH_URL` (default `http://127.0.0.1:5055/api/social/vitreum-browser/viewer/projection-access`);
+- `VITREUM_PROJECTION_AUTH_TIMEOUT_MS` (default `3000`);
+- `VITREUM_PROJECTION_AUTH_REVALIDATION_MS` (default `5000`).
+
+Stopping or disconnecting a viewer closes its lease immediately through the authenticated internal control route. The backend has no push channel for revoking an already-open WebSocket; for an operator-revoked session, authorization revalidation is the security bound and closes the socket on the next check. This is a security bound, not product readiness logic.
+
+Backend HTTP clients and OAuth flow lifetime use validated positive integer-second configuration instead of fixed code constants:
+
+- `VITREUM_BROWSER_BRIDGE_TIMEOUT_SECONDS` (default `45`);
+- `ZERNIO_HTTP_TIMEOUT_SECONDS` (default `30`);
+- `GoogleAuth__HttpTimeoutSeconds` / `GoogleAuth:HttpTimeoutSeconds` (default `30`);
+- `GoogleAuth__FlowLifetimeSeconds` / `GoogleAuth:FlowLifetimeSeconds` (default `600`).
+
+The frontend query client uses TanStack Query defaults; live status queries explicitly request `staleTime: 0` and state-changing mutations update or invalidate their affected query keys. No custom global cache duration, retry count or focus-refetch override is imposed.
+
+Instagram exposes no official browser-login session event API. The bridge's DOM selectors for the real username/password form, challenge markers and the current-user endpoint used for username verification are isolated, fail-closed site qualifiers in `poc/instagram_connection/vitreum_browser_bridge.py`; login itself remains the real Instagram page, and session presence/clearing uses native CDP cookie storage operations. If Instagram's page markup changes, these qualifiers fail closed instead of guessing another site surface.
+
 ## Checkpoint deployment
 
 Worker replacement requires the existing encrypted portable profile store on an

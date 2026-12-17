@@ -18,10 +18,11 @@ public sealed class VitreumIdentityModule : AbpModule
         var configuration = services.GetConfiguration();
 
         services.AddAbpDbContext<VitreumIdentityDbContext>();
-        services.AddSingleton(GoogleAuthContract.FromConfiguration(configuration));
+        var googleAuth = GoogleAuthContract.FromConfiguration(configuration);
+        services.AddSingleton(googleAuth);
         services.AddHttpClient<IGoogleOidcClient, GoogleOidcClient>(client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(30);
+            client.Timeout = googleAuth.HttpTimeout;
         });
 
         Configure<AbpDbContextOptions>(options => options.UseNpgsql());

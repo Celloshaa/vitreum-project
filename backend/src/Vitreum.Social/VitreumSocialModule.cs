@@ -32,7 +32,8 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddTransient<SocialInboundProcessor>();
         services.AddAbpDbContext<VitreumSocialDbContext>();
         services.AddSingleton(InstagramConnectionEnvironment.FromConfiguration(configuration));
-        services.AddSingleton(ZernioV2Contract.FromConfiguration(configuration));
+        var zernio = ZernioV2Contract.FromConfiguration(configuration);
+        services.AddSingleton(zernio);
         services.AddSingleton(ZernioWebhookContract.FromConfiguration(configuration));
         services.AddSingleton(ZernioRecoveryContract.FromConfiguration(configuration));
 
@@ -40,12 +41,12 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddSingleton(browserBridge);
         services.AddHttpClient<IVitreumBrowserBridge, HttpVitreumBrowserBridge>(client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(45);
+            client.Timeout = browserBridge.HttpTimeout;
         });
 
         services.AddHttpClient(ZernioV2Client.HttpClientName, client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(30);
+            client.Timeout = zernio.HttpTimeout;
         });
         services.AddSingleton<ZernioV2Client>();
         services.AddSingleton<ZernioRestV2Gateway>();
