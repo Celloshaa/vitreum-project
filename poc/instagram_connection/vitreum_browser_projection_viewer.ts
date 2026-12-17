@@ -16,8 +16,9 @@ let viewStatus = "connecting";
 let reportedPhase = "";
 let readyReported = false;
 let failureReported = false;
+let lastProbeKey = "";
 
-function sendToParent(type: "loading" | "ready" | "error") {
+function sendToParent(type: "loading" | "ready" | "error" | "probe" | "dismiss") {
   try {
     window.parent.postMessage({ source: "vitreum-projection", type }, window.location.origin);
   } catch {
@@ -30,13 +31,12 @@ function reportPhase(phase: "loading" | "ready" | "error", reason?: string) {
     if (failureReported) return;
     failureReported = true;
     sendToParent("error");
-  } else if (failureReported || phase === reportedPhase) {
-    return;
-  }
-  if (phase === "ready" && !readyReported) {
+  } else if (phase === "ready") {
+    if (failureReported || readyReported) return;
     readyReported = true;
     sendToParent("ready");
-  } else if (phase === "loading" && !readyReported) {
+  } else {
+    if (failureReported || readyReported || reportedPhase === "loading") return;
     sendToParent("loading");
   }
   reportedPhase = phase;
@@ -51,30 +51,25 @@ function reportPhase(phase: "loading" | "ready" | "error", reason?: string) {
   }).catch(() => {});
 }
 
-function presentedSurfaceIsReady(): boolean {
-  const surface = root?.querySelector<HTMLElement>(".floe-projection");
-  const pageError = root?.querySelector<HTMLElement>(".floe-page-error");
-  return Boolean(
-    surface &&
-      !surface.inert &&
-      surface.style.visibility !== "hidden" &&
-      surface.style.opacity !== "0" &&
-      surface.childElementCount > 0 &&
-      pageError?.hidden !== false
-  );
-}
-
 function reportReadyIfPresented() {
   if (
     stateStatus !== "ready" ||
     viewStatus !== "live" ||
     readyReported ||
-    failureReported ||
-    !presentedSurfaceIsReady()
+    failureReported
   ) {
     return;
   }
   reportPhase("ready");
+}
+
+function probeSource(state: { url?: unknown; title?: unknown; status?: unknown; loading?: unknown }) {
+  const key = [state.url, state.title, state.status, state.loading]
+    .map(value => (typeof value === "string" || typeof value === "boolean" ? String(value) : ""))
+    .join("|");
+  if (!key || key === lastProbeKey) return;
+  lastProbeKey = key;
+  sendToParent("probe");
 }
 
 const connection = webSocketConnection(socketURL.toString());
@@ -82,6 +77,16 @@ const view = new DOMBrowserView(root, connection, {
   mediaAssets: {
     decoderURL: new URL("/vitreum-browser-projection/assets/media-worker.js", window.location.origin).toString(),
     audioWorkletURL: new URL("/vitreum-browser-projection/assets/audio-worklet.js", window.location.origin).toString(),
+  },
+  onShortcut: (event, phase) => {
+    if (event.key !== "Escape" || phase !== "down") return false;
+    sendToParent("dismiss");
+    return true;
+  },
+  onProjection: (_target, status) => {
+    if (status === "unavailable" || status === "unsupported" || status === "empty") {
+      reportPhase("error", status);
+    }
   },
   onState: state => {
     stateStatus = typeof state?.status === "string" ? state.status : "";
@@ -91,6 +96,7 @@ const view = new DOMBrowserView(root, connection, {
       reportPhase("error", "source_closed");
     } else {
       reportReadyIfPresented();
+      if (stateStatus === "ready") probeSource(state);
     }
   },
   onStatus: (status, reason) => {
@@ -103,8 +109,6 @@ const view = new DOMBrowserView(root, connection, {
       }
     } else if (status === "disconnected") {
       reportPhase("error", typeof reason === "string" ? reason : "disconnected");
-    } else if (status === "loading" || status === "unavailable") {
-      reportPhase("error", String(status));
     } else {
       reportPhase("loading");
     }

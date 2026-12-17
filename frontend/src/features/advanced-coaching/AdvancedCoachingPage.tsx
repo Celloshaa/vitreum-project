@@ -15,15 +15,6 @@ import { signedInInstagramGate } from "@/features/session/routeState";
 import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
 import {
-  selectCoachingActivationPending,
-  selectCoachingBeginActivation,
-  selectCoachingDismissSuccess,
-  selectCoachingHandoffReady,
-  selectCoachingMarkHandoffReady,
-  selectCoachingSuccessDismissed,
-  useAppStore
-} from "@/shared/appStore";
-import {
   FullPageLoading,
   LoadingIndicator,
   LoadingScreen,
@@ -33,9 +24,6 @@ import {
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
-const viewerCloseDelayMs = 650;
-const successAutoDismissMs = 3200;
-const projectionReadyTimeoutMs = 45000;
 const projectionMessageSource = "vitreum-projection";
 
 type ProjectionPhase = "loading" | "ready" | "error";
@@ -85,13 +73,6 @@ export default function AdvancedCoachingPage() {
   const stopViewer = useStopVitreumBrowser();
   const disconnectViewer = useDisconnectVitreumBrowser();
 
-  const activationPending = useAppStore(selectCoachingActivationPending);
-  const handoffReady = useAppStore(selectCoachingHandoffReady);
-  const successDismissed = useAppStore(selectCoachingSuccessDismissed);
-  const beginActivationWorkflow = useAppStore(selectCoachingBeginActivation);
-  const markHandoffReady = useAppStore(selectCoachingMarkHandoffReady);
-  const dismissSuccess = useAppStore(selectCoachingDismissSuccess);
-
   const viewerActive = Boolean(viewer.data?.viewerActive);
   const projectionPath = viewer.data?.projectionPath ?? null;
   const state = viewer.data?.state;
@@ -106,7 +87,9 @@ export default function AdvancedCoachingPage() {
         )
       : null;
   const autoCloseRequested = useRef(false);
+  const errorCheckPath = useRef("");
   const stopViewerRef = useRef(stopViewer.mutate);
+  const refetchViewerRef = useRef(viewer.refetch);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [projectionStatus, setProjectionStatus] = useState<{
     path: string;
@@ -118,20 +101,44 @@ export default function AdvancedCoachingPage() {
       : "loading";
   const closingViewer = state === "authenticated" && viewerActive && !stopViewer.isError;
   const viewerStopping = closingViewer || (viewerActive && stopViewer.isPending);
-  const finishingActivation =
-    isActive && activationPending && !successDismissed && !stopViewer.isError && !handoffReady;
-  const showSuccessHandoff =
-    isActive && !viewerActive && activationPending && !successDismissed && handoffReady;
   const usernameLabel = instagram.data?.username
     ? `@${instagram.data.username}`
     : "your Instagram account";
 
   useEffect(() => {
     stopViewerRef.current = stopViewer.mutate;
-  }, [stopViewer.mutate]);
+    refetchViewerRef.current = viewer.refetch;
+  }, [stopViewer.mutate, viewer.refetch]);
 
   useEffect(() => {
     if (!viewerActive || !projectionPath) return;
+    let active = true;
+
+    const confirmProjectionFailure = async () => {
+      if (errorCheckPath.current === projectionPath) return;
+      errorCheckPath.current = projectionPath;
+      setProjectionStatus({ path: projectionPath, phase: "loading" });
+      try {
+        const result = await refetchViewerRef.current();
+        if (!active) return;
+        const latest = result?.data;
+        if (!latest || !latest.viewerActive || latest.state === "authenticated") return;
+        setProjectionStatus({ path: projectionPath, phase: "error" });
+      } catch {
+        if (active) {
+          setProjectionStatus({ path: projectionPath, phase: "error" });
+        }
+      } finally {
+        if (errorCheckPath.current === projectionPath) {
+          errorCheckPath.current = "";
+        }
+      }
+    };
+
+    const checkProjectionState = () => {
+      void refetchViewerRef.current().catch(() => {});
+    };
+
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       const sourceWindow = iframeRef.current?.contentWindow;
@@ -142,26 +149,25 @@ export default function AdvancedCoachingPage() {
         setProjectionStatus({ path: projectionPath, phase: "ready" });
       } else if (data.type === "error") {
         if (viewerStopping) return;
-        setProjectionStatus({ path: projectionPath, phase: "error" });
+        void confirmProjectionFailure();
       } else if (data.type === "loading") {
         setProjectionStatus(current =>
           current.path === projectionPath && current.phase === "ready"
             ? current
             : { path: projectionPath, phase: "loading" }
         );
+      } else if (data.type === "probe") {
+        checkProjectionState();
+      } else if (data.type === "dismiss" && !stopViewer.isPending) {
+        stopViewerRef.current();
       }
     };
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [viewerActive, projectionPath, viewerStopping]);
-
-  useEffect(() => {
-    if (!viewerActive || !projectionPath || projectionPhase !== "loading") return;
-    const timer = window.setTimeout(() => {
-      setProjectionStatus({ path: projectionPath, phase: "error" });
-    }, projectionReadyTimeoutMs);
-    return () => window.clearTimeout(timer);
-  }, [viewerActive, projectionPath, projectionPhase]);
+    return () => {
+      active = false;
+      window.removeEventListener("message", onMessage);
+    };
+  }, [viewerActive, projectionPath, viewerStopping, stopViewer.isPending]);
 
   useEffect(() => {
     if (state !== "authenticated" || !viewerActive || stopViewer.isError) {
@@ -170,76 +176,23 @@ export default function AdvancedCoachingPage() {
     }
     if (autoCloseRequested.current) return;
     autoCloseRequested.current = true;
-    const timer = window.setTimeout(() => stopViewerRef.current(), viewerCloseDelayMs);
-    return () => window.clearTimeout(timer);
+    stopViewerRef.current();
   }, [state, viewerActive, stopViewer.isError]);
 
   useEffect(() => {
-    if (!isActive || !activationPending || successDismissed || viewerActive || handoffReady) return;
-    const timer = window.setTimeout(() => markHandoffReady(), viewerCloseDelayMs);
-    return () => window.clearTimeout(timer);
-  }, [isActive, activationPending, successDismissed, viewerActive, handoffReady, markHandoffReady]);
-
-  useEffect(() => {
-    if (!showSuccessHandoff) return;
-    const timer = window.setTimeout(() => dismissSuccess(), successAutoDismissMs);
-    return () => window.clearTimeout(timer);
-  }, [showSuccessHandoff, dismissSuccess]);
-
-  useEffect(() => {
     if (!viewerActive || closingViewer) return;
-    let active = true;
-    const attached = new Set<Window>();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || stopViewer.isPending) return;
       event.preventDefault();
       event.stopPropagation();
       stopViewerRef.current();
     };
-    // Keyboard focus moves into the same-origin projection documents, so attach
-    // the Escape shortcut to every framed window as its native load event fires.
-    function onFrameLoad() {
-      attach(window);
-      try {
-        attach(iframeRef.current?.contentWindow ?? null);
-      } catch {
-        // The projection frame is replaced while the viewer opens or reloads.
-      }
-    }
-    function attach(target: Window | null) {
-      if (!active || !target || attached.has(target)) return;
-      attached.add(target);
-      target.addEventListener("keydown", onKeyDown, true);
-      target.addEventListener("load", onFrameLoad, true);
-      try {
-        target.document.querySelectorAll("iframe").forEach(frame => {
-          try {
-            attach(frame.contentWindow);
-          } catch {
-            // A cross-origin frame cannot receive a parent Escape listener.
-          }
-        });
-      } catch {
-        // A frame without same-origin access is skipped until it can be read.
-      }
-    }
-    onFrameLoad();
-    return () => {
-      active = false;
-      attached.forEach(target => {
-        try {
-          target.removeEventListener("keydown", onKeyDown, true);
-          target.removeEventListener("load", onFrameLoad, true);
-        } catch {
-          // The document may already have been discarded by navigation.
-        }
-      });
-    };
-  }, [viewerActive, closingViewer, stopViewer.isPending, projectionPath]);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [viewerActive, closingViewer, stopViewer.isPending]);
 
   const beginActivation = () => {
     disconnectViewer.reset();
-    beginActivationWorkflow();
     autoCloseRequested.current = false;
     startViewer.mutate();
   };
@@ -273,46 +226,6 @@ export default function AdvancedCoachingPage() {
         progressLabel="Loading Instagram"
         title="Loading…"
       />
-    );
-  }
-
-  if (finishingActivation && !viewerActive) {
-    return (
-      <ProductShell instagramConnected>
-        <TopProgressBar
-          className="fixed inset-x-0 top-0 z-50"
-          label="Finishing activation"
-        />
-        <LoadingStatus
-          description="Returning to Advanced Coaching…"
-          title="Finishing activation…"
-        />
-      </ProductShell>
-    );
-  }
-
-  if (showSuccessHandoff) {
-    return (
-      <ProductShell instagramConnected>
-        <div
-          aria-live="polite"
-          className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 text-center"
-          role="status"
-        >
-          <div className="flex size-14 items-center justify-center rounded-full bg-success text-white" aria-hidden="true">
-            <svg viewBox="0 0 20 20" className="size-7" fill="none" focusable="false">
-              <path d="m4.5 10.5 3.25 3.25L15.5 6" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-          <h1 className="mt-5 text-2xl font-semibold tracking-tight">Advanced Coaching is on</h1>
-          <p className="mt-3 text-sm leading-6 text-foreground/65">
-            {instagram.data?.username ? `@${instagram.data.username} is ready for Advanced Coaching.` : "Your Instagram account is ready for Advanced Coaching."}
-          </p>
-          <div className="vitreum-inset mt-6 rounded-2xl p-4 text-sm leading-6 text-foreground/70">
-            You’re logged in to Instagram. You won’t need to log in again unless Instagram asks you to.
-          </div>
-        </div>
-      </ProductShell>
     );
   }
 

@@ -1,18 +1,17 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useAppStore } from "@/shared/appStore";
-
 import AdvancedCoachingPage from "./AdvancedCoachingPage";
 
-const workflowStorageKey = "vitreum:instagram-coaching:workflow";
+const testProjectionPath = "/vitreum-browser-projection/test-lease";
 
 const mocks = vi.hoisted(() => ({
   viewer: {
     isPending: false,
     isError: false,
     error: null as unknown,
+    refetch: vi.fn(),
     data: {
       state: "not_started",
       viewerActive: false,
@@ -49,15 +48,21 @@ function renderPage() {
   render(<MemoryRouter><AdvancedCoachingPage /></MemoryRouter>);
 }
 
+function setViewerData(
+  state: string,
+  viewerActive: boolean,
+  projectionPath: string | null,
+  profileStored = true
+) {
+  mocks.viewer.data = { state, viewerActive, profileStored, projectionPath };
+}
+
+function setUpActiveProjection(state = "reauth_required") {
+  setViewerData(state, true, testProjectionPath);
+}
+
 function renderAuthenticatedClosing() {
-  vi.useFakeTimers();
-  useAppStore.getState().coaching.beginActivation();
-  mocks.viewer.data = {
-    state: "authenticated",
-    viewerActive: true,
-    profileStored: true,
-    projectionPath: "/vitreum-browser-projection/home-lease"
-  };
+  setViewerData("authenticated", true, "/vitreum-browser-projection/home-lease");
   renderPage();
   return screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
 }
@@ -86,16 +91,12 @@ describe("AdvancedCoachingPage", () => {
   });
 
   beforeEach(() => {
-    useAppStore.getState().coaching.resetWorkflow();
-    mocks.viewer.data = {
-      state: "not_started",
-      viewerActive: false,
-      profileStored: false,
-      projectionPath: null
-    };
+    setViewerData("not_started", false, null, false);
     mocks.viewer.isPending = false;
     mocks.viewer.isError = false;
     mocks.viewer.error = null;
+    mocks.viewer.refetch.mockReset();
+    mocks.viewer.refetch.mockImplementation(async () => ({ data: mocks.viewer.data }));
     mocks.start.isPending = false;
     mocks.start.isError = false;
     mocks.start.error = null;
@@ -131,30 +132,22 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.queryByRole("button", { name: "Activate Advanced Coaching" })).not.toBeInTheDocument();
   });
 
-  it("records activation intent in the shared store and starts the browser", () => {
+  it("resets the disconnect state and starts the browser from the activation action", () => {
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Activate Advanced Coaching" }));
 
-    expect(useAppStore.getState().coaching.activationPending).toBe(true);
-    expect(JSON.parse(window.sessionStorage.getItem(workflowStorageKey) ?? "{}")).toEqual({
-      activationPending: true
-    });
+    expect(mocks.disconnect.reset).toHaveBeenCalledTimes(1);
     expect(mocks.start.mutate).toHaveBeenCalledTimes(1);
   });
 
-  it("covers the projection with one generic loading indicator until the page reports ready", () => {
-    mocks.viewer.data = {
-      state: "reauth_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/test-lease"
-    };
+  it("covers the projection with one generic loading indicator until the viewer reports native readiness", () => {
+    setUpActiveProjection();
 
     renderPage();
 
     const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
-    expect(frame.getAttribute("src")).toBe("/vitreum-browser-projection/test-lease");
+    expect(frame.getAttribute("src")).toBe(testProjectionPath);
     expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByText(/preparing|vitreum browser|launch|opening instagram/i)).not.toBeInTheDocument();
     expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
@@ -172,13 +165,22 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
   });
 
+  it("keeps the projection loading without an invented readiness deadline", () => {
+    vi.useFakeTimers();
+    setUpActiveProjection();
+    renderPage();
+
+    act(() => {
+      vi.advanceTimersByTime(120000);
+    });
+
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
+  });
+
   it("accepts readiness only from the same-origin projection document", () => {
-    mocks.viewer.data = {
-      state: "reauth_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/test-lease"
-    };
+    setUpActiveProjection();
 
     renderPage();
     const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
@@ -199,12 +201,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("keeps the full-height projected page clean with the Vitreum footer appended after it", () => {
-    mocks.viewer.data = {
-      state: "reauth_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/test-lease"
-    };
+    setUpActiveProjection();
 
     renderPage();
     const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
@@ -221,34 +218,17 @@ describe("AdvancedCoachingPage", () => {
     expect(frame.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows the projection error in flow after readiness failure or timeout and lets the customer leave with Escape", () => {
-    mocks.viewer.data = {
-      state: "reauth_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/test-lease"
-    };
-    const originalSetTimeout = window.setTimeout;
-    const readinessTimeouts: Array<() => void> = [];
-    vi.spyOn(window, "setTimeout").mockImplementation(((handler: TimerHandler, timeout?: number, ...args: unknown[]) => {
-      if (timeout === 45000 && typeof handler === "function") {
-        readinessTimeouts.push(() => handler(...args));
-        return 0;
-      }
-      return originalSetTimeout(handler, timeout, ...args);
-    }) as typeof window.setTimeout);
-
+  it("confirms a viewer failure with backend status before showing the error in flow", async () => {
+    setUpActiveProjection();
     renderPage();
-    expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
-    expect(readinessTimeouts).toHaveLength(1);
-    const [readinessTimeout] = readinessTimeouts;
-    expect(readinessTimeout).toBeTypeOf("function");
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
 
-    act(() => {
-      readinessTimeout?.();
+    sendProjectionMessage(frame, "error");
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
     });
-
-    expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
+    expect(mocks.viewer.refetch).toHaveBeenCalledTimes(1);
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
     expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
@@ -257,24 +237,39 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the projection error immediately when the viewer reports failure", () => {
-    mocks.viewer.data = {
-      state: "reauth_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/test-lease"
-    };
-
+  it("suppresses a viewer disconnect when backend status reports completed activation", async () => {
+    setUpActiveProjection();
+    mocks.viewer.refetch.mockResolvedValue({
+      data: { state: "authenticated", viewerActive: false, profileStored: true, projectionPath: null }
+    });
     renderPage();
     const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+
     sendProjectionMessage(frame, "error");
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
-    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(mocks.viewer.refetch).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
+  });
+
+  it("shows the projection error when the authoritative status check fails", async () => {
+    setUpActiveProjection();
+    mocks.viewer.refetch.mockRejectedValue(new Error("unavailable"));
+    renderPage();
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+
+    sendProjectionMessage(frame, "error");
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
+    });
   });
 
   it("keeps the closing projection visible when teardown reports a disconnect", () => {
     const frame = renderAuthenticatedClosing();
+    expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
     sendProjectionMessage(frame, "ready");
     sendProjectionMessage(frame, "error");
 
@@ -284,12 +279,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("keeps the embedded projection layout-fixed without resizing on visual viewport changes", () => {
-    mocks.viewer.data = {
-      state: "reauth_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/test-lease"
-    };
+    setUpActiveProjection();
     const visualViewport = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
     const original = Object.getOwnPropertyDescriptor(window, "visualViewport");
     Object.defineProperty(window, "visualViewport", { configurable: true, value: visualViewport });
@@ -309,12 +299,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("returns from the projection with Escape without showing a close button", () => {
-    mocks.viewer.data = {
-      state: "reauth_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/test-lease"
-    };
+    setUpActiveProjection();
 
     renderPage();
 
@@ -323,13 +308,28 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.queryByRole("button", { name: /close/i })).not.toBeInTheDocument();
   });
 
+  it("returns from the projection when the native viewer shortcut reports dismiss", () => {
+    setUpActiveProjection();
+    renderPage();
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+
+    sendProjectionMessage(frame, "dismiss");
+
+    expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes authoritative status only from native viewer probes", () => {
+    setUpActiveProjection();
+    renderPage();
+    const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+
+    sendProjectionMessage(frame, "probe");
+
+    expect(mocks.viewer.refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("fails visibly instead of showing a blank viewer when the projection lease is missing", () => {
-    mocks.viewer.data = {
-      state: "viewer_active",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: null
-    };
+    setViewerData("viewer_active", true, null);
 
     renderPage();
 
@@ -340,55 +340,36 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("shows Instagram verification as an explicit in-progress state without cloning the challenge", () => {
-    mocks.viewer.data = {
-      state: "challenge_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/challenge-lease"
-    };
+    setUpActiveProjection("challenge_required");
 
     renderPage();
 
     expect(screen.getByTitle("Instagram sign-in")).toHaveAttribute(
       "src",
-      "/vitreum-browser-projection/challenge-lease"
+      testProjectionPath
     );
     expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
     expect(screen.queryByLabelText(/verification code|otp|challenge/i)).not.toBeInTheDocument();
   });
 
-  it("closes the projection gently after authentication with a top loading line and one stop request", () => {
-    const frame = renderAuthenticatedClosing();
-    expect(frame.getAttribute("src")).toBe("/vitreum-browser-projection/home-lease");
+  it("closes the projection immediately after authentication with a top loading line and one stop request", () => {
+    renderAuthenticatedClosing();
+
+    expect(screen.getByTitle("Instagram sign-in")).toHaveAttribute("src", "/vitreum-browser-projection/home-lease");
     expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
-    expect(frame).toHaveClass("vitreum-projection-frame", "is-closing");
+    expect(screen.getByTitle("Instagram sign-in")).toHaveClass("vitreum-projection-frame", "is-closing");
     expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
     expect(screen.queryByText("Advanced Coaching is on")).not.toBeInTheDocument();
-    expect(mocks.stop.mutate).not.toHaveBeenCalled();
-
-    act(() => {
-      vi.advanceTimersByTime(650);
-    });
-    expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
     expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
   });
 
   it("offers a quiet retry from the keyboard when closing fails", () => {
     mocks.stop.isError = true;
-    useAppStore.getState().coaching.beginActivation();
-    mocks.viewer.data = {
-      state: "authenticated",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: "/vitreum-browser-projection/home-lease"
-    };
+    setViewerData("authenticated", true, "/vitreum-browser-projection/home-lease");
 
     renderPage();
 
+    expect(mocks.stop.mutate).not.toHaveBeenCalled();
     expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
     expect(screen.getByTitle("Instagram sign-in")).not.toHaveClass("is-closing");
     expect(screen.getByText(/couldn’t finish activating Advanced Coaching/i)).toBeInTheDocument();
@@ -397,53 +378,21 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.stop.mutate).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a gentle Vitreum transition after the browser closes, then returns to the active page automatically", () => {
-    vi.useFakeTimers();
-    useAppStore.getState().coaching.beginActivation();
-    mocks.viewer.data = {
-      state: "authenticated",
-      viewerActive: false,
-      profileStored: true,
-      projectionPath: null
-    };
+  it("returns to the active page immediately when backend reports the browser closed", () => {
+    setViewerData("authenticated", false, null);
 
     renderPage();
 
-    expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Finishing activation…" })).toBeInTheDocument();
-    expect(screen.getByText("Returning to Advanced Coaching…")).toBeInTheDocument();
-    expect(screen.queryByText("Advanced Coaching is on")).not.toBeInTheDocument();
-    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
-
-    act(() => {
-      vi.advanceTimersByTime(650);
-    });
-
+    expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Advanced Coaching is on" })).toBeInTheDocument();
-    expect(screen.getByText("@vitreum_test is ready for Advanced Coaching.")).toBeInTheDocument();
-    expect(screen.getByText(/You’re logged in to Instagram/i)).toBeInTheDocument();
-    expect(screen.queryByText(/session/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
-
-    act(() => {
-      vi.advanceTimersByTime(3200);
-    });
-
-    expect(screen.getByText("On")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Advanced Coaching is on" })).toBeInTheDocument();
+    expect(screen.getByText(/@vitreum_test is ready for Advanced Coaching/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Deactivate Advanced Coaching" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Activate Advanced Coaching" })).not.toBeInTheDocument();
-    expect(useAppStore.getState().coaching.activationPending).toBe(false);
-    expect(window.sessionStorage.getItem(workflowStorageKey)).toBeNull();
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+    expect(screen.queryByText(/session/i)).not.toBeInTheDocument();
   });
 
   it("shows the connected state without starting a second sign-in", () => {
-    mocks.viewer.data = {
-      state: "authenticated",
-      viewerActive: false,
-      profileStored: true,
-      projectionPath: null
-    };
+    setViewerData("authenticated", false, null);
 
     renderPage();
 
@@ -455,18 +404,11 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.getByRole("button", { name: "Deactivate Advanced Coaching" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(Activate Advanced Coaching|Continue in Instagram)/i })).not.toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
-    expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/session/i)).not.toBeInTheDocument();
   });
 
   it("shows a real signing-out process while deactivating Advanced Coaching", () => {
     mocks.disconnect.isPending = true;
-    mocks.viewer.data = {
-      state: "authenticated",
-      viewerActive: false,
-      profileStored: true,
-      projectionPath: null
-    };
+    setViewerData("authenticated", false, null);
 
     renderPage();
 
@@ -477,12 +419,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("starts sign-out from the connected state without deleting the account connection", () => {
-    mocks.viewer.data = {
-      state: "authenticated",
-      viewerActive: false,
-      profileStored: true,
-      projectionPath: null
-    };
+    setViewerData("authenticated", false, null);
 
     renderPage();
 
@@ -494,12 +431,7 @@ describe("AdvancedCoachingPage", () => {
 
   it("shows a clear retry state when sign-out fails", () => {
     mocks.disconnect.isError = true;
-    mocks.viewer.data = {
-      state: "authenticated",
-      viewerActive: false,
-      profileStored: true,
-      projectionPath: null
-    };
+    setViewerData("authenticated", false, null);
 
     renderPage();
 
@@ -510,12 +442,7 @@ describe("AdvancedCoachingPage", () => {
 
   it("confirms sign-out and returns to the inactive activation page", () => {
     mocks.disconnect.isSuccess = true;
-    mocks.viewer.data = {
-      state: "not_started",
-      viewerActive: false,
-      profileStored: true,
-      projectionPath: null
-    };
+    setViewerData("not_started", false, null);
 
     renderPage();
 
@@ -525,12 +452,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("shows fail-closed state for the wrong Instagram account", () => {
-    mocks.viewer.data = {
-      state: "wrong_account",
-      viewerActive: false,
-      profileStored: true,
-      projectionPath: null
-    };
+    setViewerData("wrong_account", false, null);
 
     renderPage();
 

@@ -64,6 +64,15 @@ Before meaningful mutation, each coordinator/worker must onboard from current so
 - A branch name or successful merge is not proof of deployment. Claim Development or Production only from environment-correct hosted artifact evidence, canonical activation/update evidence and live acceptance.
 - Always inspect the current workflow before assuming a branch automatically builds or deploys; this policy defines the intended operating model, not fictional CI behavior.
 
+## Native capabilities and standard interfaces first
+
+- Treat authoritative external status as a contract exposed by the owning subsystem or standard protocol, not as an inference from incidental UI structure. For browser and projection work, the source of truth is the Vitreum Browser runtime, the FloeBrowser projection API/events, and Chrome DevTools Protocol lifecycle/network events.
+- Before implementing or keeping a local workaround, inspect the installed dependency/protocol surface for an official API, event or status. Use it directly. Do not add app-side polling intervals, close/settle delays, readiness deadlines, DOM heuristics or "settle" timers to approximate a state the source already reports.
+- Loading and readiness must be derived from native lifecycle signals (for example process/browser state and native projection state/status including usable paint readiness), not from elapsed time or guesses about when rendering "should" be complete. A generic loading indicator may cover launch, initialization, navigation and teardown while those native signals are not terminal; it must not invent success at a timeout.
+- Error display must be confirmed against the authoritative backend when transport/session signals could reflect an expected lifecycle transition. A transport disconnect or socket close is not by itself proof of a product failure.
+- Timeouts are acceptable only as explicit transport, resource-safety or protocol-mandated bounds (for example HTTP client transport bounds, socket authorization intervals, OAuth state TTLs), with a documented basis. They must never encode product readiness, completion or dismissal behavior. Do not hard-code session lease expiry where possession and explicit lifecycle events are the contract.
+- If no official capability exists, state the gap with evidence (installed version, inspected API surface, observed behavior), keep the fallback minimal and isolated, pin/verify the dependency version, and report the limitation. Site-specific automation against a third-party UI (Instagram DOM selectors, internal endpoints) is inherently unofficial and must be isolated, fail-closed and documented as such. Never present a fallback as native behavior.
+
 ## Scope boundary
 
 Developer owns Workspace/Git isolation, one live branch owner, GitRules, credentialed publication and hosted-tool access. Vitreum product meaning, Shrimp structure, integration/review and Development/Production decisions remain repository/owner authority.

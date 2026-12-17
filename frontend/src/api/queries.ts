@@ -93,12 +93,7 @@ export function useVitreumBrowserStatus(enabled = true) {
     queryKey: vitreumBrowserStatusQueryKey,
     queryFn: getVitreumBrowserStatus,
     enabled,
-    staleTime: 0,
-    refetchInterval: (query) => {
-      const data = query.state.data;
-      if (!data?.viewerActive || data.state === "authenticated") return false;
-      return 400;
-    }
+    staleTime: 0
   });
 }
 

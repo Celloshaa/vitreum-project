@@ -590,7 +590,6 @@ class ActiveViewer:
     expected_platform_user_id: str
     cdp: Any
     projection_path: str
-    started_at: float
     runtime: Any
     route: Any
     verified_username: str | None = None
@@ -792,7 +791,7 @@ class VitreumBrowserViewerManager:
             self._finish(active, "unavailable")
             raise ViewerError("runtime_unavailable", "Browser runtime is unavailable", status=503) from exc
 
-        if browser_state is None or time.time() - active.started_at >= 15 * 60:
+        if browser_state is None:
             return self._finish(active, "closed")
 
         url = str(active.cdp.current_url() or "")
@@ -1055,7 +1054,6 @@ class VitreumBrowserViewerManager:
                 expected_platform_user_id,
                 cdp,
                 projection_path,
-                time.time(),
                 runtime,
                 route,
                 correlation_id=correlation_id,

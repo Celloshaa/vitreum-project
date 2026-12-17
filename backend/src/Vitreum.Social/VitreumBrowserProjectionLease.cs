@@ -4,7 +4,6 @@ namespace Vitreum.Social;
 
 public sealed class VitreumBrowserProjectionLease
 {
-    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(15);
     private readonly object _lock = new();
     private readonly Dictionary<string, Lease> _leases = new(StringComparer.Ordinal);
 
@@ -12,12 +11,15 @@ public sealed class VitreumBrowserProjectionLease
     {
         lock (_lock)
         {
-            RemoveExpired();
             if (_leases.TryGetValue(path, out var held))
             {
-                if (held.ExpiresAt > DateTimeOffset.UtcNow)
+                if (held.Principal == principal && held.SessionId == sessionId)
                 {
-                    return held.Principal == principal && held.SessionId == sessionId;
+                    return true;
+                }
+                if (held.Principal == principal)
+                {
+                    return false;
                 }
                 _leases.Remove(path);
             }
@@ -30,7 +32,7 @@ public sealed class VitreumBrowserProjectionLease
                 _leases.Remove(key);
             }
 
-            _leases[path] = new(principal, sessionId, path, DateTimeOffset.UtcNow.Add(Lifetime));
+            _leases[path] = new Lease(principal, sessionId);
             return true;
         }
     }
@@ -39,14 +41,11 @@ public sealed class VitreumBrowserProjectionLease
     {
         lock (_lock)
         {
-            RemoveExpired();
-            var now = DateTimeOffset.UtcNow;
-            return _leases.Values.Any(held =>
-                held.Principal == principal &&
-                held.SessionId == sessionId &&
-                held.ExpiresAt > now &&
-                (requestPath == held.Path ||
-                 requestPath.StartsWith(held.Path + "/", StringComparison.Ordinal)));
+            return _leases.Any(pair =>
+                pair.Value.Principal == principal &&
+                pair.Value.SessionId == sessionId &&
+                (requestPath == pair.Key ||
+                 requestPath.StartsWith(pair.Key + "/", StringComparison.Ordinal)));
         }
     }
 
@@ -54,7 +53,6 @@ public sealed class VitreumBrowserProjectionLease
     {
         lock (_lock)
         {
-            RemoveExpired();
             return _leases.Values.All(held =>
                 held.Principal != principal ||
                 held.SessionId == sessionId);
@@ -65,7 +63,6 @@ public sealed class VitreumBrowserProjectionLease
     {
         lock (_lock)
         {
-            RemoveExpired();
             foreach (var key in _leases
                          .Where(pair => pair.Value.Principal == principal &&
                              pair.Value.SessionId == sessionId)
@@ -77,17 +74,5 @@ public sealed class VitreumBrowserProjectionLease
         }
     }
 
-    private void RemoveExpired()
-    {
-        var now = DateTimeOffset.UtcNow;
-        foreach (var key in _leases
-                     .Where(pair => pair.Value.ExpiresAt <= now)
-                     .Select(pair => pair.Key)
-                     .ToList())
-        {
-            _leases.Remove(key);
-        }
-    }
-
-    private sealed record Lease(VitreumPrincipal Principal, Guid SessionId, string Path, DateTimeOffset ExpiresAt);
+    private sealed record Lease(VitreumPrincipal Principal, Guid SessionId);
 }
