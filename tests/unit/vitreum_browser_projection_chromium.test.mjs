@@ -102,6 +102,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         <div id="nested" style="height:140px;overflow-y:auto;border:1px solid">
           <div style="height:800px">Nested scrolling</div>
         </div>
+        <div id="wide-panel" style="min-width:560px;border:1px solid">Desktop-width login content</div>
         <div id="page-scroll-target" style="height:60px;border:1px solid">Page scrolling target</div>
         <div style="height:1000px">Page scrolling tail</div>`);
       return;
@@ -241,9 +242,19 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const viewer = await context.newPage();
   await viewer.addInitScript(() => {
     window.__vitreumProjectionMessages = [];
+    window.__vitreumReadySnapshots = [];
     window.addEventListener("message", event => {
       if (event.data?.source === "vitreum-projection") {
         window.__vitreumProjectionMessages.push({ type: event.data.type, origin: event.origin });
+        if (event.data.type === "ready") {
+          const frame = document.querySelector("#projection iframe");
+          const rect = frame?.getBoundingClientRect();
+          window.__vitreumReadySnapshots.push({
+            hasSourceHeading: Boolean(frame?.contentDocument?.body?.innerText.includes("Source website")),
+            framePainted: Boolean(rect && rect.width > 0 && rect.height > 0),
+            hiddenSurface: Boolean(document.querySelector(".floe-projection[aria-hidden]")),
+          });
+        }
       }
     });
   });
@@ -291,6 +302,13 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     return messages.find(message => message.type === "ready");
   }, "Projection viewer did not report readiness after presenting the source page");
   assert.deepEqual(readyMessage, { type: "ready", origin });
+  const readySnapshots = await viewer.evaluate(() => window.__vitreumReadySnapshots);
+  assert.equal(readySnapshots.length > 0, true);
+  assert.deepEqual(readySnapshots[0], {
+    hasSourceHeading: true,
+    framePainted: true,
+    hiddenSurface: false,
+  });
 
   async function click(locator) {
     const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
@@ -483,6 +501,25 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
 
   await click(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  const fittedLayout = await eventually(async () => {
+    const viewport = await sourceLayout();
+    return viewport?.width > 390 ? viewport : undefined;
+  }, "Wide desktop content did not expand the fitted source viewport", 60);
+  assert.ok(fittedLayout.height > 600, "Fitted viewport height must scale with the expanded width");
+  await eventually(async () => {
+    const replay = await dom.locator("html").evaluate(root => ({
+      scrollWidth: root.scrollWidth,
+      clientWidth: root.clientWidth,
+    }));
+    const outer = await viewer.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    return replay.scrollWidth <= replay.clientWidth + 1 && outer.scrollWidth <= outer.clientWidth + 1
+      ? { replay, outer }
+      : undefined;
+  }, "Fitted projection still overflowed horizontally", 60);
+  t.diagnostic("Wide projected content refit the source viewport and removed horizontal scrolling");
 
   await click(dom.locator("#modal-open"));
   const modal = dom.locator("dialog[open]");

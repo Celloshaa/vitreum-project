@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   disconnectVitreumBrowser,
   getVitreumBrowserStatus,
+  setVitreumBrowserVisibility,
   startVitreumBrowser,
   stopVitreumBrowser
 } from "./vitreumBrowser";
@@ -129,6 +130,16 @@ export function useDisconnectVitreumBrowser() {
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: vitreumBrowserStatusQueryKey });
+    }
+  });
+}
+
+export function useSetVitreumBrowserVisibility() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setVitreumBrowserVisibility,
+    onSuccess: (status) => {
+      queryClient.setQueryData(vitreumBrowserStatusQueryKey, status);
     }
   });
 }

@@ -5362,6 +5362,44 @@
         }
       }
     },
+    "/api/social/vitreum-browser/viewer/visibility": {
+      "post": {
+        "tags": [
+          "VitreumBrowser"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserVisibilityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/session": {
       "get": {
         "tags": [
@@ -11591,6 +11629,16 @@
             "type": "boolean"
           },
           "projectionPath": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.VitreumBrowserVisibilityRequest": {
+        "type": "object",
+        "properties": {
+          "visibility": {
             "type": "string",
             "nullable": true
           }

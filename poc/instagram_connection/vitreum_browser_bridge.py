@@ -11,7 +11,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 import uvicorn
 import websocket
@@ -122,6 +122,7 @@ DEFAULT_CDP_TIMEOUT_SECONDS = 6.0
 DEFAULT_CDP_READY_TIMEOUT_SECONDS = 12.0
 DEFAULT_CDP_NAVIGATION_TIMEOUT_SECONDS = 24.0
 DEFAULT_CDP_READY_RETRY_SECONDS = 0.08
+DEFAULT_HIDDEN_HOLD_SECONDS = 600.0
 STATE = Path(__file__).resolve().parent / ".state"
 
 
@@ -557,6 +558,14 @@ class CdpViewer:
     'input[autocomplete="one-time-code"],input[name="verificationCode"],' +
     'input[name="security_code"],input[inputmode="numeric"]'
   )].find(visible);
+  const captchaFrame = [...document.querySelectorAll(
+    'iframe[src*="recaptcha" i],iframe[src*="hcaptcha" i],iframe[src*="arkose" i],' +
+    'iframe[src*="funcaptcha" i],iframe[src*="challenges.cloudflare.com" i],' +
+    'iframe[title*="captcha" i],iframe[title*="challenge" i]'
+  )].some(visible);
+  const captchaElement = [...document.querySelectorAll(
+    '[class*="captcha" i],[id*="captcha" i],[data-testid*="captcha" i]'
+  )].some(visible);
   const text = (document.body?.innerText || '').toLowerCase();
   const challengePhrases = [
     'check your whatsapp',
@@ -567,9 +576,45 @@ class CdpViewer:
     'we sent a code',
     'confirm it’s you',
     "confirm it's you",
-    'help us confirm'
+    'help us confirm',
+    'captcha',
+    'verify you are human',
+    'verify that you are human',
+    "i'm not a robot",
+    'i’m not a robot',
+    'complete the captcha',
+    'enter the characters you see',
+    'security check'
   ];
-  return !!code || challengePhrases.some((phrase) => text.includes(phrase));
+  return !!code || captchaFrame || captchaElement ||
+    challengePhrases.some((phrase) => text.includes(phrase));
+})()
+"""
+        return bool(self.evaluate(expression))
+
+    def login_in_progress(self) -> bool:
+        if self.visible_challenge():
+            return True
+        expression = r"""
+(() => {
+  const visible = (el) => {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.visibility !== 'hidden' && style.display !== 'none' &&
+      rect.width > 0 && rect.height > 0;
+  };
+  const populated = (el) => visible(el) && typeof el.value === 'string' &&
+    el.value.trim().length > 0;
+  const username = [...document.querySelectorAll(
+    'input[name="username"],input[name="email"],input[autocomplete~="username"]'
+  )].some(populated);
+  const password = [...document.querySelectorAll('input[type="password"]')].some(populated);
+  const code = [...document.querySelectorAll(
+    'input[autocomplete="one-time-code"],input[name="verificationCode"],' +
+    'input[name="security_code"],input[inputmode="numeric"]'
+  )].some(populated);
+  return username || password || code;
 })()
 """
         return bool(self.evaluate(expression))
@@ -684,6 +729,8 @@ class ActiveViewer:
     correlation_id: str = ""
     started_monotonic: float = 0.0
     last_observed_state: str | None = None
+    hidden_since_monotonic: float | None = None
+    hidden_hold_timer: threading.Timer | None = None
 
 
 class VitreumBrowserViewerManager:
@@ -705,7 +752,10 @@ class VitreumBrowserViewerManager:
         route_factory: Callable[[], Any],
         cdp_factory: Callable[[int], Any] = CdpViewer,
         projection_gateway: Any | None = None,
+        hidden_hold_seconds: float = DEFAULT_HIDDEN_HOLD_SECONDS,
     ) -> None:
+        if not math.isfinite(float(hidden_hold_seconds)) or float(hidden_hold_seconds) <= 0:
+            raise ValueError("hidden_hold_seconds must be positive")
         if runtime_factory is None:
             if runtime is None:
                 raise ValueError("runtime or runtime_factory is required")
@@ -717,6 +767,7 @@ class VitreumBrowserViewerManager:
         self.route_factory = route_factory
         self.cdp_factory = cdp_factory
         self.projection_gateway = projection_gateway
+        self.hidden_hold_seconds = float(hidden_hold_seconds)
         self._lock = threading.RLock()
         self._profile_locks: dict[str, threading.Lock] = {}
         self._sessions: dict[str, ActiveViewer] = {}
@@ -807,7 +858,55 @@ class VitreumBrowserViewerManager:
             "projectionPath": projection_path if viewer_active else None,
         }
 
+    def _cancel_hidden_hold(self, active: ActiveViewer) -> None:
+        with self._lock:
+            timer = active.hidden_hold_timer
+            active.hidden_hold_timer = None
+            active.hidden_since_monotonic = None
+        if timer is not None:
+            timer.cancel()
+
+    def _start_hidden_hold(self, active: ActiveViewer, *, reason: str) -> None:
+        with self._lock:
+            if active.hidden_hold_timer is not None:
+                return
+            if active.hidden_since_monotonic is None:
+                active.hidden_since_monotonic = time.monotonic()
+            holder: dict[str, threading.Timer] = {}
+
+            def expire() -> None:
+                timer = holder.get("timer")
+                with self._profile_lock(active.profile_id):
+                    with self._lock:
+                        current = self._sessions.get(active.profile_id)
+                        current_timer = active.hidden_hold_timer
+                    if current is not active or timer is None or current_timer is not timer:
+                        return
+                    with self._lock:
+                        active.hidden_hold_timer = None
+                        active.hidden_since_monotonic = None
+                    _log_event(
+                        "browser.viewer.hidden_hold.expired",
+                        active.correlation_id,
+                        profileId=active.profile_id,
+                    )
+                    self._finish(active, "closed")
+
+            timer = threading.Timer(self.hidden_hold_seconds, expire)
+            timer.daemon = True
+            holder["timer"] = timer
+            active.hidden_hold_timer = timer
+            timer.start()
+        _log_event(
+            "browser.viewer.hidden_hold",
+            active.correlation_id,
+            profileId=active.profile_id,
+            reason=reason,
+            holdSeconds=self.hidden_hold_seconds,
+        )
+
     def _finish(self, active: ActiveViewer, state: str) -> dict[str, Any]:
+        self._cancel_hidden_hold(active)
         finish_started = time.monotonic()
         with self._lock:
             if self._sessions.get(active.profile_id) is active:
@@ -887,7 +986,12 @@ class VitreumBrowserViewerManager:
         has_session = bool(active.cdp.has_instagram_session_cookie())
 
         visible_challenge = bool(active.cdp.visible_challenge()) if hasattr(active.cdp, "visible_challenge") else False
-        if "/challenge/" in path or "/checkpoint/" in path or visible_challenge:
+        if (
+            "/challenge/" in path
+            or "/checkpoint/" in path
+            or "/two_factor" in path
+            or visible_challenge
+        ):
             self._record_state(active, "challenge_required")
             return self._status_payload(
                 active.profile_id,
@@ -995,6 +1099,7 @@ class VitreumBrowserViewerManager:
                     correlation_id,
                     profileId=profile_id,
                 )
+                self._cancel_hidden_hold(active)
                 if active.expected_platform_user_id != expected_platform_user_id:
                     self._clear_verified_auth(profile_id)
                     try:
@@ -1185,39 +1290,122 @@ class VitreumBrowserViewerManager:
             )
 
         with self._profile_lock(profile_id):
+            return self._status_locked(profile_id, expected_platform_user_id)
+
+    def _status_locked(self, profile_id: str, expected_platform_user_id: str) -> dict[str, Any]:
+        with self._lock:
+            active = self._sessions.get(profile_id)
+        if active is not None:
+            if active.expected_platform_user_id != expected_platform_user_id:
+                self._clear_verified_auth(profile_id)
+                try:
+                    active.cdp.clear_instagram_auth()
+                finally:
+                    return self._finish(active, "wrong_account")
+            return self._inspect(active)
+
+        with self._lock:
+            terminal = self._terminal.get(profile_id)
+        if terminal is not None and (
+            terminal.get("state") != "authenticated"
+            or self._read_verified_platform_user_id(profile_id) == expected_platform_user_id
+        ):
+            return terminal
+        if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
+            if self._profile_stored(profile_id):
+                return self._status_payload(
+                    profile_id,
+                    "",
+                    "authenticated",
+                    viewer_active=False,
+                )
+            self._clear_verified_auth(profile_id)
+        return self._status_payload(
+            profile_id,
+            "",
+            "not_started",
+            viewer_active=False,
+        )
+
+    def set_visibility(
+        self,
+        profile_id: str,
+        expected_platform_user_id: str,
+        visibility: str,
+    ) -> dict[str, Any]:
+        profile_id = str(profile_id).strip()
+        expected_platform_user_id = str(expected_platform_user_id).strip()
+        visibility = str(visibility).strip()
+        if not profile_id or not expected_platform_user_id:
+            raise ViewerError(
+                "visibility_invalid",
+                "Profile and expected platform user ID are required",
+                status=400,
+            )
+        if visibility not in {"hidden", "visible", "closed"}:
+            raise ViewerError(
+                "visibility_invalid",
+                "Visibility must be hidden, visible or closed",
+                status=400,
+            )
+
+        with self._profile_lock(profile_id):
             with self._lock:
                 active = self._sessions.get(profile_id)
-            if active is not None:
-                if active.expected_platform_user_id != expected_platform_user_id:
-                    self._clear_verified_auth(profile_id)
-                    try:
-                        active.cdp.clear_instagram_auth()
-                    finally:
-                        return self._finish(active, "wrong_account")
+            if active is None:
+                return self._status_locked(profile_id, expected_platform_user_id)
+            correlation_id = active.correlation_id or _new_correlation_id()
+            if active.expected_platform_user_id != expected_platform_user_id:
+                self._clear_verified_auth(profile_id)
+                try:
+                    active.cdp.clear_instagram_auth()
+                finally:
+                    return self._finish(active, "wrong_account")
+
+            if visibility == "visible":
+                with self._lock:
+                    was_hidden = active.hidden_since_monotonic is not None
+                self._cancel_hidden_hold(active)
+                if was_hidden:
+                    _log_event(
+                        "browser.viewer.resumed",
+                        correlation_id,
+                        profileId=profile_id,
+                    )
                 return self._inspect(active)
 
+            if visibility == "closed":
+                self._cancel_hidden_hold(active)
+                _log_event(
+                    "browser.viewer.closed",
+                    correlation_id,
+                    profileId=profile_id,
+                )
+                return self._finish(active, "closed")
+
+            payload = self._inspect(active)
             with self._lock:
-                terminal = self._terminal.get(profile_id)
-            if terminal is not None and (
-                terminal.get("state") != "authenticated"
-                or self._read_verified_platform_user_id(profile_id) == expected_platform_user_id
-            ):
-                return terminal
-            if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
-                if self._profile_stored(profile_id):
-                    return self._status_payload(
-                        profile_id,
-                        "",
-                        "authenticated",
-                        viewer_active=False,
-                    )
-                self._clear_verified_auth(profile_id)
-            return self._status_payload(
-                profile_id,
-                "",
-                "not_started",
-                viewer_active=False,
+                still_active = self._sessions.get(profile_id) is active
+            if not still_active:
+                return payload
+            if payload.get("state") == "challenge_required":
+                self._start_hidden_hold(active, reason="challenge_required")
+                return payload
+            login_probe = getattr(active.cdp, "login_in_progress", None)
+            try:
+                login_in_progress = bool(login_probe()) if callable(login_probe) else False
+            except Exception:
+                login_in_progress = True
+            if login_in_progress:
+                self._start_hidden_hold(active, reason="login_in_progress")
+                return payload
+            self._cancel_hidden_hold(active)
+            _log_event(
+                "browser.viewer.hidden_stop",
+                correlation_id,
+                profileId=profile_id,
             )
+            return self._finish(active, "closed")
 
     def stop(self, profile_id: str) -> dict[str, Any]:
         profile_id = str(profile_id).strip()
@@ -1482,6 +1670,11 @@ class DisconnectRequest(BaseModel):
     expectedPlatformUserId: str = Field(min_length=1, max_length=256)
 
 
+class VisibilityRequest(BaseModel):
+    expectedPlatformUserId: str = Field(min_length=1, max_length=256)
+    visibility: Literal["hidden", "visible", "closed"]
+
+
 app = FastAPI(title="Vitreum Browser Bridge", docs_url=None, redoc_url=None)
 _manager: VitreumBrowserViewerManager | None = None
 
@@ -1657,6 +1850,22 @@ def stop_viewer(
 ) -> dict[str, Any]:
     _authorize(x_vitreum_browser_bridge_secret)
     return _call(lambda: _manager_instance().stop(profile_id))
+
+
+@app.post("/v1/browser/{profile_id}/visibility")
+def viewer_visibility(
+    profile_id: str,
+    request: VisibilityRequest,
+    x_vitreum_browser_bridge_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    _authorize(x_vitreum_browser_bridge_secret)
+    return _call(
+        lambda: _manager_instance().set_visibility(
+            profile_id,
+            request.expectedPlatformUserId,
+            request.visibility,
+        )
+    )
 
 
 @app.post("/v1/browser/{profile_id}/disconnect")

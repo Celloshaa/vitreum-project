@@ -41,3 +41,40 @@ export function disconnectVitreumBrowser() {
     "Advanced Coaching could not be deactivated."
   );
 }
+
+export type VitreumBrowserVisibility = "hidden" | "visible" | "closed";
+
+const visibilityPath = "/api/social/vitreum-browser/viewer/visibility";
+
+export function setVitreumBrowserVisibility(visibility: VitreumBrowserVisibility) {
+  return requireData(
+    api.POST(visibilityPath, {
+      body: { visibility }
+    }),
+    "Instagram visibility state could not be updated."
+  );
+}
+
+export function notifyVitreumBrowserVisibility(visibility: "hidden" | "closed") {
+  const body = JSON.stringify({ visibility });
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      if (navigator.sendBeacon(visibilityPath, new Blob([body], { type: "application/json" }))) {
+        return;
+      }
+    }
+  } catch {
+    // Fall through to a keepalive request.
+  }
+  try {
+    void fetch(visibilityPath, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: true
+    }).catch(() => {});
+  } catch {
+    // The page is already closing.
+  }
+}

@@ -40,6 +40,17 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
 
     internal string? DisconnectExpectedPlatformUserId { get; private set; }
 
+    internal int VisibilityCalls { get; private set; }
+
+    internal string? VisibilityProfileId { get; private set; }
+
+    internal string? VisibilityExpectedPlatformUserId { get; private set; }
+
+    internal string? VisibilityValue { get; private set; }
+
+    internal VitreumBrowserBridgeStatus VisibilityResult { get; set; } =
+        new("challenge_required", true, true, null);
+
     internal VitreumBrowserBridgeStatus Current { get; set; } =
         new("not_started", false, false, null);
 
@@ -86,6 +97,20 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
         DisconnectCalls++;
         DisconnectExpectedPlatformUserId = expectedPlatformUserId;
         Current = new("not_started", false, true, ExpectedUsername);
+        return Task.FromResult(Current);
+    }
+
+    public Task<VitreumBrowserBridgeStatus> SetVisibilityAsync(
+        string profileId,
+        string expectedPlatformUserId,
+        string visibility,
+        CancellationToken cancellationToken = default)
+    {
+        VisibilityCalls++;
+        VisibilityProfileId = profileId;
+        VisibilityExpectedPlatformUserId = expectedPlatformUserId;
+        VisibilityValue = visibility;
+        Current = VisibilityResult;
         return Task.FromResult(Current);
     }
 }
@@ -193,6 +218,46 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
             () => browser.DisconnectAsync(principal, cancellationToken));
 
         Assert.Equal("social.vitreum_browser_official_required", exception.Code);
+    }
+
+    [Fact]
+    public async Task VisibilityUsesBoundOfficialIdentityAndReturnsBridgeStatus()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedPrincipalAsync(
+            "vitreum_expected",
+            cancellationToken);
+        var browser = GetRequiredService<IVitreumBrowserService>();
+        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
+            GetRequiredService<IVitreumBrowserBridge>());
+        await browser.StartAsync(principal, 390, 844, cancellationToken);
+        bridge.VisibilityResult = new("challenge_required", true, true, "vitreum_expected");
+
+        var status = await browser.SetVisibilityAsync(principal, "hidden", cancellationToken);
+
+        Assert.Equal(1, bridge.VisibilityCalls);
+        Assert.Equal($"tenant-{principal.TenantId:N}", bridge.VisibilityProfileId);
+        Assert.Equal(bridge.ExpectedPlatformUserId, bridge.VisibilityExpectedPlatformUserId);
+        Assert.Equal("hidden", bridge.VisibilityValue);
+        Assert.Equal("challenge_required", status.State);
+        Assert.True(status.ViewerActive);
+    }
+
+    [Fact]
+    public async Task VisibilityRequiresHealthyOfficialInstagramBinding()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        var browser = GetRequiredService<IVitreumBrowserService>();
+        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
+            GetRequiredService<IVitreumBrowserBridge>());
+
+        var exception = await Assert.ThrowsAsync<BusinessException>(
+            () => browser.SetVisibilityAsync(principal, "visible", cancellationToken));
+
+        Assert.Equal("social.vitreum_browser_official_required", exception.Code);
+        Assert.Equal(0, bridge.VisibilityCalls);
     }
 
     [Fact]

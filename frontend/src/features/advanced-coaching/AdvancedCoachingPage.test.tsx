@@ -28,7 +28,14 @@ const mocks = vi.hoisted(() => ({
     isError: false,
     isSuccess: false,
     error: null as unknown
-  }
+  },
+  visibility: {
+    mutateAsync: vi.fn(),
+    isPending: false,
+    isError: false,
+    error: null as unknown
+  },
+  notifyVisibility: vi.fn()
 }));
 
 vi.mock("@/api/queries", () => ({
@@ -41,7 +48,12 @@ vi.mock("@/api/queries", () => ({
   useStartVitreumBrowser: () => mocks.start,
   useStopVitreumBrowser: () => mocks.stop,
   useDisconnectVitreumBrowser: () => mocks.disconnect,
+  useSetVitreumBrowserVisibility: () => mocks.visibility,
   useLogout: () => ({ isPending: false, mutateAsync: vi.fn() })
+}));
+
+vi.mock("@/api/vitreumBrowser", () => ({
+  notifyVitreumBrowserVisibility: mocks.notifyVisibility
 }));
 
 function renderPage() {
@@ -83,21 +95,40 @@ function sendProjectionMessage(
   });
 }
 
-async function expectProjectionErrorAfterBackendConfirmation() {
+function setDocumentVisibility(value: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    get: () => value
+  });
+}
+
+async function expectRecoveryLoadingAfterProjectionError() {
   setUpActiveProjection();
   renderPage();
   const frame = screen.getByTitle("Instagram sign-in") as HTMLIFrameElement;
+  sendProjectionMessage(frame, "ready");
+  expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
   sendProjectionMessage(frame, "error");
   await waitFor(() => {
-    expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
+    expect(mocks.viewer.refetch).toHaveBeenCalledTimes(1);
   });
+  expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
 }
+
+const originalVisibilityState = Object.getOwnPropertyDescriptor(document, "visibilityState");
 
 describe("AdvancedCoachingPage", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
     vi.restoreAllMocks();
+    if (originalVisibilityState) {
+      Object.defineProperty(document, "visibilityState", originalVisibilityState);
+    } else {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
   });
 
   beforeEach(() => {
@@ -117,6 +148,15 @@ describe("AdvancedCoachingPage", () => {
     mocks.disconnect.isError = false;
     mocks.disconnect.isSuccess = false;
     mocks.disconnect.error = null;
+    mocks.visibility.mutateAsync.mockReset();
+    mocks.visibility.mutateAsync.mockResolvedValue({
+      state: "reauth_required",
+      viewerActive: true,
+      profileStored: true,
+      projectionPath: testProjectionPath
+    });
+    mocks.notifyVisibility.mockReset();
+    setDocumentVisibility("visible");
     vi.clearAllMocks();
   });
 
@@ -207,7 +247,7 @@ describe("AdvancedCoachingPage", () => {
     sendProjectionMessage(frame, "ready");
     expect(loadingIndicator()).not.toBeInTheDocument();
     sendProjectionMessage(frame, "loading");
-    expect(loadingIndicator()).not.toBeInTheDocument();
+    expect(loadingIndicator()).toBeInTheDocument();
   });
 
   it("keeps the full-height projected page clean with the Vitreum footer appended after it", () => {
@@ -228,11 +268,8 @@ describe("AdvancedCoachingPage", () => {
     expect(frame.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("confirms a viewer failure with backend status before showing the error in flow", async () => {
-    await expectProjectionErrorAfterBackendConfirmation();
-    expect(mocks.viewer.refetch).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+  it("recovers a transient viewer failure with loading instead of a dead-end error", async () => {
+    await expectRecoveryLoadingAfterProjectionError();
     expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
@@ -256,9 +293,67 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
   });
 
-  it("shows the projection error when the authoritative status check fails", async () => {
+  it("keeps loading for recovery even when the authoritative status check fails", async () => {
     mocks.viewer.refetch.mockRejectedValue(new Error("unavailable"));
-    await expectProjectionErrorAfterBackendConfirmation();
+    await expectRecoveryLoadingAfterProjectionError();
+  });
+
+  it("notifies hidden visibility while active and restores the same live projection when visible", async () => {
+    setUpActiveProjection("challenge_required");
+    renderPage();
+
+    setDocumentVisibility("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(mocks.notifyVisibility).toHaveBeenCalledWith("hidden");
+    expect(mocks.viewer.refetch).not.toHaveBeenCalled();
+
+    setDocumentVisibility("visible");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => {
+      expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("visible");
+    });
+    expect(mocks.start.mutate).not.toHaveBeenCalled();
+    expect(screen.getByTitle("Instagram sign-in")).toHaveAttribute("src", testProjectionPath);
+  });
+
+  it("restarts the viewer automatically when returning to a tab whose temporary browser stopped", async () => {
+    setUpActiveProjection("reauth_required");
+    mocks.visibility.mutateAsync.mockResolvedValue({
+      state: "closed",
+      viewerActive: false,
+      profileStored: true,
+      projectionPath: null
+    });
+    renderPage();
+
+    setDocumentVisibility("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    setDocumentVisibility("visible");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() => {
+      expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("visible");
+      expect(mocks.start.mutate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("notifies closed when the page is left while a projection is active", () => {
+    setUpActiveProjection("challenge_required");
+    renderPage();
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+
+    expect(mocks.notifyVisibility).toHaveBeenCalledWith("closed");
   });
 
   it("keeps the closing projection visible when teardown reports a disconnect", () => {
@@ -322,13 +417,14 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.viewer.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it("fails visibly instead of showing a blank viewer when the projection lease is missing", () => {
+  it("keeps a loading state instead of a dead-end error when the projection path is missing", () => {
     setViewerData("viewer_active", true, null);
 
     renderPage();
 
-    expect(screen.getByText(/Instagram couldn’t open correctly/i)).toBeInTheDocument();
-    expect(screen.getByText(/Press Esc to return/i)).toBeInTheDocument();
+    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Press Esc to return/i)).not.toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /close/i })).not.toBeInTheDocument();
   });

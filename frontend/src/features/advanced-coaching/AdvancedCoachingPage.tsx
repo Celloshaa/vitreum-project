@@ -7,10 +7,12 @@ import {
   useDisconnectVitreumBrowser,
   useInstagramStatus,
   useSession,
+  useSetVitreumBrowserVisibility,
   useStartVitreumBrowser,
   useStopVitreumBrowser,
   useVitreumBrowserStatus
 } from "@/api/queries";
+import { notifyVitreumBrowserVisibility } from "@/api/vitreumBrowser";
 import { signedInInstagramGate } from "@/features/session/routeState";
 import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
@@ -26,7 +28,7 @@ import { SurfaceCard } from "@/shared/SurfaceCard";
 
 const projectionMessageSource = "vitreum-projection";
 
-type ProjectionPhase = "loading" | "ready" | "error";
+type ProjectionPhase = "loading" | "ready";
 
 function viewerMessage(state: string | null | undefined) {
   switch (state) {
@@ -72,6 +74,7 @@ export default function AdvancedCoachingPage() {
   const startViewer = useStartVitreumBrowser();
   const stopViewer = useStopVitreumBrowser();
   const disconnectViewer = useDisconnectVitreumBrowser();
+  const visibility = useSetVitreumBrowserVisibility();
 
   const viewerActive = Boolean(viewer.data?.viewerActive);
   const projectionPath = viewer.data?.projectionPath ?? null;
@@ -90,7 +93,13 @@ export default function AdvancedCoachingPage() {
   const errorCheckPath = useRef("");
   const stopViewerRef = useRef(stopViewer.mutate);
   const refetchViewerRef = useRef(viewer.refetch);
+  const startViewerRef = useRef(startViewer.mutate);
+  const visibilityRef = useRef(visibility.mutateAsync);
+  const viewerActiveRef = useRef(viewerActive);
+  const resumeHiddenRef = useRef<() => void>(() => {});
+  const hiddenWhileActiveRef = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [restoringViewer, setRestoringViewer] = useState(false);
   const [projectionStatus, setProjectionStatus] = useState<{
     path: string;
     phase: ProjectionPhase;
@@ -108,26 +117,116 @@ export default function AdvancedCoachingPage() {
   useEffect(() => {
     stopViewerRef.current = stopViewer.mutate;
     refetchViewerRef.current = viewer.refetch;
-  }, [stopViewer.mutate, viewer.refetch]);
+    startViewerRef.current = startViewer.mutate;
+    visibilityRef.current = visibility.mutateAsync;
+    viewerActiveRef.current = viewerActive;
+  }, [
+    stopViewer.mutate,
+    viewer.refetch,
+    startViewer.mutate,
+    visibility.mutateAsync,
+    viewerActive
+  ]);
+
+  useEffect(() => {
+    if (!restoringViewer) return;
+    if (viewerActive || startViewer.isError || startViewer.isSuccess) {
+      setRestoringViewer(false);
+    }
+  }, [restoringViewer, viewerActive, startViewer.isError, startViewer.isSuccess]);
+
+  useEffect(() => {
+    let disposed = false;
+    let resuming = false;
+
+    const resumeHiddenProjection = async () => {
+      if (
+        disposed ||
+        resuming ||
+        document.visibilityState !== "visible" ||
+        !hiddenWhileActiveRef.current
+      ) {
+        return;
+      }
+      resuming = true;
+      setRestoringViewer(true);
+      try {
+        const latest = await visibilityRef.current("visible");
+        if (disposed) return;
+        hiddenWhileActiveRef.current = false;
+        if (
+          !latest.viewerActive &&
+          latest.state !== "authenticated" &&
+          latest.state !== "wrong_account"
+        ) {
+          startViewerRef.current();
+          return;
+        }
+        setRestoringViewer(false);
+      } catch {
+        if (!disposed) {
+          hiddenWhileActiveRef.current = true;
+          setRestoringViewer(false);
+        }
+      } finally {
+        resuming = false;
+      }
+    };
+
+    resumeHiddenRef.current = () => {
+      void resumeHiddenProjection();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        if (viewerActiveRef.current) {
+          hiddenWhileActiveRef.current = true;
+          notifyVitreumBrowserVisibility("hidden");
+        }
+        return;
+      }
+      void resumeHiddenProjection();
+    };
+
+    const onPageHide = () => {
+      if (!viewerActiveRef.current) return;
+      hiddenWhileActiveRef.current = true;
+      notifyVitreumBrowserVisibility("closed");
+    };
+
+    const onPageShow = () => {
+      if (document.visibilityState === "visible") void resumeHiddenProjection();
+    };
+
+    const onOnline = () => {
+      void resumeHiddenProjection();
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("online", onOnline);
+
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("online", onOnline);
+    };
+  }, []);
 
   useEffect(() => {
     if (!viewerActive || !projectionPath) return;
-    let active = true;
 
     const confirmProjectionFailure = async () => {
       if (errorCheckPath.current === projectionPath) return;
       errorCheckPath.current = projectionPath;
       setProjectionStatus({ path: projectionPath, phase: "loading" });
       try {
-        const result = await refetchViewerRef.current();
-        if (!active) return;
-        const latest = result?.data;
-        if (!latest || !latest.viewerActive || latest.state === "authenticated") return;
-        setProjectionStatus({ path: projectionPath, phase: "error" });
+        await refetchViewerRef.current();
       } catch {
-        if (active) {
-          setProjectionStatus({ path: projectionPath, phase: "error" });
-        }
+        // Keep the loading screen; the viewer reconnects automatically.
       } finally {
         if (errorCheckPath.current === projectionPath) {
           errorCheckPath.current = "";
@@ -151,20 +250,16 @@ export default function AdvancedCoachingPage() {
         if (viewerStopping) return;
         void confirmProjectionFailure();
       } else if (data.type === "loading") {
-        setProjectionStatus(current =>
-          current.path === projectionPath && current.phase === "ready"
-            ? current
-            : { path: projectionPath, phase: "loading" }
-        );
+        setProjectionStatus({ path: projectionPath, phase: "loading" });
       } else if (data.type === "probe") {
         checkProjectionState();
+        if (document.visibilityState === "visible") resumeHiddenRef.current();
       } else if (data.type === "dismiss" && !stopViewer.isPending) {
         stopViewerRef.current();
       }
     };
     window.addEventListener("message", onMessage);
     return () => {
-      active = false;
       window.removeEventListener("message", onMessage);
     };
   }, [viewerActive, projectionPath, viewerStopping, stopViewer.isPending]);
@@ -220,7 +315,7 @@ export default function AdvancedCoachingPage() {
     );
   }
 
-  if (startViewer.isPending) {
+  if (restoringViewer || startViewer.isPending) {
     return (
       <FullPageLoading
         progressLabel="Loading Instagram"
@@ -230,7 +325,6 @@ export default function AdvancedCoachingPage() {
   }
 
   if (viewerActive) {
-    const showProjection = Boolean(projectionPath) && (projectionPhase !== "error" || viewerStopping);
     return (
       <div className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden bg-white">
         {closingViewer ? (
@@ -239,22 +333,15 @@ export default function AdvancedCoachingPage() {
             label="Finishing activation"
           />
         ) : null}
-        {showProjection ? (
+        {projectionPath ? (
           <iframe
             ref={iframeRef}
             className={`vitreum-projection-frame block h-dvh w-full shrink-0 border-0 bg-white${closingViewer ? " is-closing" : ""}`}
             referrerPolicy="no-referrer"
-            src={projectionPath ?? ""}
+            src={projectionPath}
             title="Instagram sign-in"
           />
-        ) : (
-          <div
-            className="flex min-h-dvh w-full shrink-0 items-center justify-center px-6 text-center text-sm leading-6 text-neutral-600"
-            role="alert"
-          >
-            Instagram couldn’t open correctly. Press Esc to return and try again.
-          </div>
-        )}
+        ) : null}
         {mutationError ? (
           <div className="mx-4 my-4 max-w-md rounded-2xl bg-danger px-4 py-2 text-center text-xs text-white shadow-lg sm:mx-auto">
             {getErrorMessage(
@@ -268,7 +355,7 @@ export default function AdvancedCoachingPage() {
             Secured by Vitreum
           </span>
         </footer>
-        {projectionPath && projectionPhase === "loading" ? (
+        {!projectionPath || projectionPhase === "loading" ? (
           <div
             aria-busy="true"
             aria-live="polite"

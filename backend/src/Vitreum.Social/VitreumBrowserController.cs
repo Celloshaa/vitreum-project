@@ -114,6 +114,43 @@ public sealed class VitreumBrowserController : AbpControllerBase
         return status;
     }
 
+    [HttpPost("visibility")]
+    [Consumes("application/json")]
+    public async Task<ActionResult<VitreumBrowserStatus>> Visibility(
+        [FromBody] VitreumBrowserVisibilityRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var principal = await ResolvePrincipalAsync(cancellationToken);
+        if (principal is null)
+        {
+            return Unauthorized();
+        }
+
+        if (request is null)
+        {
+            return BadRequest();
+        }
+
+        var visibility = request.Visibility?.Trim().ToLowerInvariant();
+        if (visibility is not ("hidden" or "visible" or "closed"))
+        {
+            return BadRequest();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        var sessionId = VitreumRequestSession.ReadSessionId(Request)!.Value;
+        if (visibility != "visible" && !_projectionLease.CanStop(principal.Value, sessionId))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+        var status = await _browser.SetVisibilityAsync(principal.Value, visibility, cancellationToken);
+        if (!status.ViewerActive)
+        {
+            _projectionLease.Revoke(principal.Value, sessionId);
+        }
+        return status;
+    }
+
     [HttpGet("projection-access")]
     [ApiExplorerSettings(IgnoreApi = true)]
     public async Task<IActionResult> AuthorizeProjection(CancellationToken cancellationToken)

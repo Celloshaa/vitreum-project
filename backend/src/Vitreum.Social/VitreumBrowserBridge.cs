@@ -109,6 +109,12 @@ internal interface IVitreumBrowserBridge
         string profileId,
         string expectedPlatformUserId,
         CancellationToken cancellationToken = default);
+
+    Task<VitreumBrowserBridgeStatus> SetVisibilityAsync(
+        string profileId,
+        string expectedPlatformUserId,
+        string visibility,
+        CancellationToken cancellationToken = default);
 }
 
 internal sealed class HttpVitreumBrowserBridge : IVitreumBrowserBridge
@@ -176,6 +182,21 @@ internal sealed class HttpVitreumBrowserBridge : IVitreumBrowserBridge
             $"v1/browser/{Uri.EscapeDataString(profileId)}/disconnect");
         request.Content = JsonContent.Create(
             new VitreumBrowserBridgeDisconnect(expectedPlatformUserId),
+            options: JsonOptions);
+        return SendStatusAsync(request, cancellationToken);
+    }
+
+    public Task<VitreumBrowserBridgeStatus> SetVisibilityAsync(
+        string profileId,
+        string expectedPlatformUserId,
+        string visibility,
+        CancellationToken cancellationToken = default)
+    {
+        var request = CreateRequest(
+            HttpMethod.Post,
+            $"v1/browser/{Uri.EscapeDataString(profileId)}/visibility");
+        request.Content = JsonContent.Create(
+            new VitreumBrowserBridgeVisibility(expectedPlatformUserId, visibility),
             options: JsonOptions);
         return SendStatusAsync(request, cancellationToken);
     }
