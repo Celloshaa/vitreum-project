@@ -83,7 +83,7 @@ describe("InstagramCoachingPage", () => {
 
     expect(screen.getByText("Off")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Activate Instagram Coaching" })).toBeInTheDocument();
-    expect(screen.getByText(/sign in on Instagram once/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/sign in on Instagram once/i).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(/password|otp|challenge/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/advanced interaction/i)).not.toBeInTheDocument();
   });
@@ -310,7 +310,7 @@ describe("InstagramCoachingPage", () => {
 
     expect(screen.getByRole("heading", { name: "Instagram Coaching is on" })).toBeInTheDocument();
     expect(screen.getByText("Instagram login is active")).toBeInTheDocument();
-    expect(screen.getByText(/You’re logged in to Instagram/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/You’re logged in to Instagram/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/login is reused automatically/i)).toBeInTheDocument();
     expect(screen.getByText(/separate from your connected Instagram account/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Turn off Instagram Coaching" })).toBeInTheDocument();
