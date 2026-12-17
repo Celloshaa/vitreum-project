@@ -534,6 +534,14 @@ public readonly record struct InstagramProviderActivatedAutomationKindValue(stri
     public static readonly InstagramProviderActivatedAutomationKindValue Workflow = new("workflow");
 }
 
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderActivatedAutomationTimezoneSourceValue>))]
+public readonly record struct InstagramProviderActivatedAutomationTimezoneSourceValue(string Value) : IInstagramProviderOpenValue<InstagramProviderActivatedAutomationTimezoneSourceValue>
+{
+    public static InstagramProviderActivatedAutomationTimezoneSourceValue From(string value) => new(value);
+    public static readonly InstagramProviderActivatedAutomationTimezoneSourceValue AdAccount = new("ad_account");
+    public static readonly InstagramProviderActivatedAutomationTimezoneSourceValue DefaultUtc = new("default_utc");
+}
+
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAdBoostJobErrorsItemDetailsCreatedObjectsItemCleanupValue>))]
 public readonly record struct InstagramProviderAdBoostJobErrorsItemDetailsCreatedObjectsItemCleanupValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAdBoostJobErrorsItemDetailsCreatedObjectsItemCleanupValue>
 {
@@ -1150,22 +1158,22 @@ public readonly record struct InstagramProviderAutomationRunOutputWorkflowWaitin
     public static readonly InstagramProviderAutomationRunOutputWorkflowWaitingForKindValue Reply = new("reply");
 }
 
-[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplate7D7D3768GoalValue>))]
-public readonly record struct InstagramProviderAutomationTemplate7D7D3768GoalValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTemplate7D7D3768GoalValue>
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplate1067EBDCGoalValue>))]
+public readonly record struct InstagramProviderAutomationTemplate1067EBDCGoalValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTemplate1067EBDCGoalValue>
 {
-    public static InstagramProviderAutomationTemplate7D7D3768GoalValue From(string value) => new(value);
-    public static readonly InstagramProviderAutomationTemplate7D7D3768GoalValue Protect = new("protect");
-    public static readonly InstagramProviderAutomationTemplate7D7D3768GoalValue Scale = new("scale");
-    public static readonly InstagramProviderAutomationTemplate7D7D3768GoalValue Schedule = new("schedule");
-    public static readonly InstagramProviderAutomationTemplate7D7D3768GoalValue Alert = new("alert");
+    public static InstagramProviderAutomationTemplate1067EBDCGoalValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationTemplate1067EBDCGoalValue Protect = new("protect");
+    public static readonly InstagramProviderAutomationTemplate1067EBDCGoalValue Scale = new("scale");
+    public static readonly InstagramProviderAutomationTemplate1067EBDCGoalValue Schedule = new("schedule");
+    public static readonly InstagramProviderAutomationTemplate1067EBDCGoalValue Alert = new("alert");
 }
 
-[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue>))]
-public readonly record struct InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue>
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplate1067EBDCPublisherTypeValue>))]
+public readonly record struct InstagramProviderAutomationTemplate1067EBDCPublisherTypeValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTemplate1067EBDCPublisherTypeValue>
 {
-    public static InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue From(string value) => new(value);
-    public static readonly InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue Team = new("team");
-    public static readonly InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue Zernio = new("zernio");
+    public static InstagramProviderAutomationTemplate1067EBDCPublisherTypeValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationTemplate1067EBDCPublisherTypeValue Team = new("team");
+    public static readonly InstagramProviderAutomationTemplate1067EBDCPublisherTypeValue Zernio = new("zernio");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTemplateSummaryGoalValue>))]
@@ -1184,6 +1192,14 @@ public readonly record struct InstagramProviderAutomationTemplateSummaryPublishe
     public static InstagramProviderAutomationTemplateSummaryPublisherTypeValue From(string value) => new(value);
     public static readonly InstagramProviderAutomationTemplateSummaryPublisherTypeValue Team = new("team");
     public static readonly InstagramProviderAutomationTemplateSummaryPublisherTypeValue Zernio = new("zernio");
+}
+
+[JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTimezoneSourceValue>))]
+public readonly record struct InstagramProviderAutomationTimezoneSourceValue(string Value) : IInstagramProviderOpenValue<InstagramProviderAutomationTimezoneSourceValue>
+{
+    public static InstagramProviderAutomationTimezoneSourceValue From(string value) => new(value);
+    public static readonly InstagramProviderAutomationTimezoneSourceValue AdAccount = new("ad_account");
+    public static readonly InstagramProviderAutomationTimezoneSourceValue DefaultUtc = new("default_utc");
 }
 
 [JsonConverter(typeof(InstagramProviderOpenEnumConverter<InstagramProviderAutomationTriggerFieldOption1EntryItemValue>))]
@@ -7679,6 +7695,60 @@ public sealed class InstagramProviderActivatedAutomation : InstagramProviderObje
     [JsonRequired]
     public string UpdatedAt { get; init; } = default!;
 
+    [JsonPropertyName("trigger")]
+    [JsonRequired]
+    public InstagramProviderActivatedAutomationTrigger Trigger { get; init; } = default!;
+
+    [JsonPropertyName("orTriggers")]
+    public List<InstagramProviderActivatedAutomationOrTriggersItem>? OrTriggers { get; init; }
+
+    [JsonPropertyName("subjects")]
+    public InstagramProviderActivatedAutomationSubjects? Subjects { get; init; }
+
+    [JsonPropertyName("conditions")]
+    public InstagramProviderActivatedAutomationConditions? Conditions { get; init; }
+
+    [JsonPropertyName("filter")]
+    public Dictionary<string, JsonElement>? Filter { get; init; }
+
+    [JsonPropertyName("alert")]
+    public InstagramProviderActivatedAutomationAlert? Alert { get; init; }
+
+    [JsonPropertyName("steps")]
+    public List<InstagramProviderActivatedAutomationStepsItem>? Steps { get; init; }
+
+    [JsonPropertyName("limits")]
+    public InstagramProviderActivatedAutomationLimits? Limits { get; init; }
+
+    [JsonPropertyName("graph")]
+    public InstagramProviderActivatedAutomationGraph? Graph { get; init; }
+
+    [JsonPropertyName("platform")]
+    public string? Platform { get; init; }
+
+    [JsonPropertyName("timezone")]
+    public string? Timezone { get; init; }
+
+    [JsonPropertyName("timezoneSource")]
+    public InstagramProviderActivatedAutomationTimezoneSourceValue? TimezoneSource { get; init; }
+
+    [JsonPropertyName("enrollments")]
+    public InstagramProviderActivatedAutomationEnrollments? Enrollments { get; init; }
+
+    [JsonPropertyName("stats")]
+    public InstagramProviderActivatedAutomationStats? Stats { get; init; }
+
+    [JsonPropertyName("readOnly")]
+    public bool? ReadOnly { get; init; }
+
+    [JsonPropertyName("lastCheckAt")]
+    [JsonRequired]
+    public string? LastCheckAt { get; init; }
+
+    [JsonPropertyName("nextCheckAt")]
+    [JsonRequired]
+    public string? NextCheckAt { get; init; }
+
     [JsonPropertyName("description")]
     public string? Description { get; init; }
 
@@ -7705,6 +7775,49 @@ public sealed class InstagramProviderActivatedAutomation : InstagramProviderObje
 
     [JsonPropertyName("rewind")]
     public InstagramProviderActivatedAutomationRewind? Rewind { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationAlert : InstagramProviderObject
+{
+    [JsonPropertyName("confirmChecks")]
+    public decimal? ConfirmChecks { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderActivatedAutomationAlertHold? Hold { get; init; }
+
+    [JsonPropertyName("critical")]
+    public InstagramProviderActivatedAutomationAlertCritical? Critical { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationAlertCritical : InstagramProviderObject
+{
+    [JsonPropertyName("all")]
+    public List<JsonElement>? All { get; init; }
+
+    [JsonPropertyName("any")]
+    public List<JsonElement>? Any { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationAlertHold : InstagramProviderObject
+{
+    [JsonPropertyName("all")]
+    public List<JsonElement>? All { get; init; }
+
+    [JsonPropertyName("any")]
+    public List<JsonElement>? Any { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationConditions : InstagramProviderObject
+{
+    [JsonPropertyName("all")]
+    public List<JsonElement>? All { get; init; }
+
+    [JsonPropertyName("any")]
+    public List<JsonElement>? Any { get; init; }
 
 }
 
@@ -7736,6 +7849,88 @@ public sealed class InstagramProviderActivatedAutomationContactGate : InstagramP
     [JsonPropertyName("message")]
     [JsonRequired]
     public string Message { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderActivatedAutomationEnrollments : InstagramProviderObject
+{
+    [JsonPropertyName("total")]
+    [JsonRequired]
+    public decimal Total { get; init; }
+
+    [JsonPropertyName("completed")]
+    [JsonRequired]
+    public decimal Completed { get; init; }
+
+    [JsonPropertyName("exited")]
+    [JsonRequired]
+    public decimal Exited { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationGraph : InstagramProviderObject
+{
+    [JsonPropertyName("nodes")]
+    [JsonRequired]
+    public List<InstagramProviderActivatedAutomationGraphNodesItem> Nodes { get; init; } = default!;
+
+    [JsonPropertyName("edges")]
+    [JsonRequired]
+    public List<InstagramProviderActivatedAutomationGraphEdgesItem> Edges { get; init; } = default!;
+
+    [JsonPropertyName("entryNodeId")]
+    public string? EntryNodeId { get; init; }
+
+    [JsonPropertyName("entry")]
+    public List<string>? Entry { get; init; }
+
+    [JsonPropertyName("triggers")]
+    public List<InstagramProviderActivatedAutomationGraphTriggersItem>? Triggers { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationGraphEdgesItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("source")]
+    [JsonRequired]
+    public string Source { get; init; } = default!;
+
+    [JsonPropertyName("target")]
+    [JsonRequired]
+    public string Target { get; init; } = default!;
+
+    [JsonPropertyName("sourceHandle")]
+    public string? SourceHandle { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationGraphNodesItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("config")]
+    public Dictionary<string, JsonElement>? Config { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationGraphTriggersItem : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("config")]
+    [JsonRequired]
+    public Dictionary<string, JsonElement> Config { get; init; } = default!;
 
 }
 
@@ -7771,6 +7966,55 @@ public sealed class InstagramProviderActivatedAutomationKeywordMissesSamplesItem
 
 }
 
+public sealed class InstagramProviderActivatedAutomationLimits : InstagramProviderObject
+{
+    [JsonPropertyName("cooldown")]
+    public string? Cooldown { get; init; }
+
+    [JsonPropertyName("maxChangesPerDay")]
+    public decimal? MaxChangesPerDay { get; init; }
+
+    [JsonPropertyName("maxChangesPerObject")]
+    public decimal? MaxChangesPerObject { get; init; }
+
+    [JsonPropertyName("stopOn")]
+    public List<string>? StopOn { get; init; }
+
+    [JsonPropertyName("repeat")]
+    public InstagramProviderActivatedAutomationLimitsRepeat? Repeat { get; init; }
+
+    [JsonPropertyName("sameTextDedupeHours")]
+    public decimal? SameTextDedupeHours { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationLimitsRepeat : InstagramProviderObject
+{
+    [JsonPropertyName("mode")]
+    [JsonRequired]
+    public string Mode { get; init; } = default!;
+
+    [JsonPropertyName("cooldownHours")]
+    public decimal? CooldownHours { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationOrTriggersItem : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("filter")]
+    [JsonRequired]
+    public Dictionary<string, JsonElement> Filter { get; init; } = default!;
+
+    [JsonPropertyName("entry")]
+    [JsonRequired]
+    public List<string> Entry { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderActivatedAutomationRewind : InstagramProviderObject
 {
     [JsonPropertyName("jobId")]
@@ -7799,6 +8043,146 @@ public sealed class InstagramProviderActivatedAutomationRunCounts : InstagramPro
 
 }
 
+public sealed class InstagramProviderActivatedAutomationStats : InstagramProviderObject
+{
+    [JsonPropertyName("triggered")]
+    public decimal? Triggered { get; init; }
+
+    [JsonPropertyName("dmsSent")]
+    public decimal? DmsSent { get; init; }
+
+    [JsonPropertyName("dmsFailed")]
+    public decimal? DmsFailed { get; init; }
+
+    [JsonPropertyName("uniqueContacts")]
+    public decimal? UniqueContacts { get; init; }
+
+    [JsonPropertyName("trackedSends")]
+    public decimal? TrackedSends { get; init; }
+
+    [JsonPropertyName("linkClicks")]
+    public decimal? LinkClicks { get; init; }
+
+    [JsonPropertyName("uniqueClicks")]
+    public decimal? UniqueClicks { get; init; }
+
+    [JsonPropertyName("delivered")]
+    public decimal? Delivered { get; init; }
+
+    [JsonPropertyName("read")]
+    public decimal? Read { get; init; }
+
+    [JsonPropertyName("audienceSkipped")]
+    public decimal? AudienceSkipped { get; init; }
+
+    [JsonPropertyName("followGateSent")]
+    public decimal? FollowGateSent { get; init; }
+
+    [JsonPropertyName("followGatePassed")]
+    public decimal? FollowGatePassed { get; init; }
+
+    [JsonPropertyName("followGateFailed")]
+    public decimal? FollowGateFailed { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationStepsItem : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("after")]
+    public string? After { get; init; }
+
+    [JsonPropertyName("message")]
+    public Dictionary<string, JsonElement>? Message { get; init; }
+
+    [JsonPropertyName("template")]
+    public Dictionary<string, JsonElement>? Template { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationSubjects : InstagramProviderObject
+{
+    [JsonPropertyName("each")]
+    [JsonRequired]
+    public string Each { get; init; } = default!;
+
+    [JsonPropertyName("adAccounts")]
+    public List<InstagramProviderActivatedAutomationSubjectsAdAccountsItem>? AdAccounts { get; init; }
+
+    [JsonPropertyName("campaignIds")]
+    public List<string>? CampaignIds { get; init; }
+
+    [JsonPropertyName("filters")]
+    public List<InstagramProviderActivatedAutomationSubjectsFiltersItem>? Filters { get; init; }
+
+    [JsonPropertyName("groups")]
+    public List<InstagramProviderActivatedAutomationSubjectsGroupsItem>? Groups { get; init; }
+
+    [JsonPropertyName("profileId")]
+    public string? ProfileId { get; init; }
+
+    [JsonPropertyName("accountIds")]
+    public List<string>? AccountIds { get; init; }
+
+    [JsonPropertyName("publishedWithin")]
+    public string? PublishedWithin { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationSubjectsAdAccountsItem : InstagramProviderObject
+{
+    [JsonPropertyName("accountId")]
+    [JsonRequired]
+    public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("adAccountId")]
+    [JsonRequired]
+    public string AdAccountId { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderActivatedAutomationSubjectsFiltersItem : InstagramProviderObject
+{
+    [JsonPropertyName("field")]
+    [JsonRequired]
+    public string Field { get; init; } = default!;
+
+    [JsonPropertyName("op")]
+    [JsonRequired]
+    public string Op { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderActivatedAutomationSubjectsGroupsItem : InstagramProviderObject
+{
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("filters")]
+    [JsonRequired]
+    public List<InstagramProviderActivatedAutomationSubjectsGroupsItemFiltersItem> Filters { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderActivatedAutomationSubjectsGroupsItemFiltersItem : InstagramProviderObject
+{
+    [JsonPropertyName("field")]
+    [JsonRequired]
+    public string Field { get; init; } = default!;
+
+    [JsonPropertyName("op")]
+    [JsonRequired]
+    public string Op { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderActivatedAutomationTemplate : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -7816,6 +8200,79 @@ public sealed class InstagramProviderActivatedAutomationTemplate : InstagramProv
     [JsonPropertyName("latestVersion")]
     [JsonRequired]
     public decimal? LatestVersion { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationTrigger : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    public string? Type { get; init; }
+
+    [JsonPropertyName("profileId")]
+    public string? ProfileId { get; init; }
+
+    [JsonPropertyName("accountId")]
+    public string? AccountId { get; init; }
+
+    [JsonPropertyName("accountIds")]
+    public List<string>? AccountIds { get; init; }
+
+    [JsonPropertyName("filter")]
+    public Dictionary<string, JsonElement>? Filter { get; init; }
+
+    [JsonPropertyName("every")]
+    public string? Every { get; init; }
+
+    [JsonPropertyName("times")]
+    public List<InstagramProviderActivatedAutomationTriggerTimesItem>? Times { get; init; }
+
+    [JsonPropertyName("startsAt")]
+    public string? StartsAt { get; init; }
+
+    [JsonPropertyName("endsAt")]
+    public string? EndsAt { get; init; }
+
+    [JsonPropertyName("quietHours")]
+    public InstagramProviderActivatedAutomationTriggerQuietHours? QuietHours { get; init; }
+
+    [JsonPropertyName("platformPostId")]
+    public string? PlatformPostId { get; init; }
+
+    [JsonPropertyName("targetType")]
+    public string? TargetType { get; init; }
+
+    [JsonPropertyName("postId")]
+    public string? PostId { get; init; }
+
+    [JsonPropertyName("postTitle")]
+    public string? PostTitle { get; init; }
+
+    [JsonPropertyName("entry")]
+    public List<string>? Entry { get; init; }
+
+}
+
+public sealed class InstagramProviderActivatedAutomationTriggerQuietHours : InstagramProviderObject
+{
+    [JsonPropertyName("from")]
+    [JsonRequired]
+    public string FromValue { get; init; } = default!;
+
+    [JsonPropertyName("to")]
+    [JsonRequired]
+    public string To { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderActivatedAutomationTriggerTimesItem : InstagramProviderObject
+{
+    [JsonPropertyName("days")]
+    [JsonRequired]
+    public List<string> Days { get; init; } = default!;
+
+    [JsonPropertyName("at")]
+    [JsonRequired]
+    public string At { get; init; } = default!;
 
 }
 
@@ -8966,6 +9423,60 @@ public sealed class InstagramProviderAutomation : InstagramProviderObject
     [JsonRequired]
     public string UpdatedAt { get; init; } = default!;
 
+    [JsonPropertyName("trigger")]
+    [JsonRequired]
+    public InstagramProviderAutomationTrigger Trigger { get; init; } = default!;
+
+    [JsonPropertyName("orTriggers")]
+    public List<InstagramProviderAutomationOrTriggersItem>? OrTriggers { get; init; }
+
+    [JsonPropertyName("subjects")]
+    public InstagramProviderAutomationSubjects? Subjects { get; init; }
+
+    [JsonPropertyName("conditions")]
+    public InstagramProviderAutomationConditions? Conditions { get; init; }
+
+    [JsonPropertyName("filter")]
+    public Dictionary<string, JsonElement>? Filter { get; init; }
+
+    [JsonPropertyName("alert")]
+    public InstagramProviderAutomationAlert? Alert { get; init; }
+
+    [JsonPropertyName("steps")]
+    public List<InstagramProviderAutomationStepsItem>? Steps { get; init; }
+
+    [JsonPropertyName("limits")]
+    public InstagramProviderAutomationLimits? Limits { get; init; }
+
+    [JsonPropertyName("graph")]
+    public InstagramProviderAutomationGraph? Graph { get; init; }
+
+    [JsonPropertyName("platform")]
+    public string? Platform { get; init; }
+
+    [JsonPropertyName("timezone")]
+    public string? Timezone { get; init; }
+
+    [JsonPropertyName("timezoneSource")]
+    public InstagramProviderAutomationTimezoneSourceValue? TimezoneSource { get; init; }
+
+    [JsonPropertyName("enrollments")]
+    public InstagramProviderAutomationEnrollments? Enrollments { get; init; }
+
+    [JsonPropertyName("stats")]
+    public InstagramProviderAutomationStats? Stats { get; init; }
+
+    [JsonPropertyName("readOnly")]
+    public bool? ReadOnly { get; init; }
+
+    [JsonPropertyName("lastCheckAt")]
+    [JsonRequired]
+    public string? LastCheckAt { get; init; }
+
+    [JsonPropertyName("nextCheckAt")]
+    [JsonRequired]
+    public string? NextCheckAt { get; init; }
+
     [JsonPropertyName("description")]
     public string? Description { get; init; }
 
@@ -8989,6 +9500,39 @@ public sealed class InstagramProviderAutomation : InstagramProviderObject
 
     [JsonPropertyName("warnings")]
     public List<string>? Warnings { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationAlert : InstagramProviderObject
+{
+    [JsonPropertyName("confirmChecks")]
+    public decimal? ConfirmChecks { get; init; }
+
+    [JsonPropertyName("hold")]
+    public InstagramProviderAutomationAlertHold? Hold { get; init; }
+
+    [JsonPropertyName("critical")]
+    public InstagramProviderAutomationAlertCritical? Critical { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationAlertCritical : InstagramProviderObject
+{
+    [JsonPropertyName("all")]
+    public List<JsonElement>? All { get; init; }
+
+    [JsonPropertyName("any")]
+    public List<JsonElement>? Any { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationAlertHold : InstagramProviderObject
+{
+    [JsonPropertyName("all")]
+    public List<JsonElement>? All { get; init; }
+
+    [JsonPropertyName("any")]
+    public List<JsonElement>? Any { get; init; }
 
 }
 
@@ -9098,6 +9642,16 @@ public sealed class InstagramProviderAutomationCatalog : InstagramProviderObject
 
 }
 
+public sealed class InstagramProviderAutomationConditions : InstagramProviderObject
+{
+    [JsonPropertyName("all")]
+    public List<JsonElement>? All { get; init; }
+
+    [JsonPropertyName("any")]
+    public List<JsonElement>? Any { get; init; }
+
+}
+
 public sealed class InstagramProviderAutomationContactDestinationsItem : InstagramProviderObject
 {
     [JsonPropertyName("accountId")]
@@ -9162,6 +9716,61 @@ public sealed class InstagramProviderAutomationDryRunSample : InstagramProviderO
     [JsonPropertyName("description")]
     [JsonRequired]
     public string Description { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationEnrollments : InstagramProviderObject
+{
+    [JsonPropertyName("total")]
+    [JsonRequired]
+    public decimal Total { get; init; }
+
+    [JsonPropertyName("completed")]
+    [JsonRequired]
+    public decimal Completed { get; init; }
+
+    [JsonPropertyName("exited")]
+    [JsonRequired]
+    public decimal Exited { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationGraph : InstagramProviderObject
+{
+    [JsonPropertyName("nodes")]
+    [JsonRequired]
+    public List<InstagramProviderAutomationGraphNodesItem> Nodes { get; init; } = default!;
+
+    [JsonPropertyName("edges")]
+    [JsonRequired]
+    public List<InstagramProviderAutomationGraphEdgesItem> Edges { get; init; } = default!;
+
+    [JsonPropertyName("entryNodeId")]
+    public string? EntryNodeId { get; init; }
+
+    [JsonPropertyName("entry")]
+    public List<string>? Entry { get; init; }
+
+    [JsonPropertyName("triggers")]
+    public List<InstagramProviderAutomationGraphTriggersItem>? Triggers { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationGraphEdgesItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("source")]
+    [JsonRequired]
+    public string Source { get; init; } = default!;
+
+    [JsonPropertyName("target")]
+    [JsonRequired]
+    public string Target { get; init; } = default!;
+
+    [JsonPropertyName("sourceHandle")]
+    public string? SourceHandle { get; init; }
 
 }
 
@@ -9693,6 +10302,33 @@ public sealed class InstagramProviderAutomationGraphFieldOption1NodesItemUnionOp
 
 }
 
+public sealed class InstagramProviderAutomationGraphNodesItem : InstagramProviderObject
+{
+    [JsonPropertyName("id")]
+    [JsonRequired]
+    public string Id { get; init; } = default!;
+
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("config")]
+    public Dictionary<string, JsonElement>? Config { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationGraphTriggersItem : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("config")]
+    [JsonRequired]
+    public Dictionary<string, JsonElement> Config { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderAutomationKeywordMisses : InstagramProviderObject
 {
     [JsonPropertyName("total")]
@@ -9722,6 +10358,39 @@ public sealed class InstagramProviderAutomationKeywordMissesSamplesItem : Instag
 
     [JsonPropertyName("at")]
     public string? At { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationLimits : InstagramProviderObject
+{
+    [JsonPropertyName("cooldown")]
+    public string? Cooldown { get; init; }
+
+    [JsonPropertyName("maxChangesPerDay")]
+    public decimal? MaxChangesPerDay { get; init; }
+
+    [JsonPropertyName("maxChangesPerObject")]
+    public decimal? MaxChangesPerObject { get; init; }
+
+    [JsonPropertyName("stopOn")]
+    public List<string>? StopOn { get; init; }
+
+    [JsonPropertyName("repeat")]
+    public InstagramProviderAutomationLimitsRepeat? Repeat { get; init; }
+
+    [JsonPropertyName("sameTextDedupeHours")]
+    public decimal? SameTextDedupeHours { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationLimitsRepeat : InstagramProviderObject
+{
+    [JsonPropertyName("mode")]
+    [JsonRequired]
+    public string Mode { get; init; } = default!;
+
+    [JsonPropertyName("cooldownHours")]
+    public decimal? CooldownHours { get; init; }
 
 }
 
@@ -9780,6 +10449,22 @@ public sealed class InstagramProviderAutomationOrTriggersFieldOption1ItemFilterR
 
     [JsonPropertyName("typoTolerance")]
     public bool? TypoTolerance { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationOrTriggersItem : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("filter")]
+    [JsonRequired]
+    public Dictionary<string, JsonElement> Filter { get; init; } = default!;
+
+    [JsonPropertyName("entry")]
+    [JsonRequired]
+    public List<string> Entry { get; init; } = default!;
 
 }
 
@@ -10861,6 +11546,146 @@ public sealed class InstagramProviderAutomationSettings : InstagramProviderObjec
 
 }
 
+public sealed class InstagramProviderAutomationStats : InstagramProviderObject
+{
+    [JsonPropertyName("triggered")]
+    public decimal? Triggered { get; init; }
+
+    [JsonPropertyName("dmsSent")]
+    public decimal? DmsSent { get; init; }
+
+    [JsonPropertyName("dmsFailed")]
+    public decimal? DmsFailed { get; init; }
+
+    [JsonPropertyName("uniqueContacts")]
+    public decimal? UniqueContacts { get; init; }
+
+    [JsonPropertyName("trackedSends")]
+    public decimal? TrackedSends { get; init; }
+
+    [JsonPropertyName("linkClicks")]
+    public decimal? LinkClicks { get; init; }
+
+    [JsonPropertyName("uniqueClicks")]
+    public decimal? UniqueClicks { get; init; }
+
+    [JsonPropertyName("delivered")]
+    public decimal? Delivered { get; init; }
+
+    [JsonPropertyName("read")]
+    public decimal? Read { get; init; }
+
+    [JsonPropertyName("audienceSkipped")]
+    public decimal? AudienceSkipped { get; init; }
+
+    [JsonPropertyName("followGateSent")]
+    public decimal? FollowGateSent { get; init; }
+
+    [JsonPropertyName("followGatePassed")]
+    public decimal? FollowGatePassed { get; init; }
+
+    [JsonPropertyName("followGateFailed")]
+    public decimal? FollowGateFailed { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationStepsItem : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public string Type { get; init; } = default!;
+
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    [JsonPropertyName("after")]
+    public string? After { get; init; }
+
+    [JsonPropertyName("message")]
+    public Dictionary<string, JsonElement>? Message { get; init; }
+
+    [JsonPropertyName("template")]
+    public Dictionary<string, JsonElement>? Template { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationSubjects : InstagramProviderObject
+{
+    [JsonPropertyName("each")]
+    [JsonRequired]
+    public string Each { get; init; } = default!;
+
+    [JsonPropertyName("adAccounts")]
+    public List<InstagramProviderAutomationSubjectsAdAccountsItem>? AdAccounts { get; init; }
+
+    [JsonPropertyName("campaignIds")]
+    public List<string>? CampaignIds { get; init; }
+
+    [JsonPropertyName("filters")]
+    public List<InstagramProviderAutomationSubjectsFiltersItem>? Filters { get; init; }
+
+    [JsonPropertyName("groups")]
+    public List<InstagramProviderAutomationSubjectsGroupsItem>? Groups { get; init; }
+
+    [JsonPropertyName("profileId")]
+    public string? ProfileId { get; init; }
+
+    [JsonPropertyName("accountIds")]
+    public List<string>? AccountIds { get; init; }
+
+    [JsonPropertyName("publishedWithin")]
+    public string? PublishedWithin { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationSubjectsAdAccountsItem : InstagramProviderObject
+{
+    [JsonPropertyName("accountId")]
+    [JsonRequired]
+    public string AccountId { get; init; } = default!;
+
+    [JsonPropertyName("adAccountId")]
+    [JsonRequired]
+    public string AdAccountId { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationSubjectsFiltersItem : InstagramProviderObject
+{
+    [JsonPropertyName("field")]
+    [JsonRequired]
+    public string Field { get; init; } = default!;
+
+    [JsonPropertyName("op")]
+    [JsonRequired]
+    public string Op { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationSubjectsGroupsItem : InstagramProviderObject
+{
+    [JsonPropertyName("name")]
+    [JsonRequired]
+    public string Name { get; init; } = default!;
+
+    [JsonPropertyName("filters")]
+    [JsonRequired]
+    public List<InstagramProviderAutomationSubjectsGroupsItemFiltersItem> Filters { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationSubjectsGroupsItemFiltersItem : InstagramProviderObject
+{
+    [JsonPropertyName("field")]
+    [JsonRequired]
+    public string Field { get; init; } = default!;
+
+    [JsonPropertyName("op")]
+    [JsonRequired]
+    public string Op { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderAutomationTemplate : InstagramProviderObject
 {
     [JsonPropertyName("id")]
@@ -10881,7 +11706,7 @@ public sealed class InstagramProviderAutomationTemplate : InstagramProviderObjec
 
 }
 
-public sealed class InstagramProviderAutomationTemplate7D7D3768 : InstagramProviderObject
+public sealed class InstagramProviderAutomationTemplate1067EBDC : InstagramProviderObject
 {
     [JsonPropertyName("id")]
     [JsonRequired]
@@ -10897,11 +11722,19 @@ public sealed class InstagramProviderAutomationTemplate7D7D3768 : InstagramProvi
 
     [JsonPropertyName("publisher")]
     [JsonRequired]
-    public InstagramProviderAutomationTemplate7D7D3768Publisher Publisher { get; init; } = default!;
+    public InstagramProviderAutomationTemplate1067EBDCPublisher Publisher { get; init; } = default!;
+
+    [JsonPropertyName("visibility")]
+    [JsonRequired]
+    public string Visibility { get; init; } = default!;
 
     [JsonPropertyName("version")]
     [JsonRequired]
     public decimal Version { get; init; }
+
+    [JsonPropertyName("areas")]
+    [JsonRequired]
+    public List<string> Areas { get; init; } = default!;
 
     [JsonPropertyName("inputs")]
     [JsonRequired]
@@ -10911,8 +11744,28 @@ public sealed class InstagramProviderAutomationTemplate7D7D3768 : InstagramProvi
     [JsonRequired]
     public List<JsonElement> Automations { get; init; } = default!;
 
+    [JsonPropertyName("installs")]
+    [JsonRequired]
+    public decimal Installs { get; init; }
+
+    [JsonPropertyName("share")]
+    [JsonRequired]
+    public InstagramProviderAutomationTemplate1067EBDCShare? Share { get; init; }
+
+    [JsonPropertyName("createdBy")]
+    public string? CreatedBy { get; init; }
+
+    [JsonPropertyName("installedInTeam")]
+    public decimal? InstalledInTeam { get; init; }
+
+    [JsonPropertyName("createdAt")]
+    public string? CreatedAt { get; init; }
+
+    [JsonPropertyName("updatedAt")]
+    public string? UpdatedAt { get; init; }
+
     [JsonPropertyName("goal")]
-    public InstagramProviderAutomationTemplate7D7D3768GoalValue? Goal { get; init; }
+    public InstagramProviderAutomationTemplate1067EBDCGoalValue? Goal { get; init; }
 
     [JsonPropertyName("platforms")]
     public List<string>? Platforms { get; init; }
@@ -10922,11 +11775,23 @@ public sealed class InstagramProviderAutomationTemplate7D7D3768 : InstagramProvi
 
 }
 
-public sealed class InstagramProviderAutomationTemplate7D7D3768Publisher : InstagramProviderObject
+public sealed class InstagramProviderAutomationTemplate1067EBDCPublisher : InstagramProviderObject
 {
     [JsonPropertyName("type")]
     [JsonRequired]
-    public InstagramProviderAutomationTemplate7D7D3768PublisherTypeValue Type { get; init; }
+    public InstagramProviderAutomationTemplate1067EBDCPublisherTypeValue Type { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationTemplate1067EBDCShare : InstagramProviderObject
+{
+    [JsonPropertyName("token")]
+    [JsonRequired]
+    public string Token { get; init; } = default!;
+
+    [JsonPropertyName("path")]
+    [JsonRequired]
+    public string Path { get; init; } = default!;
 
 }
 
@@ -10964,6 +11829,15 @@ public sealed class InstagramProviderAutomationTemplateSummary : InstagramProvid
     [JsonRequired]
     public decimal Installs { get; init; }
 
+    [JsonPropertyName("installedInTeam")]
+    public decimal? InstalledInTeam { get; init; }
+
+    [JsonPropertyName("createdAt")]
+    public string? CreatedAt { get; init; }
+
+    [JsonPropertyName("updatedAt")]
+    public string? UpdatedAt { get; init; }
+
     [JsonPropertyName("goal")]
     public InstagramProviderAutomationTemplateSummaryGoalValue? Goal { get; init; }
 
@@ -10980,6 +11854,55 @@ public sealed class InstagramProviderAutomationTemplateSummaryPublisher : Instag
     [JsonPropertyName("type")]
     [JsonRequired]
     public InstagramProviderAutomationTemplateSummaryPublisherTypeValue Type { get; init; }
+
+}
+
+public sealed class InstagramProviderAutomationTrigger : InstagramProviderObject
+{
+    [JsonPropertyName("type")]
+    public string? Type { get; init; }
+
+    [JsonPropertyName("profileId")]
+    public string? ProfileId { get; init; }
+
+    [JsonPropertyName("accountId")]
+    public string? AccountId { get; init; }
+
+    [JsonPropertyName("accountIds")]
+    public List<string>? AccountIds { get; init; }
+
+    [JsonPropertyName("filter")]
+    public Dictionary<string, JsonElement>? Filter { get; init; }
+
+    [JsonPropertyName("every")]
+    public string? Every { get; init; }
+
+    [JsonPropertyName("times")]
+    public List<InstagramProviderAutomationTriggerTimesItem>? Times { get; init; }
+
+    [JsonPropertyName("startsAt")]
+    public string? StartsAt { get; init; }
+
+    [JsonPropertyName("endsAt")]
+    public string? EndsAt { get; init; }
+
+    [JsonPropertyName("quietHours")]
+    public InstagramProviderAutomationTriggerQuietHours? QuietHours { get; init; }
+
+    [JsonPropertyName("platformPostId")]
+    public string? PlatformPostId { get; init; }
+
+    [JsonPropertyName("targetType")]
+    public string? TargetType { get; init; }
+
+    [JsonPropertyName("postId")]
+    public string? PostId { get; init; }
+
+    [JsonPropertyName("postTitle")]
+    public string? PostTitle { get; init; }
+
+    [JsonPropertyName("entry")]
+    public List<string>? Entry { get; init; }
 
 }
 
@@ -11061,8 +11984,36 @@ public sealed class InstagramProviderAutomationTriggerFieldOption1FilterRight : 
 
 }
 
+public sealed class InstagramProviderAutomationTriggerQuietHours : InstagramProviderObject
+{
+    [JsonPropertyName("from")]
+    [JsonRequired]
+    public string FromValue { get; init; } = default!;
+
+    [JsonPropertyName("to")]
+    [JsonRequired]
+    public string To { get; init; } = default!;
+
+}
+
+public sealed class InstagramProviderAutomationTriggerTimesItem : InstagramProviderObject
+{
+    [JsonPropertyName("days")]
+    [JsonRequired]
+    public List<string> Days { get; init; } = default!;
+
+    [JsonPropertyName("at")]
+    [JsonRequired]
+    public string At { get; init; } = default!;
+
+}
+
 public sealed class InstagramProviderBilling : InstagramProviderObject
 {
+    [JsonPropertyName("billingAccountId")]
+    [JsonRequired]
+    public string? BillingAccountId { get; init; }
+
     [JsonPropertyName("billingSystem")]
     [JsonRequired]
     public InstagramProviderBillingBillingSystemValue BillingSystem { get; init; }
@@ -21622,6 +22573,10 @@ public sealed class InstagramProviderListWebhookDeliveriesItem : InstagramProvid
     [JsonRequired]
     public string Id { get; init; } = default!;
 
+    [JsonPropertyName("userId")]
+    [JsonRequired]
+    public string UserId { get; init; } = default!;
+
     [JsonPropertyName("eventId")]
     [JsonRequired]
     public string EventId { get; init; } = default!;
@@ -21687,6 +22642,10 @@ public sealed class InstagramProviderListWebhookDeliveriesResponseDataItem : Ins
     [JsonPropertyName("id")]
     [JsonRequired]
     public string Id { get; init; } = default!;
+
+    [JsonPropertyName("userId")]
+    [JsonRequired]
+    public string UserId { get; init; } = default!;
 
     [JsonPropertyName("eventId")]
     [JsonRequired]
@@ -21801,6 +22760,10 @@ public sealed class InstagramProviderListedProfile : InstagramProviderObject
     [JsonPropertyName("isDefault")]
     [JsonRequired]
     public bool IsDefault { get; init; }
+
+    [JsonPropertyName("createdBy")]
+    [JsonRequired]
+    public string CreatedBy { get; init; } = default!;
 
     [JsonPropertyName("contentRetention")]
     [JsonRequired]
@@ -25450,6 +26413,10 @@ public sealed class InstagramProviderProfile : InstagramProviderObject
     [JsonRequired]
     public bool IsDefault { get; init; }
 
+    [JsonPropertyName("createdBy")]
+    [JsonRequired]
+    public string CreatedBy { get; init; } = default!;
+
     [JsonPropertyName("contentRetention")]
     [JsonRequired]
     public InstagramProviderProfileContentRetentionValue ContentRetention { get; init; }
@@ -28119,6 +29086,10 @@ public sealed class InstagramProviderTeamWebhookDelivery : InstagramProviderObje
     [JsonPropertyName("id")]
     [JsonRequired]
     public string Id { get; init; } = default!;
+
+    [JsonPropertyName("userId")]
+    [JsonRequired]
+    public string UserId { get; init; } = default!;
 
     [JsonPropertyName("eventId")]
     [JsonRequired]
@@ -37694,7 +38665,7 @@ internal static class InstagramProviderResponseRegistry
             ["getAutomationDryRunSample"] = new(typeof(InstagramProviderGetAutomationDryRunSampleResponse), typeof(InstagramProviderGetAutomationDryRunSampleResponse)),
             ["getAutomationRun"] = new(typeof(InstagramProviderAutomationRunDetail), typeof(InstagramProviderAutomationRunDetail)),
             ["getAutomationSettings"] = new(typeof(InstagramProviderAutomationSettings), typeof(InstagramProviderAutomationSettings)),
-            ["getAutomationTemplate"] = new(typeof(InstagramProviderAutomationTemplate7D7D3768), typeof(InstagramProviderAutomationTemplate7D7D3768)),
+            ["getAutomationTemplate"] = new(typeof(InstagramProviderAutomationTemplate1067EBDC), typeof(InstagramProviderAutomationTemplate1067EBDC)),
             ["getBilling"] = new(typeof(InstagramProviderBilling), typeof(InstagramProviderBilling)),
             ["getBillingCredits"] = new(typeof(InstagramProviderBillingCredits), typeof(InstagramProviderBillingCredits)),
             ["getConnection"] = new(typeof(InstagramProviderConnection), typeof(InstagramProviderConnection)),
