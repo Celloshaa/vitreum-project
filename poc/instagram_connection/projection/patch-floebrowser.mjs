@@ -200,8 +200,7 @@ await patch("viewer/client.js", [
   ],
   [
     "    bindInput() {",
-    `    lastTouchAt = -Infinity;
-    editableControl(target) {
+    `    editableControl(target) {
         if (!target || typeof target.closest !== 'function')
             return false;
         let control = target.closest('select, input, textarea, [contenteditable], [data-floebrowser-editable]');
@@ -238,13 +237,25 @@ await patch("viewer/client.js", [
             if (event.pointerType !== 'touch' || !event.isPrimary || !this.controlled || !this.ready)
                 return;
             const hit = this.hit(event);
-            if (!hit || hit.target.closest('select'))
+            if (!hit)
                 return;
+            const select = hit.target.closest('select');
+            if (select) {
+                const proxy = this.proxyFor(select);
+                event.preventDefault();
+                this.inputEngaged = true;
+                this.sourceFocus = undefined;
+                if (event.target !== proxy) {
+                    proxy.focus({ preventScroll: true });
+                    if (typeof proxy.showPicker === 'function')
+                        proxy.showPicker();
+                }
+                return;
+            }
             const point = this.point(hit);
             if (!point)
                 return;
             event.preventDefault();
-            this.lastTouchAt = performance.now();
             this.inputSurface.setPointerCapture(event.pointerId);
             this.media.interact(event);
             this.heldInput = true;
@@ -275,7 +286,6 @@ await patch("viewer/client.js", [
             if (drag?.touchID !== event.pointerId || !drag.active)
                 return;
             event.preventDefault();
-            this.lastTouchAt = performance.now();
             this.flushDragMove();
             drag.active = false;
             void this.sendDragAction(action('up', { node: drag.node, space: 'viewport', x: 0, y: 0 }), drag).then(() => {
@@ -286,7 +296,6 @@ await patch("viewer/client.js", [
         this.listen(this.inputSurface, 'pointercancel', (event) => {
             if (this.drag?.touchID !== event.pointerId)
                 return;
-            this.lastTouchAt = performance.now();
             this.cancelInput();
         });
     }
@@ -301,7 +310,7 @@ await patch("viewer/client.js", [
     `        this.listen(this.inputSurface, 'mousedown', (raw) => {
             this.media.interact(raw);
             const event = raw;
-            if (performance.now() - this.lastTouchAt < 500) {
+            if (this.drag?.touchID !== undefined || event.sourceCapabilities?.firesTouchEvents) {
                 event.preventDefault();
                 return;
             }`,
@@ -319,12 +328,12 @@ await patch("viewer/client.js", [
   ],
   [
     "            if (!drag?.active)\n                return;\n            const event = raw;",
-    "            if (!drag?.active || drag.touchID !== undefined || performance.now() - this.lastTouchAt < 500)\n                return;\n            const event = raw;",
+    "            if (!drag?.active || drag.touchID !== undefined || raw.sourceCapabilities?.firesTouchEvents)\n                return;\n            const event = raw;",
   ],
   [
     "            const drag = this.drag;\n            if (drag?.active) {\n                if (!event.buttons) {",
     `            const drag = this.drag;
-            if (performance.now() - this.lastTouchAt < 500 && !drag?.active)
+            if (event.sourceCapabilities?.firesTouchEvents)
                 return;
             if (drag?.active) {
                 if (drag.touchID !== undefined)
