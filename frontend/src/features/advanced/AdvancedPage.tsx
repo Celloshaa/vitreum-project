@@ -77,12 +77,15 @@ export default function AdvancedPage() {
   const [successDismissed, setSuccessDismissed] = useState(false);
   const autoCloseRequested = useRef(false);
   const stopViewerRef = useRef(stopViewer.mutate);
-  stopViewerRef.current = stopViewer.mutate;
   const activationPending =
     typeof window !== "undefined" &&
     window.sessionStorage.getItem(activationHandoffKey) === "1";
   const closingViewer = state === "authenticated" && viewerActive && !stopViewer.isError;
   const showSuccessHandoff = isActive && !viewerActive && activationPending && !successDismissed;
+
+  useEffect(() => {
+    stopViewerRef.current = stopViewer.mutate;
+  }, [stopViewer.mutate]);
 
   useEffect(() => {
     if (state !== "authenticated" || !viewerActive) {
