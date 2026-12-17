@@ -207,7 +207,7 @@ describe("InstagramCoachingPage", () => {
     expect(frame.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("shows the projection error in flow after readiness failure or timeout and lets the customer leave with Escape", () => {
+  it("shows the projection error in flow after readiness failure or timeout and lets the customer leave with Escape", async () => {
     vi.useFakeTimers();
     mocks.viewer.data = {
       state: "reauth_required",
@@ -219,12 +219,12 @@ describe("InstagramCoachingPage", () => {
     renderPage();
     expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
 
-    act(() => {
-      vi.advanceTimersByTime(44999);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(44999);
     });
     expect(screen.getByTitle("Instagram sign-in")).toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent("Instagram couldn’t open correctly. Press Esc to return and try again.");
@@ -433,7 +433,7 @@ describe("InstagramCoachingPage", () => {
     expect(screen.getByText(/login is reused automatically/i)).toBeInTheDocument();
     expect(screen.getByText(/separate from your connected Instagram account/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Deactivate Advanced Coaching" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Activate Advanced Coaching|Continue in Instagram/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^(Activate Advanced Coaching|Continue in Instagram)/i })).not.toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByRole("progressbar", { name: "Finishing activation" })).not.toBeInTheDocument();
     expect(screen.queryByText(/session/i)).not.toBeInTheDocument();
