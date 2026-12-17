@@ -341,6 +341,14 @@ await patch("viewer/client.js", [
                 if (!event.buttons) {`,
   ],
   [
+    "        if (!this.inputEngaged ||\n            this.composing ||\n            !this.sourceFocus ||\n            !this.replayer ||\n            !this.ready)\n            return;",
+    `        if (this.composing ||
+            !this.sourceFocus ||
+            !this.replayer ||
+            !this.ready)
+            return;`,
+  ],
+  [
     "        if (!element?.isConnected) {\n            this.clearProxy();\n            this.sink.focus({ preventScroll: true });\n            return;\n        }",
     `        if (!element?.isConnected) {
             this.inputEngaged = false;
@@ -357,6 +365,7 @@ await patch("viewer/client.js", [
             this.sink.blur();
             return;
         }
+        this.inputEngaged = true;
         const proxy = this.proxyFor(element);
         if (!proxy) {
             if (!(element.isContentEditable || element.hasAttribute('data-floebrowser-editable'))) {
