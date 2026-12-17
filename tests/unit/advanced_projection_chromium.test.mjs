@@ -404,7 +404,42 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
 
   const projectedPassword = dom.locator("#password");
   await click(projectedPassword);
-  await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
+  try {
+    await viewer.waitForFunction(() => document.activeElement?.type === "password", {}, { timeout: 8000 });
+  } catch (error) {
+    const viewerDiag = await viewer.evaluate(() => ({
+      active: {
+        tag: document.activeElement?.tagName,
+        id: document.activeElement?.id,
+        type: document.activeElement?.type,
+        className: document.activeElement?.className,
+      },
+      proxies: Array.from(document.querySelectorAll(".floe-input-proxy")).map(node => ({
+        tag: node.tagName,
+        type: node.type,
+        id: node.id,
+        connected: node.isConnected,
+      })),
+      sink: document.querySelector(".floe-input-sink")?.className,
+    }));
+    const sourceDiag = await readSource(`(() => {
+      const active = document.activeElement;
+      const password = document.querySelector("#password");
+      const rect = password.getBoundingClientRect();
+      const point = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return {
+        active: { tag: active?.tagName, id: active?.id, type: active?.type },
+        password: {
+          type: password.type,
+          disabled: password.disabled,
+          readOnly: password.readOnly,
+          rect: [rect.left, rect.top, rect.width, rect.height],
+          hit: { tag: point?.tagName, id: point?.id },
+        },
+      };
+    })()`);
+    throw new Error(`Password click diagnostic: ${JSON.stringify({ viewerDiag, sourceDiag })}`, { cause: error });
+  }
   await viewer.keyboard.type(probeValue);
   await source.waitForFunction(value => document.querySelector("#password").value === value, probeValue, { timeout: 8000 });
   assert.equal(await projectedPassword.getAttribute("type"), "password");
