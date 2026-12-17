@@ -364,16 +364,16 @@ class CdpViewer:
             )
         if bool(surface.get("login") or surface.get("code")):
             return
-        if current.startswith("https://www.instagram.com/accounts/login") and bool(surface.get("entry")):
-            if self._click_landing_login_entry():
+        if current.startswith("https://www.instagram.com/accounts/login"):
+            if bool(surface.get("entry")) and self._click_landing_login_entry():
                 observed = self.evaluate(LOGIN_FORM_WAIT_SCRIPT)
                 if isinstance(observed, dict) and bool(observed.get("login") or observed.get("code")):
                     return
-        raise ViewerError(
-            "navigation_timeout",
-            "Instagram login page did not become ready",
-            status=503,
-        )
+            raise ViewerError(
+                "navigation_timeout",
+                "Instagram login page did not become ready",
+                status=503,
+            )
 
     def command(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         self._seq += 1
