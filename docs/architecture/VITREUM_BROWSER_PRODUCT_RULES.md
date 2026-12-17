@@ -37,7 +37,7 @@ The customer is activating Advanced Coaching, not operating a browser product.
 - The login surface is a live DOM projection of the real Instagram page in the customer's dedicated Vitreum Browser profile.
 - Use FloeBrowser's native DOM projection capabilities first; keep Vitreum's adapters thin and add only minimal, justified patches for proven missing capabilities.
 - Raster presentation (screenshots, video, screencast, canvas remote desktop, VNC-style surface) is not an acceptable implementation or fallback.
-- Source layout and viewport sizing must follow the customer's device/viewport through genuine browser viewport and touch capabilities. Do not add fingerprint spoofing, stealth, anti-detect behavior, CAPTCHA bypass, or zero-ban claims.
+- Source viewport dimensions follow the customer's device through FloeBrowser's genuine responsive viewport sizing, while the source browser stays on its native desktop Chrome identity and capabilities: do not enable mobile device metrics, touch capability emulation, or mobile/Android fingerprints. The website's own responsive CSS owns the final layout. Customer touch gestures are forwarded to the source without advertising touch capability. Do not add fingerprint spoofing, stealth, anti-detect behavior, CAPTCHA bypass, or zero-ban claims.
 - Projection must preserve normal page behavior: styles, media, navigation, form controls, frames, dialogs, popups, and inner pages.
 - Credentials are entered only in the projected Instagram page. Vitreum never intercepts, replaces, shadows, or stores customer passwords; credentials and session secrets never appear in logs, screenshots, client errors, or public artifacts.
 

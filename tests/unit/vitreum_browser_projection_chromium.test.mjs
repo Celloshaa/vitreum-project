@@ -196,7 +196,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     return result.value;
   };
   const sourceLayout = () => readSource(
-    '({ width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, screenWidth: screen.width, screenHeight: screen.height, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches, coarse: matchMedia("(pointer: coarse)").matches, touchPoints: navigator.maxTouchPoints, userAgent: navigator.userAgent, platform: navigator.platform, language: navigator.language, mobileHint: navigator.userAgentData?.mobile ?? null })');
+    '({ width: innerWidth, height: innerHeight, clientWidth: document.documentElement.clientWidth, layoutWidth: document.querySelector("#layout")?.offsetWidth, narrow: matchMedia("(max-width: 600px)").matches, coarse: matchMedia("(pointer: coarse)").matches, anyCoarse: matchMedia("(any-pointer: coarse)").matches, touchEvents: "ontouchstart" in window, touchPoints: navigator.maxTouchPoints, userAgent: navigator.userAgent, platform: navigator.platform, language: navigator.language, mobileHint: navigator.userAgentData?.mobile ?? null })');
   const { targetInfo } = await sourceCdp.send("Target.getTargetInfo");
   const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
@@ -219,12 +219,15 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     return viewport?.width === 1000 && viewport.height === 700 ? viewport : undefined;
   }, "Source viewport did not use the activation viewport before viewer connection", 60);
   assert.deepEqual({
-    width: initialLayout.width, height: initialLayout.height, clientWidth: initialLayout.clientWidth,
-    screenWidth: initialLayout.screenWidth, screenHeight: initialLayout.screenHeight,
-    layoutWidth: initialLayout.layoutWidth, touch: initialLayout.touchPoints > 0,
+    width: initialLayout.width, height: initialLayout.height,
+    layoutWidth: initialLayout.layoutWidth, coarse: initialLayout.coarse,
+    anyCoarse: initialLayout.anyCoarse, touchEvents: initialLayout.touchEvents,
+    touchPoints: initialLayout.touchPoints, userAgent: initialLayout.userAgent,
+    mobileHint: initialLayout.mobileHint,
   }, {
-    width: 1000, height: 700, clientWidth: 1000, screenWidth: 1000, screenHeight: 700,
-    layoutWidth: 640, touch: true,
+    width: 1000, height: 700, layoutWidth: 640, coarse: false,
+    anyCoarse: false, touchEvents: false, touchPoints: 0,
+    userAgent: nativeIdentity.userAgent, mobileHint: nativeIdentity.mobile,
   });
 
   viewerBrowser = await chromium.launch({ executablePath, timeout: 10000 });
@@ -338,19 +341,19 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   // The viewer's dimensions drive the source viewport through FloeBrowser's native responsive mode.
   const mobileLayout = await eventually(async () => {
     const viewport = await sourceLayout();
-    return viewport?.width === 390 && viewport.layoutWidth === 180 && viewport.coarse && viewport.touchPoints > 0
-      ? viewport : undefined;
-  }, "Source viewport did not follow the mobile touch viewer", 60);
-  assert.deepEqual({ width: mobileLayout.width, layoutWidth: mobileLayout.layoutWidth, narrow: mobileLayout.narrow },
-    { width: 390, layoutWidth: 180, narrow: true });
-  assert.equal(mobileLayout.width, mobileLayout.clientWidth, "Mobile source should not lose layout width to a desktop scrollbar");
-  assert.equal(mobileLayout.screenWidth, 390);
-  assert.equal(mobileLayout.touchPoints > 0, true);
-  assert.equal(mobileLayout.userAgent, nativeIdentity.userAgent, "Mobile projection must preserve native desktop Chrome UA");
-  assert.equal(mobileLayout.platform, nativeIdentity.platform, "Mobile projection must preserve native Chrome platform");
-  assert.equal(mobileLayout.language, nativeIdentity.language, "Mobile projection must preserve native Chrome language");
-  assert.equal(mobileLayout.mobileHint, nativeIdentity.mobile, "Mobile projection must preserve native UA-CH mobile hint");
-  assert.equal(/Android|Mobile/i.test(mobileLayout.userAgent), false, "Mobile projection must not spoof an Android phone fingerprint");
+    return viewport?.width === 390 && viewport.layoutWidth === 180 ? viewport : undefined;
+  }, "Source viewport did not follow the narrow viewer", 60);
+  assert.deepEqual({ width: mobileLayout.width, height: mobileLayout.height, layoutWidth: mobileLayout.layoutWidth, narrow: mobileLayout.narrow },
+    { width: 390, height: 844, layoutWidth: 180, narrow: true });
+  assert.equal(mobileLayout.coarse, false, "Narrow source viewport must not enable touch pointer emulation");
+  assert.equal(mobileLayout.anyCoarse, false, "Narrow source viewport must not advertise any coarse pointer");
+  assert.equal(mobileLayout.touchEvents, false, "Narrow source viewport must not expose touch events capability");
+  assert.equal(mobileLayout.touchPoints, 0, "Narrow source viewport must not advertise touch points");
+  assert.equal(mobileLayout.userAgent, nativeIdentity.userAgent, "Narrow projection must preserve native desktop Chrome UA");
+  assert.equal(mobileLayout.platform, nativeIdentity.platform, "Narrow projection must preserve native Chrome platform");
+  assert.equal(mobileLayout.language, nativeIdentity.language, "Narrow projection must preserve native Chrome language");
+  assert.equal(mobileLayout.mobileHint, nativeIdentity.mobile, "Narrow projection must preserve native UA-CH mobile hint");
+  assert.equal(/Android|Mobile/i.test(mobileLayout.userAgent), false, "Narrow projection must not spoof a mobile or Android fingerprint");
   await viewer.setViewportSize({ width: 1280, height: 800 });
   const desktopLayout = await eventually(async () => {
     const viewport = await sourceLayout();
@@ -361,9 +364,9 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await viewer.setViewportSize({ width: 390, height: 600 });
   await eventually(async () => {
     const viewport = await sourceLayout();
-    return viewport?.height === 600 && viewport.screenHeight === 600 ? viewport : undefined;
-  }, "Source viewport height and screen sizing did not follow the viewer", 40);
-  t.diagnostic("Source layout switched between mobile and desktop widths through native responsive projection");
+    return viewport?.height === 600 ? viewport : undefined;
+  }, "Source viewport height did not follow the viewer", 40);
+  t.diagnostic("Source layout switched between narrow and desktop-width viewers through native desktop viewport sizing");
 
   await tap(dom.getByRole("heading", { name: "Source website" }));
   await eventually(async () => {
@@ -573,6 +576,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => await readSource("scrollY") > 30,
     "Touch swipe did not scroll the source document", 60);
   t.diagnostic("Native touch swipes scrolled both the nested source container and the source page");
+  const afterTouch = await sourceLayout();
+  assert.equal(afterTouch.coarse, false);
+  assert.equal(afterTouch.touchEvents, false);
+  assert.equal(afterTouch.touchPoints, 0);
+  assert.equal(afterTouch.userAgent, nativeIdentity.userAgent);
   assert.ok(resourceStatuses.length >= 2, `Expected projected resource requests, saw ${resourceStatuses.length}`);
   assert.deepEqual([...new Set(resourceStatuses)], [200]);
 

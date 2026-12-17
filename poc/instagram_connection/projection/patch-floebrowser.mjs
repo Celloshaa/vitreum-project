@@ -78,13 +78,12 @@ await build({
   outfile: join(upstream, "dist/assets/recorder.js"),
 });
 
-// Mobile sites depend on Chromium's real mobile viewport and touch emulation,
-// not only on a narrow desktop viewport. Keep the native desktop Chrome
-// identity untouched and synchronize sizing and touch with the viewer.
+// Size the source to the customer viewport before the first navigation while
+// leaving Chromium on its native desktop identity and viewport path.
 await patch("host/session.js", [
   [
     "new PlaywrightSourceBrowser();",
-    "new PlaywrightSourceBrowser({ mobileViewport: options?.mobileViewport, initialViewport: options?.initialViewport });",
+    "new PlaywrightSourceBrowser({ initialViewport: options?.initialViewport });",
   ],
 ]);
 await patch("host/playwright-source.js", [
@@ -96,29 +95,12 @@ await patch("host/playwright-source.js", [
         }
         catch (error) {`,
   ],
-  [
-    "                    await page.setViewportSize(size);",
-    `                    if (this.options.mobileViewport) {
-                        await root.send('Emulation.setTouchEmulationEnabled', {
-                            enabled: true,
-                            maxTouchPoints: 5,
-                        });
-                        await root.send('Emulation.setDeviceMetricsOverride', {
-                            ...size,
-                            screenWidth: size.width,
-                            screenHeight: size.height,
-                            deviceScaleFactor,
-                            mobile: true,
-                        });
-                        return;
-                    }
-                    await page.setViewportSize(size);`,
-  ],
 ]);
 
 // Viewers on touch devices need a real touch gesture in the source. The
 // upstream protocol only forwarded compatibility mouse events, which turn
-// every tap into a click and cannot scroll the source natively.
+// every tap into a click and cannot scroll the source natively. Chromium
+// dispatches these gestures without enabling touch capability emulation.
 await patch("shared/protocol.js", [
   [
     "kind: z.literal('pointer'),\n        phase:",

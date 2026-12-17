@@ -233,7 +233,6 @@ async function startSession(debuggingPort, targetId, correlationId, viewportWidt
     stage = "projection_attach";
     const attachStartedAt = Date.now();
     session.projection = await BrowserSession.attach(page, {
-      mobileViewport: true,
       initialViewport: { width: viewportWidth, height: viewportHeight },
       authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
       mediaBridge: session.mediaBridge,
