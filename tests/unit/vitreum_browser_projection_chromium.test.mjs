@@ -217,11 +217,16 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     response.end(JSON.stringify({ ok: true }));
   });
   const bridgeBaseUrl = `http://127.0.0.1:${bridgePort}`;
+  const relayLogs = [];
   relay = spawn(process.execPath, [join(runtime, "server.mjs")], {
     env: { ...process.env, VITREUM_PROJECTION_PORT: String(port), VITREUM_PUBLIC_ORIGIN: origin,
       VITREUM_PROJECTION_ASSET_ROOT: join(runtime, "assets"), VITREUM_BROWSER_BRIDGE_SECRET: bridgeSecret,
       VITREUM_BROWSER_BRIDGE_BASE_URL: bridgeBaseUrl, VITREUM_PROJECTION_HEARTBEAT_MS: "1000" },
-    stdio: ["ignore", "ignore", "inherit"],
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  relay.stdout.on("data", chunk => {
+    relayLogs.push(...String(chunk).split("\n").filter(Boolean));
+    if (relayLogs.length > 160) relayLogs.splice(0, relayLogs.length - 160);
   });
   await eventually(async () => (await fetch(`${origin}/health`)).ok, "DOM projection relay did not become healthy");
   const start = await fetch(`${origin}/internal/start`, { method: "POST",
@@ -259,6 +264,15 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const installViewerProbe = () => {
     window.__vitreumProjectionMessages = [];
     window.__vitreumReadySnapshots = [];
+    window.__vitreumWindowEvents = [];
+    for (const name of ["focus", "blur", "pointerdown", "keydown", "pageshow"]) {
+      window.addEventListener(name, () => window.__vitreumWindowEvents.push({
+        name, at: Date.now(), visibility: document.visibilityState,
+      }), true);
+    }
+    document.addEventListener("visibilitychange", () => window.__vitreumWindowEvents.push({
+      name: `visibility:${document.visibilityState}`, at: Date.now(), visibility: document.visibilityState,
+    }));
     window.addEventListener("message", event => {
       if (event.data?.source === "vitreum-projection") {
         window.__vitreumProjectionMessages.push({ type: event.data.type, origin: event.origin });
@@ -287,6 +301,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const activeControllers = new Set();
   const viewerActions = [];
   const viewerAcks = [];
+  const viewerControlRequests = [];
+  const viewerControlLog = [];
   viewer.on("response", response => {
     if (response.url().includes(`${projectionPath}/resource/`)) resourceStatuses.push(response.status());
   });
@@ -294,6 +310,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     socket.on("framesent", ({ payload }) => {
       if (typeof payload !== "string") return;
       const message = JSON.parse(payload);
+      if (message.type === "vitreum_control_request") {
+        viewerControlRequests.push(Date.now());
+        if (viewerControlRequests.length > 12) viewerControlRequests.shift();
+      }
       if (message.type === "command") {
         viewerActions.push({
           id: message.id,
@@ -320,6 +340,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         if (viewerAcks.length > 12) viewerAcks.shift();
       }
       if (message.type === "control") {
+        viewerControlLog.push({ active: message.active, at: Date.now() });
+        if (viewerControlLog.length > 12) viewerControlLog.shift();
         if (message.active) activeControllers.add(message.target);
         else activeControllers.delete(message.target);
       }
@@ -697,10 +719,16 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const secondControllers = new Set();
   const secondAcks = [];
   const secondActions = [];
+  const secondControlRequests = [];
+  const secondControlLog = [];
   secondViewer.on("websocket", socket => {
     socket.on("framesent", ({ payload }) => {
       if (typeof payload !== "string") return;
       const message = JSON.parse(payload);
+      if (message.type === "vitreum_control_request") {
+        secondControlRequests.push(Date.now());
+        if (secondControlRequests.length > 12) secondControlRequests.shift();
+      }
       if (message.type === "command") {
         secondActions.push({
           id: message.id,
@@ -721,6 +749,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         if (secondAcks.length > 8) secondAcks.shift();
       }
       if (message.type === "control") {
+        secondControlLog.push({ active: message.active, at: Date.now() });
+        if (secondControlLog.length > 12) secondControlLog.shift();
         if (message.active) secondControllers.add(message.target);
         else secondControllers.delete(message.target);
       }
@@ -769,6 +799,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       messages: window.__vitreumProjectionMessages,
     }));
     const dialogs = await secondDom.locator("dialog").count().catch(() => -1);
+    const firstWindowEvents = await viewer.evaluate(() => window.__vitreumWindowEvents);
+    const secondWindowEvents = await secondViewer.evaluate(() => window.__vitreumWindowEvents);
     throw new Error(`Second tab modal did not open: ${JSON.stringify({
       sourceState,
       secondViewerState,
@@ -777,6 +809,13 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       secondAcks,
       activeControllers: [...activeControllers],
       secondControllers: [...secondControllers],
+      firstWindowEvents,
+      secondWindowEvents,
+      viewerControlRequests,
+      secondControlRequests,
+      viewerControlLog,
+      secondControlLog,
+      relayLogs,
     })}`);
   }
   await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }));
