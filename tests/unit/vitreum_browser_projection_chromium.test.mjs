@@ -310,22 +310,51 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     hiddenSurface: false,
   });
 
+  async function stableBoundingBox(locator, label) {
+    return eventually(async () => {
+      const first = await locator.boundingBox({ timeout: 500 });
+      if (!first) return undefined;
+      await viewer.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const second = await locator.boundingBox({ timeout: 500 });
+      if (!second) return undefined;
+      const stable = Math.abs(second.x - first.x) < 0.5 && Math.abs(second.y - first.y) < 0.5 &&
+        Math.abs(second.width - first.width) < 0.5 && Math.abs(second.height - first.height) < 0.5;
+      return stable ? second : undefined;
+    }, label, 30);
+  }
+
   async function click(locator) {
-    const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
-      `Projected target did not settle: ${locator}`, 15);
+    const box = await stableBoundingBox(locator, `Projected target did not settle: ${locator}`);
     await viewer.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   }
 
+  async function waitForFittedLayout() {
+    const layout = await eventually(async () => {
+      const viewport = await sourceLayout();
+      return viewport?.width > 390 ? viewport : undefined;
+    }, "Wide desktop content did not expand the fitted source viewport", 60);
+    assert.ok(layout.height > 600, "Fitted viewport height must scale with the expanded width");
+    await eventually(async () => {
+      const replay = await dom.locator("html").evaluate(root => ({
+        scrollWidth: root.scrollWidth,
+        clientWidth: root.clientWidth,
+      }));
+      const outer = await viewer.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      return replay.scrollWidth <= replay.clientWidth + 1 && outer.scrollWidth <= outer.clientWidth + 1;
+    }, "Fitted projection still overflowed horizontally", 60);
+  }
+
   async function wheel(locator, deltaY) {
-    const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
-      `Projected scroll target did not settle: ${locator}`, 15);
+    const box = await stableBoundingBox(locator, `Projected scroll target did not settle: ${locator}`);
     await viewer.mouse.move(box.x + box.width / 2, box.y + Math.min(24, box.height / 2));
     await viewer.mouse.wheel(0, deltaY);
   }
 
   async function touchStartPoint(locator) {
-    const box = await eventually(() => locator.boundingBox({ timeout: 500 }),
-      `Projected touch target did not settle: ${locator}`, 15);
+    const box = await stableBoundingBox(locator, `Projected touch target did not settle: ${locator}`);
     return { x: box.x + box.width / 2, y: box.y + Math.min(24, box.height / 2) };
   }
 
@@ -501,24 +530,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
 
   await click(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  const fittedLayout = await eventually(async () => {
-    const viewport = await sourceLayout();
-    return viewport?.width > 390 ? viewport : undefined;
-  }, "Wide desktop content did not expand the fitted source viewport", 60);
-  assert.ok(fittedLayout.height > 600, "Fitted viewport height must scale with the expanded width");
-  await eventually(async () => {
-    const replay = await dom.locator("html").evaluate(root => ({
-      scrollWidth: root.scrollWidth,
-      clientWidth: root.clientWidth,
-    }));
-    const outer = await viewer.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }));
-    return replay.scrollWidth <= replay.clientWidth + 1 && outer.scrollWidth <= outer.clientWidth + 1
-      ? { replay, outer }
-      : undefined;
-  }, "Fitted projection still overflowed horizontally", 60);
+  await waitForFittedLayout();
   t.diagnostic("Wide projected content refit the source viewport and removed horizontal scrolling");
 
   await click(dom.locator("#modal-open"));
@@ -554,6 +566,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await sourceInput.inputValue(), editedText);
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Viewer refresh did not reacquire the original source controller");
+  await waitForFittedLayout();
   t.diagnostic("Viewer reconnect retained source DOM, form state and controller");
 
   const [popup] = await Promise.all([

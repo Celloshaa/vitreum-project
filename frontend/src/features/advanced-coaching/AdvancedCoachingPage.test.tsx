@@ -107,6 +107,22 @@ function setDocumentVisibility(value: DocumentVisibilityState) {
   });
 }
 
+function dispatchVisibility(value: DocumentVisibilityState) {
+  setDocumentVisibility(value);
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+function activeViewerData(state = "challenge_required") {
+  return {
+    state,
+    viewerActive: true,
+    profileStored: true,
+    projectionPath: testProjectionPath
+  };
+}
+
 async function expectRecoveryLoadingAfterProjectionError() {
   setUpActiveProjection();
   renderPage();
@@ -154,12 +170,7 @@ describe("AdvancedCoachingPage", () => {
     mocks.disconnect.isSuccess = false;
     mocks.disconnect.error = null;
     mocks.visibility.mutateAsync.mockReset();
-    mocks.visibility.mutateAsync.mockResolvedValue({
-      state: "reauth_required",
-      viewerActive: true,
-      profileStored: true,
-      projectionPath: testProjectionPath
-    });
+    mocks.visibility.mutateAsync.mockResolvedValue(activeViewerData("reauth_required"));
     mocks.notifyVisibility.mockReset();
     setDocumentVisibility("visible");
     vi.clearAllMocks();
@@ -307,19 +318,13 @@ describe("AdvancedCoachingPage", () => {
     setUpActiveProjection("challenge_required");
     renderPage();
 
-    setDocumentVisibility("hidden");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
+    dispatchVisibility("hidden");
     await waitFor(() => {
       expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("hidden");
     });
     expect(mocks.viewer.refetch).not.toHaveBeenCalled();
 
-    setDocumentVisibility("visible");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
+    dispatchVisibility("visible");
     await waitFor(() => {
       expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("visible");
     });
@@ -342,34 +347,18 @@ describe("AdvancedCoachingPage", () => {
           resolveHidden = resolve;
         });
       }
-      return Promise.resolve({
-        state: "challenge_required",
-        viewerActive: true,
-        profileStored: true,
-        projectionPath: testProjectionPath
-      });
+      return Promise.resolve(activeViewerData());
     });
     renderPage();
 
-    setDocumentVisibility("hidden");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    setDocumentVisibility("visible");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
+    dispatchVisibility("hidden");
+    dispatchVisibility("visible");
 
     await waitFor(() => {
       expect(calls).toEqual(["hidden"]);
     });
     await act(async () => {
-      resolveHidden?.({
-        state: "challenge_required",
-        viewerActive: true,
-        profileStored: true,
-        projectionPath: testProjectionPath
-      });
+      resolveHidden?.(activeViewerData());
     });
     await waitFor(() => {
       expect(calls).toEqual(["hidden", "visible"]);
@@ -387,14 +376,8 @@ describe("AdvancedCoachingPage", () => {
     });
     renderPage();
 
-    setDocumentVisibility("hidden");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    setDocumentVisibility("visible");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
+    dispatchVisibility("hidden");
+    dispatchVisibility("visible");
 
     await waitFor(() => {
       expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("visible");
@@ -407,12 +390,7 @@ describe("AdvancedCoachingPage", () => {
     let resolveVisible: ((value: unknown) => void) | undefined;
     mocks.visibility.mutateAsync.mockImplementation((value: string) => {
       if (value === "hidden") {
-        return Promise.resolve({
-          state: "challenge_required",
-          viewerActive: true,
-          profileStored: true,
-          projectionPath: testProjectionPath
-        });
+        return Promise.resolve(activeViewerData());
       }
       return new Promise((resolve) => {
         resolveVisible = resolve;
@@ -420,14 +398,8 @@ describe("AdvancedCoachingPage", () => {
     });
     renderPage();
 
-    setDocumentVisibility("hidden");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    setDocumentVisibility("visible");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
+    dispatchVisibility("hidden");
+    dispatchVisibility("visible");
 
     await waitFor(() => {
       expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("visible");
@@ -436,12 +408,7 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.queryByRole("progressbar", { name: "Loading Instagram" })).not.toBeInTheDocument();
 
     await act(async () => {
-      resolveVisible?.({
-        state: "challenge_required",
-        viewerActive: true,
-        profileStored: true,
-        projectionPath: testProjectionPath
-      });
+      resolveVisible?.(activeViewerData());
     });
     expect(screen.getByTitle("Instagram sign-in")).toHaveAttribute("src", testProjectionPath);
   });
@@ -449,13 +416,9 @@ describe("AdvancedCoachingPage", () => {
   it("does not track browser visibility or page leave while no browser is active", () => {
     renderPage();
 
-    setDocumentVisibility("hidden");
+    dispatchVisibility("hidden");
+    dispatchVisibility("visible");
     act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-    setDocumentVisibility("visible");
-    act(() => {
-      document.dispatchEvent(new Event("visibilitychange"));
       window.dispatchEvent(new Event("pagehide"));
     });
 
