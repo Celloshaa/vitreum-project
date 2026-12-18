@@ -18,8 +18,6 @@ import {
 import {
   disconnectVitreumBrowser,
   getVitreumBrowserStatus,
-  notifyVitreumBrowserVisibility,
-  setVitreumBrowserVisibility,
   startVitreumBrowser,
   stopVitreumBrowser
 } from "@/api/vitreumBrowser";
@@ -62,7 +60,6 @@ type AdvancedCoachingContextValue = {
   stopping: boolean;
   failure: AdvancedCoachingFailure | null;
   disconnect: AdvancedCoachingDisconnect;
-  setPresent: (present: boolean) => void;
   beginActivation: () => void;
   cancelActivation: () => void;
   retry: () => void;
@@ -79,14 +76,6 @@ export function useAdvancedCoaching() {
     throw new Error("AdvancedCoachingProvider is required");
   }
   return value;
-}
-
-export function useAdvancedCoachingPresence() {
-  const { setPresent } = useAdvancedCoaching();
-  useEffect(() => {
-    setPresent(true);
-    return () => setPresent(false);
-  }, [setPresent]);
 }
 
 export function isProjectionMessage(data: unknown): data is { type: string } {
@@ -106,10 +95,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
   const gatesRef = useRef({ sessionState, connectionState, username });
 
   const providerAliveRef = useRef(true);
-  const presentRef = useRef(false);
-  const visibleRef = useRef(
-    typeof document === "undefined" ? true : document.visibilityState === "visible"
-  );
   const intentRef = useRef(false);
   const intentSnapshotRef = useRef("");
   const statusRef = useRef<VitreumBrowserStatus | null>(null);
@@ -119,8 +104,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
   const stopRequestedRef = useRef(false);
   const statusRefreshRequestedRef = useRef(false);
   const statusRefreshLatchRef = useRef(false);
-  const visibilityDirtyRef = useRef(false);
-  const unloadingRef = useRef(false);
   const disconnectRequestedRef = useRef(false);
   const disconnectStateRef = useRef<DisconnectPhase>({ status: "idle" });
   const reconcilingRef = useRef(false);
@@ -184,22 +167,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
     [applyStatus, setFailure]
   );
 
-  const sendVisibility = useCallback(
-    async (value: "hidden" | "visible") => {
-      visibilityDirtyRef.current = false;
-      try {
-        const next = await setVitreumBrowserVisibility(value);
-        if (!providerAliveRef.current) return { ok: false as const };
-        applyStatus(next);
-        return { ok: true as const, status: next };
-      } catch {
-        visibilityDirtyRef.current = true;
-        return { ok: false as const };
-      }
-    },
-    [applyStatus]
-  );
-
   const startCommand = useCallback(async () => {
     if (!providerAliveRef.current || startingRef.current) return;
     startingRef.current = true;
@@ -209,34 +176,37 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       const next = await startVitreumBrowser();
       if (!providerAliveRef.current) return;
       applyStatus(next);
-      if (next.viewerActive && visibleRef.current) {
-        visibilityDirtyRef.current = false;
-      }
-      if (unloadingRef.current) {
-        stopRequestedRef.current = true;
+      if (next.state === "authenticated" || next.state === "wrong_account") {
         reconcileAgainRef.current = true;
-        notifyVitreumBrowserVisibility("closed");
-      } else if (!next.viewerActive || next.state === "authenticated" || next.state === "wrong_account") {
-        reconcileAgainRef.current = true;
+      } else if (!next.viewerActive && !stopRequestedRef.current) {
+        setFailure({ kind: "start", error: undefined });
       }
+      if (stopRequestedRef.current) reconcileAgainRef.current = true;
     } catch (error) {
       if (providerAliveRef.current) {
-        setFailure({ kind: "start", error });
+        if (stopRequestedRef.current) {
+          reconcileAgainRef.current = true;
+        } else {
+          setFailure({ kind: "start", error });
+        }
       }
     } finally {
       startingRef.current = false;
-      if (providerAliveRef.current) setStartingState(false);
+      if (providerAliveRef.current) {
+        setStartingState(false);
+        if (stopRequestedRef.current) reconcileAgainRef.current = true;
+      }
     }
   }, [applyStatus, setFailure]);
 
   const stopCommand = useCallback(
     async (latchAllowed: boolean) => {
       if (!providerAliveRef.current) return;
-      stopRequestedRef.current = false;
       setStoppingState(true);
       try {
         const next = await stopVitreumBrowser();
         if (!providerAliveRef.current) return;
+        stopRequestedRef.current = false;
         applyStatus(next);
       } catch (error) {
         if (providerAliveRef.current && latchAllowed) {
@@ -268,13 +238,10 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       ) {
         stopRequestedRef.current = true;
       }
-      if (stopRequestedRef.current) await stopCommand(false);
+      if (stopRequestedRef.current && !startingRef.current) {
+        await stopCommand(false);
+      }
     };
-
-    if (!presentRef.current) {
-      await stopForInactiveGate();
-      return;
-    }
 
     if (currentSession === "loading") return;
 
@@ -303,8 +270,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       return;
     }
 
-    if (unloadingRef.current) return;
-
     if (disconnectRequestedRef.current) {
       disconnectRequestedRef.current = false;
       if (providerAliveRef.current) setDisconnectState({ status: "pending" });
@@ -321,35 +286,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       return;
     }
 
-    if (stopRequestedRef.current) {
-      await stopCommand(true);
-      return;
-    }
-
-    if (!visibleRef.current) {
-      if (statusRef.current?.viewerActive && visibilityDirtyRef.current) {
-        const result = await sendVisibility("hidden");
-        if (!providerAliveRef.current) return;
-        if (result.ok && result.status) {
-          if (result.status.state === "authenticated" || result.status.state === "wrong_account") {
-            if (intentRef.current) setIntent(false);
-          }
-          if (result.status.viewerActive && result.status.state === "authenticated") {
-            stopRequestedRef.current = true;
-            reconcileAgainRef.current = true;
-          }
-        }
-      } else if (
-        !statusRef.current?.viewerActive &&
-        !intentRef.current &&
-        !startingRef.current &&
-        !mayBeActiveRef.current
-      ) {
-        visibilityDirtyRef.current = false;
-      }
-      return;
-    }
-
     if (failureRef.current) return;
 
     if (statusRefreshRequestedRef.current) {
@@ -362,16 +298,14 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
 
     if (failureRef.current || !providerAliveRef.current) return;
 
-    let current = statusRef.current;
-    if (!current) return;
-
-    if (current.viewerActive && visibilityDirtyRef.current) {
-      const synced = await sendVisibility("visible");
-      if (!providerAliveRef.current) return;
-      if (!synced.ok) return;
-      current = statusRef.current;
-      if (!current) return;
+    if (stopRequestedRef.current) {
+      if (startingRef.current) return;
+      await stopCommand(true);
+      return;
     }
+
+    const current = statusRef.current;
+    if (!current) return;
 
     if (current.state === "wrong_account") {
       if (intentRef.current) {
@@ -402,11 +336,7 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       }
       return;
     }
-
-    if (current.viewerActive) {
-      await stopCommand(true);
-    }
-  }, [applyStatus, fetchStatus, sendVisibility, setFailure, setIntent, startCommand, stopCommand]);
+  }, [applyStatus, fetchStatus, setFailure, setIntent, startCommand, stopCommand]);
 
   useEffect(() => {
     reconcileOnceRef.current = reconcileOnce;
@@ -437,54 +367,12 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
     [requestReconcile]
   );
 
-  const setPresent = useCallback(
-    (present: boolean) => {
-      if (!providerAliveRef.current || presentRef.current === present) return;
-      presentRef.current = present;
-      if (present) {
-        applyStatus(null);
-        setIntent(false);
-        intentSnapshotRef.current = "";
-        setFailure(null);
-        stopRequestedRef.current = false;
-        visibleRef.current = document.visibilityState === "visible";
-        visibilityDirtyRef.current = !visibleRef.current;
-        unloadingRef.current = false;
-        disconnectRequestedRef.current = false;
-        setDisconnectState({ status: "idle" });
-        statusRefreshRequestedRef.current = true;
-        statusRefreshLatchRef.current = true;
-        requestReconcile();
-        return;
-      }
-      const active =
-        intentRef.current ||
-        mayBeActiveRef.current ||
-        startingRef.current ||
-        Boolean(statusRef.current?.viewerActive);
-      setIntent(false);
-      intentSnapshotRef.current = "";
-      setFailure(null);
-      statusRefreshRequestedRef.current = false;
-      statusRefreshLatchRef.current = false;
-      disconnectRequestedRef.current = false;
-      applyStatus(null);
-      if (active) {
-        stopRequestedRef.current = true;
-        mayBeActiveRef.current = true;
-        requestReconcile();
-      }
-    },
-    [applyStatus, requestReconcile, setFailure, setIntent]
-  );
-
   const beginActivation = useCallback(() => {
     if (!providerAliveRef.current) return;
     const gates = gatesRef.current;
     if (
       gates.sessionState !== "signed_in" ||
-      gates.connectionState !== "connected" ||
-      !presentRef.current
+      gates.connectionState !== "connected"
     ) {
       return;
     }
@@ -545,63 +433,13 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
 
   useEffect(() => {
     providerAliveRef.current = true;
-    visibleRef.current = document.visibilityState === "visible";
-
-    const onVisibilityChange = () => {
-      const isVisible = document.visibilityState === "visible";
-      const lifecycleActive =
-        intentRef.current ||
-        mayBeActiveRef.current ||
-        startingRef.current ||
-        Boolean(statusRef.current?.viewerActive);
-      visibleRef.current = isVisible;
-      visibilityDirtyRef.current = lifecycleActive || !isVisible;
-      if (isVisible && presentRef.current && !unloadingRef.current && lifecycleActive) {
-        statusRefreshRequestedRef.current = true;
-      }
-      requestReconcile();
-    };
-
-    const onPageHide = () => {
-      const active =
-        intentRef.current ||
-        startingRef.current ||
-        mayBeActiveRef.current ||
-        Boolean(statusRef.current?.viewerActive);
-      unloadingRef.current = true;
-      if (active) {
-        notifyVitreumBrowserVisibility("closed");
-      }
-      setIntent(false);
-      intentSnapshotRef.current = "";
-      setFailure(null);
-      stopRequestedRef.current = false;
-      statusRefreshRequestedRef.current = false;
-      statusRefreshLatchRef.current = false;
-      applyStatus(null);
-    };
-
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (!unloadingRef.current && !event.persisted) return;
-      unloadingRef.current = false;
-      visibleRef.current = document.visibilityState === "visible";
-      if (!presentRef.current) return;
-      applyStatus(null);
-      statusRefreshRequestedRef.current = true;
-      statusRefreshLatchRef.current = true;
-      requestReconcile();
-    };
-
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    window.addEventListener("pagehide", onPageHide);
-    window.addEventListener("pageshow", onPageShow);
+    statusRefreshRequestedRef.current = true;
+    statusRefreshLatchRef.current = true;
+    requestReconcile();
     return () => {
       providerAliveRef.current = false;
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("pagehide", onPageHide);
-      window.removeEventListener("pageshow", onPageShow);
     };
-  }, [applyStatus, requestReconcile, setFailure, setIntent]);
+  }, [requestReconcile]);
 
   useEffect(() => {
     requestReconcile();
@@ -630,7 +468,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       stopping,
       failure,
       disconnect,
-      setPresent,
       beginActivation,
       cancelActivation,
       retry,
@@ -648,7 +485,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       reportProjectionFailure,
       retry,
       sessionState,
-      setPresent,
       starting,
       status,
       stopping,

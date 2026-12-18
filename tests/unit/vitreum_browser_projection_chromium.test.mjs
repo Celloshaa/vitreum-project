@@ -220,7 +220,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   relay = spawn(process.execPath, [join(runtime, "server.mjs")], {
     env: { ...process.env, VITREUM_PROJECTION_PORT: String(port), VITREUM_PUBLIC_ORIGIN: origin,
       VITREUM_PROJECTION_ASSET_ROOT: join(runtime, "assets"), VITREUM_BROWSER_BRIDGE_SECRET: bridgeSecret,
-      VITREUM_BROWSER_BRIDGE_BASE_URL: bridgeBaseUrl },
+      VITREUM_BROWSER_BRIDGE_BASE_URL: bridgeBaseUrl, VITREUM_PROJECTION_HEARTBEAT_MS: "1000" },
     stdio: ["ignore", "ignore", "inherit"],
   });
   await eventually(async () => (await fetch(`${origin}/health`)).ok, "DOM projection relay did not become healthy");
@@ -256,8 +256,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   });
   await context.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
   context.setDefaultTimeout(10000);
-  const viewer = await context.newPage();
-  await viewer.addInitScript(() => {
+  const installViewerProbe = () => {
     window.__vitreumProjectionMessages = [];
     window.__vitreumReadySnapshots = [];
     window.addEventListener("message", event => {
@@ -274,7 +273,9 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         }
       }
     });
-  });
+  };
+  const viewer = await context.newPage();
+  await viewer.addInitScript(installViewerProbe);
   const viewerCdp = await context.newCDPSession(viewer);
   const probeValue = "fixture-only-password";
   let passwordPhase = "before";
@@ -327,11 +328,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     hiddenSurface: false,
   });
 
-  async function stableBoundingBox(locator, label) {
+  async function stableBoundingBox(page, locator, label) {
     return eventually(async () => {
       const first = await locator.boundingBox({ timeout: 500 });
       if (!first) return undefined;
-      await viewer.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const second = await locator.boundingBox({ timeout: 500 });
       if (!second) return undefined;
       const stable = Math.abs(second.x - first.x) < 0.5 && Math.abs(second.y - first.y) < 0.5 &&
@@ -340,9 +341,13 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     }, label, 30);
   }
 
+  async function clickOn(page, locator) {
+    const box = await stableBoundingBox(page, locator, `Projected target did not settle: ${locator}`);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
   async function click(locator) {
-    const box = await stableBoundingBox(locator, `Projected target did not settle: ${locator}`);
-    await viewer.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await clickOn(viewer, locator);
   }
 
   async function waitForFittedLayout() {
@@ -365,13 +370,13 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   }
 
   async function wheel(locator, deltaY) {
-    const box = await stableBoundingBox(locator, `Projected scroll target did not settle: ${locator}`);
+    const box = await stableBoundingBox(viewer, locator, `Projected scroll target did not settle: ${locator}`);
     await viewer.mouse.move(box.x + box.width / 2, box.y + Math.min(24, box.height / 2));
     await viewer.mouse.wheel(0, deltaY);
   }
 
   async function touchStartPoint(locator) {
-    const box = await stableBoundingBox(locator, `Projected touch target did not settle: ${locator}`);
+    const box = await stableBoundingBox(viewer, locator, `Projected touch target did not settle: ${locator}`);
     return { x: box.x + box.width / 2, y: box.y + Math.min(24, box.height / 2) };
   }
 
@@ -656,29 +661,79 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(beforeDisconnect.path, "/next");
   assert.equal(beforeDisconnect.pressed, "true");
   const expectedViewerStateUrl = `/v1/browser/${profileId}/viewer-state`;
+  const latestViewerCount = () => viewerStates.at(-1)?.body?.viewerCount;
   await eventually(
-    async () => viewerStates.filter(entry => entry.body.connected === true).length === 2 &&
-      viewerStates.filter(entry => entry.body.connected === false).length === 1,
-    "Projection relay did not notify the bridge about the initial and reloaded native viewers",
+    async () => viewerStates.length >= 1 && latestViewerCount() === 1 &&
+      viewerStates[0].body.viewerCount === 1,
+    "Projection relay did not notify the bridge about the initial viewer count",
   );
-  assert.deepEqual(viewerStates.slice(0, 3).map(entry => entry.body.connected), [true, false, true]);
+  assert.equal(viewerStates.filter(entry => entry.body.viewerCount === 1).length >= 1, true);
+  assert.equal(viewerStates.every(entry => Number.isInteger(entry.body.viewerCount) &&
+    entry.body.viewerCount >= 0 && !("connected" in entry.body)), true);
+
+  const secondViewer = await context.newPage();
+  await secondViewer.addInitScript(installViewerProbe);
+  const secondControllers = new Set();
+  secondViewer.on("websocket", socket => {
+    socket.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      const message = JSON.parse(payload);
+      if (message.type === "control") {
+        if (message.active) secondControllers.add(message.target);
+        else secondControllers.delete(message.target);
+      }
+    });
+  });
+  await secondViewer.goto(origin + projectionPath);
+  const secondDom = secondViewer.frameLocator("#projection iframe").first();
+  await secondDom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 12000 });
+  await eventually(
+    async () => latestViewerCount() === 2,
+    "Projection relay did not count both native viewers on one projection",
+  );
+  await eventually(
+    async () => secondControllers.has(targetInfo.targetId) && !activeControllers.has(targetInfo.targetId),
+    "Second tab did not receive the shared source controller without errors",
+  );
+  await secondViewer.bringToFront();
+  await clickOn(secondViewer, secondDom.locator("#modal-open"));
+  const secondModal = secondDom.locator("dialog[open]");
+  await secondModal.waitFor({ timeout: 8000 });
+  await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }));
+  await secondModal.waitFor({ state: "hidden", timeout: 8000 });
+
+  await viewer.bringToFront();
+  await eventually(
+    async () => activeControllers.has(targetInfo.targetId) && !secondControllers.has(targetInfo.targetId),
+    "First tab did not regain the shared source controller when focused",
+  );
+  await click(dom.locator("#modal-open"));
+  await modal.waitFor({ timeout: 8000 });
+  await click(modal.getByRole("button", { name: "Close site modal" }));
+  await modal.waitFor({ state: "hidden", timeout: 8000 });
+  t.diagnostic("Two tabs observed one source projection and hand off the native input controller");
+
   await viewer.close();
   assert.equal(source.isClosed(), false);
   assert.equal(await readSource("location.pathname"), "/next");
   await eventually(
-    async () => viewerStates.length === 4 && viewerStates[3].body.connected === false,
-    "Projection relay did not notify the bridge that the native viewer disconnected",
+    async () => latestViewerCount() === 1,
+    "Projection relay did not keep the viewer count at one after closing the first tab",
   );
-  assert.deepEqual(viewerStates.map(entry => ({
-    method: entry.method, url: entry.url, secret: entry.secret,
-  })), Array.from({ length: 4 }, () => ({
-    method: "POST", url: expectedViewerStateUrl, secret: bridgeSecret,
-  })));
+  await secondViewer.close();
+  await eventually(
+    async () => latestViewerCount() === 0,
+    "Projection relay did not notify the bridge when the last native viewer disconnected",
+  );
+  assert.equal(source.isClosed(), false);
+  const statesBeforeStop = viewerStates.length;
   const stop = await fetch(`${origin}/internal/stop`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret } });
   assert.equal(stop.status, 200);
   assert.equal(source.isClosed(), false);
   assert.equal(await readSource("location.pathname"), "/next");
+  await delay(250);
+  assert.equal(viewerStates.length, statesBeforeStop);
   const restart = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
     body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId, width: 390, height: 844 }) });
@@ -689,12 +744,18 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const resumedDom = resumedViewer.frameLocator("#projection iframe").first();
   await resumedDom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 12000 });
   await eventually(
-    async () => viewerStates.length === 5 && viewerStates[4].body.connected === true,
+    async () => latestViewerCount() === 1,
     "Projection relay did not notify the bridge about the reconnected native viewer",
   );
   assert.equal(await readSource("location.pathname"), "/next");
   assert.equal(await readSource('document.querySelector("#state").getAttribute("aria-pressed")'), "true");
   assert.equal(await readSource('document.querySelector("#nested").scrollTop') > 30, true);
+  assert.deepEqual(viewerStates.map(entry => ({
+    method: entry.method, url: entry.url, secret: entry.secret,
+  })), Array.from({ length: viewerStates.length }, () => ({
+    method: "POST", url: expectedViewerStateUrl, secret: bridgeSecret,
+  })));
+  const statesBeforeScopedStop = viewerStates.length;
   const unknownStop = await fetch(`${origin}/internal/stop`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
     body: JSON.stringify({ projectionPath: `${restarted.projectionPath}-missing` }) });
@@ -710,6 +771,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(source.isClosed(), false);
   assert.equal(await readSource("location.pathname"), "/next");
   await delay(250);
-  assert.equal(viewerStates.length, 5);
-  t.diagnostic("Viewer connect/disconnect notifications and relay stop preserved the live source tab and DOM state across reprojection");
+  assert.equal(viewerStates.length, statesBeforeScopedStop);
+  t.diagnostic("Viewer count notifications, shared multi-tab projection, controller handoff and relay stop preserved the live source tab and DOM state across reprojection");
 });

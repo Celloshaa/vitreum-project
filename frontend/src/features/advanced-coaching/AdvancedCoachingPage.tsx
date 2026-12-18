@@ -16,7 +16,6 @@ import { SurfaceCard } from "@/shared/SurfaceCard";
 import {
   isProjectionMessage,
   useAdvancedCoaching,
-  useAdvancedCoachingPresence,
   type AdvancedCoachingFailure
 } from "./AdvancedCoachingCoordinator";
 
@@ -90,7 +89,6 @@ export default function AdvancedCoachingPage() {
     refreshAuthority,
     reportProjectionFailure
   } = useAdvancedCoaching();
-  useAdvancedCoachingPresence();
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [projectionStatus, setProjectionStatus] = useState<{
@@ -108,8 +106,10 @@ export default function AdvancedCoachingPage() {
       ? projectionStatus.phase
       : "loading";
   const closingViewer = state === "authenticated" && viewerActive;
-  const showPreview = activationIntent && !isActive;
-  const orphanStopping = viewerActive && !activationIntent && !failure;
+  const showPreview =
+    (activationIntent || viewerActive || starting) &&
+    !isActive &&
+    failure?.kind !== "stop";
   const statusPending = viewerStatus === null && !failure;
   const showingLoading = !projectionPath || projectionPhase === "loading";
   const usernameLabel = username ? `@${username}` : "your Instagram account";
@@ -244,7 +244,12 @@ export default function AdvancedCoachingPage() {
                     <p className="max-w-sm text-sm leading-6 text-foreground/75">
                       {failureMessage(failure)}
                     </p>
-                    <ActionButton onClick={retry}>Try again</ActionButton>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <ActionButton onClick={retry}>Try again</ActionButton>
+                      <ActionButton quiet onClick={() => navigate("/dashboard")}>
+                        Instagram account
+                      </ActionButton>
+                    </div>
                   </div>
                 ) : null}
               </div>
@@ -260,7 +265,7 @@ export default function AdvancedCoachingPage() {
     );
   }
 
-  const idlePending = statusPending || orphanStopping;
+  const idlePending = statusPending || stopping;
   const disconnectError = disconnect.isError
     ? getErrorMessage(
         disconnect.error,

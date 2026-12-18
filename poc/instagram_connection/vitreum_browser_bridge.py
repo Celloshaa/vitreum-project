@@ -8,10 +8,10 @@ import threading
 import time
 import urllib.request
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Literal
+from typing import Any, Callable
 
 import uvicorn
 import websocket
@@ -731,9 +731,8 @@ class ActiveViewer:
     correlation_id: str = ""
     started_monotonic: float = 0.0
     last_observed_state: str | None = None
-    idle_reasons: set[str] = field(default_factory=set)
-    idle_since_monotonic: float | None = None
-    idle_timer: threading.Timer | None = None
+    viewer_count: int = 0
+    grace_timer: threading.Timer | None = None
 
 
 class VitreumBrowserViewerManager:
@@ -861,31 +860,21 @@ class VitreumBrowserViewerManager:
             "projectionPath": projection_path if viewer_active else None,
         }
 
-    def _clear_idle_reasons(self, active: ActiveViewer, reason: str | None = None) -> None:
+    def _cancel_grace_timer(self, active: ActiveViewer) -> None:
         with self._lock:
-            if reason is None:
-                active.idle_reasons.clear()
-            else:
-                active.idle_reasons.discard(reason)
-            timer = None
-            if not active.idle_reasons:
-                timer = active.idle_timer
-                active.idle_timer = None
-                active.idle_since_monotonic = None
+            timer = active.grace_timer
+            active.grace_timer = None
         if timer is not None:
             timer.cancel()
 
-    def _add_idle_reason(self, active: ActiveViewer, reason: str) -> None:
+    def _start_grace_timer(self, active: ActiveViewer) -> bool:
         with self._lock:
             if self._sessions.get(active.profile_id) is not active:
-                return
-            if reason in active.idle_reasons:
-                return
-            active.idle_reasons.add(reason)
-            if active.idle_timer is not None:
-                return
-            if active.idle_since_monotonic is None:
-                active.idle_since_monotonic = time.monotonic()
+                return False
+            if active.viewer_count > 0:
+                return False
+            if active.grace_timer is not None:
+                return True
             holder: dict[str, threading.Timer] = {}
 
             def expire() -> None:
@@ -893,13 +882,10 @@ class VitreumBrowserViewerManager:
                 with self._profile_lock(active.profile_id):
                     with self._lock:
                         current = self._sessions.get(active.profile_id)
-                        current_timer = active.idle_timer
-                    if current is not active or timer is None or current_timer is not timer:
-                        return
-                    with self._lock:
-                        active.idle_timer = None
-                        active.idle_since_monotonic = None
-                        active.idle_reasons.clear()
+                        current_timer = active.grace_timer
+                        if current is not active or timer is None or current_timer is not timer:
+                            return
+                        active.grace_timer = None
                     _log_event(
                         "browser.viewer.idle_timeout.expired",
                         active.correlation_id,
@@ -910,18 +896,12 @@ class VitreumBrowserViewerManager:
             timer = threading.Timer(self.idle_timeout_seconds, expire)
             timer.daemon = True
             holder["timer"] = timer
-            active.idle_timer = timer
+            active.grace_timer = timer
             timer.start()
-        _log_event(
-            "browser.viewer.idle_timeout.started",
-            active.correlation_id,
-            profileId=active.profile_id,
-            reason=reason,
-            timeoutSeconds=self.idle_timeout_seconds,
-        )
+            return True
 
     def _finish(self, active: ActiveViewer, state: str) -> dict[str, Any]:
-        self._clear_idle_reasons(active)
+        self._cancel_grace_timer(active)
         finish_started = time.monotonic()
         with self._lock:
             if self._sessions.get(active.profile_id) is active:
@@ -1114,13 +1094,14 @@ class VitreumBrowserViewerManager:
                     correlation_id,
                     profileId=profile_id,
                 )
-                self._clear_idle_reasons(active)
                 if active.expected_platform_user_id != expected_platform_user_id:
                     self._clear_verified_auth(profile_id)
                     try:
                         active.cdp.clear_instagram_auth()
                     finally:
                         return self._finish(active, "wrong_account")
+                if active.viewer_count == 0:
+                    self._start_grace_timer(active)
                 return self._inspect(active)
 
             _log_event(
@@ -1270,6 +1251,7 @@ class VitreumBrowserViewerManager:
             )
             with self._lock:
                 self._sessions[profile_id] = active
+            self._start_grace_timer(active)
             stage = "inspect"
             stage_started = time.monotonic()
             try:
@@ -1318,6 +1300,8 @@ class VitreumBrowserViewerManager:
                     active.cdp.clear_instagram_auth()
                 finally:
                     return self._finish(active, "wrong_account")
+            if active.viewer_count == 0:
+                self._start_grace_timer(active)
             return self._inspect(active)
 
         with self._lock:
@@ -1343,70 +1327,7 @@ class VitreumBrowserViewerManager:
             viewer_active=False,
         )
 
-    def set_visibility(
-        self,
-        profile_id: str,
-        expected_platform_user_id: str,
-        visibility: str,
-    ) -> dict[str, Any]:
-        profile_id = str(profile_id).strip()
-        expected_platform_user_id = str(expected_platform_user_id).strip()
-        visibility = str(visibility).strip()
-        if not profile_id or not expected_platform_user_id:
-            raise ViewerError(
-                "visibility_invalid",
-                "Profile and expected platform user ID are required",
-                status=400,
-            )
-        if visibility not in {"hidden", "visible", "closed"}:
-            raise ViewerError(
-                "visibility_invalid",
-                "Visibility must be hidden, visible or closed",
-                status=400,
-            )
-
-        with self._profile_lock(profile_id):
-            with self._lock:
-                active = self._sessions.get(profile_id)
-            if active is None:
-                return self._status_locked(profile_id, expected_platform_user_id)
-            correlation_id = active.correlation_id or _new_correlation_id()
-            if active.expected_platform_user_id != expected_platform_user_id:
-                self._clear_verified_auth(profile_id)
-                try:
-                    active.cdp.clear_instagram_auth()
-                finally:
-                    return self._finish(active, "wrong_account")
-
-            if visibility == "visible":
-                with self._lock:
-                    was_hidden = "hidden" in active.idle_reasons
-                self._clear_idle_reasons(active, "hidden")
-                if was_hidden:
-                    _log_event(
-                        "browser.viewer.resumed",
-                        correlation_id,
-                        profileId=profile_id,
-                    )
-                return self._inspect(active)
-
-            if visibility == "closed":
-                _log_event(
-                    "browser.viewer.closed",
-                    correlation_id,
-                    profileId=profile_id,
-                )
-                return self._finish(active, "closed")
-
-            payload = self._inspect(active)
-            with self._lock:
-                still_active = self._sessions.get(profile_id) is active
-            if not still_active:
-                return payload
-            self._add_idle_reason(active, "hidden")
-            return payload
-
-    def set_viewer_connected(self, profile_id: str, connected: bool) -> dict[str, Any]:
+    def set_viewer_count(self, profile_id: str, viewer_count: int) -> dict[str, Any]:
         profile_id = str(profile_id).strip()
         if not profile_id:
             raise ViewerError(
@@ -1414,10 +1335,10 @@ class VitreumBrowserViewerManager:
                 "Profile is required",
                 status=400,
             )
-        if not isinstance(connected, bool):
+        if isinstance(viewer_count, bool) or not isinstance(viewer_count, int) or viewer_count < 0:
             raise ViewerError(
                 "viewer_state_invalid",
-                "Viewer connection state must be a boolean",
+                "Viewer count must be a non-negative integer",
                 status=400,
             )
 
@@ -1425,18 +1346,19 @@ class VitreumBrowserViewerManager:
             with self._lock:
                 active = self._sessions.get(profile_id)
             if active is None:
-                return {"viewerConnected": connected, "timerActive": False}
-            if connected:
-                self._clear_idle_reasons(active, "viewer_disconnected")
-            else:
-                self._add_idle_reason(active, "viewer_disconnected")
+                return {"viewerCount": viewer_count, "timerActive": False}
             with self._lock:
-                timer_active = active.idle_timer is not None
-                reasons = sorted(active.idle_reasons)
+                active.viewer_count = viewer_count
+            if viewer_count > 0:
+                self._cancel_grace_timer(active)
+            else:
+                self._start_grace_timer(active)
+            with self._lock:
+                timer_active = active.grace_timer is not None
+                resolved_count = active.viewer_count
             return {
-                "viewerConnected": connected,
+                "viewerCount": resolved_count,
                 "timerActive": timer_active,
-                "idleReasons": reasons,
             }
 
     def stop(self, profile_id: str) -> dict[str, Any]:
@@ -1702,13 +1624,8 @@ class DisconnectRequest(BaseModel):
     expectedPlatformUserId: str = Field(min_length=1, max_length=256)
 
 
-class VisibilityRequest(BaseModel):
-    expectedPlatformUserId: str = Field(min_length=1, max_length=256)
-    visibility: Literal["hidden", "visible", "closed"]
-
-
 class ViewerStateRequest(BaseModel):
-    connected: bool
+    viewerCount: int = Field(ge=0, strict=True)
 
 
 app = FastAPI(title="Vitreum Browser Bridge", docs_url=None, redoc_url=None)
@@ -1893,22 +1810,6 @@ def stop_viewer(
     return _call(lambda: _manager_instance().stop(profile_id))
 
 
-@app.post("/v1/browser/{profile_id}/visibility")
-def viewer_visibility(
-    profile_id: str,
-    request: VisibilityRequest,
-    x_vitreum_browser_bridge_secret: str | None = Header(default=None),
-) -> dict[str, Any]:
-    _authorize(x_vitreum_browser_bridge_secret)
-    return _call(
-        lambda: _manager_instance().set_visibility(
-            profile_id,
-            request.expectedPlatformUserId,
-            request.visibility,
-        )
-    )
-
-
 @app.post("/v1/browser/{profile_id}/viewer-state")
 def viewer_state(
     profile_id: str,
@@ -1917,9 +1818,9 @@ def viewer_state(
 ) -> dict[str, Any]:
     _authorize(x_vitreum_browser_bridge_secret)
     return _call(
-        lambda: _manager_instance().set_viewer_connected(
+        lambda: _manager_instance().set_viewer_count(
             profile_id,
-            request.connected,
+            request.viewerCount,
         )
     )
 

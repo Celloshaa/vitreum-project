@@ -31,6 +31,8 @@ The customer is activating Advanced Coaching, not operating a browser product.
   - taps on non-editable areas produce no stray keyboard or bogus tap effect.
 - After successful Instagram login, Vitreum detects the authenticated session, closes the projection gently using the subtle top progress line, checkpoints the encrypted profile, and shows **Advanced Coaching is on** with the connected account. Inner Instagram pages must not remain visible.
 - Escape may cancel an active projection. The login surface must not add an Instagram top bar or conflicting Close control.
+- One Vitreum Browser and one live projection exist per customer across all of that customer's open pages. Opening a second page attaches to the same projection; it must never launch another browser, stop the projection, or show an “active in another tab” or similar error. Control moves naturally to the page the customer is using without restarting the browser or losing website state.
+- While any page is attached the shared browser stays available. After the last page closes, the browser stays available for a short offline grace period (5 minutes by default) so a quick tab close/reopen or refresh resumes the same login without a relaunch. After the grace period, or when the page cancels, activation completes, the account is wrong or the session/account changes, the projection closes and the profile is checkpointed. Grace expiry must be silent: a returning customer sees the normal loading state, never “Off” or a technical closure message.
 
 ## 3. DOM projection requirements
 
@@ -56,7 +58,7 @@ The customer is activating Advanced Coaching, not operating a browser product.
 - The durable profile directory and encrypted checkpoint are preserved for future logins.
 - Reconnecting after deactivation must reuse the preserved profile and open a fresh, direct Instagram username/password login page—never the landing page and never an already-authenticated inner page.
 - Reopening Advanced Coaching while a verified Instagram login exists shows **Advanced Coaching is on** without launching a browser or asking the customer to sign in again.
-- Each customer's profile is isolated. Browser resources are closed after completion or cancellation; they must not remain always-open when no login is active.
+- Each customer's profile is isolated. Browser resources are shared across that customer's pages and are closed after completion, cancellation, invalidation or the offline grace expiry; they must not remain always-open when no login is active.
 
 ## 6. Background diagnostics
 
@@ -67,7 +69,7 @@ The customer is activating Advanced Coaching, not operating a browser product.
 ## 7. Testing and acceptance rules
 
 - **Real end-to-end testing on the actual Development URL is required** as the owner would perform it, using the shared persistent Chrome session and the live Vitreum Development deployment. Local fixtures and simulated tests may supplement regression coverage but cannot prove acceptance.
-- Live acceptance must cover: activation loading state through readiness, direct username/password login page after disconnect/reconnect, clean full-height Instagram with appended non-overlapping Vitreum footer, clicks/taps/scroll/typing/password masking/text selection, inner pages as the flow progresses, automatic close/success/checkpoint, reopening in the authenticated state, deactivation preserving the profile and official connection, and fresh login on reconnect.
+- Live acceptance must cover: activation loading state through readiness, multiple pages sharing one projection and seamless control handoff without errors or relaunch, offline grace retention and silent expiry/restart, direct username/password login page after disconnect/reconnect, clean full-height Instagram with appended non-overlapping Vitreum footer, clicks/taps/scroll/typing/password masking/text selection, inner pages as the flow progresses, automatic close/success/checkpoint, reopening in the authenticated state, deactivation preserving the profile and official connection, fresh login on reconnect, and recovery from start/stop/status/disconnect failures.
 - Test both mobile and desktop viewports and capture UI evidence with screenshots where safe (no credential exposure).
 - Use the designated test Instagram account only within real Instagram pages. Do not perform Instagram write actions. If a visible security challenge appears, it may be handled only as a normal user interaction where feasible; never add a CAPTCHA bypass or stealth mechanism. Stop and report if a restriction blocks testing.
 - Never expose test credentials in chat, logs, screenshots, client output, or committed files.

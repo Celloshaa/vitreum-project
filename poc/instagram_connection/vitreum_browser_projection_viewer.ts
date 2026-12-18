@@ -19,6 +19,8 @@ const reconnectDelaysMs = [250, 500, 1000, 2000];
 
 let generation = 0;
 let view: DOMBrowserView | null = null;
+let activeConnection: { send(message: unknown): void } | null = null;
+let lastControlRequestAt = 0;
 let stateStatus = "";
 let viewStatus = "connecting";
 let controlled = false;
@@ -89,6 +91,18 @@ function updateSourceViewport(state: { width?: unknown; height?: unknown }) {
   const height = typeof state.height === "number" ? state.height : 0;
   if (width > 0 && height > 0) {
     sourceViewport = { width, height };
+  }
+}
+
+function requestControl() {
+  if (!activeConnection || controlled || hidden || pageUnloading) return;
+  const now = Date.now();
+  if (now - lastControlRequestAt < 250) return;
+  lastControlRequestAt = now;
+  try {
+    activeConnection.send({ type: "vitreum_control_request" });
+  } catch {
+    // The connection is closing; the next mount requests control again.
   }
 }
 
@@ -303,6 +317,8 @@ function disposeView() {
   clearReconnectTimer();
   const previous = view;
   view = null;
+  activeConnection = null;
+  lastControlRequestAt = 0;
   controlled = false;
   usablePainted = false;
   fitSettled = false;
@@ -329,6 +345,7 @@ function mountView() {
   reportPhase("loading");
 
   const connection = webSocketConnection(socketURL.toString());
+  activeConnection = connection as unknown as { send(message: unknown): void };
   const nextView = new DOMBrowserView(mount, connection, {
     mediaAssets: {
       decoderURL: new URL("/vitreum-browser-projection/assets/media-worker.js", window.location.origin).toString(),
@@ -387,6 +404,7 @@ function mountView() {
       if (gen !== generation) return;
       viewStatus = String(status);
       if (status === "live") {
+        if (!controlled && !hidden) requestControl();
         if (stateStatus === "error" || stateStatus === "closed") {
           reportPhase("error", stateStatus === "closed" ? "source_closed" : "source_error");
           scheduleReconnect();
@@ -413,6 +431,9 @@ function mountView() {
   scheduleFit(true);
 }
 
+window.addEventListener("focus", () => requestControl());
+window.addEventListener("pointerdown", () => requestControl(), true);
+window.addEventListener("keydown", () => requestControl(), true);
 window.addEventListener("keydown", event => {
   if (event.key !== "Escape" || event.defaultPrevented) return;
   event.preventDefault();
@@ -443,6 +464,7 @@ document.addEventListener("visibilitychange", () => {
   if (!view || viewStatus === "disconnected" || viewStatus === "connecting") {
     mountView();
   } else {
+    requestControl();
     scheduleFit(true);
   }
 });

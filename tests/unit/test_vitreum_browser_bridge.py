@@ -847,7 +847,65 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         still_authenticated = manager.status("tenant-a", "platform-expected")
         self.assertEqual("authenticated", still_authenticated["state"])
 
-    def test_hidden_and_visible_visibility_cycles_share_one_timer_and_do_not_restart(self) -> None:
+    def test_start_without_viewer_starts_one_grace_timer_and_reuse_keeps_it(self) -> None:
+        cdp = FakeCdp(login_form=True)
+        manager, runtime, _route, projection = self.manager(cdp)
+        started = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+        active = manager._sessions["tenant-a"]
+        timer = active.grace_timer
+        self.assertIsNotNone(timer)
+        self.assertEqual(0, active.viewer_count)
+
+        reused = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+        self.assertEqual(started["projectionPath"], reused["projectionPath"])
+        self.assertIs(manager._sessions["tenant-a"].grace_timer, timer)
+        manager.status("tenant-a", "platform-expected")
+        self.assertIs(manager._sessions["tenant-a"].grace_timer, timer)
+
+        two_viewers = manager.set_viewer_count("tenant-a", 2)
+        self.assertEqual({"viewerCount": 2, "timerActive": False}, two_viewers)
+        self.assertIsNone(manager._sessions["tenant-a"].grace_timer)
+
+        one_viewer = manager.set_viewer_count("tenant-a", 1)
+        self.assertEqual({"viewerCount": 1, "timerActive": False}, one_viewer)
+        self.assertIsNone(manager._sessions["tenant-a"].grace_timer)
+
+        no_viewers = manager.set_viewer_count("tenant-a", 0)
+        self.assertEqual({"viewerCount": 0, "timerActive": True}, no_viewers)
+        restarted_timer = manager._sessions["tenant-a"].grace_timer
+        self.assertIsNotNone(restarted_timer)
+        self.assertIsNot(restarted_timer, timer)
+
+        self.assertEqual(
+            {"viewerCount": 0, "timerActive": True},
+            manager.set_viewer_count("tenant-a", 0),
+        )
+        self.assertIs(manager._sessions["tenant-a"].grace_timer, restarted_timer)
+
+        self.assertEqual(
+            {"viewerCount": 3, "timerActive": False},
+            manager.set_viewer_count("tenant-a", 3),
+        )
+        self.assertIsNone(manager._sessions["tenant-a"].grace_timer)
+        self.assertEqual(1, len(projection.start_calls))
+        self.assertEqual(1, len(runtime.session.activations))
+        self.assertEqual(0, runtime.stop_calls)
+        self.assertEqual(0, projection.stop_calls)
+        manager.shutdown()
+
+    def test_grace_timeout_with_zero_viewers_stops_runtime_and_projection(self) -> None:
         cdp = FakeCdp(login_form=True)
         manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
         started = manager.start(
@@ -857,42 +915,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             viewport_width=390,
             viewport_height=844,
         )
-        self.assertEqual(["tenant-a"], projection.profile_ids)
-
-        for _ in range(3):
-            hidden = manager.set_visibility("tenant-a", "platform-expected", "hidden")
-            self.assertEqual("reauth_required", hidden["state"])
-            self.assertTrue(hidden["viewerActive"])
-            self.assertEqual(started["projectionPath"], hidden["projectionPath"])
-            self.assertEqual(0, runtime.stop_calls)
-            self.assertEqual(0, projection.stop_calls)
-            self.assertEqual({"hidden"}, manager._sessions["tenant-a"].idle_reasons)
-            self.assertIsNotNone(manager._sessions["tenant-a"].idle_timer)
-
-            resumed = manager.set_visibility("tenant-a", "platform-expected", "visible")
-            self.assertEqual(started["projectionPath"], resumed["projectionPath"])
-            self.assertEqual(set(), manager._sessions["tenant-a"].idle_reasons)
-            self.assertIsNone(manager._sessions["tenant-a"].idle_timer)
-            self.assertEqual(0, runtime.stop_calls)
-            self.assertEqual(0, projection.stop_calls)
-
-        self.assertEqual(1, len(projection.start_calls))
-        self.assertEqual(1, len(runtime.session.activations))
-        manager.shutdown()
-
-    def test_hidden_idle_timeout_expires_and_stops_the_viewer(self) -> None:
-        cdp = FakeCdp(login_form=True)
-        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
-        manager.start(
-            "tenant-a",
-            "expected_account",
-            "platform-expected",
-            viewport_width=390,
-            viewport_height=844,
-        )
-
-        hidden = manager.set_visibility("tenant-a", "platform-expected", "hidden")
-        self.assertTrue(hidden["viewerActive"])
+        self.assertTrue(started["viewerActive"])
         deadline = time.monotonic() + 2.0
         while time.monotonic() < deadline and manager._sessions.get("tenant-a") is not None:
             time.sleep(0.01)
@@ -903,107 +926,14 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         status = manager.status("tenant-a", "platform-expected")
         self.assertEqual("closed", status["state"])
         self.assertFalse(status["viewerActive"])
-
-    def test_hidden_challenge_holds_live_viewer_and_visible_resumes_same_projection(self) -> None:
-        cdp = FakeCdp(login_form=True, challenge=True)
-        manager, runtime, _route, projection = self.manager(cdp)
-        started = manager.start(
-            "tenant-a",
-            "expected_account",
-            "platform-expected",
-            viewport_width=390,
-            viewport_height=844,
-        )
-
-        hidden = manager.set_visibility("tenant-a", "platform-expected", "hidden")
-
-        self.assertEqual("challenge_required", hidden["state"])
-        self.assertTrue(hidden["viewerActive"])
-        self.assertEqual(started["projectionPath"], hidden["projectionPath"])
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertEqual(0, projection.stop_calls)
-        self.assertIsNotNone(manager._sessions["tenant-a"].idle_timer)
-
-        resumed = manager.set_visibility("tenant-a", "platform-expected", "visible")
-
-        self.assertEqual("challenge_required", resumed["state"])
-        self.assertTrue(resumed["viewerActive"])
-        self.assertEqual(started["projectionPath"], resumed["projectionPath"])
-        self.assertEqual(1, len(projection.start_calls))
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertIsNone(manager._sessions["tenant-a"].idle_timer)
-        manager.shutdown()
-
-    def test_hidden_starts_timer_regardless_of_login_progress_and_closed_stops_immediately(self) -> None:
-        cdp = FakeCdp(login_form=True, login_in_progress=True)
-        manager, runtime, _route, projection = self.manager(cdp)
-        started = manager.start(
-            "tenant-a",
-            "expected_account",
-            "platform-expected",
-            viewport_width=390,
-            viewport_height=844,
-        )
-
-        hidden = manager.set_visibility("tenant-a", "platform-expected", "hidden")
-
-        self.assertEqual("reauth_required", hidden["state"])
-        self.assertTrue(hidden["viewerActive"])
-        self.assertEqual(started["projectionPath"], hidden["projectionPath"])
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertEqual(0, projection.stop_calls)
-        self.assertIsNotNone(manager._sessions["tenant-a"].idle_timer)
-
-        closed = manager.set_visibility("tenant-a", "platform-expected", "closed")
-
-        self.assertEqual("closed", closed["state"])
-        self.assertFalse(closed["viewerActive"])
-        self.assertEqual(1, runtime.stop_calls)
-        self.assertEqual(1, projection.stop_calls)
-        self.assertIsNone(manager._sessions.get("tenant-a"))
-
-    def test_viewer_disconnect_timeout_reconnect_cancels_and_combined_reasons_keep_one_timer(self) -> None:
-        cdp = FakeCdp(login_form=True)
-        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
-        started = manager.start(
-            "tenant-a",
-            "expected_account",
-            "platform-expected",
-            viewport_width=390,
-            viewport_height=844,
-        )
-
-        disconnected = manager.set_viewer_connected("tenant-a", False)
-        self.assertTrue(disconnected["timerActive"])
-        timer = manager._sessions["tenant-a"].idle_timer
-        self.assertIsNotNone(timer)
-        self.assertEqual({"viewer_disconnected"}, manager._sessions["tenant-a"].idle_reasons)
-
-        manager.set_visibility("tenant-a", "platform-expected", "hidden")
-        self.assertIs(manager._sessions["tenant-a"].idle_timer, timer)
         self.assertEqual(
-            {"hidden", "viewer_disconnected"},
-            manager._sessions["tenant-a"].idle_reasons,
-        )
-        manager.set_visibility("tenant-a", "platform-expected", "visible")
-        self.assertIs(manager._sessions["tenant-a"].idle_timer, timer)
-        self.assertEqual(
-            {"viewer_disconnected"},
-            manager._sessions["tenant-a"].idle_reasons,
+            {"viewerCount": 1, "timerActive": False},
+            manager.set_viewer_count("tenant-a", 1),
         )
 
-        connected = manager.set_viewer_connected("tenant-a", True)
-        self.assertFalse(connected["timerActive"])
-        self.assertIsNone(manager._sessions["tenant-a"].idle_timer)
-        self.assertEqual(set(), manager._sessions["tenant-a"].idle_reasons)
-        self.assertEqual(started["projectionPath"], manager._sessions["tenant-a"].projection_path)
-        self.assertEqual(0, runtime.stop_calls)
-        self.assertEqual(0, projection.stop_calls)
-        manager.shutdown()
-
-    def test_viewer_disconnect_timeout_expires_and_stops_then_reconnect_is_inactive(self) -> None:
+    def test_viewer_count_keeps_session_alive_and_last_disconnect_restarts_grace(self) -> None:
         cdp = FakeCdp(login_form=True)
-        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
+        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.08)
         manager.start(
             "tenant-a",
             "expected_account",
@@ -1012,34 +942,117 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             viewport_height=844,
         )
 
-        manager.set_viewer_connected("tenant-a", False)
+        manager.set_viewer_count("tenant-a", 1)
+        time.sleep(0.14)
+        self.assertIsNotNone(manager._sessions.get("tenant-a"))
+        self.assertEqual(0, runtime.stop_calls)
+        self.assertEqual(0, projection.stop_calls)
+
+        manager.set_viewer_count("tenant-a", 2)
+        manager.set_viewer_count("tenant-a", 1)
+        self.assertIsNone(manager._sessions["tenant-a"].grace_timer)
+
+        manager.set_viewer_count("tenant-a", 0)
+        time.sleep(0.02)
+        manager.set_viewer_count("tenant-a", 1)
+        time.sleep(0.14)
+        self.assertIsNotNone(manager._sessions.get("tenant-a"))
+        self.assertEqual(0, runtime.stop_calls)
+
+        manager.set_viewer_count("tenant-a", 0)
         deadline = time.monotonic() + 2.0
         while time.monotonic() < deadline and manager._sessions.get("tenant-a") is not None:
             time.sleep(0.01)
-
         self.assertIsNone(manager._sessions.get("tenant-a"))
         self.assertEqual(1, runtime.stop_calls)
         self.assertEqual(1, projection.stop_calls)
-        self.assertEqual(
-            {"viewerConnected": True, "timerActive": False},
-            manager.set_viewer_connected("tenant-a", True),
-        )
-        self.assertEqual(
-            "closed",
-            manager.status("tenant-a", "platform-expected")["state"],
-        )
 
-    def test_visibility_rejects_unknown_value_without_touching_viewer(self) -> None:
+    def test_challenge_stays_alive_while_viewer_connected_then_expires_after_disconnect(self) -> None:
+        cdp = FakeCdp(login_form=True, challenge=True)
+        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
+        started = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+        self.assertEqual("challenge_required", started["state"])
+
+        manager.set_viewer_count("tenant-a", 1)
+        time.sleep(0.12)
+        self.assertIsNotNone(manager._sessions.get("tenant-a"))
+        self.assertEqual(0, runtime.stop_calls)
+        self.assertEqual(0, projection.stop_calls)
+        self.assertEqual(started["projectionPath"], manager._sessions["tenant-a"].projection_path)
+
+        manager.set_viewer_count("tenant-a", 0)
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline and manager._sessions.get("tenant-a") is not None:
+            time.sleep(0.01)
+        self.assertIsNone(manager._sessions.get("tenant-a"))
+        self.assertEqual(1, runtime.stop_calls)
+        self.assertEqual(1, projection.stop_calls)
+        self.assertEqual("closed", manager.status("tenant-a", "platform-expected")["state"])
+        self.assertEqual(1, len(projection.start_calls))
+        self.assertEqual(1, len(runtime.session.activations))
+
+    def test_explicit_stop_and_disconnect_cancel_grace_timer_immediately(self) -> None:
+        cdp = FakeCdp(login_form=True)
+        manager, runtime, _route, projection = self.manager(cdp)
+        manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+        timer = manager._sessions["tenant-a"].grace_timer
+        self.assertIsNotNone(timer)
+
+        stopped = manager.stop("tenant-a")
+
+        self.assertEqual("closed", stopped["state"])
+        self.assertTrue(timer.finished.is_set())
+        self.assertIsNone(manager._sessions.get("tenant-a"))
+        self.assertEqual(1, runtime.stop_calls)
+        self.assertEqual(1, projection.stop_calls)
+
+        manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+        disconnect_timer = manager._sessions["tenant-a"].grace_timer
+        self.assertIsNotNone(disconnect_timer)
+
+        disconnected = manager.disconnect("tenant-a", "platform-expected")
+
+        self.assertEqual("not_started", disconnected["state"])
+        self.assertTrue(disconnect_timer.finished.is_set())
+        self.assertIsNone(manager._sessions.get("tenant-a"))
+        self.assertEqual(2, runtime.stop_calls)
+        self.assertEqual(2, projection.stop_calls)
+
+    def test_viewer_count_rejects_invalid_values_without_touching_viewer(self) -> None:
         cdp = FakeCdp(login_form=True)
         manager, runtime, _route, projection = self.manager(cdp)
         manager.start("tenant-a", "expected_account", "platform-expected", viewport_width=390, viewport_height=844)
 
+        for invalid in (-1, True, False, "1", None, 1.5):
+            with self.assertRaises(ViewerError) as raised:
+                manager.set_viewer_count("tenant-a", invalid)  # type: ignore[arg-type]
+            self.assertEqual("viewer_state_invalid", raised.exception.code)
+            self.assertEqual(400, raised.exception.status)
         with self.assertRaises(ViewerError) as raised:
-            manager.set_visibility("tenant-a", "platform-expected", "minimized")
+            manager.set_viewer_count("", 0)
+        self.assertEqual("viewer_state_invalid", raised.exception.code)
 
-        self.assertEqual("visibility_invalid", raised.exception.code)
         self.assertEqual(0, runtime.stop_calls)
         self.assertEqual(0, projection.stop_calls)
+        self.assertIsNotNone(manager._sessions["tenant-a"].grace_timer)
         manager.shutdown()
 
     def test_shutdown_releases_active_runtime_once(self) -> None:

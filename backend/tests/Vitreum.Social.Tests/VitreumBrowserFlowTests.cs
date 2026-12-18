@@ -43,21 +43,12 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
 
     internal string? DisconnectExpectedPlatformUserId { get; private set; }
 
-    internal int VisibilityCalls { get; private set; }
-
-    internal string? VisibilityProfileId { get; private set; }
-
-    internal string? VisibilityExpectedPlatformUserId { get; private set; }
-
-    internal string? VisibilityValue { get; private set; }
-
-    internal VitreumBrowserBridgeStatus VisibilityResult { get; set; } =
-        new("challenge_required", true, true, null);
-
     internal VitreumBrowserBridgeStatus Current { get; set; } =
         new("not_started", false, false, null);
 
     internal int StartCalls { get; private set; }
+
+    internal int StatusCalls { get; private set; }
 
     internal TaskCompletionSource<bool>? StartEntered { get; set; }
 
@@ -96,6 +87,7 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
         string expectedPlatformUserId,
         CancellationToken cancellationToken = default)
     {
+        StatusCalls++;
         StatusExpectedPlatformUserId = expectedPlatformUserId;
         return Task.FromResult(Current);
     }
@@ -117,20 +109,6 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
         DisconnectCalls++;
         DisconnectExpectedPlatformUserId = expectedPlatformUserId;
         Current = new("not_started", false, true, ExpectedUsername);
-        return Task.FromResult(Current);
-    }
-
-    public Task<VitreumBrowserBridgeStatus> SetVisibilityAsync(
-        string profileId,
-        string expectedPlatformUserId,
-        string visibility,
-        CancellationToken cancellationToken = default)
-    {
-        VisibilityCalls++;
-        VisibilityProfileId = profileId;
-        VisibilityExpectedPlatformUserId = expectedPlatformUserId;
-        VisibilityValue = visibility;
-        Current = VisibilityResult;
         return Task.FromResult(Current);
     }
 }
@@ -241,46 +219,6 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
     }
 
     [Fact]
-    public async Task VisibilityUsesBoundOfficialIdentityAndReturnsBridgeStatus()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var principal = await CreateConnectedPrincipalAsync(
-            "vitreum_expected",
-            cancellationToken);
-        var browser = GetRequiredService<IVitreumBrowserService>();
-        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
-            GetRequiredService<IVitreumBrowserBridge>());
-        await browser.StartAsync(principal, 390, 844, cancellationToken);
-        bridge.VisibilityResult = new("challenge_required", true, true, "vitreum_expected");
-
-        var status = await browser.SetVisibilityAsync(principal, "hidden", cancellationToken);
-
-        Assert.Equal(1, bridge.VisibilityCalls);
-        Assert.Equal($"tenant-{principal.TenantId:N}", bridge.VisibilityProfileId);
-        Assert.Equal(bridge.ExpectedPlatformUserId, bridge.VisibilityExpectedPlatformUserId);
-        Assert.Equal("hidden", bridge.VisibilityValue);
-        Assert.Equal("challenge_required", status.State);
-        Assert.True(status.ViewerActive);
-    }
-
-    [Fact]
-    public async Task VisibilityRequiresHealthyOfficialInstagramBinding()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var identity = GetRequiredService<VitreumIdentityService>();
-        var principal = await identity.CreateUserAsync(cancellationToken);
-        var browser = GetRequiredService<IVitreumBrowserService>();
-        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
-            GetRequiredService<IVitreumBrowserBridge>());
-
-        var exception = await Assert.ThrowsAsync<BusinessException>(
-            () => browser.SetVisibilityAsync(principal, "visible", cancellationToken));
-
-        Assert.Equal("social.vitreum_browser_official_required", exception.Code);
-        Assert.Equal(0, bridge.VisibilityCalls);
-    }
-
-    [Fact]
     public void ViewerStatusHasNoCredentialFieldsAndDisablesAuditing()
     {
         var names = typeof(VitreumBrowserStatus)
@@ -335,12 +273,11 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         Assert.True(
             lease.Authorize(
                 principal,
-                sessionId,
                 "/vitreum-browser-projection/test"));
     }
 
     [Fact]
-    public async Task StatusClaimRecoversAnUnleasedActiveViewerAndRejectsAnotherSession()
+    public async Task MultipleTabsShareOneProjectionAndStartIdempotently()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var principal = await CreateConnectedPrincipalAsync(
@@ -356,37 +293,37 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
             true,
             true,
             "vitreum_expected",
-            "/vitreum-browser-projection/recovered");
+            "/vitreum-browser-projection/shared");
         var lease = new VitreumBrowserProjectionLease();
         var first = CreateController(firstSession, lease);
         var second = CreateController(secondSession, lease);
 
-        var recovered = await first.GetStatus(cancellationToken);
-        Assert.Equal(
-            "/vitreum-browser-projection/recovered",
-            Assert.IsType<VitreumBrowserStatus>(recovered.Value).ProjectionPath);
-        Assert.True(
-            lease.Authorize(
-                principal,
-                firstSession,
-                "/vitreum-browser-projection/recovered"));
+        var firstStatus = await first.GetStatus(cancellationToken);
+        var secondStatus = await second.GetStatus(cancellationToken);
 
-        var conflict = await second.GetStatus(cancellationToken);
-        var conflictResult = Assert.IsType<ObjectResult>(conflict.Result);
-        Assert.Equal(StatusCodes.Status409Conflict, conflictResult.StatusCode);
-        Assert.False(
-            lease.Authorize(
-                principal,
-                secondSession,
-                "/vitreum-browser-projection/recovered"));
+        Assert.Equal(
+            "/vitreum-browser-projection/shared",
+            Assert.IsType<VitreumBrowserStatus>(firstStatus.Value).ProjectionPath);
+        Assert.Equal(
+            "/vitreum-browser-projection/shared",
+            Assert.IsType<VitreumBrowserStatus>(secondStatus.Value).ProjectionPath);
+        Assert.True(lease.Authorize(principal, "/vitreum-browser-projection/shared"));
 
         var startCallsBefore = bridge.StartCalls;
-        var blockedStart = await second.Start(
+        var sharedStart = await second.Start(
             new VitreumBrowserStartRequest(390, 844),
             cancellationToken);
-        var blockedResult = Assert.IsType<ObjectResult>(blockedStart.Result);
-        Assert.Equal(StatusCodes.Status409Conflict, blockedResult.StatusCode);
-        Assert.Equal(startCallsBefore, bridge.StartCalls);
+        var started = Assert.IsType<VitreumBrowserStatus>(sharedStart.Value);
+        Assert.True(started.ViewerActive);
+        Assert.Equal(startCallsBefore + 1, bridge.StartCalls);
+        Assert.True(lease.Authorize(principal, "/vitreum-browser-projection/test"));
+
+        var stopped = await first.Stop(cancellationToken);
+        var stoppedStatus = Assert.IsType<VitreumBrowserStatus>(stopped.Value);
+        Assert.False(stoppedStatus.ViewerActive);
+        Assert.Equal(1, bridge.StopCalls);
+        Assert.False(lease.Authorize(principal, "/vitreum-browser-projection/shared"));
+        Assert.False(lease.Authorize(principal, "/vitreum-browser-projection/test"));
     }
 
     [Fact]
@@ -401,7 +338,7 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
             GetRequiredService<IVitreumBrowserBridge>());
         var lease = GetRequiredService<VitreumBrowserProjectionLease>();
-        Assert.True(lease.Claim(principal, sessionId, "/vitreum-browser-projection/ending"));
+        lease.Claim(principal, "/vitreum-browser-projection/ending");
         var http = new DefaultHttpContext();
         http.Request.Scheme = "https";
         http.Request.Headers.Cookie = $"{VitreumSessionCookie.Name}={sessionId:N}";
@@ -420,7 +357,6 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         Assert.False(
             lease.Authorize(
                 principal,
-                sessionId,
                 "/vitreum-browser-projection/ending"));
         Assert.Null(await identity.ResolveSessionAsync(sessionId, cancellationToken));
     }

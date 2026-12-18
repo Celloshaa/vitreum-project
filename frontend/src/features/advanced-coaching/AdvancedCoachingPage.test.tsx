@@ -53,8 +53,6 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   stop: vi.fn(),
   disconnect: vi.fn(),
-  visibility: vi.fn(),
-  notifyVisibility: vi.fn(),
   logout: vi.fn()
 }));
 
@@ -71,9 +69,7 @@ vi.mock("@/api/vitreumBrowser", () => ({
   getVitreumBrowserStatus: mocks.getStatus,
   startVitreumBrowser: mocks.start,
   stopVitreumBrowser: mocks.stop,
-  disconnectVitreumBrowser: mocks.disconnect,
-  setVitreumBrowserVisibility: mocks.visibility,
-  notifyVitreumBrowserVisibility: mocks.notifyVisibility
+  disconnectVitreumBrowser: mocks.disconnect
 }));
 
 let activeQueryClient: QueryClient;
@@ -99,6 +95,18 @@ function renderPage() {
     defaultOptions: { queries: { retry: false } }
   });
   return render(<PageTree />);
+}
+
+function renderTwoPages() {
+  activeQueryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } }
+  });
+  return render(
+    <>
+      <PageTree />
+      <PageTree />
+    </>
+  );
 }
 
 async function waitForActivate() {
@@ -131,36 +139,6 @@ function sendProjectionMessage(
   });
 }
 
-const originalVisibilityState = Object.getOwnPropertyDescriptor(document, "visibilityState");
-
-function setDocumentVisibility(value: DocumentVisibilityState) {
-  Object.defineProperty(document, "visibilityState", {
-    configurable: true,
-    get: () => value
-  });
-}
-
-function dispatchVisibility(value: DocumentVisibilityState) {
-  setDocumentVisibility(value);
-  act(() => {
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-}
-
-function dispatchPageHide() {
-  act(() => {
-    window.dispatchEvent(new Event("pagehide"));
-  });
-}
-
-function dispatchPageShow(persisted = false) {
-  act(() => {
-    const event = new Event("pageshow");
-    Object.defineProperty(event, "persisted", { value: persisted });
-    window.dispatchEvent(event);
-  });
-}
-
 describe("AdvancedCoachingPage", () => {
   beforeEach(() => {
     mocks.session = { isPending: false, data: { authenticated: true } };
@@ -173,22 +151,12 @@ describe("AdvancedCoachingPage", () => {
     mocks.start.mockReset().mockResolvedValue(activeStatus());
     mocks.stop.mockReset().mockResolvedValue(offStatus());
     mocks.disconnect.mockReset().mockResolvedValue(offStatus());
-    mocks.visibility.mockReset().mockImplementation(async (value: string) =>
-      activeStatus(value === "visible" ? "challenge_required" : "reauth_required")
-    );
-    mocks.notifyVisibility.mockReset();
     mocks.logout.mockReset().mockResolvedValue(undefined);
-    setDocumentVisibility("visible");
   });
 
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    if (originalVisibilityState) {
-      Object.defineProperty(document, "visibilityState", originalVisibilityState);
-    } else {
-      Reflect.deleteProperty(document, "visibilityState");
-    }
   });
 
   it("stays off until Activate and does not monitor an idle browser", async () => {
@@ -199,15 +167,15 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.start).not.toHaveBeenCalled();
     expect(screen.getByText("Off")).toBeInTheDocument();
 
-    dispatchVisibility("hidden");
-    dispatchVisibility("visible");
-    await act(async () => {});
-    dispatchPageHide();
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new Event("pageshow"));
+    });
     await act(async () => {});
 
     expect(mocks.getStatus).toHaveBeenCalledTimes(1);
-    expect(mocks.visibility).not.toHaveBeenCalled();
-    expect(mocks.notifyVisibility).not.toHaveBeenCalled();
+    expect(mocks.stop).not.toHaveBeenCalled();
     expect(mocks.start).not.toHaveBeenCalled();
   });
 
@@ -269,61 +237,52 @@ describe("AdvancedCoachingPage", () => {
     expect(loadingIndicator()).toBeInTheDocument();
   });
 
-  it("keeps one live projection when returning within the timer", async () => {
-    const frame = await activateToProjection("challenge_required");
-    sendProjectionMessage(frame, "ready");
-    mocks.getStatus.mockResolvedValue(activeStatus("challenge_required"));
+  it("attaches to an active projection without stopping or relaunching it", async () => {
+    mocks.getStatus.mockReset().mockResolvedValue(activeStatus("challenge_required"));
+    renderPage();
 
-    dispatchVisibility("hidden");
-    await waitFor(() => {
-      expect(mocks.visibility).toHaveBeenCalledWith("hidden");
-    });
-    expect(mocks.getStatus).toHaveBeenCalledTimes(2);
-
-    dispatchVisibility("visible");
-    await waitFor(() => {
-      expect(mocks.visibility).toHaveBeenCalledTimes(2);
-    });
-    await waitFor(() => {
-      expect(mocks.getStatus).toHaveBeenCalledTimes(3);
-    });
-
-    expect(mocks.visibility.mock.calls.map((call: unknown[]) => call[0])).toEqual(["hidden", "visible"]);
-    expect(mocks.getStatus.mock.invocationCallOrder[2]).toBeLessThan(
-      mocks.visibility.mock.invocationCallOrder[1] ?? Number.POSITIVE_INFINITY
-    );
-    expect(mocks.start).toHaveBeenCalledTimes(1);
-    expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
+    const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
     expect(frame).toHaveAttribute("src", testProjectionPath);
+    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(mocks.getStatus).toHaveBeenCalledTimes(1);
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.stop).not.toHaveBeenCalled();
+
+    sendProjectionMessage(frame, "ready");
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
-    expect(screen.queryByRole("progressbar", { name: "Loading Instagram" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Activate Advanced Coaching" })).toBeInTheDocument();
+    expect(screen.getByText("In progress")).toBeInTheDocument();
   });
 
-  it("serializes a quick visible return after the pending hidden notification", async () => {
-    const frame = await activateToProjection("challenge_required");
-    sendProjectionMessage(frame, "ready");
-    mocks.getStatus.mockResolvedValue(activeStatus("challenge_required"));
-    const hidden = deferred<BrowserStatus>();
-    mocks.visibility.mockImplementationOnce(() => hidden.promise);
+  it("attaches several open pages to one active projection without stopping each other", async () => {
+    mocks.getStatus.mockReset().mockResolvedValue(activeStatus("reauth_required"));
+    renderTwoPages();
 
-    dispatchVisibility("hidden");
     await waitFor(() => {
-      expect(mocks.visibility).toHaveBeenCalledTimes(1);
+      expect(screen.getAllByTitle("Instagram sign-in")).toHaveLength(2);
     });
-    dispatchVisibility("visible");
-    await act(async () => {});
-    expect(mocks.visibility).toHaveBeenCalledTimes(1);
+    for (const frame of screen.getAllByTitle("Instagram sign-in")) {
+      expect(frame).toHaveAttribute("src", testProjectionPath);
+    }
     expect(mocks.getStatus).toHaveBeenCalledTimes(2);
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.stop).not.toHaveBeenCalled();
+  });
 
-    await act(async () => {
-      hidden.resolve(activeStatus("reauth_required"));
-    });
+  it("cancels a shared active projection explicitly from a fresh visit", async () => {
+    mocks.getStatus.mockReset().mockResolvedValue(activeStatus("challenge_required"));
+    renderPage();
+    const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+    sendProjectionMessage(frame, "ready");
+
+    fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => {
-      expect(mocks.visibility).toHaveBeenCalledTimes(2);
+      expect(mocks.stop).toHaveBeenCalledTimes(1);
     });
-    expect(mocks.visibility.mock.calls.map((call: unknown[]) => call[0])).toEqual(["hidden", "visible"]);
-    expect(mocks.getStatus).toHaveBeenCalledTimes(3);
-    expect(mocks.start).toHaveBeenCalledTimes(1);
+    await waitForActivate();
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.getStatus).toHaveBeenCalledTimes(1);
   });
 
   it("silently restarts inside the same visit after expiry without showing Off or a closed message", async () => {
@@ -337,12 +296,8 @@ describe("AdvancedCoachingPage", () => {
     const firstFrame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
     sendProjectionMessage(firstFrame, "ready");
 
-    dispatchVisibility("hidden");
-    await waitFor(() => {
-      expect(mocks.visibility).toHaveBeenCalledWith("hidden");
-    });
     mocks.getStatus.mockResolvedValue(offStatus("closed"));
-    dispatchVisibility("visible");
+    sendProjectionMessage(firstFrame, "probe");
     await waitFor(() => {
       expect(mocks.start).toHaveBeenCalledTimes(2);
     });
@@ -364,47 +319,71 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
   });
 
-  it("notifies closed on pagehide and starts fresh with no intent after pageshow", async () => {
+  it("does not notify or stop when the page is hidden, restored, or restored from cache", async () => {
     const frame = await activateToProjection();
     sendProjectionMessage(frame, "ready");
-    dispatchPageHide();
-    expect(mocks.notifyVisibility).toHaveBeenCalledWith("closed");
+    const statusCalls = mocks.getStatus.mock.calls.length;
 
-    mocks.getStatus.mockResolvedValue(offStatus());
-    dispatchPageShow();
-    await waitForActivate();
-    expect(mocks.getStatus).toHaveBeenCalledTimes(3);
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    await act(async () => {});
+    expect(mocks.stop).not.toHaveBeenCalled();
+    expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
+    expect(mocks.getStatus).toHaveBeenCalledTimes(statusCalls);
+
+    act(() => {
+      window.dispatchEvent(new Event("pageshow"));
+      window.dispatchEvent(new Event("pageshow"));
+    });
+    await act(async () => {});
+    expect(mocks.stop).not.toHaveBeenCalled();
     expect(mocks.start).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
-    expect(screen.getByText("Off")).toBeInTheDocument();
+    expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
+    expect(mocks.getStatus).toHaveBeenCalledTimes(statusCalls);
   });
 
-  it("notifies closed when the page is hidden while the browser is still starting", async () => {
+  it("cancels a pending start, waits for it, then closes it without leaving a browser behind", async () => {
     const pendingStart = deferred<BrowserStatus>();
     mocks.start.mockReset().mockReturnValueOnce(pendingStart.promise);
+    mocks.stop.mockReset().mockResolvedValueOnce(offStatus());
     renderPage();
     fireEvent.click(await waitForActivate());
     await waitFor(() => {
       expect(mocks.start).toHaveBeenCalledTimes(1);
     });
+    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
 
-    dispatchPageHide();
-    expect(mocks.notifyVisibility).toHaveBeenCalledWith("closed");
+    fireEvent.keyDown(window, { key: "Escape" });
+    await act(async () => {});
+    expect(mocks.stop).not.toHaveBeenCalled();
+    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+
     await act(async () => {
-      pendingStart.resolve(offStatus());
+      pendingStart.resolve(activeStatus());
     });
-  });
-
-  it("stops the browser and clears intent when the route unmounts", async () => {
-    const frame = await activateToProjection();
-    sendProjectionMessage(frame, "ready");
-
-    fireEvent.click(screen.getByRole("link", { name: "VITREUM" }));
-    await screen.findByText("Dashboard");
     await waitFor(() => {
       expect(mocks.stop).toHaveBeenCalledTimes(1);
     });
+    await waitForActivate();
+    expect(mocks.start).toHaveBeenCalledTimes(1);
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the shared projection alive when the route unmounts", async () => {
+    const frame = await activateToProjection();
+    sendProjectionMessage(frame, "ready");
+    const statusCalls = mocks.getStatus.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("link", { name: "VITREUM" }));
+    await screen.findByText("Dashboard");
+    await act(async () => {});
+
+    expect(mocks.stop).not.toHaveBeenCalled();
+    expect(mocks.start).toHaveBeenCalledTimes(1);
+    expect(mocks.getStatus).toHaveBeenCalledTimes(statusCalls);
   });
 
   it("stops immediately on identity change and session loss", async () => {
@@ -450,7 +429,7 @@ describe("AdvancedCoachingPage", () => {
     await waitFor(() => {
       expect(mocks.stop).toHaveBeenCalledTimes(1);
     });
-    expect(screen.getByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
+    expect(await screen.findByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
     expect(frame).toHaveClass("vitreum-projection-frame", "is-closing");
 
     sendProjectionMessage(frame, "error");
@@ -559,6 +538,7 @@ describe("AdvancedCoachingPage", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Instagram couldn’t open right now. Please try again in a moment.");
+    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     mocks.getStatus.mockResolvedValue(activeStatus("reauth_required"));
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => {
@@ -618,17 +598,17 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.stop).not.toHaveBeenCalled();
   });
 
-  it("stops an orphaned projection on a fresh visit without launching a browser", async () => {
+  it("keeps an active shared projection on a fresh visit without launching or stopping anything", async () => {
     mocks.getStatus.mockResolvedValue(activeStatus("reauth_required"));
     renderPage();
 
-    await waitFor(() => {
-      expect(mocks.stop).toHaveBeenCalledTimes(1);
-    });
-    await waitForActivate();
+    const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+    sendProjectionMessage(frame, "ready");
+
     expect(mocks.start).not.toHaveBeenCalled();
-    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
-    expect(screen.getByText("Off")).toBeInTheDocument();
+    expect(mocks.stop).not.toHaveBeenCalled();
+    expect(screen.queryByText("Off")).not.toBeInTheDocument();
+    expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
   });
 
   it("shows the authenticated idle state without starting or stopping anything", async () => {

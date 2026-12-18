@@ -1,4 +1,4 @@
-import { api, postApiKeepalive } from "./client";
+import { api } from "./client";
 import { requireData } from "./requireData";
 
 export function getVitreumBrowserStatus() {
@@ -40,21 +40,4 @@ export function disconnectVitreumBrowser() {
     api.POST("/api/social/vitreum-browser/viewer/disconnect"),
     "Advanced Coaching could not be deactivated."
   );
-}
-
-export type VitreumBrowserVisibility = "hidden" | "visible" | "closed";
-
-const visibilityPath = "/api/social/vitreum-browser/viewer/visibility";
-
-export function setVitreumBrowserVisibility(visibility: VitreumBrowserVisibility) {
-  return requireData(
-    api.POST(visibilityPath, {
-      body: { visibility }
-    }),
-    "Instagram visibility state could not be updated."
-  );
-}
-
-export function notifyVitreumBrowserVisibility(visibility: "hidden" | "closed") {
-  postApiKeepalive(visibilityPath, { visibility });
 }

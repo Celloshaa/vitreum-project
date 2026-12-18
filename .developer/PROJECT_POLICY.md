@@ -73,6 +73,16 @@ Before meaningful mutation, each coordinator/worker must onboard from current so
 - Timeouts are acceptable only as explicit transport, resource-safety or protocol-mandated bounds (for example HTTP client transport bounds, socket authorization intervals, OAuth state TTLs), with a documented basis. They must never encode product readiness, completion or dismissal behavior. Do not hard-code session lease expiry where possession and explicit lifecycle events are the contract.
 - If no official capability exists, state the gap with evidence (installed version, inspected API surface, observed behavior), keep the fallback minimal and isolated, pin/verify the dependency version, and report the limitation. Site-specific automation against a third-party UI (Instagram DOM selectors, internal endpoints) is inherently unofficial and must be isolated, fail-closed and documented as such. Never present a fallback as native behavior.
 
+## Product-wide policy: no dead-end states and recoverable user flows
+
+This policy applies to every user-facing flow in Vitreum, including frontend, backend, authentication, browser lifecycle and critical journeys.
+
+- Design every meaningful state around a recoverable path forward. Failures, interruptions, timeouts, unexpected errors and unavailable dependencies must never leave a user trapped without an actionable recovery, retry, cancellation, navigation or escalation path.
+- Apply Nielsen Norman Group usability heuristics (visibility of system status, user control and freedom, recognition/diagnosis/recovery from errors) and WCAG 2.2. Users must always understand what is happening and what to do next without technical knowledge.
+- Maintain explicit state management, graceful error handling, safe retry and fault-recovery strategies. A failed operation must never become an unexplained or unrecoverable experience.
+- Keep technical implementation details, stack traces, correlation IDs, internal job names and raw diagnostics out of user-facing UI. Preserve them in structured server logs instead.
+- Validate recovery paths through end-to-end checks, including failure and interruption scenarios, before claiming a flow complete.
+
 ## Scope boundary
 
 Developer owns Workspace/Git isolation, one live branch owner, GitRules, credentialed publication and hosted-tool access. Vitreum product meaning, Shrimp structure, integration/review and Development/Production decisions remain repository/owner authority.

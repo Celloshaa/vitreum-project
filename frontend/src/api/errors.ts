@@ -48,8 +48,7 @@ const errorMessages: Readonly<Record<string, string>> = {
   "social.authorization_url_missing": "Instagram authorization could not be started. Please try again.",
 
   "social.vitreum_browser_official_required": "Connect your Instagram account and make sure it’s healthy before activating Advanced Coaching.",
-  "social.vitreum_browser_unavailable": "Instagram couldn’t open right now. Please try again in a moment.",
-  "social.vitreum_browser_active_elsewhere": "Instagram sign-in is active in another tab. Close that tab or continue there."
+  "social.vitreum_browser_unavailable": "Instagram couldn’t open right now. Please try again in a moment."
 };
 
 const authQueryMessages: Readonly<Record<string, string>> = {

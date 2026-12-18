@@ -21,7 +21,7 @@ internal sealed class VitreumBrowserSessionEndHandler : IVitreumSessionEndHandle
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default)
     {
-        _projectionLease.Revoke(principal, sessionId);
+        _projectionLease.Revoke(principal);
         try
         {
             await _browser.StopAsync(principal, CancellationToken.None);

@@ -18,6 +18,7 @@ const authUrl = (
 ).trim();
 const authTimeoutMs = parsePositiveIntegerEnv("VITREUM_PROJECTION_AUTH_TIMEOUT_MS", 3000);
 const authRevalidationMs = parsePositiveIntegerEnv("VITREUM_PROJECTION_AUTH_REVALIDATION_MS", 5000);
+const heartbeatMs = parsePositiveIntegerEnv("VITREUM_PROJECTION_HEARTBEAT_MS", 30000);
 const bridgeBaseUrl = (
   process.env.VITREUM_BROWSER_BRIDGE_BASE_URL ??
   "http://127.0.0.1:1811"
@@ -144,7 +145,7 @@ function safeProfileId(value) {
   return /^[A-Za-z0-9._:-]{1,96}$/.test(text) ? text : null;
 }
 
-function notifyBridgeViewerState(session, connected) {
+function notifyBridgeViewerState(session, viewerCount) {
   if (!session.profileId) return;
   const target = new URL(
     `v1/browser/${encodeURIComponent(session.profileId)}/viewer-state`,
@@ -158,7 +159,7 @@ function notifyBridgeViewerState(session, connected) {
           "Content-Type": "application/json",
           "X-Vitreum-Browser-Bridge-Secret": secret,
         },
-        body: JSON.stringify({ connected }),
+        body: JSON.stringify({ viewerCount }),
         redirect: "error",
         signal: AbortSignal.timeout(bridgeNotifyTimeoutMs),
       });
@@ -168,13 +169,13 @@ function notifyBridgeViewerState(session, connected) {
       }
       logEvent("projection.viewer.state_notified", {
         correlationId: session.correlationId,
-        connected,
+        viewerCount,
       });
     })
     .catch(error => {
       logEvent("projection.viewer.state_notify_failed", {
         correlationId: session.correlationId,
-        connected,
+        viewerCount,
         reason: safeErrorReason(error),
       });
     });
@@ -242,6 +243,140 @@ async function choosePage(browser, targetId) {
   throw new Error("source_target_missing");
 }
 
+function viewerIsOpen(viewer) {
+  return Boolean(viewer && !viewer.closed && viewer.socket.readyState === WebSocket.OPEN);
+}
+
+function viewerAuthorize(session, viewer) {
+  return () =>
+    !session.closing &&
+    session.viewers.get(viewer.id) === viewer &&
+    viewerIsOpen(viewer);
+}
+
+async function releaseViewerControl(session, viewer) {
+  viewer.controlled = false;
+  if (session.controllerViewerId === viewer.id) session.controllerViewerId = undefined;
+  const release = viewer.connection?.releaseControl().catch(() => {}) ?? Promise.resolve();
+  viewer.releaseControl = release;
+  await release;
+}
+
+function requestViewerControl(session, viewer) {
+  viewer.controlRequested = false;
+  session.controlChain = session.controlChain.then(async () => {
+    if (!viewerIsOpen(viewer) || session.viewers.get(viewer.id) !== viewer || !viewer.connection) {
+      return;
+    }
+    if (session.controllerViewerId === viewer.id && viewer.controlled) {
+      return;
+    }
+    if (session.controllerRelease) {
+      await session.controllerRelease;
+      session.controllerRelease = undefined;
+    }
+    const previousId = session.controllerViewerId;
+    if (previousId === viewer.id) {
+      await releaseViewerControl(session, viewer);
+    } else if (previousId) {
+      const previous = session.viewers.get(previousId);
+      if (previous) {
+        await releaseViewerControl(session, previous);
+      } else {
+        await session.controllerRelease?.catch(() => {});
+      }
+      session.controllerViewerId = undefined;
+    }
+    if (!viewerIsOpen(viewer) || session.viewers.get(viewer.id) !== viewer || !viewer.connection) {
+      return;
+    }
+    const granted = await viewer.connection.acquireControl(viewerAuthorize(session, viewer), () => true);
+    if (!granted) {
+      logEvent("projection.viewer.control_unavailable", {
+        correlationId: session.correlationId,
+      });
+      return;
+    }
+    if (!viewerIsOpen(viewer) || session.viewers.get(viewer.id) !== viewer) {
+      await viewer.connection.releaseControl().catch(() => {});
+      return;
+    }
+    viewer.controlled = true;
+    session.controllerViewerId = viewer.id;
+    logEvent("projection.viewer.control_granted", {
+      correlationId: session.correlationId,
+    });
+  }).catch(error => {
+    logEvent("projection.viewer.control_failed", {
+      correlationId: session.correlationId,
+      reason: safeErrorReason(error),
+    });
+  });
+  return session.controlChain;
+}
+
+function handoffViewerControl(session) {
+  if (session.closing || session.controllerViewerId) return;
+  const next = [...session.viewers.values()]
+    .reverse()
+    .find(viewer => viewerIsOpen(viewer) && viewer.connection);
+  if (next) void requestViewerControl(session, next);
+}
+
+async function closeViewer(session, viewer, code = 1000, reason = "projection_closed") {
+  if (!viewer || viewer.closingPromise) return viewer.closingPromise ?? Promise.resolve();
+  viewer.closed = true;
+  const wasController = session.controllerViewerId === viewer.id || Boolean(viewer.controlled);
+  if (wasController) {
+    viewer.controlled = false;
+    session.controllerViewerId = undefined;
+  }
+  clearTimeout(viewer.revalidationTimer);
+  viewer.revalidationTimer = undefined;
+  viewer.pending.length = 0;
+  const removed = session.viewers.delete(viewer.id);
+  session.mediaTokens.delete(viewer.mediaToken);
+  try {
+    viewer.sender?.close();
+  } catch {
+    // The media sender may already be closed.
+  }
+  viewer.sender = undefined;
+  const mediaSocket = viewer.mediaSocket;
+  viewer.mediaSocket = undefined;
+  if (mediaSocket && mediaSocket.readyState !== WebSocket.CLOSED) {
+    mediaSocket.close(1000, "projection_closed");
+  }
+  if (viewer.socket.readyState === WebSocket.OPEN || viewer.socket.readyState === WebSocket.CONNECTING) {
+    viewer.socket.close(code, reason);
+  }
+  const release = viewer.connection?.releaseControl().catch(() => {}) ?? Promise.resolve();
+  viewer.releaseControl = release;
+  if (wasController) session.controllerRelease = release;
+  const cleanup = (async () => {
+    const connection = viewer.connection ?? await viewer.opening?.catch(() => undefined);
+    viewer.opening = undefined;
+    viewer.connection = undefined;
+    await release;
+    await connection?.close().catch(() => {});
+    if (!session.closing) {
+      if (removed) {
+        logEvent("projection.viewer.closed", {
+          correlationId: session.correlationId,
+          code,
+          viewerCount: session.viewers.size,
+          sinceSessionStartMs: elapsedMs(session.startedAt),
+        });
+        notifyBridgeViewerState(session, session.viewers.size);
+      }
+      if (wasController) handoffViewerControl(session);
+    }
+  })();
+  viewer.closingPromise = cleanup;
+  await cleanup;
+  return cleanup;
+}
+
 async function closeSession(session, reason = "stop") {
   if (!session || session.closing) return;
   session.closing = true;
@@ -253,9 +388,9 @@ async function closeSession(session, reason = "stop") {
     sinceSessionStartMs: elapsedMs(session.startedAt),
   });
 
-  session.socket?.close(1000, "projection_closed");
-  session.sender?.close();
-  session.mediaSocket?.close(1000, "projection_closed");
+  const viewers = [...session.viewers.values()];
+  await Promise.all(viewers.map(viewer => closeViewer(session, viewer, 1000, "projection_closed")));
+  session.mediaTokens.clear();
   await session.projection.close().catch(() => {});
   await session.mediaBridge?.close().catch(() => {});
   // Closing this attached Playwright connection leaves the runtime-owned Chrome alive.
@@ -309,13 +444,18 @@ async function startSession(debuggingPort, targetId, profileId, correlationId, v
       token,
       correlationId,
       startedAt,
-      viewerConnectedAt: null,
+      firstViewerConnectedAt: null,
       targetId,
       profileId: normalizedProfileId,
       projectionPath: `/vitreum-browser-projection/${token}`,
       browser,
       mediaBridge,
       closing: false,
+      viewers: new Map(),
+      mediaTokens: new Map(),
+      controllerViewerId: undefined,
+      controllerRelease: undefined,
+      controlChain: Promise.resolve(),
       bridgeNotification: Promise.resolve(),
     };
     stage = "target_discovery";
@@ -327,10 +467,8 @@ async function startSession(debuggingPort, targetId, profileId, correlationId, v
     const attachStartedAt = Date.now();
     session.projection = await BrowserSession.attach(page, {
       initialViewport: { width: viewportWidth, height: viewportHeight },
-      authorize: () => !session.closing && session.socket?.readyState === WebSocket.OPEN,
+      authorize: () => !session.closing,
       mediaBridge: session.mediaBridge,
-      onMediaFrame: (frame) => session.sender?.push(frame),
-      onMediaRetired: (scope) => session.sender?.retire(scope.target, scope.view, scope.stream),
       resourceURL: (id, tab) => `${session.projectionPath}/resource/${encodeURIComponent(tab)}/${encodeURIComponent(id)}`,
     });
     logEvent("projection.session.attached", { correlationId, durationMs: elapsedMs(attachStartedAt) });
@@ -490,7 +628,9 @@ async function requestHandler(req, res) {
       correlationId: session.correlationId,
       ...(reason ? { reason } : {}),
       sinceSessionStartMs: elapsedMs(session.startedAt),
-      ...(session.viewerConnectedAt ? { sinceViewerConnectedMs: Date.now() - session.viewerConnectedAt } : {}),
+      ...(session.firstViewerConnectedAt !== null
+        ? { sinceViewerConnectedMs: Date.now() - session.firstViewerConnectedAt }
+        : {}),
     });
     sendJson(res, 200, { recorded: true });
     return;
@@ -501,11 +641,12 @@ async function requestHandler(req, res) {
     const parts = url.pathname.slice(prefix.length).split("/");
     if (parts.length === 2) {
       const [tab, id] = parts.map(decodeURIComponent);
-      const resource = session.controller
-        ? await session.controller.readResource(tab, id)
-        : session.socket?.readyState === WebSocket.OPEN
-          ? await session.projection.readResource(tab, id)
-          : undefined;
+      let resource;
+      for (const viewer of session.viewers.values()) {
+        if (!viewerIsOpen(viewer) || !viewer.connection) continue;
+        resource = await viewer.connection.readResource(tab, id);
+        if (resource) break;
+      }
       if (resource && !session.closing) {
         res.writeHead(200, {
           ...publicHeaders(resource.type),
@@ -546,15 +687,20 @@ server.on("upgrade", (req, socket, head) => {
     socket.destroy();
     return;
   }
-  if (mediaPath && (
-    !session.mediaToken ||
-    !safeEqual(url.searchParams.get("token") ?? "", session.mediaToken) ||
-    !session.controller ||
-    session.socket?.readyState !== WebSocket.OPEN ||
-    session.mediaSocket
-  )) {
-    socket.destroy();
-    return;
+  let mediaViewer;
+  if (mediaPath) {
+    const token = url.searchParams.get("token") ?? "";
+    mediaViewer = session.mediaTokens.get(token);
+    if (
+      !mediaViewer ||
+      !viewerIsOpen(mediaViewer) ||
+      !mediaViewer.connection ||
+      mediaViewer.mediaSocket ||
+      mediaViewer.closed
+    ) {
+      socket.destroy();
+      return;
+    }
   }
   void authorizeViewer(req, session.projectionPath).then(allowed => {
     if (!allowed || session.closing || socket.destroyed) {
@@ -562,8 +708,18 @@ server.on("upgrade", (req, socket, head) => {
       return;
     }
     if (mediaPath) {
+      if (
+        !mediaViewer ||
+        !viewerIsOpen(mediaViewer) ||
+        session.mediaTokens.get(mediaViewer.mediaToken) !== mediaViewer ||
+        !mediaViewer.connection ||
+        mediaViewer.mediaSocket
+      ) {
+        socket.destroy();
+        return;
+      }
       mediaWss.handleUpgrade(req, socket, head, (ws) => {
-        mediaWss.emit("connection", ws, session);
+        mediaWss.emit("connection", ws, session, mediaViewer);
       });
       return;
     }
@@ -573,8 +729,37 @@ server.on("upgrade", (req, socket, head) => {
   }).catch(() => socket.destroy());
 });
 
-mediaWss.on("connection", (socket, session) => {
-  if (session.closing || session.mediaSocket || !session.controller) {
+function trackSocketLiveness(socket) {
+  socket.isAlive = true;
+  socket.on("pong", () => {
+    socket.isAlive = true;
+  });
+}
+
+const heartbeatTimer = setInterval(() => {
+  for (const socket of [...wss.clients, ...mediaWss.clients]) {
+    if (socket.isAlive === false) {
+      socket.terminate();
+      continue;
+    }
+    socket.isAlive = false;
+    try {
+      socket.ping();
+    } catch {
+      socket.terminate();
+    }
+  }
+}, heartbeatMs);
+heartbeatTimer.unref?.();
+
+mediaWss.on("connection", (socket, session, viewer) => {
+  if (
+    session.closing ||
+    !viewerIsOpen(viewer) ||
+    session.mediaTokens.get(viewer.mediaToken) !== viewer ||
+    !viewer.connection ||
+    viewer.mediaSocket
+  ) {
     logEvent("projection.media.rejected", {
       correlationId: session.correlationId,
       reason: "unavailable",
@@ -582,169 +767,219 @@ mediaWss.on("connection", (socket, session) => {
     socket.close(1008, "media_unavailable");
     return;
   }
-  session.mediaSocket = socket;
+  trackSocketLiveness(socket);
+  viewer.mediaSocket = socket;
   logEvent("projection.media.connected", {
     correlationId: session.correlationId,
+    viewerCount: session.viewers.size,
     sinceSessionStartMs: elapsedMs(session.startedAt),
   });
-  session.sender = new MediaSender((chunk) => new Promise((resolve, reject) => {
+  viewer.sender = new MediaSender((chunk) => new Promise((resolve, reject) => {
     if (socket.readyState !== WebSocket.OPEN) {
       reject(new Error("media_disconnected"));
       return;
     }
     socket.send(chunk, (error) => (error ? reject(error) : resolve()));
   }), (scope) => session.projection?.requestMediaKeyframe(scope));
-  void session.controller.setMedia(true).catch(() => {});
+  void viewer.connection.setMedia(true).catch(() => {});
   socket.on("message", (data, isBinary) => {
     const bytes = Buffer.isBuffer(data)
       ? data
       : Array.isArray(data)
         ? Buffer.concat(data)
         : Buffer.from(data);
-    if (!isBinary || bytes.length !== 8 || !session.sender?.acknowledge(Number(bytes.readBigUInt64BE()))) {
+    if (!isBinary || bytes.length !== 8 || !viewer.sender?.acknowledge(Number(bytes.readBigUInt64BE()))) {
       socket.close(1008, "invalid_media_credit");
     }
   });
   socket.on("error", () => socket.close());
   socket.once("close", () => {
-    session.sender?.close();
-    session.sender = undefined;
-    if (session.mediaSocket === socket) session.mediaSocket = undefined;
-    void session.controller?.setMedia(false).catch(() => {});
-    logEvent("projection.media.closed", { correlationId: session.correlationId });
+    viewer.sender?.close();
+    viewer.sender = undefined;
+    if (viewer.mediaSocket === socket) viewer.mediaSocket = undefined;
+    if (!viewer.closed) {
+      void viewer.connection?.setMedia(false).catch(() => {});
+    }
+    logEvent("projection.media.closed", {
+      correlationId: session.correlationId,
+      viewerCount: session.viewers.size,
+    });
   });
 });
 
 wss.on("connection", async (socket, req, session) => {
-  if (session.closing || session.socket) {
-    logEvent("projection.viewer.rejected", {
-      correlationId: session.correlationId,
-      reason: "viewer_in_use",
-    });
-    socket.close(1008, "viewer_in_use");
+  if (session.closing) {
+    socket.close(1008, "projection_closed");
     return;
   }
+  trackSocketLiveness(socket);
   const socketOpenedAt = Date.now();
-  session.socket = socket;
+  const viewer = {
+    id: crypto.randomBytes(8).toString("hex"),
+    socket,
+    mediaToken: crypto.randomBytes(32).toString("base64url"),
+    uploadToken: crypto.randomBytes(32).toString("base64url"),
+    opening: undefined,
+    connection: undefined,
+    mediaSocket: undefined,
+    sender: undefined,
+    pending: [],
+    closed: false,
+    controlled: false,
+    revalidationTimer: undefined,
+  };
+  session.viewers.set(viewer.id, viewer);
+  session.mediaTokens.set(viewer.mediaToken, viewer);
+  if (session.firstViewerConnectedAt === null) session.firstViewerConnectedAt = socketOpenedAt;
   logEvent("projection.viewer.socket_open", {
     correlationId: session.correlationId,
+    viewerCount: session.viewers.size,
     sinceSessionStartMs: elapsedMs(session.startedAt),
   });
-  const mediaToken = crypto.randomBytes(32).toString("base64url");
-  const uploadToken = crypto.randomBytes(32).toString("base64url");
-  session.mediaToken = mediaToken;
-  session.uploadToken = uploadToken;
-  let connection;
-  let opening;
-  const pending = [];
+  notifyBridgeViewerState(session, session.viewers.size);
+
   socket.on("message", (data, isBinary) => {
-    if (isBinary || session.closing || pending.length >= 16) {
-      socket.close(1003, "invalid_message");
+    if (isBinary || session.closing || viewer.closed) {
+      closeViewer(session, viewer, 1003, "invalid_message");
       return;
     }
+    let message;
     try {
-      const message = JSON.parse(data.toString("utf8"));
-      if (connection) void connection.receive(message).catch(() => socket.close(1011, "projection_error"));
-      else pending.push(message);
+      message = JSON.parse(data.toString("utf8"));
     } catch {
-      socket.close(1003, "invalid_message");
+      closeViewer(session, viewer, 1003, "invalid_message");
+      return;
     }
+    if (message && typeof message === "object" && !Array.isArray(message) &&
+        message.type === "vitreum_control_request") {
+      if (Object.keys(message).length !== 1) {
+        closeViewer(session, viewer, 1003, "invalid_message");
+        return;
+      }
+      viewer.controlRequested = true;
+      if (viewer.connection) void requestViewerControl(session, viewer);
+      return;
+    }
+    if (!viewer.connection) {
+      if (viewer.pending.length >= 16) {
+        closeViewer(session, viewer, 1003, "invalid_message");
+        return;
+      }
+      viewer.pending.push(message);
+      return;
+    }
+    void viewer.connection.receive(message).catch(() => {
+      if (!viewer.closed) closeViewer(session, viewer, 1011, "projection_error");
+    });
   });
 
-  let revalidationTimer;
-  let viewerClosed = false;
+  socket.on("error", () => {
+    if (!viewer.closed) closeViewer(session, viewer, 1011, "viewer_error");
+  });
+  socket.once("close", code => {
+    void closeViewer(session, viewer, code, "viewer_closed");
+  });
+
   const scheduleRevalidation = () => {
-    if (viewerClosed || socket.readyState !== WebSocket.OPEN) return;
-    revalidationTimer = setTimeout(async () => {
-      if (viewerClosed || socket.readyState !== WebSocket.OPEN) return;
+    if (viewer.closed || socket.readyState !== WebSocket.OPEN) return;
+    viewer.revalidationTimer = setTimeout(async () => {
+      if (viewer.closed || socket.readyState !== WebSocket.OPEN) return;
       const allowed = await authorizeViewer(req, session.projectionPath);
-      if (viewerClosed || socket.readyState !== WebSocket.OPEN) return;
+      if (viewer.closed || socket.readyState !== WebSocket.OPEN) return;
       if (!allowed) {
         logEvent("projection.viewer.rejected", {
           correlationId: session.correlationId,
           reason: "unauthorized",
         });
-        socket.close(1008, "unauthorized");
+        void closeViewer(session, viewer, 1008, "unauthorized");
         return;
       }
       scheduleRevalidation();
     }, authRevalidationMs);
   };
   scheduleRevalidation();
-  socket.once("close", async code => {
-    viewerClosed = true;
-    clearTimeout(revalidationTimer);
-    pending.length = 0;
-    session.controller = undefined;
-    session.sender?.close();
-    session.sender = undefined;
-    session.mediaSocket?.close(1000, "projection_closed");
-    session.mediaSocket = undefined;
-    session.mediaToken = undefined;
-    session.uploadToken = undefined;
-    const granted = await opening?.catch(() => undefined);
-    await granted?.close().catch(() => {});
-    session.socket = undefined;
-    logEvent("projection.viewer.closed", {
-      correlationId: session.correlationId,
-      code,
-      sinceSessionStartMs: elapsedMs(session.startedAt),
-    });
-    if (!session.closing && session.viewerConnectedAt !== null) {
-      notifyBridgeViewerState(session, false);
+
+  const sendToViewer = (message) => {
+    if (!viewerIsOpen(viewer)) return;
+    if (message?.type === "control") {
+      viewer.controlled = Boolean(message.active);
     }
-  });
+    if (message && lifecycleMessageTypes.has(message.type)) {
+      logEvent("projection.message.outbound", {
+        correlationId: session.correlationId,
+        type: message.type,
+        ...safeProtocolDetails(message, session),
+      });
+    }
+    if (socket.bufferedAmount > 16 * 1024 * 1024) {
+      logEvent("projection.viewer.rejected", {
+        correlationId: session.correlationId,
+        reason: "viewer_too_slow",
+      });
+      void closeViewer(session, viewer, 1013, "viewer_too_slow");
+      return;
+    }
+    socket.send(JSON.stringify(message));
+  };
 
   try {
-    opening = session.projection.connect(message => {
-      if (message && lifecycleMessageTypes.has(message.type)) {
-        logEvent("projection.message.outbound", {
-          correlationId: session.correlationId,
-          type: message.type,
-          ...safeProtocolDetails(message, session),
-        });
-      }
-      if (socket.readyState !== WebSocket.OPEN) return;
-      if (socket.bufferedAmount > 16 * 1024 * 1024) {
-        logEvent("projection.viewer.rejected", {
-          correlationId: session.correlationId,
-          reason: "viewer_too_slow",
-        });
-        socket.close(1013, "viewer_too_slow");
-      } else {
-        socket.send(JSON.stringify(message));
-      }
-    }, { media: false, audio: false, restoreClosedTabs: false });
-
-    connection = await opening;
-    if (session.closing || socket.readyState !== WebSocket.OPEN) return;
-    session.controller = connection;
-    session.viewerConnectedAt = Date.now();
+    const opening = session.projection.observe(sendToViewer, {
+      media: false,
+      audio: false,
+      restoreClosedTabs: false,
+      onMediaFrame: (frame) => viewer.sender?.push(frame),
+      onMediaRetired: (scope) => viewer.sender?.retire(scope.target, scope.view, scope.stream),
+    });
+    viewer.opening = opening;
+    const connection = await opening;
+    viewer.opening = undefined;
+    if (viewer.closed) {
+      await connection.close().catch(() => {});
+      return;
+    }
+    if (session.closing || socket.readyState !== WebSocket.OPEN) {
+      await closeViewer(session, viewer, 1000, "projection_closed");
+      return;
+    }
+    viewer.connection = connection;
+    connection.setDirectoryAuthority(viewerAuthorize(session, viewer));
     logEvent("projection.viewer.connected", {
       correlationId: session.correlationId,
+      viewerCount: session.viewers.size,
       durationMs: elapsedMs(socketOpenedAt),
       sinceSessionStartMs: elapsedMs(session.startedAt),
     });
-    notifyBridgeViewerState(session, true);
-    socket.send(JSON.stringify({ type: "carrier", mediaToken, uploadToken }));
+    socket.send(JSON.stringify({
+      type: "carrier",
+      mediaToken: viewer.mediaToken,
+      uploadToken: viewer.uploadToken,
+    }));
     logEvent("projection.message.outbound", {
       correlationId: session.correlationId,
       type: "carrier",
     });
-    for (const message of pending.splice(0)) {
-      void connection.receive(message).catch(() => socket.close(1011, "projection_error"));
+    for (const message of viewer.pending.splice(0)) {
+      void connection.receive(message).catch(() => {
+        if (!viewer.closed) closeViewer(session, viewer, 1011, "projection_error");
+      });
+    }
+    if (viewer.controlRequested || !session.controllerViewerId) {
+      void requestViewerControl(session, viewer);
     }
   } catch {
-    logEvent("projection.viewer.failed", {
-      correlationId: session.correlationId,
-      reason: "connect_failed",
-      durationMs: elapsedMs(socketOpenedAt),
-    });
-    socket.close(1011, "projection_unavailable");
+    if (!viewer.closed) {
+      logEvent("projection.viewer.failed", {
+        correlationId: session.correlationId,
+        reason: "connect_failed",
+        durationMs: elapsedMs(socketOpenedAt),
+      });
+      await closeViewer(session, viewer, 1011, "projection_unavailable");
+    }
   }
 });
 
 async function shutdown() {
+  clearInterval(heartbeatTimer);
   server.close();
   await closeAllSessions();
   process.exit(0);

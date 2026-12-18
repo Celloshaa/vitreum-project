@@ -2,6 +2,12 @@
 
 Project operating rules live in `.developer/PROJECT_POLICY.md` and are mandatory.
 
+## Product-wide policy: no dead-end states and recoverable user flows
+
+- Every meaningful state, including failures, interruptions, timeouts and unexpected errors, must provide a clear recovery, retry, cancellation, navigation or escalation path.
+- Follow Norman/Nielsen usability heuristics and WCAG 2.2; keep technical details, stack traces, internal job names and diagnostics out of user-facing UI and preserve them in structured logs.
+- Validate recovery paths end to end, including failure and interruption cases. See `.developer/PROJECT_POLICY.md`.
+
 ## Native capabilities and standard interfaces first
 
 - Obtain status from the authoritative source through its own standard/native capability (installed library API/events, browser/CDP protocol events, vendor API) before writing any custom mechanism.

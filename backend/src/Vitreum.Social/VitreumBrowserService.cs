@@ -22,11 +22,6 @@ public interface IVitreumBrowserService
     Task<VitreumBrowserStatus> DisconnectAsync(
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default);
-
-    Task<VitreumBrowserStatus> SetVisibilityAsync(
-        VitreumPrincipal principal,
-        string visibility,
-        CancellationToken cancellationToken = default);
 }
 
 internal sealed class VitreumBrowserService : IVitreumBrowserService
@@ -110,27 +105,6 @@ internal sealed class VitreumBrowserService : IVitreumBrowserService
             () => _bridge.DisconnectAsync(
                 ProfileId(principal),
                 expectedPlatformUserId,
-                cancellationToken));
-        return PublicStatus(status);
-    }
-
-    public async Task<VitreumBrowserStatus> SetVisibilityAsync(
-        VitreumPrincipal principal,
-        string visibility,
-        CancellationToken cancellationToken = default)
-    {
-        var expectedPlatformUserId =
-            await _connections.GetBoundPlatformUserIdAsync(principal, cancellationToken);
-        if (string.IsNullOrWhiteSpace(expectedPlatformUserId))
-        {
-            throw new BusinessException("social.vitreum_browser_official_required");
-        }
-
-        var status = await BridgeCallAsync(
-            () => _bridge.SetVisibilityAsync(
-                ProfileId(principal),
-                expectedPlatformUserId,
-                visibility,
                 cancellationToken));
         return PublicStatus(status);
     }
