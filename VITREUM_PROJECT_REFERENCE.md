@@ -1312,6 +1312,13 @@ provider-specific capability/operating reference؛ زیر product semantics.
 
 # 27. Change log
 
+## 1.1.13 — 2026-12-18
+
+- owner-intent alignment: the Vitreum project belongs to the owner; project documents preserve and implement owner decisions and must not override or misrepresent them, subject only to higher-priority/security/external constraints;
+- explicit owner authorization covers the accounts, test credentials, and resources the owner provides for their intended Vitreum development, testing, and verification purposes; the historical three-account QA list and prior `vitreum_1`-only allocation are not exclusive allowlists, while credential secrecy, expected-identity fail-closed verification, no Instagram writes without separate authorization, and human-only challenge stop conditions remain in force;
+- current account authorization and identity authority is `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md`; credential/security rules remain in `VITREUM_OWNER_SECURITY_AND_VISIBILITY_2026-12-03.md` and `VITREUM_PROJECT_WORKING_RULES.md` §5.1 and §10;
+- evidence-backed token-efficiency and harness audit deliverables are recorded in `.claude/references/2026-12-18-owner-intent-policy-and-token-audit.md`.
+
 ## 1.1.12 — 2026-12-09
 
 - owner onboarding decision: Project Reference/Handoff/task prompt are necessary but never sufficient by themselves; every new Agent/worker must personally inspect the current codebase, tests, configuration, task flow and delivery path before meaningful mutation;

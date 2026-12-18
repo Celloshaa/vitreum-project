@@ -5,7 +5,7 @@
 
 # HookMyApp Surface Gaps / Acceptance Remainder
 
-> Current live-test identity authority: `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md`. Only `vitreum_1` and `vitreum_2` are current for new tests. Old account aliases below are historical evidence only.
+> Current live-test identity/authorization authority: `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md`. The owner's explicit authorization covers owner-provided accounts, test credentials, and resources for intended development, testing, and verification; the historical three-account list is not an exclusive allowlist. Old account aliases below are historical evidence only.
 
 Status date: 2026-10-01
 

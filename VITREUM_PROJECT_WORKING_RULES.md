@@ -1,7 +1,7 @@
 # Vitreum Project Working Rules
 
 Status: **CURRENT / mandatory project-working authority**  
-Updated: 2026-12-04
+Updated: 2026-12-18
 
 This file records durable owner rules for Vitreum engineering and Developer-assisted work. `HANDOFF_CURRENT.md` carries current execution state; this file carries rules that should survive handoff replacement.
 
@@ -120,7 +120,7 @@ Trace identifiers/fields must exist only when a concrete consumer uses them for 
 
 ## 7. Current browser/network invariants
 
-- Developer Browser is the only current browser runtime for the active development/test architecture.
+- The Dedicated Vitreum Browser is the product runtime for Advanced Coaching/Second Login customer sessions; Developer Browser remains valid only for general Developer/operator web work and is not the customer product runtime.
 - Do not launch a second Community Chrome/Xvfb runtime.
 - Vitreum owns customer profile/session/network policy through a generic browser boundary; product logic must not depend on Developer-specific internals.
 - one durable Chrome profile per customer;
@@ -160,15 +160,17 @@ When scale becomes a real constraint, re-measure and redesign only the constrain
 
 ## 10. QA credential operating rule
 
-The three Instagram QA accounts are deliberately easy-to-reuse test fixtures. Do not add extra security ceremony that forces repeated owner input or creates another secret store.
+The known Instagram QA accounts are deliberately easy-to-reuse test fixtures. Do not add extra security ceremony that forces repeated owner input or creates another secret store.
 
-Canonical account credential identities are only:
+Known QA fixture credential identities:
 
 - `instagram.vitreum_1`
 - `instagram.vitreum_2`
 - `instagram.vitreum_customer`
 
-Their exact source paths and allocation rules are in `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md`. The owner intentionally keeps the three test-account passwords synchronized. Use the registered credentials directly when needed; do not ask the owner to re-supply a known test password merely because a new Turn started.
+This list is **not an exclusive account allowlist**. The owner's explicit authorization (2026-12-18) covers owner-provided accounts, test credentials, and resources for their intended Vitreum development, testing, and verification purposes. Additional owner-authorized accounts use their existing registered credential source or official authorization/binding; the authoritative expected identity for each test is the official binding/identity record. Verify exact identity and fail closed on mismatch.
+
+Exact source paths, authorization scope, identity verification, and allocation rules are in `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md`. The owner intentionally keeps the known QA passwords synchronized. Use registered credentials directly when needed; do not ask the owner to re-supply available credentials merely because a new Turn started, and never print credential values.
 
 The only approved Git copy of these recoverable static QA credentials is the dedicated source-of-record file under `private/credentials/` in the private canonical repository. Do not duplicate plaintext values into documentation, chat output, logs, screenshots, fixtures, ad-hoc files, or any other Git path.
 

@@ -10,6 +10,7 @@ This section supersedes older checkpoints below where they conflict.
 - **Central errors:** backend `VitreumExceptionToErrorInfoConverter` + `VitreumErrorCatalog` centralize safe client messages for `identity.*` and `social.*`; frontend `frontend/src/api/errors.ts` centralizes the matching catalog, `normalizeApiError`, `getErrorMessage` and `googleAuthErrorMessage`. Sensitive exception details and stack traces stay server-side.
 - **Advanced Coaching login UX:** full-screen FloeBrowser DOM projection iframe with no Instagram top bar or Close button, clean full-height Instagram, `Secured by Vitreum` appended after the page (never overlaid), Escape cancels, generic loading indicator until the actual page is ready, automatic smooth close/handoff after authentication, top progress bar and success state, no customer-facing session/saved-session wording.
 - **Deactivation separation:** deactivating Advanced Coaching removes only Instagram login cookies/origin storage from the customer browser profile while preserving the durable profile and encrypted checkpoint; the official Zernio/Instagram connection remains connected. The Vitreum shell sign-out removes only the Vitreum login.
+- **Owner-intent alignment and token-efficiency audit (2026-12-18):** current testing-account authorization is reconciled in `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md` (known QA fixtures are not an exclusive allowlist; owner-provided accounts/resources are authorized for intended development/testing/verification; official-binding identity verification, fail-closed mismatches, credential secrecy, no Instagram writes, and human-only challenge stops remain). Harness rules were tightened for one-background-CI-watch/no-polling, batched deferred MCP schema loading, targeted reads/semantic lookup, and natural-boundary checkpoint/focused compaction. Full deliverables are in `.claude/references/2026-12-18-owner-intent-policy-and-token-audit.md`; no product code, settings, services, or deployment state changed by the audit.
 - **Historical checkpoints below** remain evidence of earlier states; where they mention old names, routes, session wording or outdated behavior, the current sections/authorities and live code take precedence.
 
 ## Current continuation checkpoint — 2026-12-16 — Priority 1 closed, Priority 2 ready (historical)
@@ -272,7 +273,9 @@ Rules:
 
 ## 8.1 Credential and QA identity authority
 
-Exactly three current Instagram QA accounts exist:
+> Historical 2026-12-05 evidence. Current account authorization, identity verification, and allocation authority is `INSTAGRAM_TEST_ACCOUNT_INVENTORY.md` as reconciled to the owner's explicit 2026-12-18 authorization. The closed three-account list and `vitreum_1`-only allocation in this historical section are not current restrictions.
+
+At the 2026-12-05 checkpoint, three Instagram QA accounts were recorded:
 
 - `vitreum_1`
 - `vitreum_2`
@@ -292,7 +295,7 @@ Developer runtime mirrors:
 
 All three are owner-authorized QA accounts with the same synchronized test password. **Do not ask the owner for them again** while these sources are available, and never print their values.
 
-Current proxy-route authority:
+Historical 2026-12-05 proxy-route authority:
 
 - recoverable source: `private/credentials/flame_trial_premium.json`;
 - encrypted runtime bundle: `poc/instagram_connection/test_credentials/instagram_test_accounts.enc`;
