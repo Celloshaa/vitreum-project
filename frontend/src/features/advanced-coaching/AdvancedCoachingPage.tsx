@@ -89,17 +89,20 @@ export default function AdvancedCoachingPage() {
           "We couldn’t check Advanced Coaching right now. Please try again."
         )
       : null;
+  const browserLifecycleActive = viewerActive || startViewer.isPending;
   const autoCloseRequested = useRef(false);
   const errorCheckPath = useRef("");
   const stopViewerRef = useRef(stopViewer.mutate);
   const refetchViewerRef = useRef(viewer.refetch);
-  const startViewerRef = useRef(startViewer.mutate);
   const visibilityRef = useRef(visibility.mutateAsync);
+  const visibilityQueueRef = useRef<Promise<unknown>>(Promise.resolve());
   const viewerActiveRef = useRef(viewerActive);
+  const lifecycleActiveRef = useRef(browserLifecycleActive);
   const resumeHiddenRef = useRef<() => void>(() => {});
+  const hiddenNotifyRef = useRef<() => void>(() => {});
   const hiddenWhileActiveRef = useRef(false);
+  const leftPageRef = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [restoringViewer, setRestoringViewer] = useState(false);
   const [projectionStatus, setProjectionStatus] = useState<{
     path: string;
     phase: ProjectionPhase;
@@ -117,20 +120,49 @@ export default function AdvancedCoachingPage() {
   useEffect(() => {
     stopViewerRef.current = stopViewer.mutate;
     refetchViewerRef.current = viewer.refetch;
-    startViewerRef.current = startViewer.mutate;
     visibilityRef.current = visibility.mutateAsync;
     viewerActiveRef.current = viewerActive;
+    lifecycleActiveRef.current = browserLifecycleActive;
   }, [
     stopViewer.mutate,
     viewer.refetch,
-    startViewer.mutate,
     visibility.mutateAsync,
-    viewerActive
+    viewerActive,
+    browserLifecycleActive
   ]);
 
   useEffect(() => {
+    if (!viewerActive) {
+      hiddenWhileActiveRef.current = false;
+      return;
+    }
+    if (document.visibilityState !== "hidden" || hiddenWhileActiveRef.current) {
+      return;
+    }
+    hiddenNotifyRef.current();
+  }, [viewerActive]);
+
+  useEffect(() => {
+    if (!browserLifecycleActive) return;
+
     let disposed = false;
     let resuming = false;
+
+    const queueVisibility = (value: "hidden" | "visible") => {
+      const next = visibilityQueueRef.current
+        .catch(() => undefined)
+        .then(() => visibilityRef.current(value));
+      visibilityQueueRef.current = next.catch(() => undefined);
+      return next;
+    };
+
+    const notifyHidden = () => {
+      if (!viewerActiveRef.current || hiddenWhileActiveRef.current) return;
+      hiddenWhileActiveRef.current = true;
+      void queueVisibility("hidden").catch(() => {});
+    };
+
+    hiddenNotifyRef.current = notifyHidden;
 
     const resumeHiddenProjection = async () => {
       if (
@@ -142,29 +174,11 @@ export default function AdvancedCoachingPage() {
         return;
       }
       resuming = true;
-      setRestoringViewer(true);
       try {
-        const latest = await visibilityRef.current("visible");
-        if (disposed) return;
-        hiddenWhileActiveRef.current = false;
-        if (
-          !latest.viewerActive &&
-          latest.state !== "authenticated" &&
-          latest.state !== "wrong_account"
-        ) {
-          startViewerRef.current(undefined, {
-            onSettled: () => {
-              if (!disposed) setRestoringViewer(false);
-            }
-          });
-          return;
-        }
-        setRestoringViewer(false);
+        await queueVisibility("visible");
+        if (!disposed) hiddenWhileActiveRef.current = false;
       } catch {
-        if (!disposed) {
-          hiddenWhileActiveRef.current = true;
-          setRestoringViewer(false);
-        }
+        // Keep the hidden state so a later visible/online/probe event retries.
       } finally {
         resuming = false;
       }
@@ -176,23 +190,26 @@ export default function AdvancedCoachingPage() {
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
-        if (viewerActiveRef.current) {
-          hiddenWhileActiveRef.current = true;
-          notifyVitreumBrowserVisibility("hidden");
-        }
+        notifyHidden();
         return;
       }
       void resumeHiddenProjection();
     };
 
     const onPageHide = () => {
-      if (!viewerActiveRef.current) return;
-      hiddenWhileActiveRef.current = true;
+      if (!lifecycleActiveRef.current) return;
+      leftPageRef.current = true;
+      hiddenWhileActiveRef.current = false;
       notifyVitreumBrowserVisibility("closed");
     };
 
     const onPageShow = () => {
-      if (document.visibilityState === "visible") void resumeHiddenProjection();
+      if (!leftPageRef.current) {
+        if (document.visibilityState === "visible") void resumeHiddenProjection();
+        return;
+      }
+      leftPageRef.current = false;
+      void refetchViewerRef.current().catch(() => {});
     };
 
     const onOnline = () => {
@@ -203,15 +220,20 @@ export default function AdvancedCoachingPage() {
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
     window.addEventListener("online", onOnline);
+    if (viewerActiveRef.current && document.visibilityState === "hidden") {
+      notifyHidden();
+    }
 
     return () => {
       disposed = true;
+      resumeHiddenRef.current = () => {};
+      hiddenNotifyRef.current = () => {};
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
       window.removeEventListener("online", onOnline);
     };
-  }, []);
+  }, [browserLifecycleActive]);
 
   useEffect(() => {
     if (!viewerActive || !projectionPath) return;
@@ -312,7 +334,7 @@ export default function AdvancedCoachingPage() {
     );
   }
 
-  if (restoringViewer || startViewer.isPending) {
+  if (startViewer.isPending) {
     return (
       <FullPageLoading
         progressLabel="Loading Instagram"
@@ -427,7 +449,7 @@ export default function AdvancedCoachingPage() {
             <div className="flex flex-wrap gap-3">
               {!isActive ? (
                 <ActionButton
-                  disabled={startViewer.isPending || viewer.isPending || Boolean(statusError)}
+                  disabled={startViewer.isPending || viewer.isPending}
                   onClick={beginActivation}
                 >
                   Activate Advanced Coaching

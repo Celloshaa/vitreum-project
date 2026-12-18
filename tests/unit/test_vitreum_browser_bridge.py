@@ -376,7 +376,13 @@ class CdpViewerNavigationTests(unittest.TestCase):
 
 
 class VitreumBrowserBridgeTests(unittest.TestCase):
-    def manager(self, cdp: FakeCdp, *, hidden_hold_seconds: float = 600.0):
+    def manager(
+        self,
+        cdp: FakeCdp,
+        *,
+        hidden_idle_seconds: float = 120.0,
+        hidden_hold_seconds: float = 600.0,
+    ):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         runtime = FakeRuntime(Path(temp.name))
@@ -387,6 +393,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             route_factory=lambda: route,
             cdp_factory=lambda _port: cdp,
             projection_gateway=projection,
+            hidden_idle_seconds=hidden_idle_seconds,
             hidden_hold_seconds=hidden_hold_seconds,
         )
         return manager, runtime, route, projection
@@ -839,19 +846,59 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         still_authenticated = manager.status("tenant-a", "platform-expected")
         self.assertEqual("authenticated", still_authenticated["state"])
 
-    def test_hidden_visibility_stops_idle_prelogin_viewer_immediately(self) -> None:
+    def test_hidden_idle_viewer_holds_and_rapid_visibility_cycles_do_not_restart(self) -> None:
         cdp = FakeCdp(login_form=True)
-        manager, runtime, _route, projection = self.manager(cdp)
-        manager.start("tenant-a", "expected_account", "platform-expected", viewport_width=390, viewport_height=844)
+        manager, runtime, _route, projection = self.manager(cdp, hidden_idle_seconds=0.05)
+        started = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+
+        for _ in range(3):
+            hidden = manager.set_visibility("tenant-a", "platform-expected", "hidden")
+            self.assertEqual("reauth_required", hidden["state"])
+            self.assertTrue(hidden["viewerActive"])
+            self.assertEqual(started["projectionPath"], hidden["projectionPath"])
+            self.assertEqual(0, runtime.stop_calls)
+            self.assertEqual(0, projection.stop_calls)
+            self.assertIsNotNone(manager._sessions["tenant-a"].hidden_hold_timer)
+
+            resumed = manager.set_visibility("tenant-a", "platform-expected", "visible")
+            self.assertEqual(started["projectionPath"], resumed["projectionPath"])
+            self.assertIsNone(manager._sessions["tenant-a"].hidden_hold_timer)
+            self.assertEqual(0, runtime.stop_calls)
+            self.assertEqual(0, projection.stop_calls)
+
+        self.assertEqual(1, len(projection.start_calls))
+        self.assertEqual(1, len(runtime.session.activations))
+        manager.shutdown()
+
+    def test_hidden_idle_hold_expires_and_stops_the_viewer(self) -> None:
+        cdp = FakeCdp(login_form=True)
+        manager, runtime, _route, projection = self.manager(cdp, hidden_idle_seconds=0.05)
+        manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
 
         hidden = manager.set_visibility("tenant-a", "platform-expected", "hidden")
+        self.assertTrue(hidden["viewerActive"])
+        deadline = time.monotonic() + 2.0
+        while time.monotonic() < deadline and manager._sessions.get("tenant-a") is not None:
+            time.sleep(0.01)
 
-        self.assertEqual("closed", hidden["state"])
-        self.assertFalse(hidden["viewerActive"])
-        self.assertIsNone(hidden["projectionPath"])
+        self.assertIsNone(manager._sessions.get("tenant-a"))
         self.assertEqual(1, runtime.stop_calls)
         self.assertEqual(1, projection.stop_calls)
-        self.assertIsNone(manager._sessions.get("tenant-a"))
+        status = manager.status("tenant-a", "platform-expected")
+        self.assertEqual("closed", status["state"])
+        self.assertFalse(status["viewerActive"])
 
     def test_hidden_challenge_holds_live_viewer_and_visible_resumes_same_projection(self) -> None:
         cdp = FakeCdp(login_form=True, challenge=True)

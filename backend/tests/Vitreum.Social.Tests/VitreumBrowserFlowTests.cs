@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Volo.Abp;
@@ -54,7 +56,13 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
     internal VitreumBrowserBridgeStatus Current { get; set; } =
         new("not_started", false, false, null);
 
-    public Task<VitreumBrowserBridgeStatus> StartAsync(
+    internal int StartCalls { get; private set; }
+
+    internal TaskCompletionSource<bool>? StartEntered { get; set; }
+
+    internal TaskCompletionSource<bool>? StartGate { get; set; }
+
+    public async Task<VitreumBrowserBridgeStatus> StartAsync(
         string profileId,
         string expectedUsername,
         string expectedPlatformUserId,
@@ -62,13 +70,23 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
         int height,
         CancellationToken cancellationToken = default)
     {
+        StartCalls++;
         StartedProfileId = profileId;
         ExpectedUsername = expectedUsername;
         ExpectedPlatformUserId = expectedPlatformUserId;
         StartedWidth = width;
         StartedHeight = height;
-        Current = new("reauth_required", true, true, expectedUsername);
-        return Task.FromResult(Current);
+        Current = new(
+            "reauth_required",
+            true,
+            true,
+            "/vitreum-browser-projection/test");
+        StartEntered?.TrySetResult(true);
+        if (StartGate is { } gate)
+        {
+            await gate.Task.WaitAsync(cancellationToken);
+        }
+        return Current;
     }
 
     public Task<VitreumBrowserBridgeStatus> GetStatusAsync(
@@ -277,6 +295,110 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         Assert.NotEmpty(
             typeof(VitreumBrowserController)
                 .GetCustomAttributes(typeof(DisableAuditingAttribute), inherit: true));
+    }
+
+    [Fact]
+    public async Task StartCompletesAndBindsItsLeaseWhenTheRequestTokenIsAborted()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedPrincipalAsync(
+            "vitreum_expected",
+            cancellationToken);
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var sessionId = await identity.StartSessionAsync(principal.UserId, cancellationToken);
+        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
+            GetRequiredService<IVitreumBrowserBridge>());
+        var entered = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        bridge.StartEntered = entered;
+        bridge.StartGate = gate;
+        var lease = new VitreumBrowserProjectionLease();
+        var controller = CreateController(sessionId, lease);
+
+        using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken);
+        var pending = controller.Start(
+            new VitreumBrowserStartRequest(390, 844),
+            requestCancellation.Token);
+        await entered.Task.WaitAsync(cancellationToken);
+        await requestCancellation.CancelAsync();
+        gate.SetResult(true);
+
+        var result = await pending.WaitAsync(cancellationToken);
+        var status = Assert.IsType<VitreumBrowserStatus>(result.Value);
+        Assert.True(status.ViewerActive);
+        Assert.Equal("/vitreum-browser-projection/test", status.ProjectionPath);
+        Assert.True(
+            lease.Authorize(
+                principal,
+                sessionId,
+                "/vitreum-browser-projection/test"));
+    }
+
+    [Fact]
+    public async Task StatusClaimRecoversAnUnleasedActiveViewerAndRejectsAnotherSession()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedPrincipalAsync(
+            "vitreum_expected",
+            cancellationToken);
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var firstSession = await identity.StartSessionAsync(principal.UserId, cancellationToken);
+        var secondSession = await identity.StartSessionAsync(principal.UserId, cancellationToken);
+        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
+            GetRequiredService<IVitreumBrowserBridge>());
+        bridge.Current = new(
+            "reauth_required",
+            true,
+            true,
+            "/vitreum-browser-projection/recovered");
+        var lease = new VitreumBrowserProjectionLease();
+        var first = CreateController(firstSession, lease);
+        var second = CreateController(secondSession, lease);
+
+        var recovered = await first.GetStatus(cancellationToken);
+        Assert.Equal(
+            "/vitreum-browser-projection/recovered",
+            Assert.IsType<VitreumBrowserStatus>(recovered.Value).ProjectionPath);
+        Assert.True(
+            lease.Authorize(
+                principal,
+                firstSession,
+                "/vitreum-browser-projection/recovered"));
+
+        var conflict = await second.GetStatus(cancellationToken);
+        var conflictResult = Assert.IsType<ObjectResult>(conflict.Result);
+        Assert.Equal(StatusCodes.Status409Conflict, conflictResult.StatusCode);
+        Assert.False(
+            lease.Authorize(
+                principal,
+                secondSession,
+                "/vitreum-browser-projection/recovered"));
+
+        var startCallsBefore = bridge.StartCalls;
+        var blockedStart = await second.Start(
+            new VitreumBrowserStartRequest(390, 844),
+            cancellationToken);
+        var blockedResult = Assert.IsType<ObjectResult>(blockedStart.Result);
+        Assert.Equal(StatusCodes.Status409Conflict, blockedResult.StatusCode);
+        Assert.Equal(startCallsBefore, bridge.StartCalls);
+    }
+
+    private VitreumBrowserController CreateController(
+        Guid sessionId,
+        VitreumBrowserProjectionLease lease)
+    {
+        var http = new DefaultHttpContext();
+        http.Request.Headers.Cookie = $"{VitreumSessionCookie.Name}={sessionId:N}";
+        return new VitreumBrowserController(
+            GetRequiredService<IVitreumBrowserService>(),
+            GetRequiredService<VitreumRequestSession>(),
+            lease)
+        {
+            ControllerContext = new ControllerContext { HttpContext = http }
+        };
     }
 
     private async Task<VitreumPrincipal> CreateConnectedPrincipalAsync(

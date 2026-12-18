@@ -17,7 +17,12 @@ const mocks = vi.hoisted(() => ({
       viewerActive: false,
       profileStored: false,
       projectionPath: null as string | null
-    }
+    } as {
+      state: string;
+      viewerActive: boolean;
+      profileStored: boolean;
+      projectionPath: string | null;
+    } | null
   },
   start: { mutate: vi.fn(), isPending: false, isError: false, error: null as unknown },
   stop: { mutate: vi.fn(), isPending: false, isError: false, error: null as unknown },
@@ -306,7 +311,9 @@ describe("AdvancedCoachingPage", () => {
     act(() => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
-    expect(mocks.notifyVisibility).toHaveBeenCalledWith("hidden");
+    await waitFor(() => {
+      expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("hidden");
+    });
     expect(mocks.viewer.refetch).not.toHaveBeenCalled();
 
     setDocumentVisibility("visible");
@@ -316,11 +323,61 @@ describe("AdvancedCoachingPage", () => {
     await waitFor(() => {
       expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("visible");
     });
+    expect(mocks.visibility.mutateAsync.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+      "hidden",
+      "visible"
+    ]);
     expect(mocks.start.mutate).not.toHaveBeenCalled();
     expect(screen.getByTitle("Instagram sign-in")).toHaveAttribute("src", testProjectionPath);
   });
 
-  it("restarts the viewer automatically when returning to a tab whose temporary browser stopped", async () => {
+  it("orders a quick visible return after the pending hidden notification", async () => {
+    setUpActiveProjection("challenge_required");
+    const calls: string[] = [];
+    let resolveHidden: ((value: unknown) => void) | undefined;
+    mocks.visibility.mutateAsync.mockImplementation((value: string) => {
+      calls.push(value);
+      if (value === "hidden") {
+        return new Promise((resolve) => {
+          resolveHidden = resolve;
+        });
+      }
+      return Promise.resolve({
+        state: "challenge_required",
+        viewerActive: true,
+        profileStored: true,
+        projectionPath: testProjectionPath
+      });
+    });
+    renderPage();
+
+    setDocumentVisibility("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    setDocumentVisibility("visible");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() => {
+      expect(calls).toEqual(["hidden"]);
+    });
+    await act(async () => {
+      resolveHidden?.({
+        state: "challenge_required",
+        viewerActive: true,
+        profileStored: true,
+        projectionPath: testProjectionPath
+      });
+    });
+    await waitFor(() => {
+      expect(calls).toEqual(["hidden", "visible"]);
+    });
+    expect(mocks.start.mutate).not.toHaveBeenCalled();
+  });
+
+  it("does not launch another browser when returning after the hidden hold stopped the viewer", async () => {
     setUpActiveProjection("reauth_required");
     mocks.visibility.mutateAsync.mockResolvedValue({
       state: "closed",
@@ -341,8 +398,70 @@ describe("AdvancedCoachingPage", () => {
 
     await waitFor(() => {
       expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("visible");
-      expect(mocks.start.mutate).toHaveBeenCalledTimes(1);
     });
+    expect(mocks.start.mutate).not.toHaveBeenCalled();
+  });
+
+  it("keeps the live projection mounted while returning to the tab without a restoring overlay", async () => {
+    setUpActiveProjection("challenge_required");
+    let resolveVisible: ((value: unknown) => void) | undefined;
+    mocks.visibility.mutateAsync.mockImplementation((value: string) => {
+      if (value === "hidden") {
+        return Promise.resolve({
+          state: "challenge_required",
+          viewerActive: true,
+          profileStored: true,
+          projectionPath: testProjectionPath
+        });
+      }
+      return new Promise((resolve) => {
+        resolveVisible = resolve;
+      });
+    });
+    renderPage();
+
+    setDocumentVisibility("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    setDocumentVisibility("visible");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    await waitFor(() => {
+      expect(mocks.visibility.mutateAsync).toHaveBeenCalledWith("visible");
+    });
+    expect(screen.getByTitle("Instagram sign-in")).toHaveAttribute("src", testProjectionPath);
+    expect(screen.queryByRole("progressbar", { name: "Loading Instagram" })).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveVisible?.({
+        state: "challenge_required",
+        viewerActive: true,
+        profileStored: true,
+        projectionPath: testProjectionPath
+      });
+    });
+    expect(screen.getByTitle("Instagram sign-in")).toHaveAttribute("src", testProjectionPath);
+  });
+
+  it("does not track browser visibility or page leave while no browser is active", () => {
+    renderPage();
+
+    setDocumentVisibility("hidden");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    setDocumentVisibility("visible");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("pagehide"));
+    });
+
+    expect(mocks.notifyVisibility).not.toHaveBeenCalled();
+    expect(mocks.visibility.mutateAsync).not.toHaveBeenCalled();
+    expect(mocks.start.mutate).not.toHaveBeenCalled();
   });
 
   it("notifies closed when the page is left while a projection is active", () => {
@@ -354,6 +473,30 @@ describe("AdvancedCoachingPage", () => {
     });
 
     expect(mocks.notifyVisibility).toHaveBeenCalledWith("closed");
+  });
+
+  it("notifies closed when the page is left while the browser is still starting", () => {
+    mocks.start.isPending = true;
+    renderPage();
+
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+
+    expect(mocks.notifyVisibility).toHaveBeenCalledWith("closed");
+  });
+
+  it("keeps activation available after a transient status check error", () => {
+    mocks.viewer.data = null;
+    mocks.viewer.isError = true;
+    mocks.viewer.error = new Error("status unavailable");
+    renderPage();
+
+    expect(screen.getByRole("alert")).toHaveTextContent("We couldn’t check Advanced Coaching right now");
+    const activate = screen.getByRole("button", { name: "Activate Advanced Coaching" });
+    expect(activate).toBeEnabled();
+    fireEvent.click(activate);
+    expect(mocks.start.mutate).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the closing projection visible when teardown reports a disconnect", () => {
