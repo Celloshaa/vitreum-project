@@ -16199,10 +16199,10 @@
       "evidence": {
         "openApi": "https://zernio.com/openapi-v2.json",
         "operationId": "getCreatorCampaignMetrics",
-        "reviewedOpenApiVersion": "2.20261216.181225",
+        "reviewedOpenApiVersion": "2.20261218.142239",
         "operationSummary": "Read a creator campaign's spend, views, earnings and, on request, its ad results and store orders, in total, per participant or per post"
       },
-      "requestSha256": "1a8843eea6b8fc6f292f27e3d157445520c456f7d29e094c1713fad3c79dfcf8",
+      "requestSha256": "ba5fd29c3eb52b9559c1b0cfcbb6bb7a458769759c86e3b2e1095c10e32ea64b",
       "adapterMappings": [],
       "adminReachability": null,
       "productReachability": null,
@@ -16280,6 +16280,18 @@
           "status": "missing_must_implement",
           "reason": "Last day of the ad results, YYYY-MM-DD, inclusive. Only with include=ads and with fromDate.",
           "providerDescription": "Last day of the ad results, YYYY-MM-DD, inclusive. Only with include=ads and with fromDate."
+        },
+        {
+          "field": "query.period",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "lifetime"
+            ]
+          },
+          "status": "missing_must_implement",
+          "reason": "lifetime sums every stored day of the ads, through today, in place of a range of days. Only with include=ads and without fromDate and toDate.",
+          "providerDescription": "lifetime sums every stored day of the ads, through today, in place of a range of days. Only with include=ads and without fromDate and toDate."
         },
         {
           "field": "query.rankBy",

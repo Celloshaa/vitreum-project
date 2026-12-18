@@ -31149,6 +31149,10 @@ public sealed class InstagramProviderUsage : InstagramProviderObject
     [JsonRequired]
     public bool UsageBased { get; init; }
 
+    [JsonPropertyName("isInvitedUser")]
+    [JsonRequired]
+    public bool IsInvitedUser { get; init; }
+
     [JsonPropertyName("billingPeriod")]
     [JsonRequired]
     public InstagramProviderUsageBillingPeriodValue BillingPeriod { get; init; }

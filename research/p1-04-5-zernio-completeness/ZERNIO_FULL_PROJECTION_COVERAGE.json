@@ -2,9 +2,9 @@
   "schemaVersion": 2,
   "authority": {
     "url": "https://zernio.com/openapi-v2.json",
-    "apiVersion": "2.20261217.122132",
+    "apiVersion": "2.20261218.142239",
     "server": "https://api.zernio.com/v2",
-    "sha256": "c2be8c81283c9da569f6cc82d86bd2af43b5ef264dcba6626b03b452b834ba72"
+    "sha256": "5ab3a903f23897840ca57977a959efa6f12959b6a97150d537dd77cf23c0c2df"
   },
   "includedOperationCount": 170,
   "generatedModelCount": {
@@ -2162,7 +2162,7 @@
       "responseType": "InstagramProviderUsage",
       "itemType": "InstagramProviderUsage",
       "responseSchemaSha256": "4df3d9a71ae0267f7d3fc9c93cb9223d64cddd2cc0ff190dc459ecf21cfdd174",
-      "responseSchemaClosureSha256": "872dd1e481c458e64c0da27903298e4df49edb0d945f5debf2fcdcdd1ad28292",
+      "responseSchemaClosureSha256": "2090064067d8f187fd51e3f7e6b8e2d4acda05fa78714bb77cbe4b6189bfe82c",
       "itemSchemaSha256": null,
       "itemSchemaClosureSha256": null
     },
@@ -42505,6 +42505,17 @@
     },
     {
       "sourceSchema": "#/components/schemas/Usage",
+      "jsonField": "isInvitedUser",
+      "vitreumType": "InstagramProviderUsage",
+      "vitreumProperty": "IsInvitedUser",
+      "csharpType": "bool",
+      "required": true,
+      "schemaSha256": "7cb541e84f226754a46c21c79f131fa2898354e1242456e6fd1c162bce319553",
+      "schemaClosureSha256": "49a9f59f9d9860c80460acf7c18750b6792b7473158d5883898ed1610c46077b",
+      "rawFallback": false
+    },
+    {
+      "sourceSchema": "#/components/schemas/Usage",
       "jsonField": "limits",
       "vitreumType": "InstagramProviderUsage",
       "vitreumProperty": "Limits",
@@ -69982,6 +69993,6 @@
       "rawFallback": false
     }
   ],
-  "generatedSourceSha256": "5b25a966ea239b875a50a73bbdaae04fbc2ef77d462572450769dc80b1313067",
-  "selectedSchemaAggregateSha256": "386c7c8621409184a97907f5a6f4f3f822277d56cceb0cdc2488f7d55238691e"
+  "generatedSourceSha256": "72ac8d41af830ab8be410942dfe1ec0bf7d35de2da1c76787aedd742eaa6da1b",
+  "selectedSchemaAggregateSha256": "73d57061ca5f87ed9a1ff6bcb3acfbafa5b6ead7a6d7b53eb65800f752973cb7"
 }
