@@ -104,7 +104,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
   const username = instagram.data?.username ?? null;
 
   const gatesRef = useRef({ sessionState, connectionState, username });
-  gatesRef.current = { sessionState, connectionState, username };
 
   const providerAliveRef = useRef(true);
   const presentRef = useRef(false);
@@ -133,7 +132,14 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
   const [starting, setStartingState] = useState(false);
   const [stopping, setStoppingState] = useState(false);
   const [disconnectState, setDisconnectState] = useState<DisconnectPhase>({ status: "idle" });
-  disconnectStateRef.current = disconnectState;
+
+  useEffect(() => {
+    gatesRef.current = { sessionState, connectionState, username };
+  }, [sessionState, connectionState, username]);
+
+  useEffect(() => {
+    disconnectStateRef.current = disconnectState;
+  }, [disconnectState]);
 
   const setIntent = useCallback((next: boolean) => {
     intentRef.current = next;
@@ -408,9 +414,10 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
     }
   }, [applyStatus, fetchStatus, sendVisibility, setFailure, setIntent, startCommand, stopCommand]);
 
-  reconcileOnceRef.current = reconcileOnce;
+  useEffect(() => {
+    reconcileOnceRef.current = reconcileOnce;
+  }, [reconcileOnce]);
 
-  const requestReconcileRef = useRef<() => void>(() => {});
   const requestReconcile = useCallback(() => {
     reconcileAgainRef.current = true;
     if (reconcilingRef.current) return;
@@ -423,13 +430,9 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
         }
       } finally {
         reconcilingRef.current = false;
-        if (reconcileAgainRef.current && providerAliveRef.current) {
-          requestReconcileRef.current();
-        }
       }
     })();
   }, []);
-  requestReconcileRef.current = requestReconcile;
 
   const requestStatusRefresh = useCallback(
     (latchOnError: boolean) => {

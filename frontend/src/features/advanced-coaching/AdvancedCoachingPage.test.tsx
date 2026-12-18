@@ -224,7 +224,7 @@ describe("AdvancedCoachingPage", () => {
     });
     expect(mocks.getStatus).toHaveBeenCalledTimes(2);
     expect(mocks.getStatus.mock.invocationCallOrder[1]).toBeLessThan(
-      mocks.start.mock.invocationCallOrder[0]!
+      mocks.start.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY
     );
     expect(screen.getByText("VITREUM")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Loading Instagram" })).toBeInTheDocument();
@@ -290,7 +290,7 @@ describe("AdvancedCoachingPage", () => {
 
     expect(mocks.visibility.mock.calls.map((call: unknown[]) => call[0])).toEqual(["hidden", "visible"]);
     expect(mocks.getStatus.mock.invocationCallOrder[2]).toBeLessThan(
-      mocks.visibility.mock.invocationCallOrder[1]!
+      mocks.visibility.mock.invocationCallOrder[1] ?? Number.POSITIVE_INFINITY
     );
     expect(mocks.start).toHaveBeenCalledTimes(1);
     expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
@@ -347,7 +347,7 @@ describe("AdvancedCoachingPage", () => {
       expect(mocks.start).toHaveBeenCalledTimes(2);
     });
     expect(mocks.getStatus.mock.invocationCallOrder[2]).toBeLessThan(
-      mocks.start.mock.invocationCallOrder[1]!
+      mocks.start.mock.invocationCallOrder[1] ?? Number.POSITIVE_INFINITY
     );
     expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
