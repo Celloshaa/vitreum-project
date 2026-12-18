@@ -18,6 +18,14 @@ const authUrl = (
 ).trim();
 const authTimeoutMs = parsePositiveIntegerEnv("VITREUM_PROJECTION_AUTH_TIMEOUT_MS", 3000);
 const authRevalidationMs = parsePositiveIntegerEnv("VITREUM_PROJECTION_AUTH_REVALIDATION_MS", 5000);
+const bridgeBaseUrl = (
+  process.env.VITREUM_BROWSER_BRIDGE_BASE_URL ??
+  "http://127.0.0.1:1811"
+).trim();
+const bridgeNotifyTimeoutMs = parsePositiveIntegerEnv(
+  "VITREUM_PROJECTION_BRIDGE_NOTIFY_TIMEOUT_MS",
+  2000,
+);
 
 function parsePositiveIntegerEnv(name, fallback) {
   const raw = (process.env[name] ?? String(fallback)).trim();
@@ -39,6 +47,16 @@ if (
   parsedAuthUrl.password
 ) {
   throw new Error("VITREUM_PROJECTION_AUTH_URL must be a loopback HTTP(S) URL without credentials");
+}
+
+const parsedBridgeBaseUrl = new URL(bridgeBaseUrl);
+if (
+  (parsedBridgeBaseUrl.protocol !== "http:" && parsedBridgeBaseUrl.protocol !== "https:") ||
+  !["127.0.0.1", "::1", "localhost"].includes(parsedBridgeBaseUrl.hostname.replace(/^\[|\]$/g, "")) ||
+  parsedBridgeBaseUrl.username ||
+  parsedBridgeBaseUrl.password
+) {
+  throw new Error("VITREUM_BROWSER_BRIDGE_BASE_URL must be a loopback HTTP(S) URL without credentials");
 }
 
 if (host !== "127.0.0.1" && host !== "::1" && host !== "localhost") {
@@ -119,6 +137,47 @@ function safeEqual(left, right) {
 
 function internalAuthorized(req) {
   return safeEqual(req.headers["x-vitreum-browser-bridge-secret"], secret);
+}
+
+function safeProfileId(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return /^[A-Za-z0-9._:-]{1,96}$/.test(text) ? text : null;
+}
+
+function notifyBridgeViewerState(session, connected) {
+  if (!session.profileId) return;
+  const target = new URL(
+    `v1/browser/${encodeURIComponent(session.profileId)}/viewer-state`,
+    `${parsedBridgeBaseUrl.href.replace(/\/$/, "")}/`,
+  );
+  session.bridgeNotification = session.bridgeNotification
+    .then(async () => {
+      const response = await fetch(target, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Vitreum-Browser-Bridge-Secret": secret,
+        },
+        body: JSON.stringify({ connected }),
+        redirect: "error",
+        signal: AbortSignal.timeout(bridgeNotifyTimeoutMs),
+      });
+      await response.text().catch(() => {});
+      if (!response.ok) {
+        throw new Error(`bridge_notify_http_${response.status}`);
+      }
+      logEvent("projection.viewer.state_notified", {
+        correlationId: session.correlationId,
+        connected,
+      });
+    })
+    .catch(error => {
+      logEvent("projection.viewer.state_notify_failed", {
+        correlationId: session.correlationId,
+        connected,
+        reason: safeErrorReason(error),
+      });
+    });
 }
 
 function tokenFromPath(pathname) {
@@ -213,7 +272,7 @@ async function closeAllSessions() {
   await Promise.all([...sessions.values()].map((session) => closeSession(session, "shutdown")));
 }
 
-async function startSession(debuggingPort, targetId, correlationId, viewportWidth, viewportHeight) {
+async function startSession(debuggingPort, targetId, profileId, correlationId, viewportWidth, viewportHeight) {
   const startedAt = Date.now();
   let stage = "validate";
   let browser;
@@ -229,6 +288,10 @@ async function startSession(debuggingPort, targetId, correlationId, viewportWidt
     }
     if (typeof targetId !== "string" || targetId.length < 1 || targetId.length > 128) {
       throw new Error("target_id_invalid");
+    }
+    const normalizedProfileId = safeProfileId(profileId);
+    if (!normalizedProfileId) {
+      throw new Error("profile_id_invalid");
     }
     if (!Number.isInteger(viewportWidth) || viewportWidth < 1 || viewportWidth > 8192 ||
         !Number.isInteger(viewportHeight) || viewportHeight < 1 || viewportHeight > 8192) {
@@ -248,10 +311,12 @@ async function startSession(debuggingPort, targetId, correlationId, viewportWidt
       startedAt,
       viewerConnectedAt: null,
       targetId,
+      profileId: normalizedProfileId,
       projectionPath: `/vitreum-browser-projection/${token}`,
       browser,
       mediaBridge,
       closing: false,
+      bridgeNotification: Promise.resolve(),
     };
     stage = "target_discovery";
     const targetStartedAt = Date.now();
@@ -332,6 +397,7 @@ async function requestHandler(req, res) {
       const session = await startSession(
         Number(body.debuggingPort),
         String(body.targetId ?? ""),
+        body.profileId,
         safeCorrelationId(body.correlationId),
         Number(body.width),
         Number(body.height)
@@ -624,6 +690,9 @@ wss.on("connection", async (socket, req, session) => {
       code,
       sinceSessionStartMs: elapsedMs(session.startedAt),
     });
+    if (!session.closing && session.viewerConnectedAt !== null) {
+      notifyBridgeViewerState(session, false);
+    }
   });
 
   try {
@@ -656,6 +725,7 @@ wss.on("connection", async (socket, req, session) => {
       durationMs: elapsedMs(socketOpenedAt),
       sinceSessionStartMs: elapsedMs(session.startedAt),
     });
+    notifyBridgeViewerState(session, true);
     socket.send(JSON.stringify({ type: "carrier", mediaToken, uploadToken }));
     logEvent("projection.message.outbound", {
       correlationId: session.correlationId,

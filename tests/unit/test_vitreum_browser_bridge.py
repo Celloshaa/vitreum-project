@@ -62,6 +62,7 @@ class FakeRuntime:
 class FakeProjectionGateway:
     def __init__(self) -> None:
         self.start_calls: list[tuple[int, str]] = []
+        self.profile_ids: list[str] = []
         self.viewports: list[tuple[int, int]] = []
         self.correlation_ids: list[str] = []
         self.stop_calls = 0
@@ -72,11 +73,13 @@ class FakeProjectionGateway:
         debugging_port: int,
         target_id: str,
         *,
+        profile_id: str,
         viewport_width: int,
         viewport_height: int,
         correlation_id: str = "",
     ) -> str:
         self.start_calls.append((debugging_port, target_id))
+        self.profile_ids.append(profile_id)
         self.viewports.append((viewport_width, viewport_height))
         self.correlation_ids.append(correlation_id)
         index = len(self.start_calls)
@@ -380,8 +383,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self,
         cdp: FakeCdp,
         *,
-        hidden_idle_seconds: float = 120.0,
-        hidden_hold_seconds: float = 600.0,
+        idle_timeout_seconds: float = 300.0,
     ):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -393,8 +395,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             route_factory=lambda: route,
             cdp_factory=lambda _port: cdp,
             projection_gateway=projection,
-            hidden_idle_seconds=hidden_idle_seconds,
-            hidden_hold_seconds=hidden_hold_seconds,
+            idle_timeout_seconds=idle_timeout_seconds,
         )
         return manager, runtime, route, projection
 
@@ -846,9 +847,9 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         still_authenticated = manager.status("tenant-a", "platform-expected")
         self.assertEqual("authenticated", still_authenticated["state"])
 
-    def test_hidden_idle_viewer_holds_and_rapid_visibility_cycles_do_not_restart(self) -> None:
+    def test_hidden_and_visible_visibility_cycles_share_one_timer_and_do_not_restart(self) -> None:
         cdp = FakeCdp(login_form=True)
-        manager, runtime, _route, projection = self.manager(cdp, hidden_idle_seconds=0.05)
+        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
         started = manager.start(
             "tenant-a",
             "expected_account",
@@ -856,6 +857,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             viewport_width=390,
             viewport_height=844,
         )
+        self.assertEqual(["tenant-a"], projection.profile_ids)
 
         for _ in range(3):
             hidden = manager.set_visibility("tenant-a", "platform-expected", "hidden")
@@ -864,11 +866,13 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             self.assertEqual(started["projectionPath"], hidden["projectionPath"])
             self.assertEqual(0, runtime.stop_calls)
             self.assertEqual(0, projection.stop_calls)
-            self.assertIsNotNone(manager._sessions["tenant-a"].hidden_hold_timer)
+            self.assertEqual({"hidden"}, manager._sessions["tenant-a"].idle_reasons)
+            self.assertIsNotNone(manager._sessions["tenant-a"].idle_timer)
 
             resumed = manager.set_visibility("tenant-a", "platform-expected", "visible")
             self.assertEqual(started["projectionPath"], resumed["projectionPath"])
-            self.assertIsNone(manager._sessions["tenant-a"].hidden_hold_timer)
+            self.assertEqual(set(), manager._sessions["tenant-a"].idle_reasons)
+            self.assertIsNone(manager._sessions["tenant-a"].idle_timer)
             self.assertEqual(0, runtime.stop_calls)
             self.assertEqual(0, projection.stop_calls)
 
@@ -876,9 +880,9 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(1, len(runtime.session.activations))
         manager.shutdown()
 
-    def test_hidden_idle_hold_expires_and_stops_the_viewer(self) -> None:
+    def test_hidden_idle_timeout_expires_and_stops_the_viewer(self) -> None:
         cdp = FakeCdp(login_form=True)
-        manager, runtime, _route, projection = self.manager(cdp, hidden_idle_seconds=0.05)
+        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
         manager.start(
             "tenant-a",
             "expected_account",
@@ -918,7 +922,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(started["projectionPath"], hidden["projectionPath"])
         self.assertEqual(0, runtime.stop_calls)
         self.assertEqual(0, projection.stop_calls)
-        self.assertIsNotNone(manager._sessions["tenant-a"].hidden_hold_timer)
+        self.assertIsNotNone(manager._sessions["tenant-a"].idle_timer)
 
         resumed = manager.set_visibility("tenant-a", "platform-expected", "visible")
 
@@ -927,10 +931,10 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(started["projectionPath"], resumed["projectionPath"])
         self.assertEqual(1, len(projection.start_calls))
         self.assertEqual(0, runtime.stop_calls)
-        self.assertIsNone(manager._sessions["tenant-a"].hidden_hold_timer)
+        self.assertIsNone(manager._sessions["tenant-a"].idle_timer)
         manager.shutdown()
 
-    def test_hidden_login_in_progress_holds_and_closed_stops_immediately(self) -> None:
+    def test_hidden_starts_timer_regardless_of_login_progress_and_closed_stops_immediately(self) -> None:
         cdp = FakeCdp(login_form=True, login_in_progress=True)
         manager, runtime, _route, projection = self.manager(cdp)
         started = manager.start(
@@ -948,6 +952,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(started["projectionPath"], hidden["projectionPath"])
         self.assertEqual(0, runtime.stop_calls)
         self.assertEqual(0, projection.stop_calls)
+        self.assertIsNotNone(manager._sessions["tenant-a"].idle_timer)
 
         closed = manager.set_visibility("tenant-a", "platform-expected", "closed")
 
@@ -957,9 +962,48 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(1, projection.stop_calls)
         self.assertIsNone(manager._sessions.get("tenant-a"))
 
-    def test_hidden_hold_expires_after_configured_window_and_stops_viewer(self) -> None:
-        cdp = FakeCdp(login_form=True, challenge=True)
-        manager, runtime, _route, projection = self.manager(cdp, hidden_hold_seconds=0.05)
+    def test_viewer_disconnect_timeout_reconnect_cancels_and_combined_reasons_keep_one_timer(self) -> None:
+        cdp = FakeCdp(login_form=True)
+        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
+        started = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+
+        disconnected = manager.set_viewer_connected("tenant-a", False)
+        self.assertTrue(disconnected["timerActive"])
+        timer = manager._sessions["tenant-a"].idle_timer
+        self.assertIsNotNone(timer)
+        self.assertEqual({"viewer_disconnected"}, manager._sessions["tenant-a"].idle_reasons)
+
+        manager.set_visibility("tenant-a", "platform-expected", "hidden")
+        self.assertIs(manager._sessions["tenant-a"].idle_timer, timer)
+        self.assertEqual(
+            {"hidden", "viewer_disconnected"},
+            manager._sessions["tenant-a"].idle_reasons,
+        )
+        manager.set_visibility("tenant-a", "platform-expected", "visible")
+        self.assertIs(manager._sessions["tenant-a"].idle_timer, timer)
+        self.assertEqual(
+            {"viewer_disconnected"},
+            manager._sessions["tenant-a"].idle_reasons,
+        )
+
+        connected = manager.set_viewer_connected("tenant-a", True)
+        self.assertFalse(connected["timerActive"])
+        self.assertIsNone(manager._sessions["tenant-a"].idle_timer)
+        self.assertEqual(set(), manager._sessions["tenant-a"].idle_reasons)
+        self.assertEqual(started["projectionPath"], manager._sessions["tenant-a"].projection_path)
+        self.assertEqual(0, runtime.stop_calls)
+        self.assertEqual(0, projection.stop_calls)
+        manager.shutdown()
+
+    def test_viewer_disconnect_timeout_expires_and_stops_then_reconnect_is_inactive(self) -> None:
+        cdp = FakeCdp(login_form=True)
+        manager, runtime, _route, projection = self.manager(cdp, idle_timeout_seconds=0.05)
         manager.start(
             "tenant-a",
             "expected_account",
@@ -968,8 +1012,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             viewport_height=844,
         )
 
-        hidden = manager.set_visibility("tenant-a", "platform-expected", "hidden")
-        self.assertTrue(hidden["viewerActive"])
+        manager.set_viewer_connected("tenant-a", False)
         deadline = time.monotonic() + 2.0
         while time.monotonic() < deadline and manager._sessions.get("tenant-a") is not None:
             time.sleep(0.01)
@@ -977,9 +1020,14 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertIsNone(manager._sessions.get("tenant-a"))
         self.assertEqual(1, runtime.stop_calls)
         self.assertEqual(1, projection.stop_calls)
-        status = manager.status("tenant-a", "platform-expected")
-        self.assertEqual("closed", status["state"])
-        self.assertFalse(status["viewerActive"])
+        self.assertEqual(
+            {"viewerConnected": True, "timerActive": False},
+            manager.set_viewer_connected("tenant-a", True),
+        )
+        self.assertEqual(
+            "closed",
+            manager.status("tenant-a", "platform-expected")["state"],
+        )
 
     def test_visibility_rejects_unknown_value_without_touching_viewer(self) -> None:
         cdp = FakeCdp(login_form=True)

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 
@@ -10,13 +11,19 @@ public sealed class VitreumSessionController : AbpControllerBase
 {
     private readonly VitreumIdentityService _identity;
     private readonly VitreumRequestSession _requestSession;
+    private readonly IEnumerable<IVitreumSessionEndHandler> _sessionEndHandlers;
+    private readonly ILogger<VitreumSessionController> _logger;
 
     public VitreumSessionController(
         VitreumIdentityService identity,
-        VitreumRequestSession requestSession)
+        VitreumRequestSession requestSession,
+        IEnumerable<IVitreumSessionEndHandler> sessionEndHandlers,
+        ILogger<VitreumSessionController> logger)
     {
         _identity = identity;
         _requestSession = requestSession;
+        _sessionEndHandlers = sessionEndHandlers;
+        _logger = logger;
     }
 
     [HttpGet("session")]
@@ -66,6 +73,27 @@ public sealed class VitreumSessionController : AbpControllerBase
         var sessionId = VitreumRequestSession.ReadSessionId(Request);
         if (sessionId is Guid value)
         {
+            var principal = await _requestSession.ResolveAsync(Request, cancellationToken);
+            if (principal is not null)
+            {
+                foreach (var handler in _sessionEndHandlers)
+                {
+                    try
+                    {
+                        await handler.SessionEndingAsync(
+                            value,
+                            principal,
+                            CancellationToken.None);
+                    }
+                    catch (Exception exception)
+                    {
+                        _logger.LogWarning(
+                            exception,
+                            "Session end handler failed for session {SessionId}.",
+                            value);
+                    }
+                }
+            }
             await _identity.EndSessionAsync(value, cancellationToken);
         }
 

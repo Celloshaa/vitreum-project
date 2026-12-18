@@ -8,7 +8,7 @@ import threading
 import time
 import urllib.request
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Literal
@@ -122,8 +122,7 @@ DEFAULT_CDP_TIMEOUT_SECONDS = 6.0
 DEFAULT_CDP_READY_TIMEOUT_SECONDS = 12.0
 DEFAULT_CDP_NAVIGATION_TIMEOUT_SECONDS = 24.0
 DEFAULT_CDP_READY_RETRY_SECONDS = 0.08
-DEFAULT_HIDDEN_IDLE_SECONDS = 120.0
-DEFAULT_HIDDEN_HOLD_SECONDS = 600.0
+DEFAULT_IDLE_TIMEOUT_SECONDS = 300.0
 STATE = Path(__file__).resolve().parent / ".state"
 
 
@@ -207,6 +206,7 @@ class ProjectionGateway:
         debugging_port: int,
         target_id: str,
         *,
+        profile_id: str,
         viewport_width: int,
         viewport_height: int,
         correlation_id: str = "",
@@ -214,6 +214,7 @@ class ProjectionGateway:
         payload: dict[str, Any] = {
             "debuggingPort": int(debugging_port),
             "targetId": str(target_id),
+            "profileId": str(profile_id),
             "width": int(viewport_width),
             "height": int(viewport_height),
         }
@@ -730,8 +731,9 @@ class ActiveViewer:
     correlation_id: str = ""
     started_monotonic: float = 0.0
     last_observed_state: str | None = None
-    hidden_since_monotonic: float | None = None
-    hidden_hold_timer: threading.Timer | None = None
+    idle_reasons: set[str] = field(default_factory=set)
+    idle_since_monotonic: float | None = None
+    idle_timer: threading.Timer | None = None
 
 
 class VitreumBrowserViewerManager:
@@ -753,13 +755,10 @@ class VitreumBrowserViewerManager:
         route_factory: Callable[[], Any],
         cdp_factory: Callable[[int], Any] = CdpViewer,
         projection_gateway: Any | None = None,
-        hidden_idle_seconds: float = DEFAULT_HIDDEN_IDLE_SECONDS,
-        hidden_hold_seconds: float = DEFAULT_HIDDEN_HOLD_SECONDS,
+        idle_timeout_seconds: float = DEFAULT_IDLE_TIMEOUT_SECONDS,
     ) -> None:
-        if not math.isfinite(float(hidden_idle_seconds)) or float(hidden_idle_seconds) <= 0:
-            raise ValueError("hidden_idle_seconds must be positive")
-        if not math.isfinite(float(hidden_hold_seconds)) or float(hidden_hold_seconds) <= 0:
-            raise ValueError("hidden_hold_seconds must be positive")
+        if not math.isfinite(float(idle_timeout_seconds)) or float(idle_timeout_seconds) <= 0:
+            raise ValueError("idle_timeout_seconds must be positive")
         if runtime_factory is None:
             if runtime is None:
                 raise ValueError("runtime or runtime_factory is required")
@@ -771,8 +770,7 @@ class VitreumBrowserViewerManager:
         self.route_factory = route_factory
         self.cdp_factory = cdp_factory
         self.projection_gateway = projection_gateway
-        self.hidden_idle_seconds = float(hidden_idle_seconds)
-        self.hidden_hold_seconds = float(hidden_hold_seconds)
+        self.idle_timeout_seconds = float(idle_timeout_seconds)
         self._lock = threading.RLock()
         self._profile_locks: dict[str, threading.Lock] = {}
         self._sessions: dict[str, ActiveViewer] = {}
@@ -863,20 +861,31 @@ class VitreumBrowserViewerManager:
             "projectionPath": projection_path if viewer_active else None,
         }
 
-    def _cancel_hidden_hold(self, active: ActiveViewer) -> None:
+    def _clear_idle_reasons(self, active: ActiveViewer, reason: str | None = None) -> None:
         with self._lock:
-            timer = active.hidden_hold_timer
-            active.hidden_hold_timer = None
-            active.hidden_since_monotonic = None
+            if reason is None:
+                active.idle_reasons.clear()
+            else:
+                active.idle_reasons.discard(reason)
+            timer = None
+            if not active.idle_reasons:
+                timer = active.idle_timer
+                active.idle_timer = None
+                active.idle_since_monotonic = None
         if timer is not None:
             timer.cancel()
 
-    def _start_hidden_hold(self, active: ActiveViewer, *, reason: str, seconds: float) -> None:
+    def _add_idle_reason(self, active: ActiveViewer, reason: str) -> None:
         with self._lock:
-            if active.hidden_hold_timer is not None:
+            if self._sessions.get(active.profile_id) is not active:
                 return
-            if active.hidden_since_monotonic is None:
-                active.hidden_since_monotonic = time.monotonic()
+            if reason in active.idle_reasons:
+                return
+            active.idle_reasons.add(reason)
+            if active.idle_timer is not None:
+                return
+            if active.idle_since_monotonic is None:
+                active.idle_since_monotonic = time.monotonic()
             holder: dict[str, threading.Timer] = {}
 
             def expire() -> None:
@@ -884,34 +893,35 @@ class VitreumBrowserViewerManager:
                 with self._profile_lock(active.profile_id):
                     with self._lock:
                         current = self._sessions.get(active.profile_id)
-                        current_timer = active.hidden_hold_timer
+                        current_timer = active.idle_timer
                     if current is not active or timer is None or current_timer is not timer:
                         return
                     with self._lock:
-                        active.hidden_hold_timer = None
-                        active.hidden_since_monotonic = None
+                        active.idle_timer = None
+                        active.idle_since_monotonic = None
+                        active.idle_reasons.clear()
                     _log_event(
-                        "browser.viewer.hidden_hold.expired",
+                        "browser.viewer.idle_timeout.expired",
                         active.correlation_id,
                         profileId=active.profile_id,
                     )
                     self._finish(active, "closed")
 
-            timer = threading.Timer(seconds, expire)
+            timer = threading.Timer(self.idle_timeout_seconds, expire)
             timer.daemon = True
             holder["timer"] = timer
-            active.hidden_hold_timer = timer
+            active.idle_timer = timer
             timer.start()
         _log_event(
-            "browser.viewer.hidden_hold",
+            "browser.viewer.idle_timeout.started",
             active.correlation_id,
             profileId=active.profile_id,
             reason=reason,
-            holdSeconds=seconds,
+            timeoutSeconds=self.idle_timeout_seconds,
         )
 
     def _finish(self, active: ActiveViewer, state: str) -> dict[str, Any]:
-        self._cancel_hidden_hold(active)
+        self._clear_idle_reasons(active)
         finish_started = time.monotonic()
         with self._lock:
             if self._sessions.get(active.profile_id) is active:
@@ -1104,7 +1114,7 @@ class VitreumBrowserViewerManager:
                     correlation_id,
                     profileId=profile_id,
                 )
-                self._cancel_hidden_hold(active)
+                self._clear_idle_reasons(active)
                 if active.expected_platform_user_id != expected_platform_user_id:
                     self._clear_verified_auth(profile_id)
                     try:
@@ -1192,6 +1202,7 @@ class VitreumBrowserViewerManager:
                 projection_path = self.projection_gateway.start(
                     state.browser.debugging_port,
                     target_id,
+                    profile_id=profile_id,
                     viewport_width=width,
                     viewport_height=height,
                     correlation_id=correlation_id,
@@ -1369,8 +1380,8 @@ class VitreumBrowserViewerManager:
 
             if visibility == "visible":
                 with self._lock:
-                    was_hidden = active.hidden_since_monotonic is not None
-                self._cancel_hidden_hold(active)
+                    was_hidden = "hidden" in active.idle_reasons
+                self._clear_idle_reasons(active, "hidden")
                 if was_hidden:
                     _log_event(
                         "browser.viewer.resumed",
@@ -1380,7 +1391,6 @@ class VitreumBrowserViewerManager:
                 return self._inspect(active)
 
             if visibility == "closed":
-                self._cancel_hidden_hold(active)
                 _log_event(
                     "browser.viewer.closed",
                     correlation_id,
@@ -1393,31 +1403,41 @@ class VitreumBrowserViewerManager:
                 still_active = self._sessions.get(profile_id) is active
             if not still_active:
                 return payload
-            if payload.get("state") == "challenge_required":
-                self._start_hidden_hold(
-                    active,
-                    reason="challenge_required",
-                    seconds=self.hidden_hold_seconds,
-                )
-                return payload
-            login_probe = getattr(active.cdp, "login_in_progress", None)
-            try:
-                login_in_progress = bool(login_probe()) if callable(login_probe) else False
-            except Exception:
-                login_in_progress = True
-            if login_in_progress:
-                self._start_hidden_hold(
-                    active,
-                    reason="login_in_progress",
-                    seconds=self.hidden_hold_seconds,
-                )
-                return payload
-            self._start_hidden_hold(
-                active,
-                reason="idle",
-                seconds=self.hidden_idle_seconds,
-            )
+            self._add_idle_reason(active, "hidden")
             return payload
+
+    def set_viewer_connected(self, profile_id: str, connected: bool) -> dict[str, Any]:
+        profile_id = str(profile_id).strip()
+        if not profile_id:
+            raise ViewerError(
+                "viewer_state_invalid",
+                "Profile is required",
+                status=400,
+            )
+        if not isinstance(connected, bool):
+            raise ViewerError(
+                "viewer_state_invalid",
+                "Viewer connection state must be a boolean",
+                status=400,
+            )
+
+        with self._profile_lock(profile_id):
+            with self._lock:
+                active = self._sessions.get(profile_id)
+            if active is None:
+                return {"viewerConnected": connected, "timerActive": False}
+            if connected:
+                self._clear_idle_reasons(active, "viewer_disconnected")
+            else:
+                self._add_idle_reason(active, "viewer_disconnected")
+            with self._lock:
+                timer_active = active.idle_timer is not None
+                reasons = sorted(active.idle_reasons)
+            return {
+                "viewerConnected": connected,
+                "timerActive": timer_active,
+                "idleReasons": reasons,
+            }
 
     def stop(self, profile_id: str) -> dict[str, Any]:
         profile_id = str(profile_id).strip()
@@ -1687,6 +1707,10 @@ class VisibilityRequest(BaseModel):
     visibility: Literal["hidden", "visible", "closed"]
 
 
+class ViewerStateRequest(BaseModel):
+    connected: bool
+
+
 app = FastAPI(title="Vitreum Browser Bridge", docs_url=None, redoc_url=None)
 _manager: VitreumBrowserViewerManager | None = None
 
@@ -1806,13 +1830,9 @@ def _manager_instance() -> VitreumBrowserViewerManager:
         _bridge_secret(),
         timeout=projection_timeout,
     )
-    hidden_idle_seconds = _env_positive_seconds(
-        "VITREUM_BROWSER_HIDDEN_IDLE_SECONDS",
-        DEFAULT_HIDDEN_IDLE_SECONDS,
-    )
-    hidden_hold_seconds = _env_positive_seconds(
-        "VITREUM_BROWSER_HIDDEN_HOLD_SECONDS",
-        DEFAULT_HIDDEN_HOLD_SECONDS,
+    idle_timeout_seconds = _env_positive_seconds(
+        "VITREUM_BROWSER_IDLE_TIMEOUT_SECONDS",
+        DEFAULT_IDLE_TIMEOUT_SECONDS,
     )
     _manager = VitreumBrowserViewerManager(
         runtime,
@@ -1820,8 +1840,7 @@ def _manager_instance() -> VitreumBrowserViewerManager:
         route_factory=route_factory,
         cdp_factory=cdp_factory,
         projection_gateway=projection_gateway,
-        hidden_idle_seconds=hidden_idle_seconds,
-        hidden_hold_seconds=hidden_hold_seconds,
+        idle_timeout_seconds=idle_timeout_seconds,
     )
     return _manager
 
@@ -1886,6 +1905,21 @@ def viewer_visibility(
             profile_id,
             request.expectedPlatformUserId,
             request.visibility,
+        )
+    )
+
+
+@app.post("/v1/browser/{profile_id}/viewer-state")
+def viewer_state(
+    profile_id: str,
+    request: ViewerStateRequest,
+    x_vitreum_browser_bridge_secret: str | None = Header(default=None),
+) -> dict[str, Any]:
+    _authorize(x_vitreum_browser_bridge_secret)
+    return _call(
+        lambda: _manager_instance().set_viewer_connected(
+            profile_id,
+            request.connected,
         )
     )
 

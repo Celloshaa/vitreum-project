@@ -57,6 +57,7 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddTransient<IInstagramConnectionService, InstagramConnectionService>();
         services.AddSingleton<VitreumBrowserProjectionLease>();
         services.AddTransient<IVitreumBrowserService, VitreumBrowserService>();
+        services.AddTransient<IVitreumSessionEndHandler, VitreumBrowserSessionEndHandler>();
         services.AddTransient<IZernioWebhookIngress, ZernioWebhookIngress>();
 
         Configure<AbpDbContextOptions>(options => options.UseNpgsql());

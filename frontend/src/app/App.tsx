@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
+import { AdvancedCoachingProvider } from "@/features/advanced-coaching/AdvancedCoachingCoordinator";
 import { LoadingScreen } from "@/shared/LoadingState";
 
 const EntryPage = lazy(() => import("@/features/session/EntryPage"));
@@ -18,19 +19,21 @@ function RouteFallback() {
 export function App() {
   return (
     <BrowserRouter>
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route element={<EntryPage />} path="/" />
-          <Route element={<DashboardPage />} path="/dashboard" />
-          <Route element={<InstagramCallbackPage />} path="/instagram/callback" />
-          <Route element={<InstagramPublishingPage />} path="/instagram/posts" />
-          <Route element={<InstagramInboxPage />} path="/instagram/inbox" />
-          <Route element={<AdvancedCoachingPage />} path="/instagram-coaching" />
-          <Route element={<LegalPage />} path="/privacy" />
-          <Route element={<LegalPage />} path="/terms" />
-          <Route element={<Navigate replace to="/" />} path="*" />
-        </Routes>
-      </Suspense>
+      <AdvancedCoachingProvider>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route element={<EntryPage />} path="/" />
+            <Route element={<DashboardPage />} path="/dashboard" />
+            <Route element={<InstagramCallbackPage />} path="/instagram/callback" />
+            <Route element={<InstagramPublishingPage />} path="/instagram/posts" />
+            <Route element={<InstagramInboxPage />} path="/instagram/inbox" />
+            <Route element={<AdvancedCoachingPage />} path="/instagram-coaching" />
+            <Route element={<LegalPage />} path="/privacy" />
+            <Route element={<LegalPage />} path="/terms" />
+            <Route element={<Navigate replace to="/" />} path="*" />
+          </Routes>
+        </Suspense>
+      </AdvancedCoachingProvider>
     </BrowserRouter>
   );
 }

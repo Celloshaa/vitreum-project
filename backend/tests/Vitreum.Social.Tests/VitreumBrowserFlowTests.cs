@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Volo.Abp;
 using Volo.Abp.Auditing;
 using Volo.Abp.Autofac;
@@ -386,6 +387,42 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         var blockedResult = Assert.IsType<ObjectResult>(blockedStart.Result);
         Assert.Equal(StatusCodes.Status409Conflict, blockedResult.StatusCode);
         Assert.Equal(startCallsBefore, bridge.StartCalls);
+    }
+
+    [Fact]
+    public async Task LogoutStopsTheBrowserAndRevokesItsProjectionLease()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var principal = await CreateConnectedPrincipalAsync(
+            "vitreum_expected",
+            cancellationToken);
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var sessionId = await identity.StartSessionAsync(principal.UserId, cancellationToken);
+        var bridge = Assert.IsType<FakeVitreumBrowserBridge>(
+            GetRequiredService<IVitreumBrowserBridge>());
+        var lease = GetRequiredService<VitreumBrowserProjectionLease>();
+        Assert.True(lease.Claim(principal, sessionId, "/vitreum-browser-projection/ending"));
+        var http = new DefaultHttpContext();
+        http.Request.Scheme = "https";
+        http.Request.Headers.Cookie = $"{VitreumSessionCookie.Name}={sessionId:N}";
+        var controller = new VitreumSessionController(
+            identity,
+            GetRequiredService<VitreumRequestSession>(),
+            GetRequiredService<IEnumerable<IVitreumSessionEndHandler>>(),
+            NullLogger<VitreumSessionController>.Instance)
+        {
+            ControllerContext = new ControllerContext { HttpContext = http }
+        };
+
+        await controller.Logout(cancellationToken);
+
+        Assert.Equal(1, bridge.StopCalls);
+        Assert.False(
+            lease.Authorize(
+                principal,
+                sessionId,
+                "/vitreum-browser-projection/ending"));
+        Assert.Null(await identity.ResolveSessionAsync(sessionId, cancellationToken));
     }
 
     private VitreumBrowserController CreateController(
