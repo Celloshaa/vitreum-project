@@ -381,7 +381,10 @@ function mountView() {
       stateStatus = typeof state?.status === "string" ? state.status : "";
       const url = typeof state?.url === "string" ? state.url : "";
       const navigated = Boolean(url) && url !== lastObservedUrl;
-      if (navigated) lastObservedUrl = url;
+      if (navigated) {
+        lastObservedUrl = url;
+        fitNeedsReset = true;
+      }
       updateSourceViewport(state);
       if (stateStatus === "error") {
         usablePainted = false;
@@ -395,7 +398,9 @@ function mountView() {
         if (!hidden) sendToParent("probe");
         scheduleReconnect();
       } else {
-        if (stateStatus === "ready" && navigated) fitNeedsReset = true;
+        if (stateStatus === "ready" && navigated && viewStatus === "live") {
+          scheduleFit(true);
+        }
         reportReadyIfPresented();
         if (stateStatus === "ready") probeSource(state);
       }
