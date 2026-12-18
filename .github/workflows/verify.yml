@@ -409,7 +409,7 @@ jobs:
           ) ||
           (
             github.event_name == 'push' &&
-            github.ref == 'refs/heads/main'
+            (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
           ) ||
           (
             github.event_name == 'workflow_dispatch' &&
@@ -530,7 +530,7 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/deployment
           cp -R ops/development/. artifacts/deployment/
-          chmod +x artifacts/deployment/run-stack.sh artifacts/deployment/activate-release.sh
+          chmod +x artifacts/deployment/run-stack.sh artifacts/deployment/activate-release.sh artifacts/deployment/rollback-release.sh artifacts/deployment/deploy-release.sh artifacts/deployment/ssh-deploy-command.sh
 
       - name: Package portable PostgreSQL 15 runtime for Debian 12
         shell: bash
@@ -602,6 +602,9 @@ jobs:
           test -f artifacts/runtime/projection/package-lock.json
           test -x artifacts/deployment/run-stack.sh
           test -x artifacts/deployment/activate-release.sh
+          test -x artifacts/deployment/rollback-release.sh
+          test -x artifacts/deployment/deploy-release.sh
+          test -x artifacts/deployment/ssh-deploy-command.sh
           test -f artifacts/deployment/prune-builds.py
           test -f artifacts/postgres/root/usr/lib/postgresql/15/bin/postgres
           test -f artifacts/postgres/root/usr/lib/postgresql/15/lib/vector.so
@@ -630,3 +633,107 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 ops/development/prune-ci-artifacts.py
+
+  deploy-development:
+    needs:
+      - build
+    if: >-
+      ${{
+        always() &&
+        needs.build.result == 'success' &&
+        (
+          (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
+          (
+            github.event_name == 'workflow_dispatch' &&
+            github.ref == 'refs/heads/dev' &&
+            inputs.scope == 'full' &&
+            inputs.build_artifacts
+          )
+        )
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: development
+      url: https://vitreum-dev.7x0.ir
+    concurrency:
+      group: deploy-development
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+
+    steps:
+      - name: Checkout exact verified ref
+        uses: actions/checkout@v7
+
+      - name: Download exact canonical artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: vitreum-${{ github.sha }}
+          path: .deploy
+
+      - name: Verify artifact checksum and manifest SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd .deploy
+          archive="vitreum-${GITHUB_SHA}.tar.gz"
+          test -s "$archive"
+          test -f "$archive.sha256"
+          sha256sum -c "$archive.sha256"
+          tar -xOzf "$archive" manifest.json > manifest.json
+          python3 - <<'PY'
+          import json, os
+          manifest = json.load(open("manifest.json", encoding="utf-8"))
+          assert manifest["git_sha"] == os.environ["GITHUB_SHA"], "artifact manifest SHA mismatch"
+          assert manifest["environment_target"] == "development", "artifact target mismatch"
+          print("Artifact manifest matches exact verified SHA")
+          PY
+
+      - name: Require protected deployment credentials
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.VITREUM_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.VITREUM_DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.VITREUM_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.VITREUM_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "Protected environment credential is not configured: $name" >&2
+              exit 1
+            fi
+          done
+
+      - name: Deploy exact artifact over restricted SSH command
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.VITREUM_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.VITREUM_DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.VITREUM_DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.VITREUM_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.VITREUM_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          archive=".deploy/vitreum-${GITHUB_SHA}.tar.gz"
+          checksum="$(awk '{print $1}' ".deploy/vitreum-${GITHUB_SHA}.tar.gz.sha256")"
+          [[ "$checksum" =~ ^[0-9a-f]{64}$ ]]
+          install -m 700 -d "$HOME/.ssh"
+          key="$HOME/.ssh/vitreum_deploy"
+          trap 'rm -f "$key" "$HOME/.ssh/vitreum_deploy_known_hosts"' EXIT
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/vitreum_deploy_known_hosts"
+          ssh -T \
+            -i "$key" \
+            -p "${DEPLOY_PORT:-22}" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/vitreum_deploy_known_hosts" \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=10 \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "deploy ${GITHUB_SHA} ${checksum}" < "$archive"

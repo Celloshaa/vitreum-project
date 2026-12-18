@@ -35,6 +35,7 @@ PG_MAX_CONNECTIONS="${VITREUM_PG_MAX_CONNECTIONS:-30}"
 PG_WORK_MEM="${VITREUM_PG_WORK_MEM:-2MB}"
 PG_MAINTENANCE_WORK_MEM="${VITREUM_PG_MAINTENANCE_WORK_MEM:-32MB}"
 BACKEND_POOL_MAX="${VITREUM_BACKEND_DB_POOL_MAX:-20}"
+MIN_FREE_DISK_MB="${VITREUM_MIN_FREE_DISK_MB:-1024}"
 
 if [[ -n "$PROFILE_ARTIFACTS_MOUNT" ]]; then
   if ! mountpoint -q "$PROFILE_ARTIFACTS_MOUNT" ||
@@ -46,8 +47,17 @@ if [[ -n "$PROFILE_ARTIFACTS_MOUNT" ]]; then
   fi
 fi
 test -r "$PROFILE_KEY_FILE" || { echo "browser profile key reference is unreadable" >&2; exit 66; }
+[[ "$MIN_FREE_DISK_MB" =~ ^[0-9]+$ ]] || {
+  echo "invalid VITREUM_MIN_FREE_DISK_MB: $MIN_FREE_DISK_MB" >&2
+  exit 66
+}
 mkdir -p "$STATE_ROOT" "$PGSOCKET" "$LOG_DIR" "$SECRETS_DIR" "$PROFILES_ROOT" "$PROFILE_ARTIFACTS_ROOT"
 chmod 700 "$PGSOCKET"
+available_disk_mb="$(df -Pm "$STATE_ROOT" | awk 'NR == 2 {print $4}')"
+[[ -n "$available_disk_mb" && "$available_disk_mb" -ge "$MIN_FREE_DISK_MB" ]] || {
+  echo "insufficient free disk for Development state root: ${available_disk_mb:-unknown} MiB available, ${MIN_FREE_DISK_MB} MiB required" >&2
+  exit 75
+}
 exec 9>"$STATE_ROOT/runtime.lock"
 if ! flock -n 9; then
   echo "development runtime already active" >&2
@@ -125,6 +135,7 @@ cleanup() {
   terminate_group "${bridge_pid:-}" 70
   stop_postgres "${postgres_pid:-}"
   rm -f "$READY_FILE"
+  [[ -n "${READY_TMP:-}" ]] && rm -f "$READY_TMP"
   exit "$status"
 }
 trap cleanup EXIT INT TERM
@@ -343,11 +354,15 @@ done
 curl -k --fail --silent --max-time 2 -H 'Host: vitreum-dev.7x0.ir' https://127.0.0.1:8790/health/ready >/dev/null
 curl -k --fail --silent --max-time 2 -H 'Host: vitreum-dev.7x0.ir' https://127.0.0.1:8790/ >/dev/null
 
-cp "$RELEASE_ROOT/manifest.json" "$READY_FILE"
+READY_TMP="$STATE_ROOT/.ready.json.$$"
+cp "$RELEASE_ROOT/manifest.json" "$READY_TMP"
+mv -f "$READY_TMP" "$READY_FILE"
+READY_TMP=""
 if ! python3 "$RELEASE_ROOT/deployment/prune-builds.py" "$STATE_ROOT"; then
   echo "Build cleanup failed; the ready runtime remains running" >&2
 fi
-echo "Vitreum Development runtime ready on origin port 8790"
+available_disk_mb="$(df -Pm "$STATE_ROOT" | awk 'NR == 2 {print $4}')"
+echo "Vitreum Development runtime ready on origin port 8790 (${available_disk_mb:-unknown} MiB free)"
 
 set +e
 wait -n "$projection_pid" "$bridge_pid" "$backend_pid" "$caddy_pid"
