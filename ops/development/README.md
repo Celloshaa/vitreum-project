@@ -91,8 +91,10 @@ deployment scripts under the Development state root `deployment/` directory, aut
 the dedicated key only through `authorized_keys` with
 `command="/var/lib/developer/runtime/vitreum-development/deployment/ssh-deploy-command.sh",restrict`,
 and restrict the `development` environment deployment branch policy to `dev`. The
-workflow fails closed with a clear error when those protected credentials or target
-authorization are absent.
+target account must have a valid login shell (for example `/bin/bash`) so OpenSSH
+can execute the forced command; its password remains locked and only the restricted
+key is authorized. The workflow fails closed with a clear error when required
+configuration, secret, or target authorization is absent.
 
 ## Build retention and disk bounds
 
