@@ -366,7 +366,7 @@ function mountView() {
     onControl: (active) => {
       if (gen !== generation) return;
       controlled = active;
-      if (active) scheduleFit(true);
+      if (active && !fitSettled) scheduleFit(fitNeedsReset);
     },
     onTrace: (event) => {
       if (gen !== generation) return;
@@ -465,7 +465,7 @@ document.addEventListener("visibilitychange", () => {
     mountView();
   } else {
     requestControl();
-    scheduleFit(true);
+    scheduleFit(fitNeedsReset);
   }
 });
 
@@ -475,7 +475,7 @@ window.addEventListener("pageshow", () => {
   if (hidden) return;
   reconnectAttempt = 0;
   if (!view) mountView();
-  else scheduleFit(true);
+  else scheduleFit(fitNeedsReset);
 });
 
 window.addEventListener("pagehide", () => {

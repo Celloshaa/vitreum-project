@@ -139,6 +139,15 @@ function sendProjectionMessage(
   });
 }
 
+async function escapeToActivate(frame: HTMLIFrameElement) {
+  sendProjectionMessage(frame, "ready");
+  fireEvent.keyDown(window, { key: "Escape" });
+  await waitFor(() => {
+    expect(mocks.stop).toHaveBeenCalledTimes(1);
+  });
+  await waitForActivate();
+}
+
 describe("AdvancedCoachingPage", () => {
   beforeEach(() => {
     mocks.session = { isPending: false, data: { authenticated: true } };
@@ -273,13 +282,7 @@ describe("AdvancedCoachingPage", () => {
     mocks.getStatus.mockReset().mockResolvedValue(activeStatus("challenge_required"));
     renderPage();
     const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
-    sendProjectionMessage(frame, "ready");
-
-    fireEvent.keyDown(window, { key: "Escape" });
-    await waitFor(() => {
-      expect(mocks.stop).toHaveBeenCalledTimes(1);
-    });
-    await waitForActivate();
+    await escapeToActivate(frame);
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(mocks.start).not.toHaveBeenCalled();
     expect(mocks.getStatus).toHaveBeenCalledTimes(1);
@@ -467,12 +470,7 @@ describe("AdvancedCoachingPage", () => {
     const firstView = renderPage();
     fireEvent.click(await waitForActivate());
     const firstFrame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
-    sendProjectionMessage(firstFrame, "ready");
-    fireEvent.keyDown(window, { key: "Escape" });
-    await waitFor(() => {
-      expect(mocks.stop).toHaveBeenCalledTimes(1);
-    });
-    await waitForActivate();
+    await escapeToActivate(firstFrame);
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     firstView.unmount();
