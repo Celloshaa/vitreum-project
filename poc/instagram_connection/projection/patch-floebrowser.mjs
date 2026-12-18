@@ -349,6 +349,15 @@ await patch("viewer/client.js", [
                 if (!event.buttons) {`,
   ],
   [
+    "                this.controlled = message.active;\n                if (!message.active) {",
+    `                this.controlled = message.active;
+                // The source viewport belongs to the active controller. Invalidate
+                // the last requested viewport across handoffs so a returning
+                // controller resizes the source instead of skipping its size.
+                this.requestedViewport = '';
+                if (!message.active) {`,
+  ],
+  [
     "        if (!this.inputEngaged ||\n            this.composing ||\n            !this.sourceFocus ||\n            !this.replayer ||\n            !this.ready)\n            return;",
     `        if (this.composing ||
             !this.sourceFocus ||
