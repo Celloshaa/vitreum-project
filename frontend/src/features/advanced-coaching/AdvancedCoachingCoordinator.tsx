@@ -1,20 +1,15 @@
-import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useRef,
-  useState,
+  useReducer,
+  type Dispatch,
   type ReactNode
 } from "react";
 
-import {
-  useInstagramStatus,
-  useSession,
-  vitreumBrowserStatusQueryKey
-} from "@/api/queries";
+import { useInstagramStatus, useSession } from "@/api/queries";
 import {
   disconnectVitreumBrowser,
   getVitreumBrowserStatus,
@@ -67,6 +62,51 @@ type AdvancedCoachingContextValue = {
   reportProjectionFailure: () => void;
 };
 
+type CoordinatorGates = {
+  sessionState: SessionState;
+  connectionState: InstagramStatusState;
+  username: string | null;
+};
+
+type CoordinatorState = {
+  gates: CoordinatorGates;
+  intent: boolean;
+  intentUsername: string;
+  status: VitreumBrowserStatus | null;
+  failure: AdvancedCoachingFailure | null;
+  starting: boolean;
+  stopping: boolean;
+  refreshing: boolean;
+  refreshRequested: boolean;
+  refreshLatch: boolean;
+  stopRequested: boolean;
+  disconnecting: boolean;
+  disconnectRequested: boolean;
+  disconnect: DisconnectPhase;
+};
+
+type CoordinatorAction =
+  | { type: "GATES_CHANGED"; gates: CoordinatorGates }
+  | { type: "BEGIN_ACTIVATION"; username: string | null }
+  | { type: "CANCEL_ACTIVATION" }
+  | { type: "RETRY" }
+  | { type: "REFRESH_AUTHORITY" }
+  | { type: "PROJECTION_FAILURE" }
+  | { type: "REQUEST_DISCONNECT" }
+  | { type: "DISCONNECT_RESET" }
+  | { type: "REFRESH_STARTED" }
+  | { type: "REFRESH_SUCCEEDED"; status: VitreumBrowserStatus }
+  | { type: "REFRESH_FAILED"; latch: boolean; error: unknown }
+  | { type: "START_STARTED" }
+  | { type: "START_SUCCEEDED"; status: VitreumBrowserStatus }
+  | { type: "START_FAILED"; error: unknown }
+  | { type: "STOP_STARTED" }
+  | { type: "STOP_SUCCEEDED"; status: VitreumBrowserStatus }
+  | { type: "STOP_FAILED"; latchAllowed: boolean; error: unknown }
+  | { type: "DISCONNECT_STARTED" }
+  | { type: "DISCONNECT_SUCCEEDED"; status: VitreumBrowserStatus }
+  | { type: "DISCONNECT_FAILED"; error: unknown };
+
 const AdvancedCoachingContext = createContext<AdvancedCoachingContextValue | null>(null);
 const projectionMessageSource = "vitreum-projection";
 
@@ -84,389 +124,362 @@ export function isProjectionMessage(data: unknown): data is { type: string } {
   return value.source === projectionMessageSource && typeof value.type === "string";
 }
 
+function createInitialState(gates: CoordinatorGates): CoordinatorState {
+  return {
+    gates,
+    intent: false,
+    intentUsername: "",
+    status: null,
+    failure: null,
+    starting: false,
+    stopping: false,
+    refreshing: false,
+    refreshRequested: true,
+    refreshLatch: true,
+    stopRequested: false,
+    disconnecting: false,
+    disconnectRequested: false,
+    disconnect: { status: "idle" }
+  };
+}
+
+function definitiveIneligible(
+  gates: CoordinatorGates,
+  state: Pick<CoordinatorState, "intent" | "intentUsername">
+) {
+  if (gates.sessionState === "signed_out") return true;
+  if (
+    gates.sessionState === "signed_in" &&
+    (gates.connectionState === "needs_reconnect" || gates.connectionState === "disconnected")
+  ) {
+    return true;
+  }
+  return Boolean(
+    state.intent &&
+      state.intentUsername &&
+      gates.username &&
+      state.intentUsername !== gates.username
+  );
+}
+
+function clearIntent(state: CoordinatorState): CoordinatorState {
+  if (!state.intent && !state.intentUsername) return state;
+  return { ...state, intent: false, intentUsername: "" };
+}
+
+function applyStatus(state: CoordinatorState, status: VitreumBrowserStatus): CoordinatorState {
+  let next: CoordinatorState = { ...state, status };
+  if (status.state === "authenticated" || status.state === "wrong_account") {
+    next = clearIntent(next);
+  }
+  if (definitiveIneligible(next.gates, next)) {
+    next = {
+      ...clearIntent(next),
+      failure: null,
+      stopRequested:
+        next.stopRequested || Boolean(status.viewerActive || next.starting)
+    };
+  }
+  return next;
+}
+
+function coordinatorReducer(state: CoordinatorState, action: CoordinatorAction): CoordinatorState {
+  switch (action.type) {
+    case "GATES_CHANGED": {
+      const { gates } = action;
+      if (
+        gates.sessionState === state.gates.sessionState &&
+        gates.connectionState === state.gates.connectionState &&
+        gates.username === state.gates.username
+      ) {
+        return state;
+      }
+      let next: CoordinatorState = { ...state, gates };
+      if (definitiveIneligible(gates, next)) {
+        next = {
+          ...clearIntent(next),
+          failure: null,
+          stopRequested:
+            next.stopRequested || Boolean(next.status?.viewerActive || next.starting)
+        };
+      }
+      return next;
+    }
+    case "BEGIN_ACTIVATION":
+      return {
+        ...state,
+        intent: true,
+        intentUsername: action.username ?? "",
+        failure: null,
+        stopRequested: false,
+        disconnect: { status: "idle" },
+        disconnectRequested: false,
+        refreshRequested: true,
+        refreshLatch: true
+      };
+    case "CANCEL_ACTIVATION":
+      return {
+        ...state,
+        intent: false,
+        intentUsername: "",
+        failure: null,
+        stopRequested:
+          state.stopRequested || Boolean(state.status?.viewerActive || state.starting)
+      };
+    case "RETRY":
+      return {
+        ...state,
+        failure: null,
+        refreshRequested: true,
+        refreshLatch: true
+      };
+    case "REFRESH_AUTHORITY":
+      return { ...state, refreshRequested: true };
+    case "PROJECTION_FAILURE":
+      return { ...state, refreshRequested: true, refreshLatch: true };
+    case "REQUEST_DISCONNECT":
+      return {
+        ...state,
+        disconnectRequested: true,
+        disconnect: { status: "pending" }
+      };
+    case "DISCONNECT_RESET":
+      return state.disconnect.status === "pending"
+        ? state
+        : { ...state, disconnect: { status: "idle" } };
+    case "REFRESH_STARTED":
+      return {
+        ...state,
+        refreshing: true,
+        refreshRequested: false,
+        refreshLatch: false
+      };
+    case "REFRESH_SUCCEEDED":
+      return applyStatus({ ...state, refreshing: false }, action.status);
+    case "REFRESH_FAILED":
+      if (!action.latch && state.status) {
+        return { ...state, refreshing: false };
+      }
+      return {
+        ...state,
+        refreshing: false,
+        failure: { kind: "status", error: action.error }
+      };
+    case "START_STARTED":
+      return { ...state, starting: true };
+    case "START_SUCCEEDED": {
+      const next = applyStatus({ ...state, starting: false }, action.status);
+      if (
+        action.status.state === "authenticated" ||
+        action.status.state === "wrong_account" ||
+        action.status.viewerActive ||
+        next.stopRequested
+      ) {
+        return next;
+      }
+      return { ...next, failure: { kind: "start", error: undefined } };
+    }
+    case "START_FAILED":
+      if (state.stopRequested) return { ...state, starting: false };
+      return {
+        ...state,
+        starting: false,
+        failure: { kind: "start", error: action.error }
+      };
+    case "STOP_STARTED":
+      return { ...state, stopping: true };
+    case "STOP_SUCCEEDED":
+      return applyStatus(
+        { ...state, stopping: false, stopRequested: false },
+        action.status
+      );
+    case "STOP_FAILED":
+      if (!action.latchAllowed) {
+        return { ...state, stopping: false, stopRequested: false };
+      }
+      return {
+        ...state,
+        stopping: false,
+        failure: { kind: "stop", error: action.error }
+      };
+    case "DISCONNECT_STARTED":
+      return { ...state, disconnecting: true, disconnectRequested: false };
+    case "DISCONNECT_SUCCEEDED":
+      return applyStatus(
+        {
+          ...state,
+          disconnecting: false,
+          disconnectRequested: false,
+          disconnect: { status: "success" }
+        },
+        action.status
+      );
+    case "DISCONNECT_FAILED":
+      return {
+        ...state,
+        disconnecting: false,
+        disconnect: { status: "error", error: action.error }
+      };
+  }
+}
+
+async function runNextStep(
+  state: CoordinatorState,
+  dispatch: Dispatch<CoordinatorAction>
+) {
+  if (state.starting || state.stopping || state.refreshing || state.disconnecting) {
+    return;
+  }
+  const { gates } = state;
+  if (gates.sessionState === "loading") return;
+
+  const stop = async (latchAllowed: boolean) => {
+    dispatch({ type: "STOP_STARTED" });
+    try {
+      const next = await stopVitreumBrowser();
+      dispatch({ type: "STOP_SUCCEEDED", status: next });
+    } catch (error) {
+      dispatch({ type: "STOP_FAILED", latchAllowed, error });
+    }
+  };
+
+  if (definitiveIneligible(gates, state)) {
+    if (state.stopRequested) await stop(false);
+    return;
+  }
+  if (gates.sessionState !== "signed_in" || gates.connectionState !== "connected") {
+    return;
+  }
+
+  if (state.disconnectRequested) {
+    dispatch({ type: "DISCONNECT_STARTED" });
+    try {
+      const next = await disconnectVitreumBrowser();
+      dispatch({ type: "DISCONNECT_SUCCEEDED", status: next });
+    } catch (error) {
+      dispatch({ type: "DISCONNECT_FAILED", error });
+    }
+    return;
+  }
+
+  if (state.failure) return;
+
+  if (state.refreshRequested) {
+    const latch = state.refreshLatch;
+    dispatch({ type: "REFRESH_STARTED" });
+    try {
+      const next = await getVitreumBrowserStatus();
+      dispatch({ type: "REFRESH_SUCCEEDED", status: next });
+    } catch (error) {
+      dispatch({ type: "REFRESH_FAILED", latch, error });
+    }
+    return;
+  }
+
+  if (state.stopRequested) {
+    await stop(true);
+    return;
+  }
+
+  const current = state.status;
+  if (!current) return;
+
+  if (current.state === "wrong_account") {
+    if (current.viewerActive) await stop(true);
+    return;
+  }
+  if (current.state === "authenticated") {
+    if (current.viewerActive) await stop(true);
+    return;
+  }
+
+  if (state.intent && !current.viewerActive) {
+    dispatch({ type: "START_STARTED" });
+    try {
+      const next = await startVitreumBrowser();
+      dispatch({ type: "START_SUCCEEDED", status: next });
+    } catch (error) {
+      dispatch({ type: "START_FAILED", error });
+    }
+  }
+}
+
+function syncGates(dispatch: Dispatch<CoordinatorAction>, gates: CoordinatorGates) {
+  dispatch({ type: "GATES_CHANGED", gates });
+}
+
 export function AdvancedCoachingProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
   const session = useSession();
   const instagram = useInstagramStatus(Boolean(session.data?.authenticated));
   const sessionState = readSessionState(session);
   const connectionState = readInstagramStatusState(instagram);
   const username = instagram.data?.username ?? null;
 
-  const gatesRef = useRef({ sessionState, connectionState, username });
-
-  const providerAliveRef = useRef(true);
-  const intentRef = useRef(false);
-  const intentSnapshotRef = useRef("");
-  const statusRef = useRef<VitreumBrowserStatus | null>(null);
-  const failureRef = useRef<AdvancedCoachingFailure | null>(null);
-  const startingRef = useRef(false);
-  const mayBeActiveRef = useRef(false);
-  const stopRequestedRef = useRef(false);
-  const statusRefreshRequestedRef = useRef(false);
-  const statusRefreshLatchRef = useRef(false);
-  const disconnectRequestedRef = useRef(false);
-  const disconnectStateRef = useRef<DisconnectPhase>({ status: "idle" });
-  const reconcilingRef = useRef(false);
-  const reconcileAgainRef = useRef(false);
-
-  const [intent, setIntentState] = useState(false);
-  const [status, setStatusState] = useState<VitreumBrowserStatus | null>(null);
-  const [failure, setFailureState] = useState<AdvancedCoachingFailure | null>(null);
-  const [starting, setStartingState] = useState(false);
-  const [stopping, setStoppingState] = useState(false);
-  const [disconnectState, setDisconnectState] = useState<DisconnectPhase>({ status: "idle" });
+  const [state, dispatch] = useReducer(
+    coordinatorReducer,
+    { sessionState, connectionState, username },
+    createInitialState
+  );
 
   useEffect(() => {
-    gatesRef.current = { sessionState, connectionState, username };
-  }, [sessionState, connectionState, username]);
+    syncGates(dispatch, { sessionState, connectionState, username });
+  }, [sessionState, connectionState, username, dispatch]);
 
   useEffect(() => {
-    disconnectStateRef.current = disconnectState;
-  }, [disconnectState]);
-
-  const setIntent = useCallback((next: boolean) => {
-    intentRef.current = next;
-    if (providerAliveRef.current) setIntentState(next);
-  }, []);
-
-  const setFailure = useCallback((next: AdvancedCoachingFailure | null) => {
-    failureRef.current = next;
-    if (providerAliveRef.current) setFailureState(next);
-  }, []);
-
-  const applyStatus = useCallback(
-    (next: VitreumBrowserStatus | null) => {
-      statusRef.current = next;
-      mayBeActiveRef.current = Boolean(next?.viewerActive);
-      if (!providerAliveRef.current) return;
-      setStatusState(next);
-      if (next) {
-        queryClient.setQueryData(vitreumBrowserStatusQueryKey, next);
-      } else {
-        queryClient.removeQueries({ queryKey: vitreumBrowserStatusQueryKey, exact: true });
-      }
-    },
-    [queryClient]
-  );
-
-  const fetchStatus = useCallback(
-    async (latchOnError: boolean) => {
-      try {
-        const next = await getVitreumBrowserStatus();
-        if (!providerAliveRef.current) return { ok: false as const };
-        applyStatus(next);
-        return { ok: true as const, status: next };
-      } catch (error) {
-        if (!providerAliveRef.current) return { ok: false as const };
-        if (latchOnError || !statusRef.current) {
-          setFailure({ kind: "status", error });
-        }
-        return { ok: false as const };
-      }
-    },
-    [applyStatus, setFailure]
-  );
-
-  const startCommand = useCallback(async () => {
-    if (!providerAliveRef.current || startingRef.current) return;
-    startingRef.current = true;
-    setStartingState(true);
-    mayBeActiveRef.current = true;
-    try {
-      const next = await startVitreumBrowser();
-      if (!providerAliveRef.current) return;
-      applyStatus(next);
-      if (next.state === "authenticated" || next.state === "wrong_account") {
-        reconcileAgainRef.current = true;
-      } else if (!next.viewerActive && !stopRequestedRef.current) {
-        setFailure({ kind: "start", error: undefined });
-      }
-      if (stopRequestedRef.current) reconcileAgainRef.current = true;
-    } catch (error) {
-      if (providerAliveRef.current) {
-        if (stopRequestedRef.current) {
-          reconcileAgainRef.current = true;
-        } else {
-          setFailure({ kind: "start", error });
-        }
-      }
-    } finally {
-      startingRef.current = false;
-      if (providerAliveRef.current) {
-        setStartingState(false);
-        if (stopRequestedRef.current) reconcileAgainRef.current = true;
-      }
-    }
-  }, [applyStatus, setFailure]);
-
-  const stopCommand = useCallback(
-    async (latchAllowed: boolean) => {
-      if (!providerAliveRef.current) return;
-      setStoppingState(true);
-      try {
-        const next = await stopVitreumBrowser();
-        if (!providerAliveRef.current) return;
-        stopRequestedRef.current = false;
-        applyStatus(next);
-      } catch (error) {
-        if (providerAliveRef.current && latchAllowed) {
-          setFailure({ kind: "stop", error });
-        }
-      } finally {
-        if (providerAliveRef.current) setStoppingState(false);
-      }
-    },
-    [applyStatus, setFailure]
-  );
-
-  const reconcileOnceRef = useRef<() => Promise<void>>(async () => {});
-
-  const reconcileOnce = useCallback(async () => {
-    if (!providerAliveRef.current) return;
-    const gates = gatesRef.current;
-    const { sessionState: currentSession, connectionState: currentConnection, username: currentUsername } =
-      gates;
-
-    const stopForInactiveGate = async () => {
-      if (intentRef.current) setIntent(false);
-      intentSnapshotRef.current = "";
-      if (failureRef.current) setFailure(null);
-      if (
-        statusRef.current?.viewerActive ||
-        mayBeActiveRef.current ||
-        startingRef.current
-      ) {
-        stopRequestedRef.current = true;
-      }
-      if (stopRequestedRef.current && !startingRef.current) {
-        await stopCommand(false);
-      }
-    };
-
-    if (currentSession === "loading") return;
-
-    const identityMismatch = Boolean(
-      intentRef.current &&
-        intentSnapshotRef.current &&
-        currentUsername &&
-        intentSnapshotRef.current !== currentUsername
-    );
-    const definitiveIneligible =
-      currentSession === "signed_out" ||
-      (currentSession === "signed_in" &&
-        (currentConnection === "needs_reconnect" || currentConnection === "disconnected")) ||
-      identityMismatch;
-
-    if (definitiveIneligible) {
-      await stopForInactiveGate();
-      return;
-    }
-
-    if (
-      currentSession !== "signed_in" ||
-      currentConnection === "loading" ||
-      currentConnection === "error"
-    ) {
-      return;
-    }
-
-    if (disconnectRequestedRef.current) {
-      disconnectRequestedRef.current = false;
-      if (providerAliveRef.current) setDisconnectState({ status: "pending" });
-      try {
-        const next = await disconnectVitreumBrowser();
-        if (!providerAliveRef.current) return;
-        applyStatus(next);
-        setDisconnectState({ status: "success" });
-      } catch (error) {
-        if (providerAliveRef.current) {
-          setDisconnectState({ status: "error", error });
-        }
-      }
-      return;
-    }
-
-    if (failureRef.current) return;
-
-    if (statusRefreshRequestedRef.current) {
-      statusRefreshRequestedRef.current = false;
-      const latch = statusRefreshLatchRef.current;
-      statusRefreshLatchRef.current = false;
-      const fetched = await fetchStatus(latch);
-      if (!fetched.ok || !providerAliveRef.current) return;
-    }
-
-    if (failureRef.current || !providerAliveRef.current) return;
-
-    if (stopRequestedRef.current) {
-      if (startingRef.current) return;
-      await stopCommand(true);
-      return;
-    }
-
-    const current = statusRef.current;
-    if (!current) return;
-
-    if (current.state === "wrong_account") {
-      if (intentRef.current) {
-        setIntent(false);
-        intentSnapshotRef.current = "";
-      }
-      if (current.viewerActive) await stopCommand(true);
-      return;
-    }
-
-    if (current.state === "authenticated") {
-      if (current.viewerActive) {
-        await stopCommand(true);
-        if (!failureRef.current && intentRef.current) {
-          setIntent(false);
-          intentSnapshotRef.current = "";
-        }
-      } else if (intentRef.current) {
-        setIntent(false);
-        intentSnapshotRef.current = "";
-      }
-      return;
-    }
-
-    if (intentRef.current) {
-      if (!current.viewerActive) {
-        await startCommand();
-      }
-      return;
-    }
-  }, [applyStatus, fetchStatus, setFailure, setIntent, startCommand, stopCommand]);
-
-  useEffect(() => {
-    reconcileOnceRef.current = reconcileOnce;
-  }, [reconcileOnce]);
-
-  const requestReconcile = useCallback(() => {
-    reconcileAgainRef.current = true;
-    if (reconcilingRef.current) return;
-    reconcilingRef.current = true;
-    void (async () => {
-      try {
-        while (reconcileAgainRef.current && providerAliveRef.current) {
-          reconcileAgainRef.current = false;
-          await reconcileOnceRef.current();
-        }
-      } finally {
-        reconcilingRef.current = false;
-      }
-    })();
-  }, []);
-
-  const requestStatusRefresh = useCallback(
-    (latchOnError: boolean) => {
-      statusRefreshRequestedRef.current = true;
-      if (latchOnError) statusRefreshLatchRef.current = true;
-      requestReconcile();
-    },
-    [requestReconcile]
-  );
+    void runNextStep(state, dispatch);
+  }, [state, dispatch]);
 
   const beginActivation = useCallback(() => {
-    if (!providerAliveRef.current) return;
-    const gates = gatesRef.current;
-    if (
-      gates.sessionState !== "signed_in" ||
-      gates.connectionState !== "connected"
-    ) {
-      return;
-    }
-    intentSnapshotRef.current = gates.username ?? "";
-    setIntent(true);
-    setFailure(null);
-    stopRequestedRef.current = false;
-    setDisconnectState({ status: "idle" });
-    disconnectRequestedRef.current = false;
-    statusRefreshRequestedRef.current = true;
-    statusRefreshLatchRef.current = true;
-    requestReconcile();
-  }, [requestReconcile, setFailure, setIntent]);
+    if (sessionState !== "signed_in" || connectionState !== "connected") return;
+    dispatch({ type: "BEGIN_ACTIVATION", username });
+  }, [sessionState, connectionState, username]);
 
   const cancelActivation = useCallback(() => {
-    if (!providerAliveRef.current) return;
-    setIntent(false);
-    intentSnapshotRef.current = "";
-    setFailure(null);
-    if (
-      mayBeActiveRef.current ||
-      statusRef.current?.viewerActive ||
-      startingRef.current
-    ) {
-      stopRequestedRef.current = true;
-    }
-    requestReconcile();
-  }, [requestReconcile, setFailure, setIntent]);
-
-  const retry = useCallback(() => {
-    if (!providerAliveRef.current) return;
-    setFailure(null);
-    statusRefreshRequestedRef.current = true;
-    statusRefreshLatchRef.current = true;
-    requestReconcile();
-  }, [requestReconcile, setFailure]);
-
-  const refreshAuthority = useCallback(() => {
-    requestStatusRefresh(false);
-  }, [requestStatusRefresh]);
-
-  const reportProjectionFailure = useCallback(() => {
-    requestStatusRefresh(true);
-  }, [requestStatusRefresh]);
-
-  const disconnectMutate = useCallback(() => {
-    if (!providerAliveRef.current) return;
-    disconnectRequestedRef.current = true;
-    setDisconnectState({ status: "pending" });
-    requestReconcile();
-  }, [requestReconcile]);
-
-  const disconnectReset = useCallback(() => {
-    if (disconnectStateRef.current.status !== "pending") {
-      setDisconnectState({ status: "idle" });
-    }
+    dispatch({ type: "CANCEL_ACTIVATION" });
   }, []);
 
-  useEffect(() => {
-    providerAliveRef.current = true;
-    statusRefreshRequestedRef.current = true;
-    statusRefreshLatchRef.current = true;
-    requestReconcile();
-    return () => {
-      providerAliveRef.current = false;
-    };
-  }, [requestReconcile]);
+  const retry = useCallback(() => {
+    dispatch({ type: "RETRY" });
+  }, []);
 
-  useEffect(() => {
-    requestReconcile();
-  }, [sessionState, connectionState, username, requestReconcile]);
+  const refreshAuthority = useCallback(() => {
+    dispatch({ type: "REFRESH_AUTHORITY" });
+  }, []);
 
-  const disconnect = useMemo<AdvancedCoachingDisconnect>(
-    () => ({
-      isPending: disconnectState.status === "pending",
-      isSuccess: disconnectState.status === "success",
-      isError: disconnectState.status === "error",
-      error: disconnectState.status === "error" ? disconnectState.error : null,
+  const reportProjectionFailure = useCallback(() => {
+    dispatch({ type: "PROJECTION_FAILURE" });
+  }, []);
+
+  const disconnectMutate = useCallback(() => {
+    dispatch({ type: "REQUEST_DISCONNECT" });
+  }, []);
+
+  const disconnectReset = useCallback(() => {
+    dispatch({ type: "DISCONNECT_RESET" });
+  }, []);
+
+  const disconnect = useMemo<AdvancedCoachingDisconnect>(() => {
+    const phase = state.disconnect;
+    return {
+      isPending: phase.status === "pending",
+      isSuccess: phase.status === "success",
+      isError: phase.status === "error",
+      error: phase.status === "error" ? phase.error : null,
       mutate: disconnectMutate,
       reset: disconnectReset
-    }),
-    [disconnectMutate, disconnectReset, disconnectState]
-  );
+    };
+  }, [disconnectMutate, disconnectReset, state.disconnect]);
 
   const value = useMemo<AdvancedCoachingContextValue>(
     () => ({
       sessionState,
       connectionState,
       username,
-      viewerStatus: status,
-      activationIntent: intent,
-      starting,
-      stopping,
-      failure,
+      viewerStatus: state.status,
+      activationIntent: state.intent,
+      starting: state.starting,
+      stopping: state.stopping,
+      failure: state.failure,
       disconnect,
       beginActivation,
       cancelActivation,
@@ -479,15 +492,15 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       cancelActivation,
       connectionState,
       disconnect,
-      failure,
-      intent,
       refreshAuthority,
       reportProjectionFailure,
       retry,
       sessionState,
-      starting,
-      status,
-      stopping,
+      state.failure,
+      state.intent,
+      state.starting,
+      state.status,
+      state.stopping,
       username
     ]
   );

@@ -122,9 +122,9 @@ def test_activation_keeps_rollback_and_is_idempotent_for_the_same_release(tmp_pa
 
     def artifact(sha):
         source = tmp_path / f"artifact-{sha[:7]}"
-        (source / "backend").mkdir(parents=True)
-        (source / "frontend").mkdir()
-        (source / "deployment").mkdir()
+        (source / "backend").mkdir(parents=True, exist_ok=True)
+        (source / "frontend").mkdir(exist_ok=True)
+        (source / "deployment").mkdir(exist_ok=True)
         (source / "backend/Vitreum.Host").write_text("binary")
         (source / "frontend/index.html").write_text("app")
         for name in ("run-stack.sh", "activate-release.sh", "rollback-release.sh"):
@@ -185,7 +185,7 @@ def test_ssh_deploy_command_accepts_only_exact_deploy_shape(tmp_path):
     sha, checksum = "a" * 40, "b" * 64
     accepted = subprocess.run(
         ["bash", str(scripts / "ssh-deploy-command.sh")],
-        input=b"payload",
+        input="payload",
         env={**os.environ, "SSH_ORIGINAL_COMMAND": f"deploy {sha} {checksum}",
              "VITREUM_DEPLOY_SCRIPT": str(fake)},
         check=True, capture_output=True, text=True,

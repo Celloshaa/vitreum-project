@@ -254,7 +254,6 @@ async function flushBridgeViewerState(session) {
       try {
         const result = await sendBridgeViewerState(session, revision, viewerCount);
         if (result.cancelled) return;
-        presence.acknowledgedRevision = Math.max(presence.acknowledgedRevision, revision);
         presence.retryAttempt = 0;
         presence.failed = false;
         if (result.stale) {
@@ -264,8 +263,16 @@ async function flushBridgeViewerState(session) {
             viewerCount,
             reason: result.reason,
           });
-          break;
+          if (result.reason === "conflicting_viewer_state") {
+            presence.acknowledgedRevision = Math.max(presence.acknowledgedRevision, revision);
+            if (presence.revision <= revision) presence.revision = revision + 1;
+            presence.desiredCount = activeViewerCount(session);
+            break;
+          }
+          await closeSession(session, "viewer_state_rejected");
+          return;
         }
+        presence.acknowledgedRevision = Math.max(presence.acknowledgedRevision, revision);
         logEvent("projection.viewer.state_notified", {
           correlationId: session.correlationId,
           revision,
@@ -273,6 +280,10 @@ async function flushBridgeViewerState(session) {
           active: result.active,
           timerActive: result.timerActive,
         });
+        if (!result.active) {
+          await closeSession(session, "bridge_inactive");
+          return;
+        }
         break;
       } catch (error) {
         if (session.closing || presence.abort.signal.aborted) return;
