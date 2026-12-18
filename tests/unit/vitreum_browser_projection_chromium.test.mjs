@@ -657,22 +657,23 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(beforeDisconnect.pressed, "true");
   const expectedViewerStateUrl = `/v1/browser/${profileId}/viewer-state`;
   await eventually(
-    async () => viewerStates.some(entry => entry.body.connected === true),
-    "Projection relay did not notify the bridge that the native viewer connected",
+    async () => viewerStates.filter(entry => entry.body.connected === true).length === 2 &&
+      viewerStates.filter(entry => entry.body.connected === false).length === 1,
+    "Projection relay did not notify the bridge about the initial and reloaded native viewers",
   );
+  assert.deepEqual(viewerStates.slice(0, 3).map(entry => entry.body.connected), [true, false, true]);
   await viewer.close();
   assert.equal(source.isClosed(), false);
   assert.equal(await readSource("location.pathname"), "/next");
   await eventually(
-    async () => viewerStates.some(entry => entry.body.connected === false),
+    async () => viewerStates.length === 4 && viewerStates[3].body.connected === false,
     "Projection relay did not notify the bridge that the native viewer disconnected",
   );
-  assert.deepEqual(viewerStates.slice(0, 2).map(entry => ({
-    method: entry.method, url: entry.url, secret: entry.secret, body: entry.body,
-  })), [
-    { method: "POST", url: expectedViewerStateUrl, secret: bridgeSecret, body: { connected: true } },
-    { method: "POST", url: expectedViewerStateUrl, secret: bridgeSecret, body: { connected: false } },
-  ]);
+  assert.deepEqual(viewerStates.map(entry => ({
+    method: entry.method, url: entry.url, secret: entry.secret,
+  })), Array.from({ length: 4 }, () => ({
+    method: "POST", url: expectedViewerStateUrl, secret: bridgeSecret,
+  })));
   const stop = await fetch(`${origin}/internal/stop`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret } });
   assert.equal(stop.status, 200);
@@ -688,7 +689,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const resumedDom = resumedViewer.frameLocator("#projection iframe").first();
   await resumedDom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 12000 });
   await eventually(
-    async () => viewerStates.filter(entry => entry.body.connected === true).length === 2,
+    async () => viewerStates.length === 5 && viewerStates[4].body.connected === true,
     "Projection relay did not notify the bridge about the reconnected native viewer",
   );
   assert.equal(await readSource("location.pathname"), "/next");
@@ -709,6 +710,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(source.isClosed(), false);
   assert.equal(await readSource("location.pathname"), "/next");
   await delay(250);
-  assert.equal(viewerStates.filter(entry => entry.body.connected === false).length, 1);
+  assert.equal(viewerStates.length, 5);
   t.diagnostic("Viewer connect/disconnect notifications and relay stop preserved the live source tab and DOM state across reprojection");
 });
