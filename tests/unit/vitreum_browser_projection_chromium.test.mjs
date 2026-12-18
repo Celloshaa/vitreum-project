@@ -281,6 +281,20 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   context.setDefaultTimeout(10000);
   const installViewerProbe = () => {
     window.__vitreumProjectionMessages = [];
+    window.__vitreumProjectionWindowEvents = [];
+    const recordWindowEvent = event => {
+      window.__vitreumProjectionWindowEvents.push({
+        at: Date.now(),
+        type: event.type,
+        target: event.target?.tagName ? `${event.target.tagName}${event.target.id ? `#${event.target.id}` : ""}` : "window",
+        active: document.activeElement?.tagName ? `${document.activeElement.tagName}${document.activeElement.id ? `#${document.activeElement.id}` : ""}` : null,
+        visibility: document.visibilityState,
+      });
+      if (window.__vitreumProjectionWindowEvents.length > 80) window.__vitreumProjectionWindowEvents.shift();
+    };
+    for (const type of ["focus", "blur", "pointerdown", "mousedown", "keydown", "pageshow", "pagehide", "visibilitychange"]) {
+      window.addEventListener(type, recordWindowEvent, true);
+    }
     window.addEventListener("message", event => {
       if (
         event.origin === window.location.origin &&
@@ -290,6 +304,37 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         window.__vitreumProjectionMessages.push(event.data.type);
       }
     });
+  };
+  const summarizeWire = (direction, payload) => {
+    if (typeof payload !== "string") return { at: Date.now(), direction, length: payload?.length ?? 0, type: typeof payload };
+    const entry = { at: Date.now(), direction, length: payload.length };
+    const typeMatch = payload.match(/"type":"([a-z_]+)"/);
+    if (typeMatch) entry.type = typeMatch[1];
+    if (payload.length <= 4096) {
+      try {
+        const message = JSON.parse(payload);
+        for (const key of ["type", "id", "phase", "kind", "active", "code", "status", "epoch"]) {
+          if (message[key] !== undefined) entry[key] = typeof message[key] === "string" ? message[key].slice(0, 80) : message[key];
+        }
+        if (typeof message.ok === "boolean") entry.ok = message.ok;
+        if (message.action && typeof message.action === "object") {
+          entry.actionKind = message.action.kind;
+          if (message.action.width !== undefined) entry.actionWidth = message.action.width;
+          if (message.action.height !== undefined) entry.actionHeight = message.action.height;
+        }
+        if (message.state && typeof message.state === "object") {
+          entry.stateStatus = message.state.status;
+          entry.stateViewport = message.state.viewport ? [message.state.viewport.width, message.state.viewport.height] : null;
+        }
+      } catch {
+        entry.parse = "failed";
+      }
+    }
+    return entry;
+  };
+  const pushWire = (wire, entry) => {
+    wire.push(entry);
+    if (wire.length > 160) wire.splice(0, wire.length - 160);
   };
   const viewer = await context.newPage();
   await viewer.addInitScript(installViewerProbe);
@@ -301,11 +346,14 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   let plaintextAfterHide = false;
   const resourceStatuses = [];
   const activeControllers = new Set();
+  const viewerWire = [];
   viewer.on("response", response => {
     if (response.url().includes(`${projectionPath}/resource/`)) resourceStatuses.push(response.status());
   });
   viewer.on("websocket", socket => {
+    socket.on("framesent", ({ payload }) => pushWire(viewerWire, summarizeWire("sent", payload)));
     socket.on("framereceived", ({ payload }) => {
+      pushWire(viewerWire, summarizeWire("received", payload));
       if (typeof payload !== "string") return;
       if (payload.includes(probeValue)) {
         if (passwordPhase === "reveal") plaintextAfterReveal = true;
@@ -793,25 +841,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const secondControllers = new Set();
   const secondWire = [];
   const secondPageErrors = [];
-  const wireSummary = (direction, payload) => {
-    if (typeof payload !== "string") return { direction, length: payload?.length ?? 0, type: typeof payload };
-    const entry = { direction, length: payload.length };
-    const typeMatch = payload.match(/"type":"([a-z_]+)"/);
-    if (typeMatch) entry.type = typeMatch[1];
-    if (payload.length <= 4096) {
-      try {
-        const message = JSON.parse(payload);
-        for (const key of ["type", "id", "action", "phase", "kind", "width", "height", "active", "error", "code", "status", "epoch"]) {
-          if (message[key] !== undefined) entry[key] = typeof message[key] === "string" ? message[key].slice(0, 80) : message[key];
-        }
-        if (message.type === "ack") entry.ackFor = message.id;
-      } catch {
-        entry.parse = "failed";
-      }
-    }
-    secondWire.push(entry);
-    if (secondWire.length > 120) secondWire.splice(0, secondWire.length - 120);
-  };
   secondViewer.on("pageerror", error => {
     secondPageErrors.push(String(error?.message ?? error).slice(0, 200));
     if (secondPageErrors.length > 10) secondPageErrors.shift();
@@ -822,9 +851,9 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     if (secondPageErrors.length > 10) secondPageErrors.shift();
   });
   secondViewer.on("websocket", socket => {
-    socket.on("framesent", ({ payload }) => wireSummary("sent", payload));
+    socket.on("framesent", ({ payload }) => pushWire(secondWire, summarizeWire("sent", payload)));
     socket.on("framereceived", ({ payload }) => {
-      wireSummary("received", payload);
+      pushWire(secondWire, summarizeWire("received", payload));
       if (typeof payload !== "string" || !payload.includes('"type":"control"')) return;
       const message = JSON.parse(payload);
       if (message.type === "control") {
@@ -866,6 +895,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       secondControllers: [...secondControllers],
       viewerMessages: await projectionMessages(viewer),
       secondViewerMessages: await projectionMessages(secondViewer),
+      viewerWindowEvents: await viewer.evaluate(() => window.__vitreumProjectionWindowEvents ?? []),
+      secondViewerWindowEvents: await secondViewer.evaluate(() => window.__vitreumProjectionWindowEvents ?? []),
+      viewerWire,
+      secondWire,
       source: await safe(() => readSource(
         '({ path: location.pathname, width: innerWidth, height: innerHeight, dialogs: Array.from(document.querySelectorAll("dialog")).map(node => ({ open: node.open, modal: node.matches(":modal") })), active: { tag: document.activeElement?.tagName, id: document.activeElement?.id } })')),
       outer: await safe(() => secondViewer.evaluate(point => {
@@ -898,7 +931,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
           visibility: root.ownerDocument.visibilityState,
         };
       })),
-      wire: secondWire,
       pageErrors: secondPageErrors,
       viewerStates: viewerStates.slice(-6).map(entry => ({ status: entry.status, viewerCount: entry.body?.viewerCount, revision: entry.body?.revision })),
       relayLogs: relayLogs.slice(-80),
