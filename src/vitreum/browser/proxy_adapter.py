@@ -195,7 +195,7 @@ class AuthenticatedHttpProxyAdapter:
         selector.register(right, selectors.EVENT_READ, left)
         try:
             while selector.get_map():
-                for key, _ in selector.select(timeout=30):
+                for key, _ in selector.select():
                     source = key.fileobj
                     target = key.data
                     try:

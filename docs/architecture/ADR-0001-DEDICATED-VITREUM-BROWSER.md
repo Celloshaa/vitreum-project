@@ -1,12 +1,14 @@
 # ADR-0001 — Dedicated Vitreum Browser Runtime
 
+> Current authoritative product experience rules for this runtime and its DOM projection: [`VITREUM_BROWSER_PRODUCT_RULES.md`](./VITREUM_BROWSER_PRODUCT_RULES.md). That document supersedes conflicting wording or UX descriptions below; customer-facing name is **Advanced Coaching**.
+
 Date: 2026-12-04
 Status: **ACCEPTED — owner decision**
-Scope: P1-02 Advanced browser runtime
+Scope: P1-02 Vitreum Browser runtime
 
 ## Context
 
-Vitreum needs an Advanced browser plane for customer-authorized operations that are not sufficiently covered by the official Zernio/API plane. The runtime must support one durable browser profile per customer, safe profile switching, a session-scoped network route, real customer authentication on the real site, and later controlled automation evidence.
+Vitreum needs a Vitreum Browser plane for customer-authorized operations that are not sufficiently covered by the official Zernio/API plane. The runtime must support one durable browser profile per customer, safe profile switching, a session-scoped network route, real customer authentication on the real site, and later controlled automation evidence.
 
 The earlier plan targeted Developer Browser. P1-02.10 proved the generic Vitreum-side profile/route semantics and then inspected the real Developer Browser boundary. Developer Browser intentionally exposes page-level control around the owner's persistent browser profile or ephemeral isolated browser contexts; it does not provide the named durable per-customer profile + Vitreum-owned session-route contract required by the product.
 
@@ -14,11 +16,11 @@ Exact supporting Vitreum evidence before this decision:
 
 - executable SHA `099562d40afc4fa27baf660a5d65604ff237ca5d`;
 - full hosted run `47454493439` — success;
-- `AdvancedBrowserSession`, fail-closed route lifecycle, loopback-only route binding, profile-directory stop/start/switch tests and reusable Flame route lifecycle are already hosted-green.
+- `VitreumBrowserSession`, fail-closed route lifecycle, loopback-only route binding, profile-directory stop/start/switch tests and reusable Flame route lifecycle are already hosted-green.
 
 ## Decision
 
-Vitreum will use a **dedicated Vitreum Browser runtime** for the Advanced plane.
+Vitreum will use a **dedicated Vitreum Browser runtime** for Advanced Coaching.
 
 This means:
 
@@ -28,7 +30,7 @@ This means:
 - Phase 1 uses **one managed active browser runtime slot**; customer profiles are switched into that slot instead of keeping one running browser per customer;
 - each customer has one durable browser profile containing normal browser-managed cookies, local storage, IndexedDB and session state;
 - inactive customer profiles consume durable storage but do not require continuously running browser processes;
-- the configured local route is bound only to the active Advanced runtime; host traffic remains native;
+- the configured local route is bound only to the active Vitreum Browser runtime; host traffic remains native;
 - no host-global proxy is allowed;
 - no parallel browser pool, per-customer always-on browser fleet or second product browser runtime is required in Phase 1.
 
@@ -38,11 +40,11 @@ These three concerns are independent and must not be collapsed into one architec
 
 1. **Dedicated Vitreum Browser runtime** — the Vitreum-owned Chromium process/target, customer profile, browser session, lifecycle, checkpoint/recovery and ownership model.
 2. **Network route** — the replaceable outbound network adapter used by that browser session. Xray is only the current owner-approved Development route. It may be replaced later without changing browser identity, profile/session semantics or presentation. Network routing is not FloeBrowser and is not part of the projection architecture.
-3. **Presentation/projection** — the mechanism that exposes the live browser content and human interaction to the end user. The accepted Advanced Second Login presentation is the FloeBrowser live DOM projection described below. It consumes the browser target; it must not depend on which approved network route the browser uses.
+3. **Presentation/projection** — the mechanism that exposes the live browser content and human interaction to the end user. The accepted Advanced Coaching login presentation is the FloeBrowser live DOM projection described below. It consumes the browser target; it must not depend on which approved network route the browser uses.
 
 A change in one layer does not authorize redesign of either of the other two. In particular, a projection/input defect must be repaired in the presentation/integration layer rather than hidden by changing the network route, and replacing Xray does not justify changing FloeBrowser or the Dedicated Vitreum Browser runtime.
 
-For the current owner-approved Development Xray route, set `VITREUM_ADVANCED_SOCKS5_PORT=10808` in the Development service environment before activation. Chromium uses that loopback listener for the lifetime of that browser session. An unavailable configured listener blocks activation and loss of the listener fails that route closed. This is a Development network configuration detail, not a browser or projection identity.
+For the current owner-approved Development Xray route, set `VITREUM_BROWSER_SOCKS5_PORT=10808` in the Development service environment before activation. Chromium uses that loopback listener for the lifetime of that browser session. An unavailable configured listener blocks activation and loss of the listener fails that route closed. This is a Development network configuration detail, not a browser or projection identity.
 
 ## Browser normality and account-safety principles
 
@@ -80,13 +82,15 @@ Phase 1 optimizes for correctness and low server waste:
 5. concurrency/browser pools are deferred until measured demand requires them;
 6. normal Chromium child processes are implementation detail and do not change the one-logical-runtime-slot rule.
 
-## Advanced Second Login presentation
+## Advanced Coaching login presentation
+
+“Advanced Coaching” is the customer-facing name of the optional Vitreum Browser Instagram login/activation surface. The retired “Advanced Interaction” label referred to the same surface and must not be read as a second coaching product, a second Growth Coach workflow, or another coaching feature.
 
 The December 13 incident exposed two defects in the then-current Vitreum/FloeBrowser integration: Instagram's password eye did not reveal the expected locally typed value in the projected view, and the Android challenge flow became gray/unresponsive during a real challenge.
 
 These defects do **not** change the accepted product presentation architecture.
 
-Vitreum Advanced Second Login uses a live DOM-based projection of the real Vitreum-owned Chromium target. The required user experience is the previous clean FloeBrowser `DOMBrowserView` experience: the user should feel they are directly operating the website, not watching a remote desktop.
+Vitreum Browser Advanced Coaching login uses a live DOM-based projection of the real Vitreum-owned Chromium target. The required user experience is the previous clean FloeBrowser `DOMBrowserView` experience: the user should feel they are directly operating the website, not watching a remote desktop.
 
 The authoritative projection model is:
 
@@ -101,7 +105,7 @@ The authoritative projection model is:
 - FloeBrowser's native DOM projection renders bullets/visibility for ordinary password inputs and the source website controls their reveal/hide state; Vitreum must not keep a password shadow, intercept plaintext, or add a custom input replacement;
 - sensitive typed values are never persisted, logged, audited, telemetry-recorded or broadcast; credentials and challenge answers are entered only into the real website shown by the source browser.
 
-A full-page screenshot, JPEG/video stream, CDP screencast, canvas remote desktop, VNC-style surface or equivalent rasterized presentation is **not** an accepted final implementation for Advanced Second Login.
+A full-page screenshot, JPEG/video stream, CDP screencast, canvas remote desktop, VNC-style surface or equivalent rasterized presentation is **not** an accepted final implementation for Advanced Coaching login.
 
 The integration priority is binding:
 
@@ -111,25 +115,72 @@ The integration priority is binding:
 4. this ADR does **not** authorize an agent to replace FloeBrowser. If the steps above produce reproducible evidence that FloeBrowser cannot satisfy a required invariant, stop and return that evidence to the owner;
 5. only an explicit owner architecture decision may authorize evaluation of another live DOM/native-interaction projection implementation, and only an explicit owner decision after that may authorize Vitreum to implement an equivalent DOM projection itself.
 
-The presentation class is therefore frozen independently of implementation difficulty: no agent may degrade Advanced Second Login into full-page pixels, screenshot/video/screencast/canvas/VNC-style presentation as a workaround.
+The presentation class is therefore frozen independently of implementation difficulty: no agent may degrade Advanced Coaching login into full-page pixels, screenshot/video/screencast/canvas/VNC-style presentation as a workaround.
 
 Official FloeBrowser documentation reviewed for this decision states that the browser surface is DOM-based rather than screen capture, supports source scrolling, native text focus/carets/IME, navigation, same-origin and cross-origin iframe DOM/input/navigation, and user-operable DOM-based CAPTCHA widgets. Site admission and image-challenge compatibility remain provider/site qualification concerns and must never be bypassed.
 
-The Dedicated Vitreum Browser runtime slot, Chromium target, durable profile, session-scoped network route, viewer authorization/lease and browser/session ownership remain unchanged by this presentation decision.
+### Current reviewed FloeBrowser integration patch and native media carrier
+
+FloeBrowser 0.1.28 remains the latest published release and the `DOMBrowserView` runtime. Vitreum's adapter serves the upstream viewer and uses FloeBrowser's native `NativeMediaBridge` and media carrier WebSocket so source Canvas/media elements receive upstream frames instead of the gray unavailable placeholder. The projection server adds no custom CSP or extra security-header layer over the projected document or its resources.
+
+Concrete upstream presentation and input defects are repaired by the single build-time patch `poc/instagram_connection/projection/patch-floebrowser.mjs`, strictly pinned to 0.1.28:
+
+- rrweb retains password masking permanently once an input was observed as `type=password`. The patch keeps rrweb's mask enabled, selects masked versus source-visible text from the input's live `type` on each input event, and emits the mask-state transition when a website's own control toggles the input `type` without a synthetic input event. The source website remains the only owner of reveal/hide; no password shadow, interception or replacement input is added.
+- The viewer's reused input proxy follows the source input's live `type`, so a website-revealed field is presented as text and re-masked when the source hides it.
+- FloeBrowser's native responsive viewport sizing keeps source viewport dimensions aligned with the viewer container through Playwright's normal desktop `page.setViewportSize` and `Emulation.setDeviceMetricsOverride` path with `mobile: false`. The source browser keeps its native desktop Chrome identity and capabilities; the patch does not enable mobile device metrics, touch capability emulation, or mobile/Android fingerprints. It extends the pointer action with a `touch` flag so the host dispatches `Input.dispatchTouchEvent` (with `touchCancel` release), and adds viewer touch pointer handling that reuses FloeBrowser's own hit-testing, drag queue and document fence. Chromium delivers these touch gestures without enabling touch capability emulation, so the website remains a desktop browser page sized to the customer viewport and its own responsive CSS owns the final layout. The projection server passes the activation viewport before the first navigation. The patch does not spoof a user agent, alter fingerprints, override site CSS or bypass provider challenges.
+- Upstream focused the hidden viewer input sink on every pointer press and on every source focus change, including non-editable elements. On mobile this opened the virtual keyboard for page taps, CAPTCHA tiles and buttons. The patch engages the sink or input proxy only for editable controls, blurs it on non-editable taps and underlines FloeBrowser's existing focus synchronization with the same editable check. The viewer document uses standard `-webkit-tap-highlight-color: transparent` and `overscroll-behavior: none` cleanup instead of masking site focus styles.
+
+The Dedicated Vitreum Browser runtime slot, Chromium target, durable profile, session-scoped network route, principal projection authorization and browser/session ownership remain unchanged by this presentation decision.
 
 ### Verified account binding and persistent login state
 
-The Advanced login session belongs to the same Instagram account that the customer connected through the official Zernio connection. Provider numeric identifiers are not compared across provider ID spaces: the bridge verifies the Instagram current-user response against the active `sessionid`/`ds_user_id` cookies and compares the normalized username from that response with the official Zernio username. A mismatch clears the Instagram authentication state and fails closed as `wrong_account`.
+The Advanced Coaching login belongs to the same Instagram account that the customer connected through the official Zernio connection. Provider numeric identifiers are not compared across provider ID spaces: the bridge verifies the Instagram current-user response against the active `sessionid`/`ds_user_id` cookies and compares the normalized username from that response with the official Zernio username. A mismatch clears the Instagram authentication state and fails closed as `wrong_account`.
 
 After this verification:
 
-- the bridge records the verified platform-user binding privately in the customer profile directory (`.vitreum-advanced-auth.json`, mode `0600`) and updates the encrypted portable profile artifact immediately through the live profile checkpoint without stopping Chrome;
-- the response remains `authenticated` with the live projection attached so the viewer shows the real Instagram home page after login; the success handoff screen appears only after the customer explicitly closes the viewer;
-- closing the viewer retires only the projection lease. The dedicated browser and its source tab remain alive for the verified session; only runtime shutdown or an explicit close path stops the browser;
-- status after a runtime restart reads the verified binding and reports `authenticated` without requiring a new login; activating again restores the latest encrypted profile artifact into the clean target profile directory before Chrome starts;
+- the bridge records the verified platform-user binding privately in the customer profile directory (`.vitreum-browser-auth.json`, mode `0600`) and updates the encrypted portable profile artifact immediately through the live profile checkpoint without stopping Chrome;
+- one Vitreum Browser and one live projection exist per customer, shared by every open page for that customer. Pages attach as independent FloeBrowser observers to the same projection; one exclusive input controller follows the active page so control hands off without a second browser, a relaunch or an “active in another tab” error;
+- once the response is `authenticated`, the bridge checkpoints the encrypted profile and immediately stops the shared browser and projection, so inner Instagram pages are never left on screen and no browser resources remain allocated. The Advanced Coaching page shows a calm top horizontal loading line, then “Advanced Coaching is on” with the connected account and a plain note that the customer is logged in to Instagram. If a still-active viewer cannot be stopped, the projection returns and the page offers a visible retry;
+- pages are online presence only: the bridge counts attached projection viewers and keeps the shared browser alive while at least one viewer is connected. When the last viewer disconnects—or at bridge startup before any viewer attaches—one offline grace period starts (`VITREUM_BROWSER_IDLE_TIMEOUT_SECONDS`, default 300). A viewer reconnecting within the grace period cancels it and resumes the same browser without a relaunch. Grace expiry checkpoints the encrypted profile and closes the browser and projection. Explicit cancellation, deactivation, verified login, wrong account and account/session invalidation stop immediately;
+- projection WebSockets use native protocol ping/pong heartbeat (`VITREUM_PROJECTION_HEARTBEAT_MS`, default 30000) so an idle reverse-proxy connection keeps at least one viewer online and dead connections are removed;
+- status after a runtime restart reads the verified binding and reports `authenticated` with `viewerActive: false` without launching Chrome. Opening Advanced Coaching again reuses the existing Instagram login like an officially connected account and shows “Advanced Coaching is on” rather than a sign-in prompt; calling start for the same verified account also returns that state without launching a browser.
+- “Deactivate Advanced Coaching” removes Instagram login cookies and origin storage from the customer profile and removes the binding marker, while preserving the profile directory and encrypted checkpoint for later login; it does not disconnect the official Zernio/Instagram account.
 - sessions, cookies, storage and browser metadata stay inside the customer's dedicated browser profile and encrypted artifact, never in product logs or ordinary state files.
 
 The acceptance evidence for this behavior is recorded under the deployed release acceptance directory; clean-target restore demonstrates the artifact alone is sufficient to recover the login when the external profile key is available. Cross-host worker recovery still requires the approved shared artifact mount and key provisioned through the secrets authority; that operational migration gate (P1-02.13) is not claimed as proven by local Development restore.
+
+### Operational transport bounds and projection authorization
+
+Chrome's remote debugging endpoint exposes standard HTTP discovery (`/json/version`, `/json/list`); it has no push event announcing that a newly started process is ready for CDP attachment. The bridge therefore verifies those documented endpoints within a bounded startup wait and uses CDP `Page.enable`, `Page.setLifecycleEventsEnabled`, `Page.navigate` and the matching frame/loader `Page.lifecycleEvent` `networkIdle` signal for navigation readiness. Timeouts in this path are configurable transport/protocol bounds, not page-readiness timers:
+
+- `VITREUM_BROWSER_CDP_TIMEOUT_SECONDS` (default `6`) — CDP command and loopback HTTP timeout;
+- `VITREUM_BROWSER_CDP_READY_TIMEOUT_SECONDS` (default `12`) — startup discovery bound;
+- `VITREUM_BROWSER_CDP_READY_RETRY_SECONDS` (default `0.08`) — delay between bounded discovery probes;
+- `VITREUM_BROWSER_CDP_NAVIGATION_TIMEOUT_SECONDS` (default `24`) — navigation lifecycle bound;
+- `VITREUM_BROWSER_PROJECTION_TIMEOUT_SECONDS` (default `12`) — bridge-to-projection control lease bound;
+- `VITREUM_BROWSER_ROUTE_CONNECT_TIMEOUT_SECONDS` (default `20`) — authenticated upstream route connect/read bound;
+- `VITREUM_BROWSER_SOCKS5_PROBE_TIMEOUT_SECONDS` (default `1`) — loopback SOCKS5 route reachability probe bound.
+
+Retained resource/security bounds that are not product-state logic: the shared viewport dimension cap (`8192`, validated consistently by frontend, backend, bridge and browser controller), FloeBrowser protocol command payload cap, viewer outbound backpressure cap (`16 MiB`), pending control-message cap (`16`), media payload cap (`64 bytes`), and native browser process stop waits (`5 s`) used only to terminate or force-kill a child process.
+
+The projection authorization endpoint is validated as a loopback HTTP(S) URL without credentials and is invoked for every document/resource request, WebSocket upgrade and recurring WebSocket revalidation. Revalidation uses a non-overlapping schedule so a slow authorization response does not accumulate pending checks:
+
+- `VITREUM_PROJECTION_AUTH_URL` (default `http://127.0.0.1:5055/api/social/vitreum-browser/viewer/projection-access`);
+- `VITREUM_PROJECTION_AUTH_TIMEOUT_MS` (default `3000`);
+- `VITREUM_PROJECTION_AUTH_REVALIDATION_MS` (default `5000`).
+
+Stopping or disconnecting a customer stops the shared browser/projection and revokes that customer's projection authorization immediately through the authenticated internal control route. The backend has no push channel for revoking an already-open WebSocket; for an operator-revoked session, authorization revalidation is the security bound and closes the socket on the next check. This is a security bound, not product readiness logic. Projection lease authorization is principal-scoped: every page of the same customer is authorized against the same single browser projection path, and independent customers cannot authorize or reuse each other's path.
+
+Backend HTTP clients and OAuth flow lifetime use validated positive integer-second configuration instead of fixed code constants:
+
+- `VITREUM_BROWSER_BRIDGE_TIMEOUT_SECONDS` (default `45`);
+- `ZERNIO_HTTP_TIMEOUT_SECONDS` (default `30`);
+- `GoogleAuth__HttpTimeoutSeconds` / `GoogleAuth:HttpTimeoutSeconds` (default `30`);
+- `GoogleAuth__FlowLifetimeSeconds` / `GoogleAuth:FlowLifetimeSeconds` (default `600`).
+
+The frontend query client uses TanStack Query defaults; live status queries explicitly request `staleTime: 0` and state-changing mutations update or invalidate their affected query keys. No custom global cache duration, retry count or focus-refetch override is imposed.
+
+Instagram exposes no official browser-login session event API. The bridge's DOM selectors for the real username/password form, challenge markers and the current-user endpoint used for username verification are isolated, fail-closed site qualifiers in `poc/instagram_connection/vitreum_browser_bridge.py`; login itself remains the real Instagram page, and session presence/clearing uses native CDP cookie storage operations. If Instagram's page markup changes, these qualifiers fail closed instead of guessing another site surface.
 
 ## Checkpoint deployment
 
@@ -149,11 +200,11 @@ browser leaves an existing checkpoint intact for recovery.
 
 ## Consequences
 
-- Developer Browser is no longer the target runtime for Vitreum Advanced sessions.
+- Developer Browser is no longer the target runtime for Vitreum Browser sessions.
 - This is **not** a global deprecation of Developer Browser. Developer Browser remains an operator/model tool for general web work outside the product-owned customer runtime, including authorized website navigation, provider/admin dashboards, API-key retrieval when authorized, and similar project operations.
 - The prior Developer Browser investigation remains evidence explaining this decision, not a current dependency.
-- `ChromeController`, `AdvancedBrowserSession`, `ProxyBinding`, `AuthenticatedHttpProxyAdapter` and `FlameRouteAdapter` remain reusable.
-- P1-02.10 and P1-02.11 have deployed acceptance evidence for the Vitreum-owned runtime and the real Instagram second-login flow; remaining owner/Shrimp status is tracked in the task store.
+- `ChromeController`, `VitreumBrowserSession`, `ProxyBinding`, `AuthenticatedHttpProxyAdapter` and `FlameRouteAdapter` remain reusable.
+- P1-02.10 and P1-02.11 have deployed acceptance evidence for the Vitreum-owned runtime and the real Advanced Coaching login flow; remaining owner/Shrimp status is tracked in the task store.
 - Local clean-target encrypted-profile restore is acceptance-proven; cross-host shared-mount/key worker recovery remains P1-02.13 until that operational environment is exercised.
 
 ## Non-decisions / still open

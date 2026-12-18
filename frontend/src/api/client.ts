@@ -34,6 +34,30 @@ const errorMiddleware: Middleware = {
 
 api.use(errorMiddleware);
 
+export function postApiKeepalive(path: string, body: unknown) {
+  const payload = JSON.stringify(body);
+  if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+    try {
+      if (navigator.sendBeacon(path, new Blob([payload], { type: "application/json" }))) {
+        return;
+      }
+    } catch {
+      // Fall through to a keepalive request.
+    }
+  }
+  try {
+    void fetch(path, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: true
+    }).catch(() => {});
+  } catch {
+    // The page is already closing.
+  }
+}
+
 export async function uploadMediaToSignedUrl(url: string, file: File, contentType: string) {
   const destination = new URL(url);
   if (destination.protocol !== "https:" || destination.username || destination.password) {

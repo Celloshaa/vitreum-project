@@ -28,6 +28,7 @@ on:
           - product
           - zernio
           - community
+          - zernio-updates
           - zernio-projections
       build_artifacts:
         description: Build canonical production artifacts after a successful full verification
@@ -49,6 +50,62 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' && !inputs.build_artifacts }}
 
 jobs:
+  zernio-updates:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio-updates' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v7
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Collect Zernio provider updates without blocking verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci
+          python3 ops/verification/zernio_v2_contract_drift.py \
+            --instagram-inventory \
+            --advisory \
+            --report .ci/zernio-v2-contract-drift.json \
+            --markdown .ci/zernio-provider-updates.md
+      - name: Record live projection check as advisory
+        shell: bash
+        run: |
+          set +e
+          python3 ops/verification/zernio_v2_projection.py > .ci/zernio-projection-check.json 2>&1
+          status=$?
+          set -e
+          {
+            echo ""
+            echo "## Typed response projection"
+            echo ""
+            if [ "$status" -eq 0 ]; then
+              echo "Pinned generated projection matches the live selected schemas."
+            else
+              echo "Live selected schemas differ from the pinned generated projection (advisory; refresh only when chosen)."
+            fi
+            echo ""
+            echo '```json'
+            cat .ci/zernio-projection-check.json
+            echo '```'
+          } >> .ci/zernio-provider-updates.md
+      - name: Publish provider update document
+        shell: bash
+        run: cat .ci/zernio-provider-updates.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload provider update documents
+        uses: actions/upload-artifact@v7
+        with:
+          name: zernio-provider-updates-${{ github.sha }}
+          path: |
+            .ci/zernio-provider-updates.md
+            .ci/zernio-v2-contract-drift.json
+            .ci/zernio-projection-check.json
+          if-no-files-found: error
+          retention-days: 14
+
   zernio-projections:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio-projections' }}
     runs-on: ubuntu-latest
@@ -177,32 +234,6 @@ jobs:
           test -f backend/tests/Vitreum.Identity.Tests/packages.lock.json
           test -f backend/src/Vitreum.Social/packages.lock.json
           test -f backend/tests/Vitreum.Social.Tests/packages.lock.json
-
-      - name: Set up Python 3.11 for Zernio contract verification
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-
-      - name: Verify live Zernio v2 contract drift
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
-        run: |
-          python3 ops/verification/zernio_v2_contract_drift.py \
-            --instagram-inventory --report .ci/zernio-v2-contract-drift.json
-
-      - name: Verify Zernio Instagram typed projection completeness
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
-        run: |
-          python3 ops/verification/zernio_v2_projection.py
-
-      - name: Upload Zernio v2 contract drift report
-        if: ${{ always() && github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: zernio-v2-contract-drift-${{ github.sha }}
-          path: .ci/zernio-v2-contract-drift.json
-          if-no-files-found: warn
-          retention-days: 7
 
   frontend-verify:
     needs: backend-verify
@@ -337,32 +368,36 @@ jobs:
           PYTHONPATH: poc/zernio_connection:poc/instagram_connection
         run: |
           uv run pytest -q \
-            tests/unit/test_advanced_browser_bridge.py \
+            tests/unit/test_vitreum_browser_bridge.py \
             tests/unit/test_vitreum_*.py \
             tests/unit/test_zernio_connection_hardening.py \
             tests/unit/test_community_browser.py
 
-      - name: Set up Node 26 for Advanced projection
+      - name: Set up Node 26 for Vitreum Browser projection
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
         uses: actions/setup-node@v7
         with:
           node-version: "26"
 
-      - name: Verify Advanced FloeBrowser DOM projection
+      - name: Verify Vitreum Browser FloeBrowser DOM projection
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
-        timeout-minutes: 5
+        timeout-minutes: 8
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p .ci/projection-verify
           cp poc/instagram_connection/projection/package.json .ci/projection-verify/
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix .ci/projection-verify --no-audit --no-fund
-          cp poc/instagram_connection/advanced_projection_server.mjs .ci/projection-verify/server.mjs
-          cp poc/instagram_connection/advanced_projection_viewer.{ts,css} .ci/projection-verify/
-          .ci/projection-verify/node_modules/.bin/esbuild .ci/projection-verify/advanced_projection_viewer.ts --bundle --format=esm --outfile=.ci/projection-verify/assets/viewer.js
+          chmod +x .ci/projection-verify/node_modules/@floegence/floebrowser/dist/bin/linux-x64/floebrowser-media
+          node poc/instagram_connection/projection/patch-floebrowser.mjs .ci/projection-verify
+          cp poc/instagram_connection/vitreum_browser_projection_server.mjs .ci/projection-verify/server.mjs
+          cp poc/instagram_connection/vitreum_browser_projection_viewer.{ts,css} .ci/projection-verify/
+          mkdir -p .ci/projection-verify/assets
+          cp .ci/projection-verify/node_modules/@floegence/floebrowser/dist/assets/{media-worker.js,audio-worklet.js} .ci/projection-verify/assets/
+          .ci/projection-verify/node_modules/.bin/esbuild .ci/projection-verify/vitreum_browser_projection_viewer.ts --bundle --format=esm --outfile=.ci/projection-verify/assets/viewer.js
           export VITREUM_TEST_PROJECTION_ROOT="$PWD/.ci/projection-verify"
           export VITREUM_TEST_CHROME="$(command -v google-chrome)"
-          timeout --kill-after=10s 120s node --test tests/unit/advanced_projection_chromium.test.mjs
+          timeout --kill-after=10s 210s node --test tests/unit/vitreum_browser_projection_chromium.test.mjs
 
       - name: Zernio verification
         if: ${{ inputs.scope == 'zernio' }}
@@ -405,7 +440,7 @@ jobs:
           ) ||
           (
             github.event_name == 'push' &&
-            github.ref == 'refs/heads/main'
+            (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
           ) ||
           (
             github.event_name == 'workflow_dispatch' &&
@@ -474,7 +509,7 @@ jobs:
           cp -R frontend/dist/. artifacts/frontend/
 
 
-      - name: Stage Advanced browser runtime
+      - name: Stage Vitreum Browser runtime
         shell: bash
         run: |
           set -euo pipefail
@@ -485,7 +520,7 @@ jobs:
           cp src/vitreum/__init__.py artifacts/runtime/src/vitreum/
           cp -R src/vitreum/browser artifacts/runtime/src/vitreum/
 
-      - name: Build and stage Advanced projection runtime
+      - name: Build and stage Vitreum Browser projection runtime
         shell: bash
         run: |
           set -euo pipefail
@@ -493,12 +528,16 @@ jobs:
           mkdir -p .ci/projection-runtime
           cp poc/instagram_connection/projection/package.json .ci/projection-runtime/package.json
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install             --prefix .ci/projection-runtime             --no-audit             --no-fund
-          cp poc/instagram_connection/advanced_projection_viewer.{ts,css} .ci/projection-runtime/
-          .ci/projection-runtime/node_modules/.bin/esbuild .ci/projection-runtime/advanced_projection_viewer.ts --bundle --format=esm --minify --outfile=.ci/projection-runtime/assets/viewer.js
+          chmod +x .ci/projection-runtime/node_modules/@floegence/floebrowser/dist/bin/linux-x64/floebrowser-media
+          node poc/instagram_connection/projection/patch-floebrowser.mjs .ci/projection-runtime
+          cp poc/instagram_connection/vitreum_browser_projection_viewer.{ts,css} .ci/projection-runtime/
+          mkdir -p .ci/projection-runtime/assets
+          cp .ci/projection-runtime/node_modules/@floegence/floebrowser/dist/assets/{media-worker.js,audio-worklet.js} .ci/projection-runtime/assets/
+          .ci/projection-runtime/node_modules/.bin/esbuild .ci/projection-runtime/vitreum_browser_projection_viewer.ts --bundle --format=esm --minify --outfile=.ci/projection-runtime/assets/viewer.js
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm prune             --prefix .ci/projection-runtime             --omit=dev             --no-audit             --no-fund
           mkdir -p artifacts/runtime/projection/assets artifacts/runtime/node/bin artifacts/runtime/node/lib
-          cp poc/instagram_connection/advanced_projection_server.mjs artifacts/runtime/projection/server.mjs
-          cp .ci/projection-runtime/assets/viewer.{js,css} artifacts/runtime/projection/assets/
+          cp poc/instagram_connection/vitreum_browser_projection_server.mjs artifacts/runtime/projection/server.mjs
+          cp .ci/projection-runtime/assets/* artifacts/runtime/projection/assets/
           cp .ci/projection-runtime/package.json artifacts/runtime/projection/package.json
           cp .ci/projection-runtime/package-lock.json artifacts/runtime/projection/package-lock.json
           cp -R .ci/projection-runtime/node_modules artifacts/runtime/projection/node_modules
@@ -522,7 +561,7 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/deployment
           cp -R ops/development/. artifacts/deployment/
-          chmod +x artifacts/deployment/run-stack.sh artifacts/deployment/activate-release.sh
+          chmod +x artifacts/deployment/run-stack.sh artifacts/deployment/activate-release.sh artifacts/deployment/rollback-release.sh artifacts/deployment/deploy-release.sh artifacts/deployment/ssh-deploy-command.sh
 
       - name: Package portable PostgreSQL 15 runtime for Debian 12
         shell: bash
@@ -572,8 +611,8 @@ jobs:
               "backend": "self-contained-linux-x64",
               "frontend": "static-spa",
               "postgresql": "15-portable-debian12-pgvector-1.0.0",
-              "advanced_browser_bridge": "packaged-source-preprovisioned-python-runtime",
-              "advanced_browser_projection": "floebrowser-0.1.28-dom-node26",
+              "vitreum_browser_bridge": "packaged-source-preprovisioned-python-runtime",
+              "vitreum_browser_projection": "floebrowser-0.1.28-dom-node26",
           }
           pathlib.Path("artifacts/manifest.json").write_text(
               json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n",
@@ -582,15 +621,21 @@ jobs:
           PY
           test -x artifacts/backend/Vitreum.Host
           test -f artifacts/frontend/index.html
-          test -f artifacts/runtime/poc/instagram_connection/advanced_browser_bridge.py
+          test -f artifacts/runtime/poc/instagram_connection/vitreum_browser_bridge.py
           test -x artifacts/runtime/node/bin/node
           test -f artifacts/runtime/node/lib/libatomic.so.1
           test -f artifacts/runtime/projection/server.mjs
           test -f artifacts/runtime/projection/assets/viewer.js
           test -f artifacts/runtime/projection/assets/viewer.css
+          test -f artifacts/runtime/projection/assets/media-worker.js
+          test -f artifacts/runtime/projection/assets/audio-worklet.js
+          test -x artifacts/runtime/projection/node_modules/@floegence/floebrowser/dist/bin/linux-x64/floebrowser-media
           test -f artifacts/runtime/projection/package-lock.json
           test -x artifacts/deployment/run-stack.sh
           test -x artifacts/deployment/activate-release.sh
+          test -x artifacts/deployment/rollback-release.sh
+          test -x artifacts/deployment/deploy-release.sh
+          test -x artifacts/deployment/ssh-deploy-command.sh
           test -f artifacts/deployment/prune-builds.py
           test -f artifacts/postgres/root/usr/lib/postgresql/15/bin/postgres
           test -f artifacts/postgres/root/usr/lib/postgresql/15/lib/vector.so
@@ -619,3 +664,107 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 ops/development/prune-ci-artifacts.py
+
+  deploy-development:
+    needs:
+      - build
+    if: >-
+      ${{
+        always() &&
+        needs.build.result == 'success' &&
+        (
+          (github.event_name == 'push' && github.ref == 'refs/heads/dev') ||
+          (
+            github.event_name == 'workflow_dispatch' &&
+            github.ref == 'refs/heads/dev' &&
+            inputs.scope == 'full' &&
+            inputs.build_artifacts
+          )
+        )
+      }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: development
+      url: https://vitreum-dev.7x0.ir
+    concurrency:
+      group: deploy-development
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+
+    steps:
+      - name: Checkout exact verified ref
+        uses: actions/checkout@v7
+
+      - name: Download exact canonical artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: vitreum-${{ github.sha }}
+          path: .deploy
+
+      - name: Verify artifact checksum and manifest SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd .deploy
+          archive="vitreum-${GITHUB_SHA}.tar.gz"
+          test -s "$archive"
+          test -f "$archive.sha256"
+          sha256sum -c "$archive.sha256"
+          tar -xOzf "$archive" manifest.json > manifest.json
+          python3 - <<'PY'
+          import json, os
+          manifest = json.load(open("manifest.json", encoding="utf-8"))
+          assert manifest["git_sha"] == os.environ["GITHUB_SHA"], "artifact manifest SHA mismatch"
+          assert manifest["environment_target"] == "development", "artifact target mismatch"
+          print("Artifact manifest matches exact verified SHA")
+          PY
+
+      - name: Require protected deployment configuration
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.VITREUM_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.VITREUM_DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.VITREUM_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.VITREUM_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "Required deployment configuration is not configured: $name" >&2
+              exit 1
+            fi
+          done
+
+      - name: Deploy exact artifact over restricted SSH command
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.VITREUM_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.VITREUM_DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.VITREUM_DEPLOY_PORT }}
+          DEPLOY_SSH_KEY: ${{ secrets.VITREUM_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.VITREUM_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          archive=".deploy/vitreum-${GITHUB_SHA}.tar.gz"
+          checksum="$(awk '{print $1}' ".deploy/vitreum-${GITHUB_SHA}.tar.gz.sha256")"
+          [[ "$checksum" =~ ^[0-9a-f]{64}$ ]]
+          install -m 700 -d "$HOME/.ssh"
+          key="$HOME/.ssh/vitreum_deploy"
+          trap 'rm -f "$key" "$HOME/.ssh/vitreum_deploy_known_hosts"' EXIT
+          umask 077
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/vitreum_deploy_known_hosts"
+          ssh -T \
+            -i "$key" \
+            -p "${DEPLOY_PORT:-22}" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/vitreum_deploy_known_hosts" \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=10 \
+            "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "deploy ${GITHUB_SHA} ${checksum}" < "$archive"

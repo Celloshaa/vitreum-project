@@ -32,20 +32,21 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddTransient<SocialInboundProcessor>();
         services.AddAbpDbContext<VitreumSocialDbContext>();
         services.AddSingleton(InstagramConnectionEnvironment.FromConfiguration(configuration));
-        services.AddSingleton(ZernioV2Contract.FromConfiguration(configuration));
+        var zernio = ZernioV2Contract.FromConfiguration(configuration);
+        services.AddSingleton(zernio);
         services.AddSingleton(ZernioWebhookContract.FromConfiguration(configuration));
         services.AddSingleton(ZernioRecoveryContract.FromConfiguration(configuration));
 
-        var browserBridge = AdvancedBrowserBridgeContract.FromConfiguration(configuration);
+        var browserBridge = VitreumBrowserBridgeContract.FromConfiguration(configuration);
         services.AddSingleton(browserBridge);
-        services.AddHttpClient<IAdvancedBrowserBridge, HttpAdvancedBrowserBridge>(client =>
+        services.AddHttpClient<IVitreumBrowserBridge, HttpVitreumBrowserBridge>(client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(45);
+            client.Timeout = browserBridge.HttpTimeout;
         });
 
         services.AddHttpClient(ZernioV2Client.HttpClientName, client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(30);
+            client.Timeout = zernio.HttpTimeout;
         });
         services.AddSingleton<ZernioV2Client>();
         services.AddSingleton<ZernioRestV2Gateway>();
@@ -54,8 +55,9 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddSingleton<IZernioConnectionAdministration>(serviceProvider =>
             serviceProvider.GetRequiredService<ZernioRestV2Gateway>());
         services.AddTransient<IInstagramConnectionService, InstagramConnectionService>();
-        services.AddSingleton<AdvancedProjectionLease>();
-        services.AddTransient<IAdvancedBrowserService, AdvancedBrowserService>();
+        services.AddSingleton<VitreumBrowserProjectionLease>();
+        services.AddTransient<IVitreumBrowserService, VitreumBrowserService>();
+        services.AddTransient<IVitreumSessionEndHandler, VitreumBrowserSessionEndHandler>();
         services.AddTransient<IZernioWebhookIngress, ZernioWebhookIngress>();
 
         Configure<AbpDbContextOptions>(options => options.UseNpgsql());

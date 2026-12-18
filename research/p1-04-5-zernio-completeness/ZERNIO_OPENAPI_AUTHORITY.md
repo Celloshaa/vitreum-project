@@ -3,19 +3,19 @@
 ## Current authority snapshot
 
 - OpenAPI URL: `https://zernio.com/openapi-v2.json`
-- API version: `2.20261216.172224`
-- Retrieval time: `2026-12-16T17:31:39Z`
-- SHA-256: `0241a3d9bb0fa91576295560b6efb56675c3c9843c9d9be92fb30bde2794d6be`
+- API version: `2.20261218.142239`
+- Retrieval time: `2026-12-18T14:57:07Z`
+- SHA-256: `5ab3a903f23897840ca57977a959efa6f12959b6a97150d537dd77cf23c0c2df`
 - Server: `https://api.zernio.com/v2`
-- Live operation count: **1292**
-- Live path count: **921**
+- Live operation count: **1295**
+- Live path count: **923**
 - Reviewed Instagram Social operations: **170**
-- Explicitly reviewed/excluded operations: **64**
+- Explicitly reviewed/excluded operations: **65**
 
 The reviewed manifest is
 `research/p1-04-5-zernio-completeness/zernio_instagram_operation_manifest.json`.
 
-Revision `2.20261216.142720` is a same-day additive refresh over `2.20261216.131309`: operation and path counts are unchanged, `listPosts` gained optional `createdBy`, `includeHidden` and `fields` query filters (wired into the typed operating request), deferred `listAdAccountAds` gained optional `accountId`, and the shared platform `PostLeg` response schemas gained `username` (including `instagramPostLeg`), which is regenerated into the typed projection. Revision `2.20261216.172224` keeps the operation and path counts unchanged: `listPosts` gained optional `search`, `tags` and `updatedSince` query filters (wired into `Posts.Search`, `Posts.Tags`, `Posts.UpdatedSince`) while its `sort` enum gained `status-asc` and `platform-asc` (the typed request continues to expose account-scoped scheduled sorts), and the shared `Post` response schema gained `queuedFromProfile` (regenerated into `InstagramProviderPost` and accepted by `Posts.Fields`). Revision `2.20261216.172224` keeps operation and path counts unchanged and adds optional `OrderEditJob.result.lineItems` (with nested unit price fields) to the shared response schema, regenerated into `InstagramProviderOrderEditJobResult` and two nested models.
+Revision `2.20261218.142239` keeps the operation and path counts unchanged: the owner-deferred creator-campaign metrics operation `getCreatorCampaignMetrics` gains an optional `period` query parameter (`lifetime`) for stored ads-day totals, and the shared `Usage` response schema gains required `isInvitedUser`, regenerated into `InstagramProviderUsage`. The included Instagram Social surface remains 170 operations with 65 explicit exclusions. Revision `2.20261216.142720` is a same-day additive refresh over `2.20261216.131309`: operation and path counts are unchanged, `listPosts` gained optional `createdBy`, `includeHidden` and `fields` query filters (wired into the typed operating request), deferred `listAdAccountAds` gained optional `accountId`, and the shared platform `PostLeg` response schemas gained `username` (including `instagramPostLeg`), which is regenerated into the typed projection. Revision `2.20261216.172224` keeps the operation and path counts unchanged: `listPosts` gained optional `search`, `tags` and `updatedSince` query filters (wired into `Posts.Search`, `Posts.Tags`, `Posts.UpdatedSince`) while its `sort` enum gained `status-asc` and `platform-asc` (the typed request continues to expose account-scoped scheduled sorts), and the shared `Post` response schema gained `queuedFromProfile` (regenerated into `InstagramProviderPost` and accepted by `Posts.Fields`). Revision `2.20261216.172224` keeps operation and path counts unchanged and adds optional `OrderEditJob.result.lineItems` (with nested unit price fields) to the shared response schema, regenerated into `InstagramProviderOrderEditJobResult` and two nested models. Revision `2.20261216.181225` adds one provider-global creator-campaign operation, `listCreatorCampaignSubmissionAds` (`GET /creator-campaigns/{campaignId}/submission-ads`, tag `Creators`), bringing the live provider to 1295 operations across 923 paths. It is explicitly excluded and owner-deferred as creator-campaign/extra creator-account surface outside the connected Instagram account scope; the reviewed Instagram Social included surface remains 170 operations with 65 explicit exclusions. The same refresh also adds optional automation response fields (`Automation.profileId`/`template`, `ActivatedAutomation.profileId`/`template`) and template summary fields (`name`, `version`, `latestVersion`), regenerating the typed projection; the differing `getAutomationTemplate` payload keeps the collision-suffixed `InstagramProviderAutomationTemplate7D7D3768` type. Revision `2.20261217.122132` keeps the operation and path counts unchanged: the webhook subscription event enum gains `automation.action.applied`, `automation.action.failed`, `automation.action.unknown`, `automation.check.completed` and `managed_ads.balance.low` (regenerated into the typed webhook request event enums), and the deferred Ads metrics operations `getAdMetrics`/`getCampaignMetrics` gain optional `connectionId` for live breakdowns; the included Instagram Social surface remains 170 operations with 65 explicit exclusions.
 
 ## Authorities checked
 
@@ -27,6 +27,18 @@ Revision `2.20261216.142720` is a same-day additive refresh over `2.20261216.131
    `research/p1-04-4-zernio-instagram-v2/`.
 
 OpenAPI is authoritative when prose and schema differ. Product/blog/changelog material is supporting release context, not a substitute for operation/schema proof.
+
+## Provider update checks
+
+Live Zernio provider drift and live projection checks are not part of blocking CI.
+Deterministic pinned contract, projection, backend, and product tests remain blocking.
+When an update review is wanted, manually dispatch `Verify Vitreum` with
+`scope=zernio-updates`; the job runs both live checks in advisory mode, writes
+`.ci/zernio-provider-updates.md` to the workflow run summary, and uploads the
+document plus JSON reports as `zernio-provider-updates-<sha>` without failing on
+provider changes. No scheduled or automatic provider-refresh job is configured;
+the pinned authority and generated projection are refreshed only when an update is
+chosen for implementation.
 
 ## Delta from the previous P1-04.4 pinned authority
 

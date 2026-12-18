@@ -103,6 +103,6 @@ No team/friend email addresses were supplied in this task, so no specific additi
 This Google workstream did not:
 - reconnect, disconnect, or create Zernio/Instagram accounts;
 - modify Zernio hardening or classify `getAd`;
-- modify Vitreum Browser / Advanced Interaction;
+- modify Vitreum Browser / Instagram Coaching login;
 - implement Calendar runtime;
 - make Google Calendar permission part of normal Google login.

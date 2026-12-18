@@ -10,7 +10,7 @@ import pytest
 from vitreum.browser.session import LoopbackSocks5Route
 
 from vitreum.browser import (
-    AdvancedBrowserSession,
+    VitreumBrowserSession,
     BrowserControlError,
     ChromeController,
     ChromeLaunchRequest,
@@ -72,7 +72,7 @@ class FailingRoute(FakeRoute):
 
 def test_profile_storage_survives_stop_and_reactivation(tmp_path: Path) -> None:
     backend = FakeBackend()
-    session = AdvancedBrowserSession(ChromeController(tmp_path / "profiles", backend))
+    session = VitreumBrowserSession(ChromeController(tmp_path / "profiles", backend))
     route = FakeRoute()
 
     first = session.activate("customer-a", route=route)
@@ -91,7 +91,7 @@ def test_profile_storage_survives_stop_and_reactivation(tmp_path: Path) -> None:
 
 def test_switching_customer_profile_keeps_route_scoped_and_preserves_old_profile(tmp_path: Path) -> None:
     backend = FakeBackend()
-    session = AdvancedBrowserSession(ChromeController(tmp_path / "profiles", backend))
+    session = VitreumBrowserSession(ChromeController(tmp_path / "profiles", backend))
     route = FakeRoute()
 
     first = session.activate("customer-a", route=route)
@@ -110,17 +110,17 @@ def test_switching_customer_profile_keeps_route_scoped_and_preserves_old_profile
 
 
 def test_unrelated_browser_controller_remains_native(tmp_path: Path) -> None:
-    advanced_backend = FakeBackend()
+    browser_backend = FakeBackend()
     unrelated_backend = FakeBackend()
-    advanced = AdvancedBrowserSession(
-        ChromeController(tmp_path / "advanced-profiles", advanced_backend)
+    browser = VitreumBrowserSession(
+        ChromeController(tmp_path / "vitreum-browser-profiles", browser_backend)
     )
     unrelated = ChromeController(tmp_path / "unrelated-profiles", unrelated_backend)
 
-    advanced_state = advanced.activate("customer-a", route=FakeRoute())
+    browser_state = browser.activate("customer-a", route=FakeRoute())
     unrelated_state = unrelated.activate("developer-native")
 
-    assert advanced_state.browser.proxy_enabled is True
+    assert browser_state.browser.proxy_enabled is True
     assert unrelated_state.proxy_enabled is False
     assert unrelated_state.proxy_server is None
 
@@ -135,7 +135,7 @@ def test_configured_socks5_listener_is_bound_to_chromium_and_loss_stops_session(
                     self.request.sendall(b"\x05\x00")
 
     backend = FakeBackend()
-    session = AdvancedBrowserSession(ChromeController(tmp_path / "profiles", backend))
+    session = VitreumBrowserSession(ChromeController(tmp_path / "profiles", backend))
     with TCPServer(("127.0.0.1", 0), SocksGreeting) as listener:
         thread = Thread(target=listener.serve_forever, daemon=True)
         thread.start()
@@ -159,7 +159,7 @@ def test_configured_socks5_listener_is_bound_to_chromium_and_loss_stops_session(
 def test_required_route_start_failure_stops_existing_browser_fail_closed(tmp_path: Path) -> None:
     backend = FakeBackend()
     controller = ChromeController(tmp_path / "profiles", backend)
-    session = AdvancedBrowserSession(controller)
+    session = VitreumBrowserSession(controller)
 
     session.activate("customer-a")
 
@@ -174,7 +174,7 @@ def test_route_liveness_loss_stops_browser_fail_closed(tmp_path: Path) -> None:
     backend = FakeBackend()
     controller = ChromeController(tmp_path / "profiles", backend)
     route = FakeRoute()
-    session = AdvancedBrowserSession(controller)
+    session = VitreumBrowserSession(controller)
 
     session.activate("customer-a", route=route)
     route.alive = False
@@ -188,7 +188,7 @@ def test_route_liveness_loss_stops_browser_fail_closed(tmp_path: Path) -> None:
 def test_non_loopback_route_endpoint_is_rejected_before_browser_start(tmp_path: Path) -> None:
     backend = FakeBackend()
     route = FakeRoute("http://proxy.example:1807")
-    session = AdvancedBrowserSession(ChromeController(tmp_path / "profiles", backend))
+    session = VitreumBrowserSession(ChromeController(tmp_path / "profiles", backend))
 
     with pytest.raises(BrowserControlError, match="loopback"):
         session.activate("customer-a", route=route)

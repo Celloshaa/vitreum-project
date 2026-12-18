@@ -269,7 +269,7 @@
       "classification": "outside_instagram_binding",
       "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
       "v1Subscription": true,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Automation action applied event",
       "providerPayload": "#/components/schemas/WebhookPayloadAutomationAction"
     },
@@ -279,7 +279,7 @@
       "classification": "outside_instagram_binding",
       "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
       "v1Subscription": true,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Automation action failed event",
       "providerPayload": "#/components/schemas/WebhookPayloadAutomationAction"
     },
@@ -289,7 +289,7 @@
       "classification": "outside_instagram_binding",
       "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
       "v1Subscription": true,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Automation action unknown event",
       "providerPayload": "#/components/schemas/WebhookPayloadAutomationAction"
     },
@@ -329,7 +329,7 @@
       "classification": "outside_instagram_binding",
       "reason": "Provider ads automation rules. Instagram inbox automation applicability must be reviewed separately.",
       "v1Subscription": true,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Automation check completed event",
       "providerPayload": "#/components/schemas/WebhookPayloadAutomationCheckCompleted"
     },
@@ -1269,7 +1269,7 @@
       "classification": "outside_instagram_binding",
       "reason": "Provider managed ads account application, billing or review.",
       "v1Subscription": true,
-      "v2Subscription": false,
+      "v2Subscription": true,
       "providerSummary": "Ads balance low event",
       "providerPayload": "#/components/schemas/WebhookPayloadManagedAdsWorkspace"
     },

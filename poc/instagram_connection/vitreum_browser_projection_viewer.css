@@ -5,11 +5,13 @@ body {
   margin: 0;
   overflow: hidden;
   background: #fff;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   display: flex;
   flex-direction: column;
+  overscroll-behavior: none;
 }
 
 #projection {

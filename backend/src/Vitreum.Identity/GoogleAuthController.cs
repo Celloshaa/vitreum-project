@@ -13,7 +13,6 @@ namespace Vitreum.Identity;
 public sealed class GoogleAuthController : AbpControllerBase
 {
     private const string FlowCookieName = "vitreum_google_oauth";
-    private static readonly TimeSpan FlowLifetime = TimeSpan.FromMinutes(10);
 
     private readonly VitreumIdentityService _identity;
     private readonly IGoogleOidcClient _google;
@@ -52,7 +51,7 @@ public sealed class GoogleAuthController : AbpControllerBase
             state,
             nonce,
             codeVerifier,
-            DateTimeOffset.UtcNow.Add(FlowLifetime));
+            DateTimeOffset.UtcNow.Add(_contract.FlowLifetime));
 
         var protectedFlow = _protector.Protect(JsonSerializer.Serialize(flow));
         Response.Cookies.Append(
@@ -163,7 +162,7 @@ public sealed class GoogleAuthController : AbpControllerBase
         return Redirect($"/?auth_error={Uri.EscapeDataString(code)}");
     }
 
-    private static CookieOptions CreateFlowCookieOptions(bool secure)
+    private CookieOptions CreateFlowCookieOptions(bool secure)
     {
         return new CookieOptions
         {
@@ -172,7 +171,7 @@ public sealed class GoogleAuthController : AbpControllerBase
             SameSite = SameSiteMode.Lax,
             IsEssential = true,
             Path = "/api/auth/google",
-            MaxAge = FlowLifetime
+            MaxAge = _contract.FlowLifetime
         };
     }
 

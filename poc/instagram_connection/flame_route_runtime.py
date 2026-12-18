@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import signal
 import sys
-import time
+import threading
 from pathlib import Path
 
 from vitreum.browser.proxy_adapter import (
@@ -31,18 +32,32 @@ class FlameRouteAdapter:
         state: Path = STATE,
         listen_host: str = "127.0.0.1",
         listen_port: int = 1807,
-        connect_timeout: float = DEFAULT_CONNECT_TIMEOUT_SECONDS,
+        connect_timeout: float | None = None,
     ) -> None:
         self.route_id = route_id
         if bundle is None:
-            configured_bundle = os.getenv("VITREUM_ADVANCED_ROUTE_BUNDLE", "").strip()
+            configured_bundle = os.getenv("VITREUM_BROWSER_ROUTE_BUNDLE", "").strip()
             bundle = Path(configured_bundle).expanduser() if configured_bundle else DEFAULT_BUNDLE
         self.bundle = Path(bundle)
         self.state = state
         self.listen_host = listen_host
         self.listen_port = listen_port
+        if connect_timeout is None:
+            configured_timeout = os.getenv(
+                "VITREUM_BROWSER_ROUTE_CONNECT_TIMEOUT_SECONDS",
+                "",
+            ).strip()
+            if configured_timeout:
+                try:
+                    connect_timeout = float(configured_timeout)
+                except ValueError as exc:
+                    raise ValueError(
+                        "VITREUM_BROWSER_ROUTE_CONNECT_TIMEOUT_SECONDS must be a positive number"
+                    ) from exc
+            else:
+                connect_timeout = DEFAULT_CONNECT_TIMEOUT_SECONDS
         self.connect_timeout = float(connect_timeout)
-        if self.connect_timeout <= 0:
+        if not math.isfinite(self.connect_timeout) or self.connect_timeout <= 0:
             raise ValueError("connect_timeout must be positive")
         self._adapter: AuthenticatedHttpProxyAdapter | None = None
 
@@ -93,17 +108,15 @@ def main() -> int:
     endpoint = adapter.start()
     print(endpoint, flush=True)
 
-    stopped = False
+    stop_requested = threading.Event()
 
     def stop(*_args: object) -> None:
-        nonlocal stopped
-        stopped = True
+        stop_requested.set()
 
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
     try:
-        while not stopped:
-            time.sleep(0.25)
+        stop_requested.wait()
     finally:
         adapter.stop()
     return 0

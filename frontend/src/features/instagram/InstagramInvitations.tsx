@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getErrorMessage } from "@/api/errors";
 import { createInstagramInvitation, getInstagramInvitation, listInstagramInvitations, revokeInstagramInvitation } from "@/api/instagramAccountHealth";
 import { ActionButton } from "@/shared/ActionButton";
 
@@ -21,7 +22,7 @@ export function InstagramInvitations() {
   return <details onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer">Official connection invitations</summary>
     {open && <div className="space-y-2">
-      <p>Single-use official connection links. Share only with the intended account owner. These do not start Second Login.</p>
+      <p>Single-use official connection links. Share only with the intended account owner. These do not activate Advanced Coaching.</p>
       <form onSubmit={event => { event.preventDefault(); create.mutate(); }}>
         <label>Invitation login <select value={login} onChange={event => setLogin(event.target.value === "1" ? 1 : 0)}>
           <option value="0">Instagram</option><option value="1">Facebook (linked Page required)</option>
@@ -30,7 +31,7 @@ export function InstagramInvitations() {
         <label><input type="checkbox" checked={reconnect} onChange={event => setReconnect(event.target.checked)} />Reconnect the current account</label>
         <ActionButton type="submit" disabled={busy}>Create connection invitation</ActionButton>
       </form>
-      {[list.error, detail.error, create.error, revoke.error].map((error, index) => error && <p role="alert" key={index}>{error.message}</p>)}
+      {[list.error, detail.error, create.error, revoke.error].map((error, index) => error && <p role="alert" key={index}>{getErrorMessage(error, "We couldn’t update connection invitations. Please try again.")}</p>)}
       {list.data?.items?.map(invite => <div key={invite.id}>
         <span>{invite.status} · expires {invite.expiresAt}</span>
         {invite.id && <ActionButton onClick={() => setSelected(invite.id ?? undefined)}>View invitation {invite.id}</ActionButton>}

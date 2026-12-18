@@ -16,7 +16,7 @@ Earlier instructions explicitly required supported capabilities to be consumable
 | Analytics | Account/post/inbox metrics, tracking and metric definitions, including the tracking catalog | `frontend/src/features/instagram/InstagramMetrics.tsx` and related metric components |
 | Automations | Kind selection, run inspection/events, lifecycle/recovery/manual-run/enrollment actions and explicit rewind | `frontend/src/features/instagram/InstagramCommentAutomations.tsx` and `InstagramAutomationRunInspector.tsx` |
 | Automation jobs | Read progress and per-contact failures for a receipt bound to this tenant/account; explicit refresh | `frontend/src/features/instagram/InstagramAutomationJobStatus.tsx` |
-| Advanced browser | Accepted FloeBrowser DOM projection baseline | Existing Advanced components; unchanged in this continuation |
+| Vitreum Browser | Accepted FloeBrowser DOM projection baseline | Instagram Coaching login components; unchanged in this continuation |
 
 ## What is left for a later frontend phase
 

@@ -12,7 +12,7 @@ The browser runtime and the control layer are separate concerns:
 - **Vitreum controller**: selects the customer profile, starts/attaches/stops the active runtime through a backend boundary, binds or clears any optional proxy route, and exposes runtime state;
 - **product/runtime policy**: decides which customer/profile should be active and when.
 
-**Current owner decision (2026-12-04): the runtime is a dedicated Vitreum Browser.** It is a normal Chromium-compatible runtime controlled by Vitreum behind `RuntimeBackend`. Developer Browser is no longer the target runtime for Advanced customer sessions. This scope is product-specific: Developer Browser remains available for general Developer/model web operations and operator workflows outside the customer-runtime boundary.
+**Current owner decision (2026-12-04): the runtime is a dedicated Vitreum Browser.** It is a normal Chromium-compatible runtime controlled by Vitreum behind `RuntimeBackend`. Developer Browser is no longer the target runtime for Vitreum Browser logins. This scope is product-specific: Developer Browser remains available for general Developer/model web operations and operator workflows outside the customer-runtime boundary.
 
 Phase 1 uses one logical active managed browser runtime slot. Each customer has one durable profile that is activated into that slot; inactive profiles remain stored without requiring always-on browser processes. The control layer remains independent of the exact Chrome/Chromium distribution so the binary can be replaced without redesigning product/profile/session semantics.
 
@@ -21,9 +21,9 @@ Phase 1 uses one logical active managed browser runtime slot. Each customer has 
 The customer-facing product flow has two separate Instagram connections:
 
 1. the customer signs into the Vitreum dashboard and connects Instagram through the official Zernio flow; this remains the primary/official provider connection;
-2. only if the customer enables Advanced Community interaction, Vitreum asks for a separate Instagram authentication into that customer's durable browser profile.
+2. only if the customer enables Instagram Coaching, Vitreum asks for a separate Instagram login into that customer's durable browser profile.
 
-The second authentication does not replace or merge with Zernio. It exists only to establish the browser session needed for Advanced Community actions.
+The second login does not replace or merge with Zernio. It exists only to establish the Instagram login needed for Instagram Coaching.
 
 ## 2. Canonical implementation
 
@@ -79,7 +79,7 @@ Proxy credentials must not be embedded in Chrome command-line arguments. When an
 
 The adapter is not part of `ChromeController`.
 
-Current Phase-1 network policy uses one **approved shared route** for Advanced Community sessions initially. The route is **session-scoped**, not host-wide: Vitreum binds it only to the active logical Advanced browser session/profile; host traffic and unrelated processes/sessions remain on their normal/native network. The same approved route may be reused across customer sessions when account-safety evidence permits. Whether that route is trial, paid shared residential, or later dedicated Static ISP is a provider/procurement decision outside `ChromeController`. Per-customer IP/proxy assignment is optional later only if measured safety, continuity or operational evidence requires it.
+Current Phase-1 network policy uses one **approved shared route** for Instagram Coaching logins initially. The route is **login-scoped**, not host-wide: Vitreum binds it only to the active logical Vitreum Browser login profile; host traffic and unrelated processes/logins remain on their normal/native network. The same approved route may be reused across customer logins when account-safety evidence permits. Whether that route is trial, paid shared residential, or later dedicated Static ISP is a provider/procurement decision outside `ChromeController`. Per-customer IP/proxy assignment is optional later only if measured safety, continuity or operational evidence requires it.
 
 ## 5. Browser backend boundary
 
@@ -87,12 +87,12 @@ Current Phase-1 network policy uses one **approved shared route** for Advanced C
 
 Current authority:
 
-- **Dedicated Vitreum Browser is the current product runtime decision** for Advanced sessions؛
-- start with a stock/stable Chromium-compatible runtime and the smallest necessary control surface؛
-- exact binary/distribution/version channel remains replaceable behind `RuntimeBackend`؛
-- one logical active managed runtime slot is sufficient in Phase 1؛
-- customer profile identity, durability and switching belong to Vitreum, not to Developer Browser or a user personal browser؛
-- inactive customer profiles must not require continuously running browser processes؛
+- **Dedicated Vitreum Browser is the current product runtime decision** for Instagram Coaching logins;
+- start with a stock/stable Chromium-compatible runtime and the smallest necessary control surface;
+- exact binary/distribution/version channel remains replaceable behind `RuntimeBackend`;
+- one logical active managed runtime slot is sufficient in Phase 1;
+- customer profile identity, durability and switching belong to Vitreum, not to Developer Browser or a user personal browser;
+- inactive customer profiles must not require continuously running browser processes;
 - network binding must be scoped to the active runtime only.
 
 `NativeChromeBackend` and the existing direct-process evidence are now valid starting substrates for the dedicated runtime path, provided they are tightened to the current resource/safety requirements and remain behind `RuntimeBackend`. This does not freeze the exact executable distribution.
@@ -128,7 +128,7 @@ Those tests do **not** prove the final current-runtime contract by themselves. T
 - persist and restore a customer profile without requiring routine re-login;
 - switch between customer profiles safely;
 - prove the persisted profile can be restored on another compatible browser/runtime host;
-- keep network policy independent from profile identity: the purchased/shared Advanced route is bound only to the active logical Advanced browser session, while host and unrelated browser traffic stay native;
+- keep network policy independent from profile identity: the purchased/shared Vitreum Browser route is bound only to the active logical Vitreum Browser login, while host and unrelated browser traffic stay native;
 
 Do not convert historical direct-process evidence into a requirement to launch a second Chrome process.
 
@@ -139,28 +139,30 @@ The Flame/VLESS/Xray qualification work remains useful network and adapter evide
 Current product rule:
 
 - customer identity continuity lives in the durable Chrome profile;
-- the current purchased/shared route is reused across Advanced customer sessions initially;
-- Vitreum applies that route only to the active logical Advanced browser session/profile, never OS/host-wide;
+- the current purchased/shared route is reused across Vitreum Browser logins initially;
+- Vitreum applies that route only to the active logical Vitreum Browser login profile, never OS/host-wide;
 - unrelated Developer Browser sessions and host traffic remain on native networking;
 - per-customer dedicated/static IP is **not a current requirement**;
 - revisit per-customer routing only if measured evidence shows the shared route is inadequate;
 - keep all provider-specific details outside the generic browser controller; add only the minimum runtime/backend adapter required for session-scoped route binding.
 
-## 9. Current decision: how the second login is presented
+## 9. Current decision: how the Instagram Coaching login is presented
+
+“Instagram Coaching” is the customer-facing name of the optional Vitreum Browser Instagram login/activation surface. The retired “Advanced Interaction” label referred to the same surface and is not a second coaching product, a second Growth Coach workflow, or another coaching feature.
 
 The customer-facing second Instagram authentication is now decided at the **product UX level**:
 
-- inside Vitreum, Advanced Interaction opens a short-lived **mobile-only full-screen/near-edge-to-edge** interactive handoff only for first authentication or genuine Instagram re-auth/recovery؛
-- that handoff shows the **real `instagram.com` page** running in the customer's durable Chrome profile؛
-- visual delivery is continuous/event-driven rather than periodic screenshot polling, and the customer should experience normal mobile touch/keyboard interaction rather than a remote-desktop/debug surface؛
-- the customer types username/password, verification codes and challenge responses directly into the real Instagram page؛
-- Vitreum does **not** render its own username/password/OTP form, clone Instagram HTML, or embed Instagram itself in a direct iframe؛
-- Vitreum observes only the high-level authentication/session state required to know when login is complete or re-authentication is needed؛
-- after successful login, verify the exact expected Instagram identity, close the interactive viewer, checkpoint/persist the same customer profile artifact, and release interactive runtime resources؛
-- later routine product use shows Advanced as active and does not reopen login; only genuine Instagram re-auth/recovery may reopen the handoff؛
+- inside Vitreum, Instagram Coaching opens a short-lived **full-screen** interactive handoff only for first authentication or genuine Instagram re-auth/recovery;
+- that handoff shows the **real `instagram.com` page** running in the customer's durable Chrome profile;
+- visual delivery is continuous/event-driven rather than periodic screenshot polling, and the customer should experience normal mobile touch/keyboard interaction rather than a remote-desktop/debug surface;
+- the customer types username/password, verification codes and challenge responses directly into the real Instagram page;
+- Vitreum does **not** render its own username/password/OTP form, clone Instagram HTML, or embed Instagram itself in a direct iframe;
+- Vitreum observes only the high-level authentication/session state required to know when login is complete or re-authentication is needed;
+- after successful login, verify the exact expected Instagram identity, close the interactive viewer, checkpoint/persist the same customer profile artifact, and release interactive runtime resources;
+- later routine product use shows Instagram Coaching as on and does not reopen login; only genuine Instagram re-auth/recovery may reopen the handoff;
 - future Instagram login/challenge UI changes surface naturally through the real browser page rather than requiring Vitreum to duplicate Instagram's forms.
 
-**Presentation transport superseded by owner UX evidence — 2026-12-07.** The CDP/JPEG/MJPEG customer viewer is rejected for Phase 1 because it produces visibly soft, synthetic interaction and can degrade to stalled/black rendering. The durable one-slot Chromium/profile architecture remains unchanged. The replacement presentation layer must stream the **same active headful browser/display** as low-latency video, without introducing a second browser runtime or an always-running customer process. Current recommendation: evaluate Neko v3 WebRTC/H.264 on the existing X display as the primary self-hosted path, with Hyperbeam as the hosted UX benchmark. See `VITREUM_ADVANCED_INTERACTIVE_BROWSER_STREAMING_RESEARCH_2026-12-07.md`.
+**Presentation transport decided — 2026-12-07 and refined through 2026-12-17.** The CDP/JPEG/MJPEG customer viewer is rejected because it produces visibly soft, synthetic interaction and can degrade to stalled/black rendering. The durable one-slot Chromium/profile architecture remains unchanged. The accepted presentation is FloeBrowser native live semantic DOM projection (`DOMBrowserView`) of the same active Vitreum Browser target, with source Chromium authoritative and input returned to the source. Whole-page screenshot/MJPEG, video/WebRTC/Neko/Hyperbeam remote-display streaming, CDP screencast, full-page canvas and VNC are not the customer path. See the ADR and `VITREUM_ADVANCED_INTERACTIVE_BROWSER_STREAMING_RESEARCH_2026-12-07.md` for historical evaluation evidence.
 ## 10. Superseded Developer Browser investigation evidence — 2026-12-04
 
 P1-02.10 produced a concrete runtime-capability finding. This is implementation evidence, not a change to the product UX decision above.
@@ -169,11 +171,11 @@ P1-02.10 produced a concrete runtime-capability finding. This is implementation 
 
 Exact Vitreum SHA `099562d40afc4fa27baf660a5d65604ff237ca5d`, full Verify Vitreum run `47454493439` success, proves:
 
-- `AdvancedBrowserSession` composes route lifecycle outside `ChromeController`;
+- `VitreumBrowserSession` composes route lifecycle outside `ChromeController`;
 - required routes are established before browser activation and route failure tears the browser slot down fail-closed;
 - only loopback route endpoints are accepted by the Vitreum composition;
 - logical profile directories survive stop/start and safe switching in hosted tests;
-- a separately controlled browser slot remains direct/native while the Advanced slot is route-bound;
+- a separately controlled browser slot remains direct/native while the Vitreum Browser slot is route-bound;
 - proxy-adapter liveness and dead-thread stop handling are explicit;
 - `FlameRouteAdapter` exposes a reusable local-route lifecycle.
 
@@ -217,4 +219,4 @@ Phase 1 has one logical active runtime slot. Profiles are durable storage artifa
 Later live actions must be authorized, exact-account verified, route/profile verified, conservative in pacing, and stop on challenge/restriction/ambiguity. Risk envelopes are calibrated empirically. Zero-ban or zero-restriction guarantees are not valid acceptance claims.
 ## Login presentation override — 2026-12-07
 
-For Advanced login/challenge/recovery only, customer presentation is a short-lived semantic projection of the **existing Vitreum-owned Chromium target**. The source Chromium/profile/proxy/CDP lifecycle stays authoritative. Whole-page CDP screenshot/MJPEG and remote-display/video streaming are not the target customer experience. The preferred implementation is a thin adapter around a pinned, qualified FloeBrowser projection library attached to the existing `targetId`; destroying the projection must not close or migrate the source tab/profile. Normal post-login Advanced automation has no customer viewer and is architecturally separate.
+For Instagram Coaching login/challenge/recovery only, customer presentation is a short-lived semantic projection of the **existing Vitreum-owned Chromium target**. The source Chromium/profile/proxy/CDP lifecycle stays authoritative. Whole-page CDP screenshot/MJPEG and remote-display/video streaming are not the customer experience. The accepted implementation is a thin adapter around the pinned, qualified FloeBrowser projection library attached to the existing `targetId`; destroying the projection must not close or migrate the source tab/profile. Normal post-login Instagram Coaching automation has no customer viewer and is architecturally separate.

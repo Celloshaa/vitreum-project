@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Volo.Abp;
 using Volo.Abp.Autofac;
@@ -135,7 +136,9 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
 
         var controller = new VitreumSessionController(
             identity,
-            GetRequiredService<VitreumRequestSession>());
+            GetRequiredService<VitreumRequestSession>(),
+            Array.Empty<IVitreumSessionEndHandler>(),
+            NullLogger<VitreumSessionController>.Instance);
         var http = new DefaultHttpContext();
         http.Request.Scheme = "https";
         controller.ControllerContext = new ControllerContext { HttpContext = http };
@@ -176,7 +179,9 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
 
         var controller = new VitreumSessionController(
             identity,
-            GetRequiredService<VitreumRequestSession>());
+            GetRequiredService<VitreumRequestSession>(),
+            Array.Empty<IVitreumSessionEndHandler>(),
+            NullLogger<VitreumSessionController>.Instance);
         var http = new DefaultHttpContext();
         http.Request.Scheme = "https";
         controller.ControllerContext = new ControllerContext { HttpContext = http };

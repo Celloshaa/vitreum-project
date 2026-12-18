@@ -321,8 +321,8 @@ P1-04.5 is PASS only after the final source is published, `scope=zernio` is gree
 
 This workstream does not implement or redesign:
 
-- Advanced Interaction;
-- second Instagram login;
+- the retired “Advanced Interaction” label (it referred only to the Instagram Coaching login/activation surface, not a second coaching feature);
+- the Instagram Coaching login/activation flow (second Instagram login for the Vitreum Browser profile);
 - Vitreum Browser;
 - browser automation;
 - alternate execution/fallback planes;

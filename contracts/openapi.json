@@ -5,93 +5,6 @@
     "version": "v1"
   },
   "paths": {
-    "/api/social/advanced/viewer/status": {
-      "get": {
-        "tags": [
-          "AdvancedBrowser"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/advanced/viewer/start": {
-      "post": {
-        "tags": [
-          "AdvancedBrowser"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/advanced/viewer/stop": {
-      "post": {
-        "tags": [
-          "AdvancedBrowser"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.AdvancedViewerStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/auth/google/start": {
       "get": {
         "tags": [
@@ -5324,6 +5237,131 @@
         }
       }
     },
+    "/api/social/vitreum-browser/viewer/status": {
+      "get": {
+        "tags": [
+          "VitreumBrowser"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/vitreum-browser/viewer/start": {
+      "post": {
+        "tags": [
+          "VitreumBrowser"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/vitreum-browser/viewer/stop": {
+      "post": {
+        "tags": [
+          "VitreumBrowser"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/social/vitreum-browser/viewer/disconnect": {
+      "post": {
+        "tags": [
+          "VitreumBrowser"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/session": {
       "get": {
         "tags": [
@@ -9807,26 +9845,6 @@
         },
         "additionalProperties": false
       },
-      "Vitreum.Social.AdvancedViewerStatus": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "nullable": true
-          },
-          "viewerActive": {
-            "type": "boolean"
-          },
-          "profileStored": {
-            "type": "boolean"
-          },
-          "projectionPath": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "Vitreum.Social.InstagramAccountMetricGroup": {
         "enum": [
           0,
@@ -11544,13 +11562,44 @@
           }
         },
         "additionalProperties": false
+      },
+      "Vitreum.Social.VitreumBrowserStartRequest": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.VitreumBrowserStatus": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "viewerActive": {
+            "type": "boolean"
+          },
+          "profileStored": {
+            "type": "boolean"
+          },
+          "projectionPath": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       }
     }
   },
   "tags": [
-    {
-      "name": "AdvancedBrowser"
-    },
     {
       "name": "GoogleAuth"
     },
@@ -11607,6 +11656,9 @@
     },
     {
       "name": "SystemStatus"
+    },
+    {
+      "name": "VitreumBrowser"
     },
     {
       "name": "VitreumSession"

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -12,6 +13,10 @@ public sealed record GoogleAuthContract(
     string? ClientSecret,
     string? PublicOrigin)
 {
+    public TimeSpan FlowLifetime { get; init; } = TimeSpan.FromMinutes(10);
+
+    public TimeSpan HttpTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(ClientId) &&
         !string.IsNullOrWhiteSpace(ClientSecret) &&
@@ -28,7 +33,39 @@ public sealed record GoogleAuthContract(
         return new GoogleAuthContract(
             configuration["GoogleAuth:ClientId"],
             configuration["GoogleAuth:ClientSecret"],
-            configuration["GoogleAuth:PublicOrigin"]);
+            configuration["GoogleAuth:PublicOrigin"])
+        {
+            FlowLifetime = ReadPositiveSeconds(
+                configuration,
+                "GoogleAuth:FlowLifetimeSeconds",
+                600),
+            HttpTimeout = ReadPositiveSeconds(
+                configuration,
+                "GoogleAuth:HttpTimeoutSeconds",
+                30)
+        };
+    }
+
+    private static TimeSpan ReadPositiveSeconds(
+        IConfiguration configuration,
+        string key,
+        int fallbackSeconds)
+    {
+        var raw = (configuration[key] ?? string.Empty).Trim();
+        if (raw.Length == 0)
+        {
+            return TimeSpan.FromSeconds(fallbackSeconds);
+        }
+
+        if (!long.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ||
+            seconds <= 0 ||
+            seconds > (long)TimeSpan.MaxValue.TotalSeconds)
+        {
+            throw new InvalidOperationException(
+                $"{key} must be a positive integer number of seconds.");
+        }
+
+        return TimeSpan.FromSeconds(seconds);
     }
 }
 

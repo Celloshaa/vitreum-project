@@ -447,6 +447,28 @@ public sealed class SocialTransportTests
     }
 
     [Theory]
+    [InlineData("mine", true)]
+    [InlineData("other", false)]
+    public void ScheduledAutomationUsesTypedSubjectsForOwnership(string accountId, bool owned)
+    {
+        const string payload = """
+            {"id":"target","kind":"scheduled","name":"Scheduled","status":"active","version":"v1",
+             "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",
+             "lastCheckAt":null,"nextCheckAt":null,"trigger":{"type":"schedule"},
+             "subjects":{"each":"post","profileId":"profile","accountIds":["mine"]}}
+            """;
+        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        if (owned)
+            Assert.Equal("target", adapter.Read(accountId, "profile", new CommentAutomation("target"), new())
+                .RequirePayload<InstagramProviderAutomation>().Id);
+        else
+            Assert.Equal("instagram_automation_not_found", Assert.Throws<SocialProviderException>(() =>
+                adapter.Read(accountId, "profile", new CommentAutomation("target"), new())).Code);
+        Assert.Equal(1, handler.Calls);
+    }
+
+    [Theory]
     [InlineData("run", "target", "workflow", true)]
     [InlineData("other", "target", "workflow", false)]
     [InlineData("run", "other", "workflow", false)]
@@ -586,6 +608,7 @@ public sealed class SocialTransportTests
     private static string Automation(string id, string accountId, string profileId) => $$"""
         {"id":"{{id}}","kind":"comment","name":"Shop","status":"active","version":"v1",
         "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",
+        "lastCheckAt":null,"nextCheckAt":null,
         "trigger":{"type":"comment.keyword","accountId":"{{accountId}}","profileId":"{{profileId}}"}
         }
         """;

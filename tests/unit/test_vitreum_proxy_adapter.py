@@ -177,7 +177,7 @@ def test_flame_route_uses_residential_connect_timeout() -> None:
 def test_flame_route_uses_runtime_bundle_override(monkeypatch, tmp_path: Path) -> None:
     runtime_bundle = tmp_path / "runtime-route.enc"
     explicit_bundle = tmp_path / "explicit-route.enc"
-    monkeypatch.setenv("VITREUM_ADVANCED_ROUTE_BUNDLE", str(runtime_bundle))
+    monkeypatch.setenv("VITREUM_BROWSER_ROUTE_BUNDLE", str(runtime_bundle))
 
     assert FlameRouteAdapter().bundle == runtime_bundle
     assert FlameRouteAdapter(bundle=explicit_bundle).bundle == explicit_bundle

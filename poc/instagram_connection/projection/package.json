@@ -1,5 +1,5 @@
 {
-  "name": "vitreum-advanced-projection-runtime",
+  "name": "vitreum-browser-projection-runtime",
   "private": true,
   "version": "0.1.0",
   "type": "module",

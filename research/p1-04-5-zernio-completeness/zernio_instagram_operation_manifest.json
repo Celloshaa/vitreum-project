@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "openapi": {
     "url": "https://zernio.com/openapi-v2.json",
-    "apiVersion": "2.20261216.172224",
+    "apiVersion": "2.20261218.142239",
     "server": "https://api.zernio.com/v2",
-    "sha256": "0241a3d9bb0fa91576295560b6efb56675c3c9843c9d9be92fb30bde2794d6be",
-    "retrievedAtUtc": "2026-12-16T17:31:39Z",
-    "operationCount": 1292,
-    "pathCount": 921
+    "sha256": "5ab3a903f23897840ca57977a959efa6f12959b6a97150d537dd77cf23c0c2df",
+    "retrievedAtUtc": "2026-12-18T14:57:07Z",
+    "operationCount": 1295,
+    "pathCount": 923
   },
   "scope": "Instagram Social operating plane only. Paid Ads, Commerce, Tracking and other provider domains are explicitly classified/excluded rather than silently treated as Instagram Social capabilities.",
   "classificationPolicy": {
@@ -2527,6 +2527,16 @@
       ],
       "summary": "List up to 50 Instagram posts of a creator, with whether each can run as a Partnership Ad, or find one post by its URL, live from Meta",
       "exclusionReason": "Paid Ads/add-on domain is outside the P1-04.5 Social Instagram operating-plane scope; provider fact is retained for capability evidence only."
+    },
+    {
+      "operationId": "listCreatorCampaignSubmissionAds",
+      "method": "GET",
+      "path": "/creator-campaigns/{campaignId}/submission-ads",
+      "tags": [
+        "Creators"
+      ],
+      "summary": "List the ads that run the posts of a campaign, each with its submission, last added to Zernio first",
+      "exclusionReason": "Owner-deferred on 2026-12-14: this capability belongs to the creator-campaign/extra creator-account surface rather than the connected Instagram social account alone."
     }
   ]
 }

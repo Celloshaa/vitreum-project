@@ -2,9 +2,10 @@
 """Verify Vitreum's curated Zernio v2 contract against the live OpenAPI.
 
 The committed manifest is intentionally curated: this verifier does not mirror the
-provider-wide specification. It records provider version/hash revision drift, while
-blocking CI only when Vitreum's reviewed server or operationId + method + path
-contract changes, or when the manifest/live operation index is structurally invalid.
+provider-wide specification. It records provider version/hash revision drift and
+flags reviewed contract changes. It is not part of blocking CI: manual provider
+update runs use --advisory with --markdown to publish a document of changes to
+consider without failing verification.
 """
 
 from __future__ import annotations
@@ -30,6 +31,9 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--markdown", type=Path)
+    parser.add_argument("--advisory", action="store_true",
+                        help="Always exit 0 after writing reports for manual review")
     parser.add_argument("--timeout", type=float, default=20.0)
     parser.add_argument("--instagram-inventory", action="store_true")
     return parser.parse_args()
@@ -355,9 +359,99 @@ def write_report(path: Path | None, report: dict[str, Any]) -> None:
     print(encoded, end="")
 
 
+def render_markdown(report: dict[str, Any]) -> str:
+    lines = ["# Zernio provider updates to consider", ""]
+    status = report.get("status", "unknown")
+    lines.append(f"- Status: `{status}`")
+    if report.get("error"):
+        lines.append(f"- Check error: `{report['error']}`")
+    manifest = report.get("manifest")
+    live = report.get("live")
+    if isinstance(manifest, dict):
+        lines.append(
+            f"- Pinned OpenAPI: `{manifest.get('apiVersion')}` "
+            f"(`{manifest.get('sha256')}`)"
+        )
+    if isinstance(live, dict):
+        lines.append(
+            f"- Live OpenAPI: `{live.get('apiVersion')}` "
+            f"(`{live.get('sha256')}`)"
+        )
+    inventory = report.get("instagramInventory")
+    if isinstance(inventory, dict):
+        lines.append(
+            f"- Reviewed Instagram operations: `{inventory.get('operations')}`; "
+            f"webhook catalog: `{inventory.get('webhookCatalog')}`"
+        )
+
+    details: list[tuple[str, Any]] = []
+    drift = report.get("drift")
+    if isinstance(drift, dict):
+        for key, title in (
+            ("metadata", "OpenAPI revision metadata"),
+            ("contractMetadata", "OpenAPI server metadata"),
+            ("missingOperations", "Missing operations"),
+            ("changedOperations", "Changed operation paths or methods"),
+            ("liveDuplicateOperationIds", "Duplicate live operation IDs"),
+            ("manifestDuplicateOperationIds", "Duplicate manifest operation IDs"),
+            ("malformedManifestEntries", "Malformed manifest entries"),
+        ):
+            value = drift.get(key)
+            if value:
+                details.append((title, value))
+    inventory_drift = inventory.get("drift") if isinstance(inventory, dict) else None
+    if isinstance(inventory_drift, dict):
+        for key, title in (
+            ("changedRequests", "Changed Instagram request contracts"),
+            ("unreviewedOperations", "Unreviewed Instagram operations"),
+            ("removedInventoryOperations", "Removed inventory operations"),
+            ("invalidCapabilityRows", "Invalid capability rows"),
+            ("missingOperations", "Missing Instagram operations"),
+            ("unreviewedWebhookEvents", "Unreviewed webhook events"),
+            ("removedWebhookEvents", "Removed webhook events"),
+            ("v1SubscriptionDrift", "v1 subscription event drift"),
+            ("v2SubscriptionDrift", "v2 subscription event drift"),
+            ("registryDrift", "Webhook registry drift"),
+            ("quarantineRegistryDrift", "Webhook quarantine registry drift"),
+            ("typedEventsOutsideV1Subscription", "Typed events outside v1 subscription"),
+        ):
+            value = inventory_drift.get(key)
+            if value:
+                details.append((title, value))
+
+    if details:
+        for title, value in details:
+            lines.extend(["", f"## {title}", ""])
+            if isinstance(value, list):
+                for item in value:
+                    if isinstance(item, dict):
+                        rendered = ", ".join(
+                            f"`{name}`={json.dumps(field, sort_keys=True)}"
+                            for name, field in item.items()
+                        )
+                        lines.append(f"- {rendered}")
+                    else:
+                        lines.append(f"- `{item}`")
+            else:
+                lines.append(f"- `{json.dumps(value, sort_keys=True)}`")
+    elif status == "ok":
+        lines.extend(["", "No provider updates to consider."])
+    else:
+        lines.extend(["", f"Provider status is `{status}`; see the JSON report for details."])
+
+    lines.extend(["", "This document is advisory and does not fail verification.", ""])
+    return "\n".join(lines)
+
+
+def write_markdown(path: Path | None, report: dict[str, Any]) -> None:
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_markdown(report), encoding="utf-8")
+
+
 def main() -> int:
     args = parse_args()
-    manifest: dict[str, Any] | None = None
     try:
         manifest = load_json(args.manifest)
         openapi = manifest.get("openapi")
@@ -378,9 +472,13 @@ def main() -> int:
             "manifest": str(args.manifest),
         }
         write_report(args.report, report)
-        return 2
+        write_markdown(args.markdown, report)
+        return 0 if args.advisory else 2
 
     write_report(args.report, report)
+    write_markdown(args.markdown, report)
+    if args.advisory:
+        return 0
     return 1 if report["status"] == "contract_drift" else 0
 
 

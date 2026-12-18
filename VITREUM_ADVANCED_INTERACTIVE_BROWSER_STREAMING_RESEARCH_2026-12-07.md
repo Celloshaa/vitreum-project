@@ -1,8 +1,10 @@
-# Vitreum Advanced Interactive Browser Streaming Research — 2026-12-07
+# Vitreum Browser Research (historical “Advanced Interaction” label) — 2026-12-07
 
 Status: **research complete / implementation decision recommended**
 
-Scope: customer-facing Advanced Interaction second-login/recovery viewer only. This memo does **not** change the durable customer-profile model, the one-active-runtime-slot rule, the official Instagram connection model, or the prohibition on storing Instagram passwords/OTP/challenge content.
+Historical note: the retired “Advanced Interaction” label referred only to the Instagram Coaching login/activation surface now called Vitreum Browser. It was never a second coaching product, a second Growth Coach workflow, or another coaching feature.
+
+Scope: customer-facing Instagram Coaching login/recovery viewer only. This memo does **not** change the durable customer-profile model, the one-active-runtime-slot rule, the official Instagram connection model, or the prohibition on storing Instagram passwords/OTP/challenge content.
 
 ## 1. Executive decision
 

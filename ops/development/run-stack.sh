@@ -35,6 +35,7 @@ PG_MAX_CONNECTIONS="${VITREUM_PG_MAX_CONNECTIONS:-30}"
 PG_WORK_MEM="${VITREUM_PG_WORK_MEM:-2MB}"
 PG_MAINTENANCE_WORK_MEM="${VITREUM_PG_MAINTENANCE_WORK_MEM:-32MB}"
 BACKEND_POOL_MAX="${VITREUM_BACKEND_DB_POOL_MAX:-20}"
+MIN_FREE_DISK_MB="${VITREUM_MIN_FREE_DISK_MB:-1024}"
 
 if [[ -n "$PROFILE_ARTIFACTS_MOUNT" ]]; then
   if ! mountpoint -q "$PROFILE_ARTIFACTS_MOUNT" ||
@@ -46,8 +47,17 @@ if [[ -n "$PROFILE_ARTIFACTS_MOUNT" ]]; then
   fi
 fi
 test -r "$PROFILE_KEY_FILE" || { echo "browser profile key reference is unreadable" >&2; exit 66; }
+[[ "$MIN_FREE_DISK_MB" =~ ^[0-9]+$ ]] || {
+  echo "invalid VITREUM_MIN_FREE_DISK_MB: $MIN_FREE_DISK_MB" >&2
+  exit 66
+}
 mkdir -p "$STATE_ROOT" "$PGSOCKET" "$LOG_DIR" "$SECRETS_DIR" "$PROFILES_ROOT" "$PROFILE_ARTIFACTS_ROOT"
 chmod 700 "$PGSOCKET"
+available_disk_mb="$(df -Pm "$STATE_ROOT" | awk 'NR == 2 {print $4}')"
+[[ -n "$available_disk_mb" && "$available_disk_mb" -ge "$MIN_FREE_DISK_MB" ]] || {
+  echo "insufficient free disk for Development state root: ${available_disk_mb:-unknown} MiB available, ${MIN_FREE_DISK_MB} MiB required" >&2
+  exit 75
+}
 exec 9>"$STATE_ROOT/runtime.lock"
 if ! flock -n 9; then
   echo "development runtime already active" >&2
@@ -55,10 +65,10 @@ if ! flock -n 9; then
 fi
 rm -f "$READY_FILE"
 
-for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$WORKERS_AI_TOKEN_FILE"   "$WORKERS_AI_CONFIG_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
+for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/vitreum_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$WORKERS_AI_TOKEN_FILE"   "$WORKERS_AI_CONFIG_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
   test -e "$required" || { echo "missing runtime dependency: $required" >&2; exit 66; }
 done
-for required in "$NODE_BIN" "$NODE_LIBRARY_ROOT/libatomic.so.1" "$PROJECTION_SERVER" "$PROJECTION_ASSET_ROOT/viewer.js" "$PROJECTION_ASSET_ROOT/viewer.css"; do
+for required in "$NODE_BIN" "$NODE_LIBRARY_ROOT/libatomic.so.1" "$PROJECTION_SERVER" "$PROJECTION_ASSET_ROOT/viewer.js" "$PROJECTION_ASSET_ROOT/viewer.css" "$PROJECTION_ASSET_ROOT/media-worker.js" "$PROJECTION_ASSET_ROOT/audio-worklet.js"; do
   test -e "$required" || { echo "missing projection runtime dependency: $required" >&2; exit 66; }
 done
 for required in "$PGROOT/usr/lib/postgresql/15/lib/vector.so" "$PGROOT/usr/share/postgresql/15/extension/vector.control"; do
@@ -125,6 +135,7 @@ cleanup() {
   terminate_group "${bridge_pid:-}" 70
   stop_postgres "${postgres_pid:-}"
   rm -f "$READY_FILE"
+  [[ -n "${READY_TMP:-}" ]] && rm -f "$READY_TMP"
   exit "$status"
 }
 trap cleanup EXIT INT TERM
@@ -199,9 +210,9 @@ export VITREUM_BROWSER_BRIDGE_HOST=127.0.0.1
 export VITREUM_BROWSER_BRIDGE_PORT=1811
 export VITREUM_BROWSER_PROFILES_ROOT="$PROFILES_ROOT"
 export VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT="$PROFILE_ARTIFACTS_ROOT"
-export VITREUM_ADVANCED_ROUTE_ID=flame_trial_premium
-export VITREUM_ADVANCED_ROUTE_BUNDLE="$ROUTE_BUNDLE_FILE"
-export VITREUM_ADVANCED_ROUTE_PORT=1807
+export VITREUM_BROWSER_ROUTE_ID=flame_trial_premium
+export VITREUM_BROWSER_ROUTE_BUNDLE="$ROUTE_BUNDLE_FILE"
+export VITREUM_BROWSER_ROUTE_PORT=0
 export PYTHONPATH="$RELEASE_ROOT/runtime/src:$RELEASE_ROOT/runtime/poc/instagram_connection:$RELEASE_ROOT/runtime/poc/zernio_connection"
 export PYTHONUNBUFFERED=1
 
@@ -210,6 +221,7 @@ export VITREUM_PROJECTION_PORT=1812
 export VITREUM_PROJECTION_ASSET_ROOT="$PROJECTION_ASSET_ROOT"
 export VITREUM_PUBLIC_ORIGIN=https://vitreum-dev.7x0.ir
 export VITREUM_PROJECTION_BASE_URL=http://127.0.0.1:1812
+export VITREUM_BROWSER_BRIDGE_BASE_URL=http://127.0.0.1:1811
 
 setsid "$NODE_BIN" "$PROJECTION_SERVER" >"$LOG_DIR/projection.log" 2>&1 &
 projection_pid=$!
@@ -223,7 +235,7 @@ for _ in {1..60}; do
 done
 curl --fail --silent --max-time 2 http://127.0.0.1:1812/health >/dev/null
 
-setsid "$PYTHON_BIN" "$RELEASE_ROOT/runtime/poc/instagram_connection/advanced_browser_bridge.py"   >"$LOG_DIR/browser-bridge.log" 2>&1 &
+setsid "$PYTHON_BIN" "$RELEASE_ROOT/runtime/poc/instagram_connection/vitreum_browser_bridge.py"   >"$LOG_DIR/browser-bridge.log" 2>&1 &
 bridge_pid=$!
 
 for _ in {1..60}; do
@@ -308,7 +320,6 @@ export ZERNIO_WEBHOOK_SECRET
 ZERNIO_WEBHOOK_SECRET="$(cat "$SECRETS_DIR/zernio-webhook.secret")"
 export VITREUM_SOCIAL_RECOVERY_SECRET
 VITREUM_SOCIAL_RECOVERY_SECRET="$(cat "$SECRETS_DIR/social-recovery.secret")"
-export VITREUM_BROWSER_BRIDGE_BASE_URL=http://127.0.0.1:1811
 export ASPNETCORE_URLS=http://127.0.0.1:5055
 export ASPNETCORE_ENVIRONMENT=Development
 export DOTNET_ENVIRONMENT=Development
@@ -343,11 +354,15 @@ done
 curl -k --fail --silent --max-time 2 -H 'Host: vitreum-dev.7x0.ir' https://127.0.0.1:8790/health/ready >/dev/null
 curl -k --fail --silent --max-time 2 -H 'Host: vitreum-dev.7x0.ir' https://127.0.0.1:8790/ >/dev/null
 
-cp "$RELEASE_ROOT/manifest.json" "$READY_FILE"
+READY_TMP="$STATE_ROOT/.ready.json.$$"
+cp "$RELEASE_ROOT/manifest.json" "$READY_TMP"
+mv -f "$READY_TMP" "$READY_FILE"
+READY_TMP=""
 if ! python3 "$RELEASE_ROOT/deployment/prune-builds.py" "$STATE_ROOT"; then
   echo "Build cleanup failed; the ready runtime remains running" >&2
 fi
-echo "Vitreum Development runtime ready on origin port 8790"
+available_disk_mb="$(df -Pm "$STATE_ROOT" | awk 'NR == 2 {print $4}')"
+echo "Vitreum Development runtime ready on origin port 8790 (${available_disk_mb:-unknown} MiB free)"
 
 set +e
 wait -n "$projection_pid" "$bridge_pid" "$backend_pid" "$caddy_pid"
