@@ -80,6 +80,7 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
             "reauth_required",
             true,
             true,
+            expectedUsername,
             "/vitreum-browser-projection/test");
         StartEntered?.TrySetResult(true);
         if (StartGate is { } gate)
@@ -353,6 +354,7 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
             "reauth_required",
             true,
             true,
+            "vitreum_expected",
             "/vitreum-browser-projection/recovered");
         var lease = new VitreumBrowserProjectionLease();
         var first = CreateController(firstSession, lease);
