@@ -378,7 +378,57 @@ class CdpViewerNavigationTests(unittest.TestCase):
         self.assertTrue(viewer.connection.closed)
 
 
+DEFAULT_PRESENCE_EPOCH = "0123456789abcdef0123456789abcdef"
+
+
 class VitreumBrowserBridgeTests(unittest.TestCase):
+    def viewer_state(
+        self,
+        manager: VitreumBrowserViewerManager,
+        profile_id: str,
+        viewer_count: int,
+        revision: int,
+        *,
+        epoch: str = DEFAULT_PRESENCE_EPOCH,
+        projection_path: str | None = None,
+    ) -> dict[str, object]:
+        if projection_path is None:
+            active = manager._sessions.get(profile_id)
+            projection_path = (
+                active.projection_path
+                if active is not None
+                else f"/vitreum-browser-projection/{'x' * 43}"
+            )
+        return manager.set_viewer_state(
+            profile_id,
+            viewer_count,
+            revision=revision,
+            epoch=epoch,
+            projection_path=projection_path,
+        )
+
+    def assert_viewer_state(
+        self,
+        result: dict[str, object],
+        *,
+        count: int,
+        active: bool,
+        timer: bool,
+        revision: int,
+        epoch: str = DEFAULT_PRESENCE_EPOCH,
+    ) -> None:
+        self.assertEqual(
+            {
+                "applied": True,
+                "active": active,
+                "viewerCount": count,
+                "timerActive": timer,
+                "revision": revision,
+                "epoch": epoch,
+            },
+            result,
+        )
+
     def manager(
         self,
         cdp: FakeCdp,
@@ -874,30 +924,26 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         manager.status("tenant-a", "platform-expected")
         self.assertIs(manager._sessions["tenant-a"].grace_timer, timer)
 
-        two_viewers = manager.set_viewer_count("tenant-a", 2)
-        self.assertEqual({"viewerCount": 2, "timerActive": False}, two_viewers)
+        two_viewers = self.viewer_state(manager, "tenant-a", 2, 1)
+        self.assert_viewer_state(two_viewers, count=2, active=True, timer=False, revision=1)
         self.assertIsNone(manager._sessions["tenant-a"].grace_timer)
 
-        one_viewer = manager.set_viewer_count("tenant-a", 1)
-        self.assertEqual({"viewerCount": 1, "timerActive": False}, one_viewer)
+        one_viewer = self.viewer_state(manager, "tenant-a", 1, 2)
+        self.assert_viewer_state(one_viewer, count=1, active=True, timer=False, revision=2)
         self.assertIsNone(manager._sessions["tenant-a"].grace_timer)
 
-        no_viewers = manager.set_viewer_count("tenant-a", 0)
-        self.assertEqual({"viewerCount": 0, "timerActive": True}, no_viewers)
+        no_viewers = self.viewer_state(manager, "tenant-a", 0, 3)
+        self.assert_viewer_state(no_viewers, count=0, active=True, timer=True, revision=3)
         restarted_timer = manager._sessions["tenant-a"].grace_timer
         self.assertIsNotNone(restarted_timer)
         self.assertIsNot(restarted_timer, timer)
 
-        self.assertEqual(
-            {"viewerCount": 0, "timerActive": True},
-            manager.set_viewer_count("tenant-a", 0),
-        )
+        duplicate = self.viewer_state(manager, "tenant-a", 0, 3)
+        self.assert_viewer_state(duplicate, count=0, active=True, timer=True, revision=3)
         self.assertIs(manager._sessions["tenant-a"].grace_timer, restarted_timer)
 
-        self.assertEqual(
-            {"viewerCount": 3, "timerActive": False},
-            manager.set_viewer_count("tenant-a", 3),
-        )
+        three_viewers = self.viewer_state(manager, "tenant-a", 3, 4)
+        self.assert_viewer_state(three_viewers, count=3, active=True, timer=False, revision=4)
         self.assertIsNone(manager._sessions["tenant-a"].grace_timer)
         self.assertEqual(1, len(projection.start_calls))
         self.assertEqual(1, len(runtime.session.activations))
@@ -926,10 +972,8 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         status = manager.status("tenant-a", "platform-expected")
         self.assertEqual("closed", status["state"])
         self.assertFalse(status["viewerActive"])
-        self.assertEqual(
-            {"viewerCount": 1, "timerActive": False},
-            manager.set_viewer_count("tenant-a", 1),
-        )
+        inactive = self.viewer_state(manager, "tenant-a", 1, 1)
+        self.assert_viewer_state(inactive, count=1, active=False, timer=False, revision=1)
 
     def test_viewer_count_keeps_session_alive_and_last_disconnect_restarts_grace(self) -> None:
         cdp = FakeCdp(login_form=True)
@@ -942,24 +986,23 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             viewport_height=844,
         )
 
-        manager.set_viewer_count("tenant-a", 1)
+        self.viewer_state(manager, "tenant-a", 1, 1)
         time.sleep(0.14)
         self.assertIsNotNone(manager._sessions.get("tenant-a"))
         self.assertEqual(0, runtime.stop_calls)
         self.assertEqual(0, projection.stop_calls)
 
-        manager.set_viewer_count("tenant-a", 2)
-        manager.set_viewer_count("tenant-a", 1)
+        self.viewer_state(manager, "tenant-a", 2, 2)
+        self.viewer_state(manager, "tenant-a", 1, 3)
         self.assertIsNone(manager._sessions["tenant-a"].grace_timer)
 
-        manager.set_viewer_count("tenant-a", 0)
-        time.sleep(0.02)
-        manager.set_viewer_count("tenant-a", 1)
+        self.viewer_state(manager, "tenant-a", 0, 4)
+        self.viewer_state(manager, "tenant-a", 1, 5)
         time.sleep(0.14)
         self.assertIsNotNone(manager._sessions.get("tenant-a"))
         self.assertEqual(0, runtime.stop_calls)
 
-        manager.set_viewer_count("tenant-a", 0)
+        self.viewer_state(manager, "tenant-a", 0, 6)
         deadline = time.monotonic() + 2.0
         while time.monotonic() < deadline and manager._sessions.get("tenant-a") is not None:
             time.sleep(0.01)
@@ -979,14 +1022,14 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         )
         self.assertEqual("challenge_required", started["state"])
 
-        manager.set_viewer_count("tenant-a", 1)
+        self.viewer_state(manager, "tenant-a", 1, 1)
         time.sleep(0.12)
         self.assertIsNotNone(manager._sessions.get("tenant-a"))
         self.assertEqual(0, runtime.stop_calls)
         self.assertEqual(0, projection.stop_calls)
         self.assertEqual(started["projectionPath"], manager._sessions["tenant-a"].projection_path)
 
-        manager.set_viewer_count("tenant-a", 0)
+        self.viewer_state(manager, "tenant-a", 0, 2)
         deadline = time.monotonic() + 2.0
         while time.monotonic() < deadline and manager._sessions.get("tenant-a") is not None:
             time.sleep(0.01)
@@ -1036,18 +1079,115 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(2, runtime.stop_calls)
         self.assertEqual(2, projection.stop_calls)
 
-    def test_viewer_count_rejects_invalid_values_without_touching_viewer(self) -> None:
+    def test_viewer_state_rejects_stale_epoch_revision_projection_and_conflicts(self) -> None:
         cdp = FakeCdp(login_form=True)
         manager, runtime, _route, projection = self.manager(cdp)
-        manager.start("tenant-a", "expected_account", "platform-expected", viewport_width=390, viewport_height=844)
+        started = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+        projection_path = str(started["projectionPath"])
+        other_epoch = "fedcba9876543210fedcba9876543210"
+        current = self.viewer_state(manager, "tenant-a", 1, 2, projection_path=projection_path)
+        self.assert_viewer_state(current, count=1, active=True, timer=False, revision=2)
+
+        with self.assertRaises(ViewerError) as raised:
+            self.viewer_state(manager, "tenant-a", 0, 1, projection_path=projection_path)
+        self.assertEqual(("stale_viewer_state", 409), (raised.exception.code, raised.exception.status))
+
+        with self.assertRaises(ViewerError) as raised:
+            self.viewer_state(manager, "tenant-a", 0, 2, projection_path=projection_path)
+        self.assertEqual(("conflicting_viewer_state", 409), (raised.exception.code, raised.exception.status))
+
+        with self.assertRaises(ViewerError) as raised:
+            self.viewer_state(manager, "tenant-a", 2, 3, epoch=other_epoch, projection_path=projection_path)
+        self.assertEqual(("stale_viewer_state", 409), (raised.exception.code, raised.exception.status))
+
+        with self.assertRaises(ViewerError) as raised:
+            self.viewer_state(
+                manager,
+                "tenant-a",
+                2,
+                3,
+                projection_path=f"/vitreum-browser-projection/{'y' * 43}",
+            )
+        self.assertEqual(("stale_projection_state", 409), (raised.exception.code, raised.exception.status))
+
+        active = manager._sessions["tenant-a"]
+        self.assertEqual(1, active.viewer_count)
+        self.assertEqual(2, active.presence_revision)
+        self.assertIsNone(active.grace_timer)
+        self.assertEqual(0, runtime.stop_calls)
+        self.assertEqual(0, projection.stop_calls)
+        manager.shutdown()
+
+    def test_viewer_state_rejects_invalid_fields_without_touching_viewer(self) -> None:
+        cdp = FakeCdp(login_form=True)
+        manager, runtime, _route, projection = self.manager(cdp)
+        started = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            viewport_width=390,
+            viewport_height=844,
+        )
+        projection_path = str(started["projectionPath"])
 
         for invalid in (-1, True, False, "1", None, 1.5):
             with self.assertRaises(ViewerError) as raised:
-                manager.set_viewer_count("tenant-a", invalid)  # type: ignore[arg-type]
+                manager.set_viewer_state(
+                    "tenant-a",
+                    invalid,  # type: ignore[arg-type]
+                    revision=1,
+                    epoch=DEFAULT_PRESENCE_EPOCH,
+                    projection_path=projection_path,
+                )
+            self.assertEqual("viewer_state_invalid", raised.exception.code)
+            self.assertEqual(400, raised.exception.status)
+        for invalid_revision in (0, -1, True, False, "1", None, 1.5):
+            with self.assertRaises(ViewerError) as raised:
+                manager.set_viewer_state(
+                    "tenant-a",
+                    0,
+                    revision=invalid_revision,  # type: ignore[arg-type]
+                    epoch=DEFAULT_PRESENCE_EPOCH,
+                    projection_path=projection_path,
+                )
+            self.assertEqual("viewer_state_invalid", raised.exception.code)
+            self.assertEqual(400, raised.exception.status)
+        for invalid_epoch in ("", "short", "g" * 32, "0" * 12, None, 123):
+            with self.assertRaises(ViewerError) as raised:
+                manager.set_viewer_state(
+                    "tenant-a",
+                    0,
+                    revision=1,
+                    epoch=invalid_epoch,  # type: ignore[arg-type]
+                    projection_path=projection_path,
+                )
+            self.assertEqual("viewer_state_invalid", raised.exception.code)
+            self.assertEqual(400, raised.exception.status)
+        for invalid_path in ("", "/elsewhere", "/vitreum-browser-projection/" + "a" * 300, None):
+            with self.assertRaises(ViewerError) as raised:
+                manager.set_viewer_state(
+                    "tenant-a",
+                    0,
+                    revision=1,
+                    epoch=DEFAULT_PRESENCE_EPOCH,
+                    projection_path=invalid_path,  # type: ignore[arg-type]
+                )
             self.assertEqual("viewer_state_invalid", raised.exception.code)
             self.assertEqual(400, raised.exception.status)
         with self.assertRaises(ViewerError) as raised:
-            manager.set_viewer_count("", 0)
+            manager.set_viewer_state(
+                "",
+                0,
+                revision=1,
+                epoch=DEFAULT_PRESENCE_EPOCH,
+                projection_path=projection_path,
+            )
         self.assertEqual("viewer_state_invalid", raised.exception.code)
 
         self.assertEqual(0, runtime.stop_calls)

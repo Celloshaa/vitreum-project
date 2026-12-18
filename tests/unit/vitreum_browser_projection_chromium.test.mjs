@@ -102,7 +102,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         <div id="nested" style="height:140px;overflow-y:auto;border:1px solid">
           <div style="height:800px">Nested scrolling</div>
         </div>
-        <div id="wide-panel" style="min-width:560px;border:1px solid">Desktop-width login content</div>
+        <div id="responsive-panel" style="width:100%;max-width:100%;border:1px solid;box-sizing:border-box">Responsive login content</div>
         <div id="page-scroll-target" style="height:60px;border:1px solid">Page scrolling target</div>
         <div style="height:1000px">Page scrolling tail</div>`);
       return;
@@ -203,18 +203,36 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const origin = `http://127.0.0.1:${port}`;
   const profileId = "tenant-projection-test";
   const viewerStates = [];
+  let viewerStateFailuresRemaining = 1;
   const bridgePort = await listen(t, async (request, response) => {
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
-    viewerStates.push({
+    const entry = {
       method: request.method,
       url: request.url,
       secret: request.headers["x-vitreum-browser-bridge-secret"],
       body,
-    });
+      status: 0,
+    };
+    viewerStates.push(entry);
+    if (viewerStateFailuresRemaining > 0) {
+      viewerStateFailuresRemaining -= 1;
+      entry.status = 503;
+      response.writeHead(503, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ detail: { code: "fixture_unavailable" } }));
+      return;
+    }
+    entry.status = 200;
     response.writeHead(200, { "Content-Type": "application/json" });
-    response.end(JSON.stringify({ ok: true }));
+    response.end(JSON.stringify({
+      applied: true,
+      active: true,
+      viewerCount: body.viewerCount,
+      timerActive: body.viewerCount === 0,
+      revision: body.revision,
+      epoch: body.epoch,
+    }));
   });
   const bridgeBaseUrl = `http://127.0.0.1:${bridgePort}`;
   const relayLogs = [];
@@ -263,38 +281,13 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   context.setDefaultTimeout(10000);
   const installViewerProbe = () => {
     window.__vitreumProjectionMessages = [];
-    window.__vitreumReadySnapshots = [];
-    window.__vitreumWindowEvents = [];
-    const eventSummary = event => ({
-      name: event.type,
-      at: Date.now(),
-      visibility: document.visibilityState,
-      target: `${event.target?.tagName ?? ""}#${event.target?.id ?? ""}.${String(event.target?.className ?? "")}`,
-      x: event.clientX,
-      y: event.clientY,
-      prevented: event.defaultPrevented,
-    });
-    for (const name of ["focus", "blur", "pointerdown", "keydown", "pageshow"]) {
-      window.addEventListener(name, event => window.__vitreumWindowEvents.push(eventSummary(event)), true);
-    }
-    window.addEventListener("mousedown", event => {
-      queueMicrotask(() => window.__vitreumWindowEvents.push(eventSummary(event)));
-    });
-    document.addEventListener("visibilitychange", () => window.__vitreumWindowEvents.push(eventSummary({
-      type: `visibility:${document.visibilityState}`,
-    })));
     window.addEventListener("message", event => {
-      if (event.data?.source === "vitreum-projection") {
-        window.__vitreumProjectionMessages.push({ type: event.data.type, origin: event.origin });
-        if (event.data.type === "ready") {
-          const frame = document.querySelector("#projection iframe");
-          const rect = frame?.getBoundingClientRect();
-          window.__vitreumReadySnapshots.push({
-            hasSourceHeading: Boolean(frame?.contentDocument?.body?.innerText.includes("Source website")),
-            framePainted: Boolean(rect && rect.width > 0 && rect.height > 0),
-            hiddenSurface: Boolean(document.querySelector(".floe-projection[aria-hidden]")),
-          });
-        }
+      if (
+        event.origin === window.location.origin &&
+        event.data?.source === "vitreum-projection" &&
+        typeof event.data.type === "string"
+      ) {
+        window.__vitreumProjectionMessages.push(event.data.type);
       }
     });
   };
@@ -306,59 +299,25 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   let plaintextBeforeReveal = false;
   let plaintextAfterReveal = false;
   let plaintextAfterHide = false;
-  let receivedDOM = false;
   const resourceStatuses = [];
   const activeControllers = new Set();
-  const viewerActions = [];
-  const viewerAcks = [];
-  const viewerControlRequests = [];
-  const viewerControlLog = [];
-  const viewerSnapshots = [];
   viewer.on("response", response => {
     if (response.url().includes(`${projectionPath}/resource/`)) resourceStatuses.push(response.status());
   });
   viewer.on("websocket", socket => {
-    socket.on("framesent", ({ payload }) => {
-      if (typeof payload !== "string") return;
-      const message = JSON.parse(payload);
-      if (message.type === "vitreum_control_request") {
-        viewerControlRequests.push(Date.now());
-        if (viewerControlRequests.length > 12) viewerControlRequests.shift();
-      }
-      if (message.type === "command") {
-        viewerActions.push({
-          id: message.id,
-          kind: message.action?.kind,
-          phase: message.action?.phase,
-          tab: message.tab,
-          epoch: message.epoch,
-          point: message.action?.point,
-        });
-        if (viewerActions.length > 12) viewerActions.shift();
-      }
-    });
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
-      receivedDOM ||= payload.includes("Source website");
       if (payload.includes(probeValue)) {
         if (passwordPhase === "reveal") plaintextAfterReveal = true;
         else if (passwordPhase === "hidden") plaintextAfterHide = true;
         else plaintextBeforeReveal = true;
       }
-      const message = JSON.parse(payload);
-      if (message.type === "snapshot") {
-        viewerSnapshots.push(Date.now());
-        if (viewerSnapshots.length > 12) viewerSnapshots.shift();
-      }
-      if (message.type === "ack") {
-        viewerAcks.push(message);
-        if (viewerAcks.length > 12) viewerAcks.shift();
-      }
-      if (message.type === "control") {
-        viewerControlLog.push({ active: message.active, at: Date.now() });
-        if (viewerControlLog.length > 12) viewerControlLog.shift();
-        if (message.active) activeControllers.add(message.target);
-        else activeControllers.delete(message.target);
+      if (payload.includes('"type":"control"')) {
+        const message = JSON.parse(payload);
+        if (message.type === "control") {
+          if (message.active) activeControllers.add(message.target);
+          else activeControllers.delete(message.target);
+        }
       }
     });
   });
@@ -372,48 +331,50 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await viewer.locator("#projection canvas").count(), 0);
   const dom = viewer.frameLocator("#projection iframe").first();
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
-  assert.equal(receivedDOM, true);
-  const readyMessage = await eventually(async () => {
+  const readyMessages = await eventually(async () => {
     const messages = await viewer.evaluate(() => window.__vitreumProjectionMessages ?? []);
-    return messages.find(message => message.type === "ready");
+    return messages.at(-1) === "ready" ? messages : undefined;
   }, "Projection viewer did not report readiness after presenting the source page");
-  assert.deepEqual(readyMessage, { type: "ready", origin });
-  const readySnapshots = await viewer.evaluate(() => window.__vitreumReadySnapshots);
-  assert.equal(readySnapshots.length > 0, true);
-  assert.deepEqual(readySnapshots[0], {
-    hasSourceHeading: true,
-    framePainted: true,
-    hiddenSurface: false,
-  });
+  assert.equal(readyMessages[0], "loading");
+  assert.equal(readyMessages.at(-1), "ready");
 
-  async function stableBoundingBox(page, locator, label) {
-    return eventually(async () => {
-      const first = await locator.boundingBox({ timeout: 500 });
-      if (!first) return undefined;
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const second = await locator.boundingBox({ timeout: 500 });
-      if (!second) return undefined;
-      const stable = Math.abs(second.x - first.x) < 0.5 && Math.abs(second.y - first.y) < 0.5 &&
-        Math.abs(second.width - first.width) < 0.5 && Math.abs(second.height - first.height) < 0.5;
-      return stable ? second : undefined;
-    }, label, 30);
+  async function projectedPoint(page, locator, label = "projected target") {
+    await locator.waitFor({ state: "visible", timeout: 8000 });
+    const box = await locator.boundingBox();
+    assert.ok(box && box.width > 0 && box.height > 0, `${label} has no visible bounding box`);
+    const viewport = page.viewportSize();
+    assert.ok(viewport, `${label} requires a sized viewer viewport`);
+    const point = {
+      x: box.x + box.width / 2,
+      y: box.y + Math.min(box.height / 2, 24),
+    };
+    assert.ok(
+      point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height,
+      `${label} is outside the viewer viewport bounds`,
+    );
+    const hit = await page.evaluate(({ x, y }) => {
+      const element = document.elementFromPoint(x, y);
+      return Boolean(element?.closest?.(".floe-input-surface"));
+    }, point);
+    assert.equal(hit, true, `${label} hit target is not the native projection input surface`);
+    return point;
   }
 
-  async function clickOn(page, locator) {
-    const box = await stableBoundingBox(page, locator, `Projected target did not settle: ${locator}`);
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  async function clickOn(page, locator, label = "projected target") {
+    const point = await projectedPoint(page, locator, label);
+    await page.mouse.click(point.x, point.y);
   }
 
   async function click(locator) {
     await clickOn(viewer, locator);
   }
 
-  async function waitForFittedLayout() {
-    const layout = await eventually(async () => {
+  async function waitForResponsiveLayout() {
+    await eventually(async () => {
       const viewport = await sourceLayout();
-      return viewport?.width > 390 ? viewport : undefined;
-    }, "Wide desktop content did not expand the fitted source viewport", 60);
-    assert.ok(layout.height > 600, "Fitted viewport height must scale with the expanded width");
+      const size = viewer.viewportSize();
+      return viewport?.width === size.width && viewport.height === size.height ? viewport : undefined;
+    }, "Source viewport did not follow native responsive sizing", 60);
     await eventually(async () => {
       const replay = await dom.locator("html").evaluate(root => ({
         scrollWidth: root.scrollWidth,
@@ -424,18 +385,17 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         clientWidth: document.documentElement.clientWidth,
       }));
       return replay.scrollWidth <= replay.clientWidth + 1 && outer.scrollWidth <= outer.clientWidth + 1;
-    }, "Fitted projection still overflowed horizontally", 60);
+    }, "Native responsive projection overflowed horizontally", 60);
   }
 
   async function wheel(locator, deltaY) {
-    const box = await stableBoundingBox(viewer, locator, `Projected scroll target did not settle: ${locator}`);
-    await viewer.mouse.move(box.x + box.width / 2, box.y + Math.min(24, box.height / 2));
+    const point = await projectedPoint(viewer, locator, "projected scroll target");
+    await viewer.mouse.move(point.x, point.y);
     await viewer.mouse.wheel(0, deltaY);
   }
 
   async function touchStartPoint(locator) {
-    const box = await stableBoundingBox(viewer, locator, `Projected touch target did not settle: ${locator}`);
-    return { x: box.x + box.width / 2, y: box.y + Math.min(24, box.height / 2) };
+    return projectedPoint(viewer, locator, "projected touch target");
   }
 
   async function tap(locator) {
@@ -444,7 +404,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       type: "touchStart",
       touchPoints: [{ ...point, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
     });
-    await delay(40);
     await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
 
@@ -460,7 +419,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         type: "touchMove",
         touchPoints: [{ x: start.x, y: start.y - (distance * step) / steps, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
       });
-      await delay(16);
     }
     await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
@@ -541,9 +499,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     const state = await projectedCanvas.evaluate(image => ({ src: image.src, width: image.naturalWidth })).catch(() => undefined);
     return state?.src.startsWith("blob:") && state.width > 0 ? state.src : undefined;
   }, "Native Canvas media frame did not reach the projection", 100);
-  const canvasBox = await eventually(() => projectedCanvas.boundingBox({ timeout: 500 }),
-    "Projected Canvas did not settle", 30);
-  await viewer.mouse.click(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  await clickOn(viewer, projectedCanvas, "projected canvas");
   await eventually(async () => (await readSource("window.challengeCanvasClicks")) === 1,
     "Projected Canvas click did not reach the source canvas", 60);
   await eventually(async () => {
@@ -604,14 +560,21 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     const value = await projectedPassword.inputValue({ timeout: 1000 });
     return value.length === extendedValue.length && /^\*+$/.test(value) ? value : undefined;
   }, "Projected password did not follow the source's re-mask", 40);
-  await delay(250);
+  await readSource(`(() => {
+    const marker = document.createElement("div");
+    marker.id = "remask-projection-marker";
+    marker.textContent = "Remask propagated";
+    document.body.append(marker);
+    return true;
+  })()`);
+  await dom.locator("#remask-projection-marker").waitFor({ timeout: 8000 });
   assert.equal(plaintextAfterHide, false, "Re-masked password leaked plaintext after the source hid it");
   t.diagnostic("Native password masking and source-visible reveal followed the source document");
 
   await click(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
-  await waitForFittedLayout();
-  t.diagnostic("Wide projected content refit the source viewport and removed horizontal scrolling");
+  await waitForResponsiveLayout();
+  t.diagnostic("Native responsive projection followed the viewer viewport without horizontal overflow");
 
   await click(dom.locator("#modal-open"));
   const modal = dom.locator("dialog[open]");
@@ -646,7 +609,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await sourceInput.inputValue(), editedText);
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Viewer refresh did not reacquire the original source controller");
-  await waitForFittedLayout();
+  await waitForResponsiveLayout();
   t.diagnostic("Viewer reconnect retained source DOM, form state and controller");
 
   const [popup] = await Promise.all([
@@ -668,7 +631,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Closing the popup did not restore the original source controller", 40);
   t.diagnostic("Source popup was projected, controlled, closed and returned to the original tab");
-  await delay(750);
 
   await click(dom.locator("#site-back"));
   await eventually(async () => new URL(source.url()).pathname === "/",
@@ -696,12 +658,17 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     document.querySelector("#nested").scrollTop = 0;
     window.scrollTo(0, 0);
   });
-  await delay(150);
+  await eventually(async () => {
+    const state = await readSource(
+      '({ nested: document.querySelector("#nested").scrollTop, page: window.scrollY })');
+    return state.nested === 0 && state.page === 0 ? true : undefined;
+  }, "Source scroll positions did not reset before the touch gesture", 40);
   await swipe(dom.locator("#nested"));
   await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
     "Touch swipe did not scroll the source nested container", 60);
   await source.evaluate(() => window.scrollTo(0, 0));
-  await delay(150);
+  await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
+    "Source page scroll position did not reset before the page swipe", 40);
   await swipe(dom.locator("#page-scroll-target"));
   await eventually(async () => await readSource("scrollY") > 30,
     "Touch swipe did not scroll the source document", 60);
@@ -721,56 +688,29 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const expectedViewerStateUrl = `/v1/browser/${profileId}/viewer-state`;
   const latestViewerCount = () => viewerStates.at(-1)?.body?.viewerCount;
   await eventually(
-    async () => viewerStates.length >= 1 && latestViewerCount() === 1 &&
+    async () => viewerStates.length >= 2 && latestViewerCount() === 1 &&
+      viewerStates[0].status === 503 && viewerStates[1].status === 200 &&
+      viewerStates[0].body.revision === viewerStates[1].body.revision &&
       viewerStates[0].body.viewerCount === 1,
-    "Projection relay did not notify the bridge about the initial viewer count",
+    "Projection relay did not acknowledge the initial viewer count after retrying",
   );
-  assert.equal(viewerStates.filter(entry => entry.body.viewerCount === 1).length >= 1, true);
+  const sessionEpoch = viewerStates[0].body.epoch;
   assert.equal(viewerStates.every(entry => Number.isInteger(entry.body.viewerCount) &&
-    entry.body.viewerCount >= 0 && !("connected" in entry.body)), true);
+    entry.body.viewerCount >= 0 && Number.isInteger(entry.body.revision) &&
+    entry.body.revision >= 1 && entry.body.epoch === sessionEpoch &&
+    entry.body.projectionPath === projectionPath && !("connected" in entry.body)), true);
+  assert.equal(viewerStates.slice(1).every(entry => entry.status === 200), true);
+  assert.equal(viewerStates.every((entry, index) =>
+    index === 0 || entry.body.revision >= viewerStates[index - 1].body.revision), true);
 
   const secondViewer = await context.newPage();
   await secondViewer.addInitScript(installViewerProbe);
   const secondControllers = new Set();
-  const secondAcks = [];
-  const secondActions = [];
-  const secondControlRequests = [];
-  const secondControlLog = [];
-  const secondSnapshots = [];
   secondViewer.on("websocket", socket => {
-    socket.on("framesent", ({ payload }) => {
-      if (typeof payload !== "string") return;
-      const message = JSON.parse(payload);
-      if (message.type === "vitreum_control_request") {
-        secondControlRequests.push(Date.now());
-        if (secondControlRequests.length > 12) secondControlRequests.shift();
-      }
-      if (message.type === "command") {
-        secondActions.push({
-          id: message.id,
-          kind: message.action?.kind,
-          phase: message.action?.phase,
-          tab: message.tab,
-          epoch: message.epoch,
-          point: message.action?.point,
-        });
-        if (secondActions.length > 12) secondActions.shift();
-      }
-    });
     socket.on("framereceived", ({ payload }) => {
-      if (typeof payload !== "string") return;
+      if (typeof payload !== "string" || !payload.includes('"type":"control"')) return;
       const message = JSON.parse(payload);
-      if (message.type === "snapshot") {
-        secondSnapshots.push(Date.now());
-        if (secondSnapshots.length > 12) secondSnapshots.shift();
-      }
-      if (message.type === "ack") {
-        secondAcks.push(message);
-        if (secondAcks.length > 8) secondAcks.shift();
-      }
       if (message.type === "control") {
-        secondControlLog.push({ active: message.active, at: Date.now() });
-        if (secondControlLog.length > 12) secondControlLog.shift();
         if (message.active) secondControllers.add(message.target);
         else secondControllers.delete(message.target);
       }
@@ -789,57 +729,14 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   );
   await eventually(async () => {
     const messages = await secondViewer.evaluate(() => window.__vitreumProjectionMessages ?? []);
-    return messages.some(message => message.type === "ready");
+    return messages.at(-1) === "ready";
   }, "Second tab projection viewer did not report readiness after taking control");
   await secondViewer.bringToFront();
-  await clickOn(secondViewer, secondDom.locator("#modal-open"));
+  await clickOn(secondViewer, secondDom.locator("#modal-open"), "second tab modal button");
   const secondModal = secondDom.locator("dialog[open]");
-  try {
-    await secondModal.waitFor({ timeout: 8000 });
-  } catch {
-    const sourceState = await readSource(
-      '({ path: location.pathname, modalOpen: document.querySelector("#modal")?.open, active: document.activeElement?.id })');
-    const secondViewerState = await secondViewer.evaluate(() => ({
-      frames: [...document.querySelectorAll("#projection iframe")].map(frame => {
-        const rect = frame.getBoundingClientRect();
-        return {
-          x: rect.x,
-          y: rect.y,
-          width: rect.width,
-          height: rect.height,
-          visibility: getComputedStyle(frame).visibility,
-        };
-      }),
-      surfaces: [...document.querySelectorAll(".floe-projection")].map(surface => ({
-        hidden: surface.getAttribute("aria-hidden"),
-        width: surface.style.width,
-        height: surface.style.height,
-        transform: surface.style.transform,
-      })),
-      messages: window.__vitreumProjectionMessages,
-    }));
-    const dialogs = await secondDom.locator("dialog").count().catch(() => -1);
-    const firstWindowEvents = await viewer.evaluate(() => window.__vitreumWindowEvents);
-    const secondWindowEvents = await secondViewer.evaluate(() => window.__vitreumWindowEvents);
-    throw new Error(`Second tab modal did not open: ${JSON.stringify({
-      sourceState,
-      secondViewerState,
-      dialogs,
-      secondActions,
-      secondAcks,
-      activeControllers: [...activeControllers],
-      secondControllers: [...secondControllers],
-      firstWindowEvents,
-      secondWindowEvents,
-      viewerControlRequests,
-      secondControlRequests,
-      viewerControlLog,
-      secondControlLog,
-      viewerSnapshots,
-      secondSnapshots,
-    })}`);
-  }
-  await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }));
+  await secondModal.waitFor({ timeout: 8000 });
+  await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }),
+    "second tab modal close button");
   await secondModal.waitFor({ state: "hidden", timeout: 8000 });
 
   await viewer.bringToFront();
@@ -848,41 +745,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     "First tab did not regain the shared source controller when focused",
   );
   await click(dom.locator("#modal-open"));
-  try {
-    await modal.waitFor({ timeout: 8000 });
-  } catch {
-    const sourceState = await readSource(
-      '({ path: location.pathname, modalOpen: document.querySelector("#modal")?.open, active: document.activeElement?.id })');
-    const viewerState = await viewer.evaluate(() => ({
-      frames: [...document.querySelectorAll("#projection iframe")].map(frame => {
-        const rect = frame.getBoundingClientRect();
-        return {
-          x: rect.x,
-          y: rect.y,
-          width: rect.width,
-          height: rect.height,
-          visibility: getComputedStyle(frame).visibility,
-        };
-      }),
-      surfaces: [...document.querySelectorAll(".floe-projection")].map(surface => ({
-        hidden: surface.getAttribute("aria-hidden"),
-        width: surface.style.width,
-        height: surface.style.height,
-        transform: surface.style.transform,
-      })),
-    }));
-    const dialogs = await dom.locator("dialog").count().catch(() => -1);
-    throw new Error(`First tab modal did not open: ${JSON.stringify({
-      sourceState,
-      viewerState,
-      dialogs,
-      viewerActions,
-      viewerAcks,
-      secondAcks,
-      activeControllers: [...activeControllers],
-      secondControllers: [...secondControllers],
-    })}`);
-  }
+  await modal.waitFor({ timeout: 8000 });
   await click(modal.getByRole("button", { name: "Close site modal" }));
   await modal.waitFor({ state: "hidden", timeout: 8000 });
   t.diagnostic("Two tabs observed one source projection and hand off the native input controller");
@@ -906,7 +769,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(stop.status, 200);
   assert.equal(source.isClosed(), false);
   assert.equal(await readSource("location.pathname"), "/next");
-  await delay(250);
   assert.equal(viewerStates.length, statesBeforeStop);
   const restart = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
@@ -918,8 +780,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const resumedDom = resumedViewer.frameLocator("#projection iframe").first();
   await resumedDom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 12000 });
   await eventually(
-    async () => latestViewerCount() === 1,
-    "Projection relay did not notify the bridge about the reconnected native viewer",
+    async () => latestViewerCount() === 1 && viewerStates.at(-1).body.revision === 1 &&
+      viewerStates.at(-1).body.epoch !== sessionEpoch &&
+      viewerStates.at(-1).body.projectionPath === restarted.projectionPath,
+    "Projection relay did not notify the bridge about the reconnected native viewer with a fresh session epoch",
   );
   assert.equal(await readSource("location.pathname"), "/next");
   assert.equal(await readSource('document.querySelector("#state").getAttribute("aria-pressed")'), "true");
@@ -944,7 +808,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal((await scopedStop.json()).stopped, true);
   assert.equal(source.isClosed(), false);
   assert.equal(await readSource("location.pathname"), "/next");
-  await delay(250);
   assert.equal(viewerStates.length, statesBeforeScopedStop);
   t.diagnostic("Viewer count notifications, shared multi-tab projection, controller handoff and relay stop preserved the live source tab and DOM state across reprojection");
 });

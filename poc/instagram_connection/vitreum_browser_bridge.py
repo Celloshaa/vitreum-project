@@ -733,6 +733,8 @@ class ActiveViewer:
     last_observed_state: str | None = None
     viewer_count: int = 0
     grace_timer: threading.Timer | None = None
+    presence_epoch: str | None = None
+    presence_revision: int = 0
 
 
 class VitreumBrowserViewerManager:
@@ -1327,7 +1329,15 @@ class VitreumBrowserViewerManager:
             viewer_active=False,
         )
 
-    def set_viewer_count(self, profile_id: str, viewer_count: int) -> dict[str, Any]:
+    def set_viewer_state(
+        self,
+        profile_id: str,
+        viewer_count: int,
+        *,
+        revision: int,
+        epoch: str,
+        projection_path: str,
+    ) -> dict[str, Any]:
         profile_id = str(profile_id).strip()
         if not profile_id:
             raise ViewerError(
@@ -1341,13 +1351,86 @@ class VitreumBrowserViewerManager:
                 "Viewer count must be a non-negative integer",
                 status=400,
             )
+        if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
+            raise ViewerError(
+                "viewer_state_invalid",
+                "Revision must be a positive integer",
+                status=400,
+            )
+        if (
+            not isinstance(epoch, str)
+            or not 16 <= len(epoch) <= 64
+            or any(ch not in "0123456789abcdef" for ch in epoch)
+        ):
+            raise ViewerError(
+                "viewer_state_invalid",
+                "Epoch is invalid",
+                status=400,
+            )
+        if (
+            not isinstance(projection_path, str)
+            or not projection_path.startswith("/vitreum-browser-projection/")
+            or len(projection_path) > 256
+        ):
+            raise ViewerError(
+                "viewer_state_invalid",
+                "Projection path is invalid",
+                status=400,
+            )
 
         with self._profile_lock(profile_id):
             with self._lock:
                 active = self._sessions.get(profile_id)
             if active is None:
-                return {"viewerCount": viewer_count, "timerActive": False}
+                return {
+                    "applied": True,
+                    "active": False,
+                    "viewerCount": viewer_count,
+                    "timerActive": False,
+                    "revision": revision,
+                    "epoch": epoch,
+                }
+            if active.projection_path != projection_path:
+                raise ViewerError(
+                    "stale_projection_state",
+                    "Viewer state targets a different projection",
+                    status=409,
+                )
             with self._lock:
+                if active.presence_epoch is None:
+                    active.presence_epoch = epoch
+                    active.presence_revision = 0
+                if active.presence_epoch != epoch:
+                    raise ViewerError(
+                        "stale_viewer_state",
+                        "Viewer state epoch is stale",
+                        status=409,
+                    )
+                if revision < active.presence_revision:
+                    raise ViewerError(
+                        "stale_viewer_state",
+                        "Viewer state revision is stale",
+                        status=409,
+                    )
+                if revision == active.presence_revision:
+                    if active.viewer_count != viewer_count:
+                        raise ViewerError(
+                            "conflicting_viewer_state",
+                            "Viewer state revision conflicts with the acknowledged state",
+                            status=409,
+                        )
+                    timer_active = active.grace_timer is not None
+                    resolved_count = active.viewer_count
+                    accepted_epoch = active.presence_epoch
+                    return {
+                        "applied": True,
+                        "active": True,
+                        "viewerCount": resolved_count,
+                        "timerActive": timer_active,
+                        "revision": revision,
+                        "epoch": accepted_epoch,
+                    }
+                active.presence_revision = revision
                 active.viewer_count = viewer_count
             if viewer_count > 0:
                 self._cancel_grace_timer(active)
@@ -1356,9 +1439,21 @@ class VitreumBrowserViewerManager:
             with self._lock:
                 timer_active = active.grace_timer is not None
                 resolved_count = active.viewer_count
+            _log_event(
+                "browser.viewer.state_applied",
+                active.correlation_id,
+                profileId=profile_id,
+                viewerCount=resolved_count,
+                revision=revision,
+                timerActive=timer_active,
+            )
             return {
+                "applied": True,
+                "active": True,
                 "viewerCount": resolved_count,
                 "timerActive": timer_active,
+                "revision": revision,
+                "epoch": epoch,
             }
 
     def stop(self, profile_id: str) -> dict[str, Any]:
@@ -1626,6 +1721,13 @@ class DisconnectRequest(BaseModel):
 
 class ViewerStateRequest(BaseModel):
     viewerCount: int = Field(ge=0, strict=True)
+    revision: int = Field(ge=1, strict=True)
+    epoch: str = Field(min_length=16, max_length=64, pattern=r"^[0-9a-f]{16,64}$")
+    projectionPath: str = Field(
+        min_length=1,
+        max_length=256,
+        pattern=r"^/vitreum-browser-projection/[A-Za-z0-9_-]{32,128}$",
+    )
 
 
 app = FastAPI(title="Vitreum Browser Bridge", docs_url=None, redoc_url=None)
@@ -1818,9 +1920,12 @@ def viewer_state(
 ) -> dict[str, Any]:
     _authorize(x_vitreum_browser_bridge_secret)
     return _call(
-        lambda: _manager_instance().set_viewer_count(
+        lambda: _manager_instance().set_viewer_state(
             profile_id,
             request.viewerCount,
+            revision=request.revision,
+            epoch=request.epoch,
+            projection_path=request.projectionPath,
         )
     )
 

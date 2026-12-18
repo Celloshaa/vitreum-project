@@ -27,6 +27,14 @@ const bridgeNotifyTimeoutMs = parsePositiveIntegerEnv(
   "VITREUM_PROJECTION_BRIDGE_NOTIFY_TIMEOUT_MS",
   2000,
 );
+const bridgeNotifyBackoffMs = parsePositiveIntegerEnv(
+  "VITREUM_PROJECTION_BRIDGE_NOTIFY_BACKOFF_MS",
+  100,
+);
+const bridgeNotifyMaxBackoffMs = parsePositiveIntegerEnv(
+  "VITREUM_PROJECTION_BRIDGE_NOTIFY_MAX_BACKOFF_MS",
+  2000,
+);
 
 function parsePositiveIntegerEnv(name, fallback) {
   const raw = (process.env[name] ?? String(fallback)).trim();
@@ -145,40 +153,190 @@ function safeProfileId(value) {
   return /^[A-Za-z0-9._:-]{1,96}$/.test(text) ? text : null;
 }
 
-function notifyBridgeViewerState(session, viewerCount) {
-  if (!session.profileId) return;
+function activeViewerCount(session) {
+  let count = 0;
+  for (const viewer of session.viewers.values()) {
+    if (!viewer.closed) count += 1;
+  }
+  return count;
+}
+
+function abortableDelay(ms, signal) {
+  return new Promise((resolve) => {
+    let timer;
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    timer = setTimeout(finish, ms);
+    signal.addEventListener("abort", finish, { once: true });
+    if (signal.aborted) finish();
+  });
+}
+
+async function sendBridgeViewerState(session, revision, viewerCount) {
   const target = new URL(
     `v1/browser/${encodeURIComponent(session.profileId)}/viewer-state`,
     `${parsedBridgeBaseUrl.href.replace(/\/$/, "")}/`,
   );
-  session.bridgeNotification = session.bridgeNotification
-    .then(async () => {
-      const response = await fetch(target, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Vitreum-Browser-Bridge-Secret": secret,
-        },
-        body: JSON.stringify({ viewerCount }),
-        redirect: "error",
-        signal: AbortSignal.timeout(bridgeNotifyTimeoutMs),
-      });
-      await response.text().catch(() => {});
-      if (!response.ok) {
-        throw new Error(`bridge_notify_http_${response.status}`);
+  const presence = session.presence;
+  const signal = AbortSignal.any([
+    presence.abort.signal,
+    AbortSignal.timeout(bridgeNotifyTimeoutMs),
+  ]);
+  let response;
+  try {
+    response = await fetch(target, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Vitreum-Browser-Bridge-Secret": secret,
+      },
+      body: JSON.stringify({
+        viewerCount,
+        revision,
+        epoch: presence.epoch,
+        projectionPath: session.projectionPath,
+      }),
+      redirect: "error",
+      signal,
+    });
+  } catch (error) {
+    if (presence.abort.signal.aborted) return { cancelled: true };
+    throw error;
+  }
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+  if (response.status === 409) {
+    return {
+      stale: true,
+      reason: typeof payload?.detail?.code === "string" ? payload.detail.code : "conflict",
+    };
+  }
+  if (!response.ok) {
+    throw new Error(`bridge_notify_http_${response.status}`);
+  }
+  if (
+    !payload ||
+    payload.applied !== true ||
+    payload.revision !== revision ||
+    payload.epoch !== presence.epoch ||
+    payload.viewerCount !== viewerCount
+  ) {
+    throw new Error("bridge_ack_invalid");
+  }
+  return {
+    ok: true,
+    active: payload.active !== false,
+    timerActive: payload.timerActive === true,
+  };
+}
+
+async function flushBridgeViewerState(session) {
+  const presence = session.presence;
+  while (
+    !session.closing &&
+    !presence.abort.signal.aborted &&
+    presence.acknowledgedRevision < presence.revision
+  ) {
+    const revision = presence.revision;
+    const viewerCount = presence.desiredCount;
+    while (
+      !session.closing &&
+      !presence.abort.signal.aborted &&
+      presence.revision === revision
+    ) {
+      try {
+        const result = await sendBridgeViewerState(session, revision, viewerCount);
+        if (result.cancelled) return;
+        presence.acknowledgedRevision = Math.max(presence.acknowledgedRevision, revision);
+        presence.retryAttempt = 0;
+        presence.failed = false;
+        if (result.stale) {
+          logEvent("projection.viewer.state_rejected", {
+            correlationId: session.correlationId,
+            revision,
+            viewerCount,
+            reason: result.reason,
+          });
+          break;
+        }
+        logEvent("projection.viewer.state_notified", {
+          correlationId: session.correlationId,
+          revision,
+          viewerCount,
+          active: result.active,
+          timerActive: result.timerActive,
+        });
+        break;
+      } catch (error) {
+        if (session.closing || presence.abort.signal.aborted) return;
+        if (presence.revision !== revision) break;
+        const failedAttempt = presence.retryAttempt;
+        presence.retryAttempt += 1;
+        if (!presence.failed) {
+          presence.failed = true;
+          logEvent("projection.viewer.state_notify_failed", {
+            correlationId: session.correlationId,
+            revision,
+            viewerCount,
+            attempt: failedAttempt,
+            reason: safeErrorReason(error),
+          });
+        }
+        const delay = Math.min(
+          bridgeNotifyMaxBackoffMs,
+          bridgeNotifyBackoffMs * 2 ** Math.min(failedAttempt, 8),
+        );
+        await abortableDelay(delay, presence.abort.signal);
       }
-      logEvent("projection.viewer.state_notified", {
+    }
+  }
+}
+
+function ensureBridgeViewerStateLoop(session) {
+  const presence = session.presence;
+  if (presence.loop || session.closing || presence.abort.signal.aborted) return;
+  presence.loop = flushBridgeViewerState(session)
+    .catch((error) => {
+      logEvent("projection.viewer.state_sync_failed", {
         correlationId: session.correlationId,
-        viewerCount,
-      });
-    })
-    .catch(error => {
-      logEvent("projection.viewer.state_notify_failed", {
-        correlationId: session.correlationId,
-        viewerCount,
         reason: safeErrorReason(error),
       });
+    })
+    .finally(() => {
+      presence.loop = null;
+      if (
+        !session.closing &&
+        !presence.abort.signal.aborted &&
+        presence.acknowledgedRevision < presence.revision
+      ) {
+        ensureBridgeViewerStateLoop(session);
+      }
     });
+}
+
+function updateBridgeViewerState(session) {
+  if (!session.profileId || session.closing) return;
+  const presence = session.presence;
+  const desiredCount = activeViewerCount(session);
+  if (
+    presence.acknowledgedRevision === presence.revision &&
+    !presence.failed &&
+    !presence.loop &&
+    presence.desiredCount === desiredCount
+  ) {
+    return;
+  }
+  presence.desiredCount = desiredCount;
+  presence.revision += 1;
+  presence.retryAttempt = 0;
+  ensureBridgeViewerStateLoop(session);
 }
 
 function tokenFromPath(pathname) {
@@ -254,87 +412,100 @@ function viewerAuthorize(session, viewer) {
     viewerIsOpen(viewer);
 }
 
-async function releaseViewerControl(session, viewer) {
-  viewer.controlled = false;
-  if (session.controllerViewerId === viewer.id) session.controllerViewerId = undefined;
-  const release = viewer.connection?.releaseControl().catch(() => {}) ?? Promise.resolve();
-  viewer.releaseControl = release;
-  await release;
-}
-
-function requestViewerControl(session, viewer) {
-  viewer.controlRequested = false;
+function enqueueControl(session, task) {
   session.controlChain = session.controlChain.then(async () => {
-    if (!viewerIsOpen(viewer) || session.viewers.get(viewer.id) !== viewer || !viewer.connection) {
-      return;
-    }
-    if (session.controllerViewerId === viewer.id && viewer.controlled) {
-      return;
-    }
-    if (session.controllerRelease) {
-      await session.controllerRelease;
-      session.controllerRelease = undefined;
-    }
-    const previousId = session.controllerViewerId;
-    if (previousId === viewer.id) {
-      await releaseViewerControl(session, viewer);
-    } else if (previousId) {
-      const previous = session.viewers.get(previousId);
-      if (previous) {
-        await releaseViewerControl(session, previous);
-      } else {
-        await session.controllerRelease?.catch(() => {});
-      }
-      session.controllerViewerId = undefined;
-    }
-    if (!viewerIsOpen(viewer) || session.viewers.get(viewer.id) !== viewer || !viewer.connection) {
-      return;
-    }
-    const granted = await viewer.connection.acquireControl(viewerAuthorize(session, viewer), () => true);
-    if (!granted) {
-      logEvent("projection.viewer.control_unavailable", {
+    try {
+      await task();
+    } catch (error) {
+      logEvent("projection.viewer.control_failed", {
         correlationId: session.correlationId,
+        reason: safeErrorReason(error),
       });
-      return;
     }
-    if (!viewerIsOpen(viewer) || session.viewers.get(viewer.id) !== viewer) {
-      await viewer.connection.releaseControl().catch(() => {});
-      return;
-    }
-    viewer.controlled = true;
-    session.controllerViewerId = viewer.id;
-    logEvent("projection.viewer.control_granted", {
-      correlationId: session.correlationId,
-    });
-  }).catch(error => {
-    logEvent("projection.viewer.control_failed", {
-      correlationId: session.correlationId,
-      reason: safeErrorReason(error),
-    });
   });
   return session.controlChain;
 }
 
-function handoffViewerControl(session) {
-  if (session.closing || session.controllerViewerId) return;
-  const next = [...session.viewers.values()]
+function viewerReadyForControl(session, viewer) {
+  return (
+    !session.closing &&
+    viewerIsOpen(viewer) &&
+    session.viewers.get(viewer.id) === viewer &&
+    Boolean(viewer.connection)
+  );
+}
+
+function selectHandoffViewer(session) {
+  return [...session.viewers.values()]
     .reverse()
-    .find(viewer => viewerIsOpen(viewer) && viewer.connection);
-  if (next) void requestViewerControl(session, next);
+    .find(viewer => viewerReadyForControl(session, viewer));
+}
+
+async function releaseControllerInChain(session) {
+  const controllerId = session.controllerViewerId;
+  if (!controllerId) return;
+  const controller = session.viewers.get(controllerId);
+  session.controllerViewerId = undefined;
+  if (!controller?.connection) return;
+  const release = controller.connection.releaseControl().catch(() => {});
+  controller.releaseControl = release;
+  await release;
+  if (controller.releaseControl === release) controller.releaseControl = undefined;
+}
+
+async function acquireControlInChain(session, viewer) {
+  if (!viewerReadyForControl(session, viewer) || session.controllerViewerId === viewer.id) {
+    return false;
+  }
+  if (session.controllerViewerId) await releaseControllerInChain(session);
+  if (!viewerReadyForControl(session, viewer)) return false;
+  let granted = false;
+  try {
+    granted = await viewer.connection.acquireControl(viewerAuthorize(session, viewer), () => true);
+  } catch (error) {
+    logEvent("projection.viewer.control_failed", {
+      correlationId: session.correlationId,
+      reason: safeErrorReason(error),
+    });
+    return false;
+  }
+  if (!granted) {
+    logEvent("projection.viewer.control_unavailable", {
+      correlationId: session.correlationId,
+    });
+    return false;
+  }
+  if (!viewerReadyForControl(session, viewer)) {
+    await viewer.connection.releaseControl().catch(() => {});
+    return false;
+  }
+  session.controllerViewerId = viewer.id;
+  logEvent("projection.viewer.control_granted", {
+    correlationId: session.correlationId,
+  });
+  return true;
+}
+
+function requestViewerControl(session, viewer) {
+  viewer.controlRequested = false;
+  return enqueueControl(session, async () => {
+    if (session.closing || !viewerReadyForControl(session, viewer)) return;
+    if (session.controllerViewerId === viewer.id) return;
+    const granted = await acquireControlInChain(session, viewer);
+    if (!granted && !session.controllerViewerId && !session.closing) {
+      const next = selectHandoffViewer(session);
+      if (next) await acquireControlInChain(session, next);
+    }
+  });
 }
 
 async function closeViewer(session, viewer, code = 1000, reason = "projection_closed") {
   if (!viewer || viewer.closingPromise) return viewer.closingPromise ?? Promise.resolve();
   viewer.closed = true;
-  const wasController = session.controllerViewerId === viewer.id || Boolean(viewer.controlled);
-  if (wasController) {
-    viewer.controlled = false;
-    session.controllerViewerId = undefined;
-  }
   clearTimeout(viewer.revalidationTimer);
   viewer.revalidationTimer = undefined;
   viewer.pending.length = 0;
-  const removed = session.viewers.delete(viewer.id);
+  const removed = session.viewers.get(viewer.id) === viewer;
   session.mediaTokens.delete(viewer.mediaToken);
   try {
     viewer.sender?.close();
@@ -350,28 +521,38 @@ async function closeViewer(session, viewer, code = 1000, reason = "projection_cl
   if (viewer.socket.readyState === WebSocket.OPEN || viewer.socket.readyState === WebSocket.CONNECTING) {
     viewer.socket.close(code, reason);
   }
-  const release = viewer.connection?.releaseControl().catch(() => {}) ?? Promise.resolve();
-  viewer.releaseControl = release;
-  if (wasController) session.controllerRelease = release;
-  const cleanup = (async () => {
+  const cleanup = enqueueControl(session, async () => {
+    const wasController = session.controllerViewerId === viewer.id;
+    if (wasController) session.controllerViewerId = undefined;
     const connection = viewer.connection ?? await viewer.opening?.catch(() => undefined);
     viewer.opening = undefined;
     viewer.connection = undefined;
-    await release;
+    if (wasController && connection) {
+      const release = connection.releaseControl().catch(() => {});
+      viewer.releaseControl = release;
+      await release;
+    } else if (viewer.releaseControl) {
+      await viewer.releaseControl;
+    }
+    viewer.releaseControl = undefined;
     await connection?.close().catch(() => {});
+    session.viewers.delete(viewer.id);
     if (!session.closing) {
       if (removed) {
         logEvent("projection.viewer.closed", {
           correlationId: session.correlationId,
           code,
-          viewerCount: session.viewers.size,
+          viewerCount: activeViewerCount(session),
           sinceSessionStartMs: elapsedMs(session.startedAt),
         });
-        notifyBridgeViewerState(session, session.viewers.size);
+        updateBridgeViewerState(session);
       }
-      if (wasController) handoffViewerControl(session);
+      if (wasController) {
+        const next = selectHandoffViewer(session);
+        if (next) await acquireControlInChain(session, next);
+      }
     }
-  })();
+  });
   viewer.closingPromise = cleanup;
   await cleanup;
   return cleanup;
@@ -380,6 +561,7 @@ async function closeViewer(session, viewer, code = 1000, reason = "projection_cl
 async function closeSession(session, reason = "stop") {
   if (!session || session.closing) return;
   session.closing = true;
+  session.presence.abort.abort();
   sessions.delete(session.token);
   const closingStartedAt = Date.now();
   logEvent("projection.session.closing", {
@@ -454,9 +636,17 @@ async function startSession(debuggingPort, targetId, profileId, correlationId, v
       viewers: new Map(),
       mediaTokens: new Map(),
       controllerViewerId: undefined,
-      controllerRelease: undefined,
       controlChain: Promise.resolve(),
-      bridgeNotification: Promise.resolve(),
+      presence: {
+        epoch: crypto.randomBytes(16).toString("hex"),
+        revision: 0,
+        acknowledgedRevision: 0,
+        desiredCount: 0,
+        retryAttempt: 0,
+        failed: false,
+        loop: null,
+        abort: new AbortController(),
+      },
     };
     stage = "target_discovery";
     const targetStartedAt = Date.now();
@@ -771,7 +961,7 @@ mediaWss.on("connection", (socket, session, viewer) => {
   viewer.mediaSocket = socket;
   logEvent("projection.media.connected", {
     correlationId: session.correlationId,
-    viewerCount: session.viewers.size,
+    viewerCount: activeViewerCount(session),
     sinceSessionStartMs: elapsedMs(session.startedAt),
   });
   viewer.sender = new MediaSender((chunk) => new Promise((resolve, reject) => {
@@ -802,7 +992,7 @@ mediaWss.on("connection", (socket, session, viewer) => {
     }
     logEvent("projection.media.closed", {
       correlationId: session.correlationId,
-      viewerCount: session.viewers.size,
+      viewerCount: activeViewerCount(session),
     });
   });
 });
@@ -825,7 +1015,7 @@ wss.on("connection", async (socket, req, session) => {
     sender: undefined,
     pending: [],
     closed: false,
-    controlled: false,
+    releaseControl: undefined,
     revalidationTimer: undefined,
   };
   session.viewers.set(viewer.id, viewer);
@@ -833,10 +1023,10 @@ wss.on("connection", async (socket, req, session) => {
   if (session.firstViewerConnectedAt === null) session.firstViewerConnectedAt = socketOpenedAt;
   logEvent("projection.viewer.socket_open", {
     correlationId: session.correlationId,
-    viewerCount: session.viewers.size,
+    viewerCount: activeViewerCount(session),
     sinceSessionStartMs: elapsedMs(session.startedAt),
   });
-  notifyBridgeViewerState(session, session.viewers.size);
+  updateBridgeViewerState(session);
 
   socket.on("message", (data, isBinary) => {
     if (isBinary || session.closing || viewer.closed) {
@@ -901,9 +1091,6 @@ wss.on("connection", async (socket, req, session) => {
 
   const sendToViewer = (message) => {
     if (!viewerIsOpen(viewer)) return;
-    if (message?.type === "control") {
-      viewer.controlled = Boolean(message.active);
-    }
     if (message && lifecycleMessageTypes.has(message.type)) {
       logEvent("projection.message.outbound", {
         correlationId: session.correlationId,
@@ -945,7 +1132,7 @@ wss.on("connection", async (socket, req, session) => {
     connection.setDirectoryAuthority(viewerAuthorize(session, viewer));
     logEvent("projection.viewer.connected", {
       correlationId: session.correlationId,
-      viewerCount: session.viewers.size,
+      viewerCount: activeViewerCount(session),
       durationMs: elapsedMs(socketOpenedAt),
       sinceSessionStartMs: elapsedMs(session.startedAt),
     });
