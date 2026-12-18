@@ -359,7 +359,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     };
     assert.ok(
       point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height,
-      `${label} is outside the viewer viewport bounds`,
+      `${label} is outside the viewer viewport bounds: point=(${point.x}, ${point.y}) viewport=${viewport.width}x${viewport.height} box=${JSON.stringify(box)}`,
     );
     const hit = await page.evaluate(({ x, y }) => {
       const element = document.elementFromPoint(x, y);
@@ -402,6 +402,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     await viewer.mouse.move(point.x, point.y);
     await viewer.mouse.wheel(0, deltaY);
   }
+
+  const projectedScroll = () => dom.locator("#nested").evaluate(node => ({
+    nested: node.scrollTop,
+    page: window.scrollY,
+  }));
 
   async function touchStartPoint(locator) {
     return projectedPoint(viewer, locator, "projected touch target");
@@ -676,9 +681,13 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await wheel(dom.locator("#nested"), 220);
   await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
     "Wheel did not scroll the source nested container", 40);
+  await eventually(async () => (await projectedScroll()).nested > 30,
+    "Wheel did not scroll the projected nested container", 40);
   await wheel(dom.locator("#page-scroll-target"), 220);
   await eventually(async () => await readSource("scrollY") > 30,
     "Wheel did not scroll the source document", 40);
+  await eventually(async () => (await projectedScroll()).page > 30,
+    "Wheel did not scroll the projected document", 40);
   t.diagnostic("Native wheel input scrolled both the nested source container and the source page");
   await source.evaluate(() => {
     document.querySelector("#nested").scrollTop = 0;
@@ -689,15 +698,25 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       '({ nested: document.querySelector("#nested").scrollTop, page: window.scrollY })');
     return state.nested === 0 && state.page === 0 ? true : undefined;
   }, "Source scroll positions did not reset before the touch gesture", 40);
+  await eventually(async () => {
+    const state = await projectedScroll();
+    return state.nested === 0 && state.page === 0 ? state : undefined;
+  }, "Projected scroll positions did not reset before the touch gesture", 40);
   await swipe(dom.locator("#nested"));
   await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
     "Touch swipe did not scroll the source nested container", 60);
+  await eventually(async () => (await projectedScroll()).nested > 30,
+    "Touch swipe did not scroll the projected nested container", 60);
   await source.evaluate(() => window.scrollTo(0, 0));
   await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
     "Source page scroll position did not reset before the page swipe", 40);
+  await eventually(async () => (await projectedScroll()).page === 0,
+    "Projected page scroll position did not reset before the page swipe", 40);
   await swipe(dom.locator("#page-scroll-target"));
   await eventually(async () => await readSource("scrollY") > 30,
     "Touch swipe did not scroll the source document", 60);
+  await eventually(async () => (await projectedScroll()).page > 30,
+    "Touch swipe did not scroll the projected document", 60);
   t.diagnostic("Native touch swipes scrolled both the nested source container and the source page");
   const afterTouch = await sourceLayout();
   assert.equal(afterTouch.coarse, false);
