@@ -107,7 +107,24 @@ await patch("shared/protocol.js", [
     "kind: z.literal('pointer'),\n        touch: z.literal(true).optional(),\n        phase:",
   ],
 ]);
+// A recorder ViewportResize event can be delivered after a newer host viewport
+// action already updated engine state (for example during rapid resizes). Treat
+// the source page's current owned viewport as authoritative so a stale record
+// cannot resize the replay iframe back to an old dimension.
 await patch("host/engine.js", [
+  [
+    `        if (event.type === EventType.IncrementalSnapshot &&
+            event.data.source === IncrementalSource.ViewportResize) {
+            const { width, height } = event.data;
+            if (this.metadata?.type === EventType.Meta)`,
+    `        if (event.type === EventType.IncrementalSnapshot &&
+            event.data.source === IncrementalSource.ViewportResize) {
+            const { width, height } = event.data;
+            const viewport = this.page.viewportSize();
+            if (viewport && (viewport.width !== width || viewport.height !== height))
+                return;
+            if (this.metadata?.type === EventType.Meta)`,
+  ],
   [
     "            const captured = action.kind === 'pointer' && action.point.space === 'viewport';",
     `            const touch = action.kind === 'pointer' && action.touch === true;
