@@ -257,7 +257,7 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
     const { sessionState: currentSession, connectionState: currentConnection, username: currentUsername } =
       gates;
 
-    if (!presentRef.current) {
+    const stopForInactiveGate = async () => {
       if (intentRef.current) setIntent(false);
       intentSnapshotRef.current = "";
       if (failureRef.current) setFailure(null);
@@ -269,6 +269,10 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
         stopRequestedRef.current = true;
       }
       if (stopRequestedRef.current) await stopCommand(false);
+    };
+
+    if (!presentRef.current) {
+      await stopForInactiveGate();
       return;
     }
 
@@ -287,17 +291,7 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       identityMismatch;
 
     if (definitiveIneligible) {
-      if (intentRef.current) setIntent(false);
-      intentSnapshotRef.current = "";
-      if (failureRef.current) setFailure(null);
-      if (
-        statusRef.current?.viewerActive ||
-        mayBeActiveRef.current ||
-        startingRef.current
-      ) {
-        stopRequestedRef.current = true;
-      }
-      if (stopRequestedRef.current) await stopCommand(false);
+      await stopForInactiveGate();
       return;
     }
 
