@@ -791,8 +791,40 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const secondViewer = await context.newPage();
   await secondViewer.addInitScript(installViewerProbe);
   const secondControllers = new Set();
+  const secondWire = [];
+  const secondPageErrors = [];
+  const wireSummary = (direction, payload) => {
+    if (typeof payload !== "string") return { direction, length: payload?.length ?? 0, type: typeof payload };
+    const entry = { direction, length: payload.length };
+    const typeMatch = payload.match(/"type":"([a-z_]+)"/);
+    if (typeMatch) entry.type = typeMatch[1];
+    if (payload.length <= 4096) {
+      try {
+        const message = JSON.parse(payload);
+        for (const key of ["type", "id", "action", "phase", "kind", "width", "height", "active", "error", "code", "status", "epoch"]) {
+          if (message[key] !== undefined) entry[key] = typeof message[key] === "string" ? message[key].slice(0, 80) : message[key];
+        }
+        if (message.type === "ack") entry.ackFor = message.id;
+      } catch {
+        entry.parse = "failed";
+      }
+    }
+    secondWire.push(entry);
+    if (secondWire.length > 120) secondWire.splice(0, secondWire.length - 120);
+  };
+  secondViewer.on("pageerror", error => {
+    secondPageErrors.push(String(error?.message ?? error).slice(0, 200));
+    if (secondPageErrors.length > 10) secondPageErrors.shift();
+  });
+  secondViewer.on("console", message => {
+    if (message.type() !== "error") return;
+    secondPageErrors.push(message.text().slice(0, 200));
+    if (secondPageErrors.length > 10) secondPageErrors.shift();
+  });
   secondViewer.on("websocket", socket => {
+    socket.on("framesent", ({ payload }) => wireSummary("sent", payload));
     socket.on("framereceived", ({ payload }) => {
+      wireSummary("received", payload);
       if (typeof payload !== "string" || !payload.includes('"type":"control"')) return;
       const message = JSON.parse(payload);
       if (message.type === "control") {
@@ -814,13 +846,65 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   );
   await projectionReadySince(secondViewer, 0,
     "Second tab projection viewer did not report readiness after taking control");
-  await secondViewer.bringToFront();
-  await clickOn(secondViewer, secondDom.locator("#modal-open"), "second tab modal button");
+  let secondClickPoint;
   const secondModal = secondDom.locator("dialog[open]");
-  await secondModal.waitFor({ timeout: 8000 });
-  await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }),
-    "second tab modal close button");
-  await secondModal.waitFor({ state: "hidden", timeout: 8000 });
+  try {
+    await secondViewer.bringToFront();
+    secondClickPoint = await projectedPoint(secondViewer, secondDom.locator("#modal-open"), "second tab modal button");
+    await secondViewer.mouse.click(secondClickPoint.x, secondClickPoint.y);
+    await secondModal.waitFor({ timeout: 8000 });
+    await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }),
+      "second tab modal close button");
+    await secondModal.waitFor({ state: "hidden", timeout: 8000 });
+  } catch (error) {
+    const safe = async fn => {
+      try { return await fn(); } catch (failure) { return { captureError: String(failure?.message ?? failure).slice(0, 200) }; }
+    };
+    const diagnostics = await safe(async () => ({
+      clickPoint: secondClickPoint ?? null,
+      activeControllers: [...activeControllers],
+      secondControllers: [...secondControllers],
+      viewerMessages: await projectionMessages(viewer),
+      secondViewerMessages: await projectionMessages(secondViewer),
+      source: await safe(() => readSource(
+        '({ path: location.pathname, width: innerWidth, height: innerHeight, dialogs: Array.from(document.querySelectorAll("dialog")).map(node => ({ open: node.open, modal: node.matches(":modal") })), active: { tag: document.activeElement?.tagName, id: document.activeElement?.id } })')),
+      outer: await safe(() => secondViewer.evaluate(point => {
+        const projection = document.querySelector("#projection");
+        const iframe = projection?.querySelector("iframe");
+        const surface = projection?.querySelector(".floe-input-surface");
+        const viewport = document.querySelector(".floe-viewport");
+        const rect = element => element ? { x: element.getBoundingClientRect().x, y: element.getBoundingClientRect().y, width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height } : null;
+        const hit = point ? document.elementFromPoint(point.x, point.y) : null;
+        return {
+          size: [innerWidth, innerHeight], scroll: [document.documentElement.scrollWidth, document.documentElement.clientWidth],
+          projection: rect(projection), iframe: rect(iframe), iframeCount: projection?.querySelectorAll("iframe").length ?? 0,
+          iframeStyle: iframe ? { visibility: getComputedStyle(iframe).visibility, opacity: getComputedStyle(iframe).opacity, pointerEvents: getComputedStyle(iframe).pointerEvents } : null,
+          surface: rect(surface), surfaceStyle: surface ? { pointerEvents: getComputedStyle(surface).pointerEvents, visibility: getComputedStyle(surface).visibility, opacity: getComputedStyle(surface).opacity } : null,
+          viewportMode: viewport?.dataset?.viewportMode ?? null,
+          active: { tag: document.activeElement?.tagName, class: document.activeElement?.className },
+          hitAtClick: hit ? { tag: hit.tagName, class: hit.className } : null,
+        };
+      }, secondClickPoint ?? null)),
+      replay: await safe(() => secondDom.locator("html").evaluate(root => {
+        const replayWindow = root.ownerDocument.defaultView;
+        const dialog = root.querySelector("dialog");
+        const button = root.querySelector("#modal-open");
+        const rect = node => node ? { x: node.getBoundingClientRect().x, y: node.getBoundingClientRect().y, width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height } : null;
+        return {
+          size: [replayWindow?.innerWidth, replayWindow?.innerHeight], scroll: [root.scrollWidth, root.clientWidth],
+          button: rect(button), dialog: dialog ? { open: dialog.open, modal: dialog.matches(":modal"), rect: rect(dialog) } : null,
+          dialogCount: root.querySelectorAll("dialog[open]").length,
+          active: { tag: root.ownerDocument.activeElement?.tagName, id: root.ownerDocument.activeElement?.id },
+          visibility: root.ownerDocument.visibilityState,
+        };
+      })),
+      wire: secondWire,
+      pageErrors: secondPageErrors,
+      viewerStates: viewerStates.slice(-6).map(entry => ({ status: entry.status, viewerCount: entry.body?.viewerCount, revision: entry.body?.revision })),
+      relayLogs: relayLogs.slice(-80),
+    }));
+    throw new Error(`${error.message}\nsecond tab diagnostics: ${JSON.stringify(diagnostics)}`);
+  }
 
   await viewer.bringToFront();
   await click(dom.getByRole("heading", { name: "Next page" }));
