@@ -696,7 +696,23 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await secondViewer.addInitScript(installViewerProbe);
   const secondControllers = new Set();
   const secondAcks = [];
+  const secondActions = [];
   secondViewer.on("websocket", socket => {
+    socket.on("framesent", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      const message = JSON.parse(payload);
+      if (message.type === "command") {
+        secondActions.push({
+          id: message.id,
+          kind: message.action?.kind,
+          phase: message.action?.phase,
+          tab: message.tab,
+          epoch: message.epoch,
+          point: message.action?.point,
+        });
+        if (secondActions.length > 12) secondActions.shift();
+      }
+    });
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       const message = JSON.parse(payload);
@@ -728,7 +744,41 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await secondViewer.bringToFront();
   await clickOn(secondViewer, secondDom.locator("#modal-open"));
   const secondModal = secondDom.locator("dialog[open]");
-  await secondModal.waitFor({ timeout: 8000 });
+  try {
+    await secondModal.waitFor({ timeout: 8000 });
+  } catch {
+    const sourceState = await readSource(
+      '({ path: location.pathname, modalOpen: document.querySelector("#modal")?.open, active: document.activeElement?.id })');
+    const secondViewerState = await secondViewer.evaluate(() => ({
+      frames: [...document.querySelectorAll("#projection iframe")].map(frame => {
+        const rect = frame.getBoundingClientRect();
+        return {
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+          visibility: getComputedStyle(frame).visibility,
+        };
+      }),
+      surfaces: [...document.querySelectorAll(".floe-projection")].map(surface => ({
+        hidden: surface.getAttribute("aria-hidden"),
+        width: surface.style.width,
+        height: surface.style.height,
+        transform: surface.style.transform,
+      })),
+      messages: window.__vitreumProjectionMessages,
+    }));
+    const dialogs = await secondDom.locator("dialog").count().catch(() => -1);
+    throw new Error(`Second tab modal did not open: ${JSON.stringify({
+      sourceState,
+      secondViewerState,
+      dialogs,
+      secondActions,
+      secondAcks,
+      activeControllers: [...activeControllers],
+      secondControllers: [...secondControllers],
+    })}`);
+  }
   await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }));
   await secondModal.waitFor({ state: "hidden", timeout: 8000 });
 
