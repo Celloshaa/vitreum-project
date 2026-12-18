@@ -385,16 +385,24 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       return viewport?.width === size.width && viewport.height === size.height ? viewport : undefined;
     }, "Source viewport did not follow native responsive sizing", 60);
     await eventually(async () => {
-      const replay = await dom.locator("html").evaluate(root => ({
-        scrollWidth: root.scrollWidth,
-        clientWidth: root.clientWidth,
-      }));
+      const size = viewer.viewportSize();
+      const replay = await dom.locator("html").evaluate(root => {
+        const replayWindow = root.ownerDocument.defaultView;
+        return {
+          width: replayWindow?.innerWidth,
+          height: replayWindow?.innerHeight,
+          scrollWidth: root.scrollWidth,
+          clientWidth: root.clientWidth,
+        };
+      });
       const outer = await viewer.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         clientWidth: document.documentElement.clientWidth,
       }));
-      return replay.scrollWidth <= replay.clientWidth + 1 && outer.scrollWidth <= outer.clientWidth + 1;
-    }, "Native responsive projection overflowed horizontally", 60);
+      return replay.width === size.width && replay.height === size.height &&
+        replay.scrollWidth <= replay.clientWidth + 1 &&
+        outer.scrollWidth <= outer.clientWidth + 1;
+    }, "Native responsive projection did not settle to the viewer viewport", 60);
   }
 
   async function wheel(locator, deltaY) {
@@ -470,6 +478,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     width: narrowLayoutAgain.width, height: narrowLayoutAgain.height,
     layoutWidth: narrowLayoutAgain.layoutWidth, narrow: narrowLayoutAgain.narrow,
   }, { width: 390, height: 600, layoutWidth: 180, narrow: true });
+  await waitForResponsiveLayout();
   t.diagnostic("Source layout switched between narrow and desktop-width viewers through native desktop viewport sizing");
 
   await tap(dom.getByRole("heading", { name: "Source website" }));
