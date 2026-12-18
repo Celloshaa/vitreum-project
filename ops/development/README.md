@@ -66,6 +66,12 @@ The Phase-1 customer UI is mobile-view only. Desktop rendering is not a Phase-1 
 
 ## Automated Development deployment
 
+Routine development is direct-to-dev in the persistent canonical `dev` checkout. A
+push to `dev` triggers full hosted verification, canonical artifact creation, and
+automatic Development deployment only when all required gates pass. Existing feature
+branches and their worktrees are preserved untouched; short-lived branches are used
+only when a high-risk change needs hosted pre-merge verification without deployment.
+
 The `build` job in `.github/workflows/verify.yml` produces the canonical artifact for
 `dev` as well as `main`. The `deploy-development` job runs only after a successful
 build for `dev` (or a manual `dev` full dispatch with build artifacts) inside the

@@ -174,12 +174,16 @@ The only approved Git copy of these recoverable static QA credentials is the ded
 
 ## 10.1 Repository authority
 
-`.developer/PROJECT_POLICY.md` is the current repository workflow authority.
+Claude Code repository instructions live in `CLAUDE.md`, `.claude/rules/`, `.claude/settings.json`, and `.claude/references/`; `.developer/` belongs to another coding tool and is not edited from Claude Code. Shrimp MCP is the task/plan authority.
 
 Fixed rules:
 
-- `Celloshaa/vitreum` is the single private canonical product source repository;
-- `dev` is the permanent Development source branch and `main` is the permanent Production source branch;
+- `Celloshaa/vitreum-project` is the single canonical public product source repository by owner decision;
+- `dev` is the single active routine Development branch and `main` is the permanent Production source branch;
+- routine development uses direct-to-dev in one persistent canonical `dev` checkout/worktree; task-specific branches/worktrees are not created by default, and a short-lived branch is justified only for high-risk changes requiring hosted pre-merge verification without auto-deploying;
+- existing feature branches and their worktrees (including Coach, Dashboard, Admin, Instagram/API work) are preserved untouched unless the owner explicitly authorizes cleanup;
+- a complete push to `dev` runs hosted verification, builds the canonical artifact, and auto-deploys Development only after all required gates pass; failed verification never deploys;
+- production promotion is an explicit owner-controlled release from accepted `dev`, never a separate reimplementation;
 - no staging environment exists;
 - no second active source repository or added recovery/encryption layer is introduced without explicit owner approval;
 - approved recoverable static product/provider credentials use `private/credentials/` as the repository source of record; Developer Vault and GitHub Secrets are operational mirrors only when needed. Browser/session/OAuth state, runtime `.state` data, TLS/runtime private keys and other transient secrets never belong in Git history;
@@ -221,7 +225,7 @@ Rewrite work may proceed only inside that lock. The implementation must preserve
 
 Rewrite cleanly rather than layering the new architecture on top of the monolithic PoC. Migrated behavior must move to the new owner and superseded PoC paths must be removed when migration is proven.
 
-`.developer/PROJECT_POLICY.md` is the current Git/workflow authority and `VITREUM_ENVIRONMENTS_AND_BRANCHING_2026-12-03.md` is the detailed delivery/environment reference: `dev` is Development, `main` is Production, existing work is always dispositioned, and Git publication is an explicit project workflow action rather than a Turn-finalization side effect.
+`VITREUM_ENVIRONMENTS_AND_BRANCHING_2026-12-03.md` is the detailed delivery/environment reference and `CLAUDE.md` / `.claude/rules/` are the Claude Code instructions: `dev` is the single active Development branch (direct-to-dev), `main` is Production-only, existing feature branches/worktrees are preserved, and Git publication is an explicit project workflow action rather than a Turn-finalization side effect.
 
 ## 13. Current execution priority
 

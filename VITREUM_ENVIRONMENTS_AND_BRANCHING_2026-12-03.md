@@ -1,11 +1,11 @@
 # Vitreum Environments and Branching Authority
 
 Status: **CURRENT**
-Updated: 2026-12-04
+Updated: 2026-12-18
 
 ## Canonical repository
 
-`Celloshaa/vitreum` is the single private canonical source repository.
+`Celloshaa/vitreum-project` is the single canonical public source repository by owner decision.
 
 No second active source repository, staging repository, or added recovery/encryption layer is part of the current architecture unless the owner explicitly requests one.
 
@@ -13,26 +13,32 @@ No second active source repository, staging repository, or added recovery/encryp
 
 ### `dev` — Development
 
-- permanent Development integration branch;
+- single active routine development branch;
 - source for the current Development/Test endpoint `https://vitreum-dev.7x0.ir`;
-- normal feature/fix work integrates here first;
-- Development qualification happens from this branch/artifact.
+- routine work is committed directly to `dev` in one persistent canonical checkout/worktree;
+- a push to `dev` triggers full hosted verification, canonical artifact build, and automatic Development deployment only after all required gates pass.
 
 ### `main` — Production
 
-- permanent Production source branch;
+- permanent Production source branch only; never used for routine development;
 - Production public domain is not assigned yet and will use a different domain from the current `7x0.ir` test space;
-- receives only Development-accepted work promoted from `dev`;
+- receives only Development-accepted work promoted from `dev` through an explicit owner-controlled release;
 - Production build/deployment follows accepted `main` with its own environment-specific public-origin configuration.
 
 There is no staging environment.
 
-Normal Vitreum work is committed directly to `dev`; no temporary branch or extra worktree workflow is part of ordinary delivery. A future exception requires an explicit task/policy reason and is not a parallel integration line.
+## Direct-to-dev workflow
+
+- Work directly on `dev` in the persistent canonical checkout; do not create task-specific branches or worktrees by default.
+- A short-lived branch is justified only for high-risk changes that require hosted pre-merge verification without auto-deploying; integrate it promptly and delete only that exception branch after verification.
+- Preserve all existing feature branches and their worktrees untouched unless the owner explicitly authorizes cleanup. Existing work is continued, preserved, integrated, or deliberately reverted from evidence, never silently ignored or discarded.
+- Push only coherent, complete changes to `dev`; a green push auto-deploys Development. Do not push incomplete WIP. Failed hosted verification never deploys and leaves the previous ready release active.
+- Branch safeguards block accidental deletion and force-pushing of `dev` and `main` while still permitting normal direct commits to `dev`. Mandatory pull requests are not required for routine `dev` development. Production promotion remains explicitly owner-controlled.
 
 ## Delivery flow
 
 ```text
-work -> dev -> hosted verify/build -> Development -> acceptance -> main -> hosted verify/build -> Production
+work -> dev push -> hosted verify (backend/frontend/product) -> build canonical artifact -> automatic Development deploy -> live acceptance -> owner promotion -> main -> hosted verify/build -> Production
 ```
 
 GitHub-hosted verification runs automatically on pushes to both `dev` and `main`. Pull requests targeting `main` may also verify the proposed `dev` -> `main` promotion. Executable restore/build/test/typecheck/package work never moves to the deployment server.
@@ -41,7 +47,7 @@ Do not deploy unfinished `dev` work to Production. Do not independently implemen
 
 ## Existing work
 
-Before unrelated work starts, inspect repository/worktree state. Existing changes must be continued, preserved, integrated, or deliberately reverted from evidence. Unknown work is never silently ignored or discarded.
+Before unrelated work starts, inspect repository/worktree state. Preserve all existing feature branches and their worktrees, including Coach, Dashboard, Admin, Instagram/API work and any unmerged commits or dirty changes, unless the owner explicitly authorizes cleanup. Unknown work is never silently ignored or discarded.
 
 ## Environment isolation
 
@@ -58,4 +64,4 @@ The same Zernio provider account/API credential may be reused when necessary, bu
 
 ## Execution authority
 
-`.developer/PROJECT_POLICY.md` is the current Git/workflow authority loaded by Developer on repository open. GitHub-hosted CI owns executable verification/build/package work. Deployment servers do not run source builds/tests/typechecks/package operations.
+Claude Code repository instructions live in `CLAUDE.md`, `.claude/rules/`, `.claude/settings.json`, and `.claude/references/`; `.developer/` belongs to another coding tool and is not edited from Claude Code, while Shrimp MCP is the task/plan interface. GitHub-hosted CI owns executable verification/build/package work. Deployment servers do not run source builds/tests/typechecks/package operations.
