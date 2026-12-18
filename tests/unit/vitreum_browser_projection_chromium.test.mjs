@@ -718,6 +718,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => (await projectedScroll()).page > 30,
     "Touch swipe did not scroll the projected document", 60);
   t.diagnostic("Native touch swipes scrolled both the nested source container and the source page");
+  await source.evaluate(() => window.scrollTo(0, 0));
+  await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
+    "Source page scroll position did not reset before the additional viewer connected", 40);
+  await eventually(async () => (await projectedScroll()).page === 0,
+    "Projected page scroll position did not reset before the additional viewer connected", 40);
   const afterTouch = await sourceLayout();
   assert.equal(afterTouch.coarse, false);
   assert.equal(afterTouch.touchEvents, false);
