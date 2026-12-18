@@ -415,13 +415,11 @@ function mountView() {
         }
       } else if (status === "disconnected") {
         usablePainted = false;
-        fitSettled = false;
         reportPhase("loading");
         if (!hidden) sendToParent("probe");
         scheduleReconnect();
-      } else {
+      } else if (reportedPhase !== "ready") {
         usablePainted = false;
-        fitSettled = false;
         reportPhase("loading");
       }
     },
