@@ -721,6 +721,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     async () => secondControllers.has(targetInfo.targetId) && !activeControllers.has(targetInfo.targetId),
     "Second tab did not receive the shared source controller without errors",
   );
+  await eventually(async () => {
+    const messages = await secondViewer.evaluate(() => window.__vitreumProjectionMessages ?? []);
+    return messages.some(message => message.type === "ready");
+  }, "Second tab projection viewer did not report readiness after taking control");
   await secondViewer.bringToFront();
   await clickOn(secondViewer, secondDom.locator("#modal-open"));
   const secondModal = secondDom.locator("dialog[open]");
