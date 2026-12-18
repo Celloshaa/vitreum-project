@@ -28,6 +28,18 @@ Revision `2.20261218.142239` keeps the operation and path counts unchanged: the 
 
 OpenAPI is authoritative when prose and schema differ. Product/blog/changelog material is supporting release context, not a substitute for operation/schema proof.
 
+## Provider update checks
+
+Live Zernio provider drift and live projection checks are not part of blocking CI.
+Deterministic pinned contract, projection, backend, and product tests remain blocking.
+When an update review is wanted, manually dispatch `Verify Vitreum` with
+`scope=zernio-updates`; the job runs both live checks in advisory mode, writes
+`.ci/zernio-provider-updates.md` to the workflow run summary, and uploads the
+document plus JSON reports as `zernio-provider-updates-<sha>` without failing on
+provider changes. No scheduled or automatic provider-refresh job is configured;
+the pinned authority and generated projection are refreshed only when an update is
+chosen for implementation.
+
 ## Delta from the previous P1-04.4 pinned authority
 
 Previous P1-04.4 pinned authority:

@@ -28,6 +28,7 @@ on:
           - product
           - zernio
           - community
+          - zernio-updates
           - zernio-projections
       build_artifacts:
         description: Build canonical production artifacts after a successful full verification
@@ -49,6 +50,62 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' && !inputs.build_artifacts }}
 
 jobs:
+  zernio-updates:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio-updates' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact ref
+        uses: actions/checkout@v7
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Collect Zernio provider updates without blocking verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci
+          python3 ops/verification/zernio_v2_contract_drift.py \
+            --instagram-inventory \
+            --advisory \
+            --report .ci/zernio-v2-contract-drift.json \
+            --markdown .ci/zernio-provider-updates.md
+      - name: Record live projection check as advisory
+        shell: bash
+        run: |
+          set +e
+          python3 ops/verification/zernio_v2_projection.py > .ci/zernio-projection-check.json 2>&1
+          status=$?
+          set -e
+          {
+            echo ""
+            echo "## Typed response projection"
+            echo ""
+            if [ "$status" -eq 0 ]; then
+              echo "Pinned generated projection matches the live selected schemas."
+            else
+              echo "Live selected schemas differ from the pinned generated projection (advisory; refresh only when chosen)."
+            fi
+            echo ""
+            echo '```json'
+            cat .ci/zernio-projection-check.json
+            echo '```'
+          } >> .ci/zernio-provider-updates.md
+      - name: Publish provider update document
+        shell: bash
+        run: cat .ci/zernio-provider-updates.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload provider update documents
+        uses: actions/upload-artifact@v7
+        with:
+          name: zernio-provider-updates-${{ github.sha }}
+          path: |
+            .ci/zernio-provider-updates.md
+            .ci/zernio-v2-contract-drift.json
+            .ci/zernio-projection-check.json
+          if-no-files-found: error
+          retention-days: 14
+
   zernio-projections:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.scope == 'zernio-projections' }}
     runs-on: ubuntu-latest
@@ -177,32 +234,6 @@ jobs:
           test -f backend/tests/Vitreum.Identity.Tests/packages.lock.json
           test -f backend/src/Vitreum.Social/packages.lock.json
           test -f backend/tests/Vitreum.Social.Tests/packages.lock.json
-
-      - name: Set up Python 3.11 for Zernio contract verification
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-
-      - name: Verify live Zernio v2 contract drift
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
-        run: |
-          python3 ops/verification/zernio_v2_contract_drift.py \
-            --instagram-inventory --report .ci/zernio-v2-contract-drift.json
-
-      - name: Verify Zernio Instagram typed projection completeness
-        if: ${{ github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
-        run: |
-          python3 ops/verification/zernio_v2_projection.py
-
-      - name: Upload Zernio v2 contract drift report
-        if: ${{ always() && github.event_name == 'workflow_dispatch' && (inputs.scope == 'zernio' || inputs.scope == 'full') }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: zernio-v2-contract-drift-${{ github.sha }}
-          path: .ci/zernio-v2-contract-drift.json
-          if-no-files-found: warn
-          retention-days: 7
 
   frontend-verify:
     needs: backend-verify

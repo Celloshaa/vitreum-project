@@ -78,9 +78,13 @@ def test_cleanup_retains_rollback_release_and_prunes_actual_build_layouts(tmp_pa
             path.mkdir(parents=True)
             (path / "build").write_text("obsolete")
         os.utime(path, ns=(1, 1))
-    retained_artifact = tmp_path / "artifact-downloads" / ("b" * 7)
-    retained_artifact.mkdir()
-    os.utime(retained_artifact, ns=(1, 1))
+    consumed_artifacts = [
+        tmp_path / "artifact-downloads" / ("a" * 7),
+        tmp_path / "artifact-downloads" / ("b" * 7),
+    ]
+    for path in consumed_artifacts:
+        path.mkdir(parents=True)
+        os.utime(path, ns=(1, 1))
     retained_diagnostic = tmp_path / "diagnostics" / "ux-audit-keep"
     retained_diagnostic.mkdir()
     removed = load("prune-builds.py").prune_builds(tmp_path)
@@ -89,10 +93,12 @@ def test_cleanup_retains_rollback_release_and_prunes_actual_build_layouts(tmp_pa
         f"incoming/extracted-{old_sha}", f"incoming/vitreum-{old_sha}.tar.gz",
         "incoming/codex.Ab12Cd", f"incoming/.staging-{old_sha}-abc123",
         f"artifact-downloads/{old_sha[:7]}",
+        f"artifact-downloads/{'a' * 7}", f"artifact-downloads/{'b' * 7}",
         f"diagnostics/{old_sha[:7]}-artifact",
     }
     assert all(not path.exists() for path in old)
-    assert previous.exists() and retained_artifact.exists() and retained_diagnostic.exists()
+    assert all(not path.exists() for path in consumed_artifacts)
+    assert previous.exists() and retained_diagnostic.exists()
 
 
 def test_cleanup_rejects_invalid_rollback_before_deleting(tmp_path):

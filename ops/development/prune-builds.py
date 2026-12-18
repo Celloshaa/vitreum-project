@@ -102,7 +102,7 @@ def prune_builds(state_root):
             if path == current or path.is_symlink() or not _is_candidate(name, path.name):
                 continue
             candidate_sha = _build_sha(path.name)
-            if _is_retained(path.name, candidate_sha, retained):
+            if name == "releases" and _is_retained(path.name, candidate_sha, retained):
                 continue
             if path.stat(follow_symlinks=False).st_mtime_ns > cutoff:
                 continue
