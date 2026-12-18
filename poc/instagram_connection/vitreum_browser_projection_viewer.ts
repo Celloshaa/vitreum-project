@@ -368,7 +368,10 @@ function mountView() {
     onControl: (active) => {
       if (gen !== generation) return;
       controlled = active;
-      if (active && (!fitSettled || fitNeedsReset)) scheduleFit(fitNeedsReset);
+      if (active) {
+        requestedControlForMount = true;
+        if (!fitSettled || fitNeedsReset) scheduleFit(fitNeedsReset);
+      }
     },
     onTrace: (event) => {
       if (gen !== generation) return;
