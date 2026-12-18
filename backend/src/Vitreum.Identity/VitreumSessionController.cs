@@ -9,6 +9,12 @@ namespace Vitreum.Identity;
 [Route("api/auth")]
 public sealed class VitreumSessionController : AbpControllerBase
 {
+    private static readonly Action<ILogger, Guid, Exception?> LogSessionEndHandlerFailed =
+        LoggerMessage.Define<Guid>(
+            LogLevel.Warning,
+            new EventId(1, nameof(LogSessionEndHandlerFailed)),
+            "Session end handler failed for session {SessionId}.");
+
     private readonly VitreumIdentityService _identity;
     private readonly VitreumRequestSession _requestSession;
     private readonly IEnumerable<IVitreumSessionEndHandler> _sessionEndHandlers;
@@ -74,7 +80,7 @@ public sealed class VitreumSessionController : AbpControllerBase
         if (sessionId is Guid value)
         {
             var principal = await _requestSession.ResolveAsync(Request, cancellationToken);
-            if (principal is not null)
+            if (principal is VitreumPrincipal resolved)
             {
                 foreach (var handler in _sessionEndHandlers)
                 {
@@ -82,15 +88,12 @@ public sealed class VitreumSessionController : AbpControllerBase
                     {
                         await handler.SessionEndingAsync(
                             value,
-                            principal,
+                            resolved,
                             CancellationToken.None);
                     }
                     catch (Exception exception)
                     {
-                        _logger.LogWarning(
-                            exception,
-                            "Session end handler failed for session {SessionId}.",
-                            value);
+                        LogSessionEndHandlerFailed(_logger, value, exception);
                     }
                 }
             }

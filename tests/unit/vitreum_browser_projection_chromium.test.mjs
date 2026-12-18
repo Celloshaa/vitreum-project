@@ -657,14 +657,14 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(beforeDisconnect.pressed, "true");
   const expectedViewerStateUrl = `/v1/browser/${profileId}/viewer-state`;
   await eventually(
-    () => viewerStates.some(entry => entry.body.connected === true),
+    async () => viewerStates.some(entry => entry.body.connected === true),
     "Projection relay did not notify the bridge that the native viewer connected",
   );
   await viewer.close();
   assert.equal(source.isClosed(), false);
   assert.equal(await readSource("location.pathname"), "/next");
   await eventually(
-    () => viewerStates.some(entry => entry.body.connected === false),
+    async () => viewerStates.some(entry => entry.body.connected === false),
     "Projection relay did not notify the bridge that the native viewer disconnected",
   );
   assert.deepEqual(viewerStates.slice(0, 2).map(entry => ({
@@ -688,7 +688,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const resumedDom = resumedViewer.frameLocator("#projection iframe").first();
   await resumedDom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 12000 });
   await eventually(
-    () => viewerStates.filter(entry => entry.body.connected === true).length === 2,
+    async () => viewerStates.filter(entry => entry.body.connected === true).length === 2,
     "Projection relay did not notify the bridge about the reconnected native viewer",
   );
   assert.equal(await readSource("location.pathname"), "/next");
