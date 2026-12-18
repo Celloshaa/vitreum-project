@@ -366,7 +366,7 @@ function mountView() {
     onControl: (active) => {
       if (gen !== generation) return;
       controlled = active;
-      if (active && !fitSettled) scheduleFit(fitNeedsReset);
+      if (active && (!fitSettled || fitNeedsReset)) scheduleFit(fitNeedsReset);
     },
     onTrace: (event) => {
       if (gen !== generation) return;
@@ -395,7 +395,7 @@ function mountView() {
         if (!hidden) sendToParent("probe");
         scheduleReconnect();
       } else {
-        if (stateStatus === "ready" && navigated) scheduleFit(true);
+        if (stateStatus === "ready" && navigated) fitNeedsReset = true;
         reportReadyIfPresented();
         if (stateStatus === "ready") probeSource(state);
       }
@@ -408,8 +408,8 @@ function mountView() {
         if (stateStatus === "error" || stateStatus === "closed") {
           reportPhase("error", stateStatus === "closed" ? "source_closed" : "source_error");
           scheduleReconnect();
-        } else if (!fitSettled) {
-          scheduleFit(true);
+        } else if (!fitSettled || fitNeedsReset) {
+          scheduleFit(fitNeedsReset);
         } else {
           reportReadyIfPresented();
         }
