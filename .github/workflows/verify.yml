@@ -654,6 +654,7 @@ jobs:
           )
           test -s "$archive"
           sha256sum "$archive" > "$archive.sha256"
+          python3 ops/development/verify-release-artifact.py "$archive" "$archive.sha256" "$GITHUB_SHA" development
 
       - name: Upload canonical application artifact
         uses: actions/upload-artifact@v7
@@ -714,19 +715,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd .deploy
           archive="vitreum-${GITHUB_SHA}.tar.gz"
-          test -s "$archive"
-          test -f "$archive.sha256"
-          sha256sum -c "$archive.sha256"
-          tar -xOzf "$archive" manifest.json > manifest.json
-          python3 - <<'PY'
-          import json, os
-          manifest = json.load(open("manifest.json", encoding="utf-8"))
-          assert manifest["git_sha"] == os.environ["GITHUB_SHA"], "artifact manifest SHA mismatch"
-          assert manifest["environment_target"] == "development", "artifact target mismatch"
-          print("Artifact manifest matches exact verified SHA")
-          PY
+          python3 ops/development/verify-release-artifact.py \
+            ".deploy/$archive" ".deploy/$archive.sha256" "$GITHUB_SHA" development
 
       - name: Require protected deployment configuration
         shell: bash

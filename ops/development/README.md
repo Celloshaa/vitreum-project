@@ -28,6 +28,15 @@ The GitHub-hosted canonical artifact contains:
 - `deployment/`: this target runtime configuration;
 - `manifest.json`: exact Git SHA and runtime-contract metadata.
 
+`verify-release-artifact.py` is the shared artifact verification contract for CI
+and deployment: it validates the archive basename for the expected SHA, the
+single-line bare-filename SHA-256 checksum, safe archive member paths, the
+required root entries, and the root `manifest.json` exact Git SHA and
+environment target. The `build` job runs
+it before uploading the canonical artifact, and `deploy-development` runs it
+again on the downloaded artifact before SSH deployment; target-side
+`deploy-release.sh` retains its independent extraction-safety checks.
+
 The deployment target does not restore, compile, typecheck, test, build, package, or install repository source.
 
 ## External runtime state and secrets

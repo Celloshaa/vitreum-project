@@ -478,8 +478,19 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     width: narrowLayoutAgain.width, height: narrowLayoutAgain.height,
     layoutWidth: narrowLayoutAgain.layoutWidth, narrow: narrowLayoutAgain.narrow,
   }, { width: 390, height: 600, layoutWidth: 180, narrow: true });
+  await viewer.setViewportSize({ width: 1024, height: 768 });
+  await viewer.setViewportSize({ width: 390, height: 600 });
+  const rapidResizeLayout = await eventually(async () => {
+    const viewport = await sourceLayout();
+    return viewport?.width === 390 && viewport.height === 600 &&
+      viewport.layoutWidth === 180 && viewport.narrow ? viewport : undefined;
+  }, "Source viewport did not settle after rapid viewer resizing", 60);
+  assert.deepEqual({
+    width: rapidResizeLayout.width, height: rapidResizeLayout.height,
+    layoutWidth: rapidResizeLayout.layoutWidth, narrow: rapidResizeLayout.narrow,
+  }, { width: 390, height: 600, layoutWidth: 180, narrow: true });
   await waitForResponsiveLayout();
-  t.diagnostic("Source layout switched between narrow and desktop-width viewers through native desktop viewport sizing");
+  t.diagnostic("Source layout switched between narrow and desktop-width viewers and settled after rapid resizing");
 
   await tap(dom.getByRole("heading", { name: "Source website" }));
   await eventually(async () => {
