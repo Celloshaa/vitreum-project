@@ -24,6 +24,7 @@ let lastControlRequestAt = 0;
 let stateStatus = "";
 let viewStatus = "connecting";
 let controlled = false;
+let requestedControlForMount = false;
 let usablePainted = false;
 let fitSettled = false;
 let reportedPhase = "";
@@ -341,6 +342,7 @@ function mountView() {
   const gen = generation;
   stateStatus = "";
   viewStatus = "connecting";
+  requestedControlForMount = false;
   lastProbeKey = "";
   reportPhase("loading");
 
@@ -409,7 +411,10 @@ function mountView() {
       if (gen !== generation) return;
       viewStatus = String(status);
       if (status === "live") {
-        if (!controlled && !hidden) requestControl();
+        if (!controlled && !hidden && !requestedControlForMount) {
+          requestedControlForMount = true;
+          requestControl();
+        }
         if (stateStatus === "error" || stateStatus === "closed") {
           reportPhase("error", stateStatus === "closed" ? "source_closed" : "source_error");
           scheduleReconnect();
