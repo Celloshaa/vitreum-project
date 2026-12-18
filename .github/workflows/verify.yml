@@ -644,13 +644,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="$PWD/vitreum-${GITHUB_SHA}.tar.gz"
+          archive="vitreum-${GITHUB_SHA}.tar.gz"
           (
             cd artifacts
             shopt -s dotglob nullglob
             entries=(*)
             ((${#entries[@]}))
-            tar -czf "$archive" -- "${entries[@]}"
+            tar -czf "../$archive" -- "${entries[@]}"
           )
           test -s "$archive"
           sha256sum "$archive" > "$archive.sha256"
