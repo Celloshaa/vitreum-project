@@ -265,14 +265,24 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     window.__vitreumProjectionMessages = [];
     window.__vitreumReadySnapshots = [];
     window.__vitreumWindowEvents = [];
+    const eventSummary = event => ({
+      name: event.type,
+      at: Date.now(),
+      visibility: document.visibilityState,
+      target: `${event.target?.tagName ?? ""}#${event.target?.id ?? ""}.${String(event.target?.className ?? "")}`,
+      x: event.clientX,
+      y: event.clientY,
+      prevented: event.defaultPrevented,
+    });
     for (const name of ["focus", "blur", "pointerdown", "keydown", "pageshow"]) {
-      window.addEventListener(name, () => window.__vitreumWindowEvents.push({
-        name, at: Date.now(), visibility: document.visibilityState,
-      }), true);
+      window.addEventListener(name, event => window.__vitreumWindowEvents.push(eventSummary(event)), true);
     }
-    document.addEventListener("visibilitychange", () => window.__vitreumWindowEvents.push({
-      name: `visibility:${document.visibilityState}`, at: Date.now(), visibility: document.visibilityState,
-    }));
+    window.addEventListener("mousedown", event => {
+      queueMicrotask(() => window.__vitreumWindowEvents.push(eventSummary(event)));
+    });
+    document.addEventListener("visibilitychange", () => window.__vitreumWindowEvents.push(eventSummary({
+      type: `visibility:${document.visibilityState}`,
+    })));
     window.addEventListener("message", event => {
       if (event.data?.source === "vitreum-projection") {
         window.__vitreumProjectionMessages.push({ type: event.data.type, origin: event.origin });
@@ -303,6 +313,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const viewerAcks = [];
   const viewerControlRequests = [];
   const viewerControlLog = [];
+  const viewerSnapshots = [];
   viewer.on("response", response => {
     if (response.url().includes(`${projectionPath}/resource/`)) resourceStatuses.push(response.status());
   });
@@ -335,6 +346,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         else plaintextBeforeReveal = true;
       }
       const message = JSON.parse(payload);
+      if (message.type === "snapshot") {
+        viewerSnapshots.push(Date.now());
+        if (viewerSnapshots.length > 12) viewerSnapshots.shift();
+      }
       if (message.type === "ack") {
         viewerAcks.push(message);
         if (viewerAcks.length > 12) viewerAcks.shift();
@@ -721,6 +736,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const secondActions = [];
   const secondControlRequests = [];
   const secondControlLog = [];
+  const secondSnapshots = [];
   secondViewer.on("websocket", socket => {
     socket.on("framesent", ({ payload }) => {
       if (typeof payload !== "string") return;
@@ -744,6 +760,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       const message = JSON.parse(payload);
+      if (message.type === "snapshot") {
+        secondSnapshots.push(Date.now());
+        if (secondSnapshots.length > 12) secondSnapshots.shift();
+      }
       if (message.type === "ack") {
         secondAcks.push(message);
         if (secondAcks.length > 8) secondAcks.shift();
@@ -815,7 +835,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       secondControlRequests,
       viewerControlLog,
       secondControlLog,
-      relayLogs,
+      viewerSnapshots,
+      secondSnapshots,
     })}`);
   }
   await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }));
