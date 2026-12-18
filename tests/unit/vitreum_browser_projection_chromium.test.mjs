@@ -798,9 +798,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await secondModal.waitFor({ state: "hidden", timeout: 8000 });
 
   await viewer.bringToFront();
+  await click(dom.getByRole("heading", { name: "Next page" }));
   await eventually(
     async () => activeControllers.has(targetInfo.targetId) && !secondControllers.has(targetInfo.targetId),
-    "First tab did not regain the shared source controller when focused",
+    "First tab did not regain the shared source controller when activated",
   );
   await click(dom.locator("#modal-open"));
   await modal.waitFor({ timeout: 8000 });
