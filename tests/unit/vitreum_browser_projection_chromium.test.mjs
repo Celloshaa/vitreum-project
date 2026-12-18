@@ -702,21 +702,31 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     const state = await projectedScroll();
     return state.nested === 0 && state.page === 0 ? state : undefined;
   }, "Projected scroll positions did not reset before the touch gesture", 40);
+  await source.evaluate(() => {
+    window.__vitreumScrollEndCount = 0;
+    window.addEventListener("scrollend", () => { window.__vitreumScrollEndCount += 1; }, true);
+  });
   await swipe(dom.locator("#nested"));
   await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
     "Touch swipe did not scroll the source nested container", 60);
   await eventually(async () => (await projectedScroll()).nested > 30,
     "Touch swipe did not scroll the projected nested container", 60);
+  await eventually(async () => (await readSource("window.__vitreumScrollEndCount")) > 0,
+    "Touch swipe did not finish native scrollend in the nested source container", 60);
   await source.evaluate(() => window.scrollTo(0, 0));
   await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
     "Source page scroll position did not reset before the page swipe", 40);
   await eventually(async () => (await projectedScroll()).page === 0,
     "Projected page scroll position did not reset before the page swipe", 40);
+  const scrollEndBeforePageSwipe = await readSource("window.__vitreumScrollEndCount");
   await swipe(dom.locator("#page-scroll-target"));
   await eventually(async () => await readSource("scrollY") > 30,
     "Touch swipe did not scroll the source document", 60);
   await eventually(async () => (await projectedScroll()).page > 30,
     "Touch swipe did not scroll the projected document", 60);
+  await eventually(async () =>
+    (await readSource("window.__vitreumScrollEndCount")) > scrollEndBeforePageSwipe,
+  "Touch swipe did not finish native scrollend on the source document", 60);
   t.diagnostic("Native touch swipes scrolled both the nested source container and the source page");
   await source.evaluate(() => window.scrollTo(0, 0));
   await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
