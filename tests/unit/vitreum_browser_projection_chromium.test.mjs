@@ -331,10 +331,19 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await viewer.locator("#projection canvas").count(), 0);
   const dom = viewer.frameLocator("#projection iframe").first();
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 12000 });
-  const readyMessages = await eventually(async () => {
-    const messages = await viewer.evaluate(() => window.__vitreumProjectionMessages ?? []);
-    return messages.at(-1) === "ready" ? messages : undefined;
-  }, "Projection viewer did not report readiness after presenting the source page");
+  const readinessTypes = new Set(["loading", "ready", "error"]);
+  const projectionMessages = page => page.evaluate(() => window.__vitreumProjectionMessages ?? []);
+  const projectionMessageCount = async page => (await projectionMessages(page)).length;
+  async function projectionReadySince(page, startIndex, label) {
+    return eventually(async () => {
+      const messages = (await projectionMessages(page))
+        .slice(startIndex)
+        .filter(type => readinessTypes.has(type));
+      return messages.includes("loading") && messages.at(-1) === "ready" ? messages : undefined;
+    }, label, 80);
+  }
+  const readyMessages = await projectionReadySince(viewer, 0,
+    "Projection viewer did not report readiness after presenting the source page");
   assert.equal(readyMessages[0], "loading");
   assert.equal(readyMessages.at(-1), "ready");
 
@@ -571,8 +580,11 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(plaintextAfterHide, false, "Re-masked password leaked plaintext after the source hid it");
   t.diagnostic("Native password masking and source-visible reveal followed the source document");
 
+  const nextPageMark = await projectionMessageCount(viewer);
   await click(dom.locator("#next-page"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
+  await projectionReadySince(viewer, nextPageMark,
+    "Projection viewer did not report readiness after the source navigated to the next page");
   await waitForResponsiveLayout();
   t.diagnostic("Native responsive projection followed the viewer viewport without horizontal overflow");
 
@@ -609,20 +621,26 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(await sourceInput.inputValue(), editedText);
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Viewer refresh did not reacquire the original source controller");
+  await projectionReadySince(viewer, 0,
+    "Projection viewer did not report readiness after its refresh");
   await waitForResponsiveLayout();
   t.diagnostic("Viewer reconnect retained source DOM, form state and controller");
 
+  const popupOpenMark = await projectionMessageCount(viewer);
   const [popup] = await Promise.all([
     source.waitForEvent("popup", { timeout: 8000 }),
     click(dom.locator("#popup-open")),
   ]);
   await dom.getByRole("heading", { name: "Site popup" }).waitFor({ timeout: 8000 });
+  await projectionReadySince(viewer, popupOpenMark,
+    "Projection viewer did not report readiness after switching to the site popup");
   const popupCdp = await popup.context().newCDPSession(popup);
   const { targetInfo: popupTarget } = await popupCdp.send("Target.getTargetInfo");
   await popupCdp.detach();
   await eventually(async () => activeControllers.has(popupTarget.targetId),
     "Source popup did not acquire the live controller automatically", 40);
   const closePopup = dom.getByRole("button", { name: "Close from site" });
+  const popupCloseMark = await projectionMessageCount(viewer);
   await Promise.all([
     popup.waitForEvent("close", { timeout: 8000 }),
     click(closePopup),
@@ -630,19 +648,27 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await savedSelection.waitFor({ timeout: 8000 });
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Closing the popup did not restore the original source controller", 40);
+  await projectionReadySince(viewer, popupCloseMark,
+    "Projection viewer did not report readiness after returning from the site popup");
   t.diagnostic("Source popup was projected, controlled, closed and returned to the original tab");
 
+  const rootNavigationMark = await projectionMessageCount(viewer);
   await click(dom.locator("#site-back"));
   await eventually(async () => new URL(source.url()).pathname === "/",
     `Site-driven root navigation did not reach source (url=${source.url()})`, 40);
   await dom.getByRole("heading", { name: "Source website" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/");
+  await projectionReadySince(viewer, rootNavigationMark,
+    "Projection viewer did not report readiness after site-driven root navigation");
   t.diagnostic("Source and projection completed site-driven navigation to the source root");
   await eventually(async () => activeControllers.has(targetInfo.targetId),
     "Original source controller did not resume after site-driven navigation", 40);
+  const continueNavigationMark = await projectionMessageCount(viewer);
   await click(dom.locator("#site-continue"));
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   assert.equal(new URL(source.url()).pathname, "/next");
+  await projectionReadySince(viewer, continueNavigationMark,
+    "Projection viewer did not report readiness after site-driven next navigation");
   t.diagnostic("Source and projection completed site-driven navigation back to the next page");
   await click(dom.locator("#state"));
   await savedSelection.waitFor({ timeout: 8000 });
@@ -727,10 +753,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     async () => secondControllers.has(targetInfo.targetId) && !activeControllers.has(targetInfo.targetId),
     "Second tab did not receive the shared source controller without errors",
   );
-  await eventually(async () => {
-    const messages = await secondViewer.evaluate(() => window.__vitreumProjectionMessages ?? []);
-    return messages.at(-1) === "ready";
-  }, "Second tab projection viewer did not report readiness after taking control");
+  await projectionReadySince(secondViewer, 0,
+    "Second tab projection viewer did not report readiness after taking control");
   await secondViewer.bringToFront();
   await clickOn(secondViewer, secondDom.locator("#modal-open"), "second tab modal button");
   const secondModal = secondDom.locator("dialog[open]");
@@ -776,9 +800,12 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(restart.status, 200);
   const restarted = await restart.json();
   const resumedViewer = await context.newPage();
+  await resumedViewer.addInitScript(installViewerProbe);
   await resumedViewer.goto(origin + restarted.projectionPath);
   const resumedDom = resumedViewer.frameLocator("#projection iframe").first();
   await resumedDom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 12000 });
+  await projectionReadySince(resumedViewer, 0,
+    "Resumed projection viewer did not report readiness after reprojection");
   await eventually(
     async () => latestViewerCount() === 1 && viewerStates.at(-1).body.revision === 1 &&
       viewerStates.at(-1).body.epoch !== sessionEpoch &&
