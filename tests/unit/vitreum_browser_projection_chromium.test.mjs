@@ -285,10 +285,27 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   let receivedDOM = false;
   const resourceStatuses = [];
   const activeControllers = new Set();
+  const viewerActions = [];
+  const viewerAcks = [];
   viewer.on("response", response => {
     if (response.url().includes(`${projectionPath}/resource/`)) resourceStatuses.push(response.status());
   });
   viewer.on("websocket", socket => {
+    socket.on("framesent", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      const message = JSON.parse(payload);
+      if (message.type === "command") {
+        viewerActions.push({
+          id: message.id,
+          kind: message.action?.kind,
+          phase: message.action?.phase,
+          tab: message.tab,
+          epoch: message.epoch,
+          point: message.action?.point,
+        });
+        if (viewerActions.length > 12) viewerActions.shift();
+      }
+    });
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       receivedDOM ||= payload.includes("Source website");
@@ -298,6 +315,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
         else plaintextBeforeReveal = true;
       }
       const message = JSON.parse(payload);
+      if (message.type === "ack") {
+        viewerAcks.push(message);
+        if (viewerAcks.length > 12) viewerAcks.shift();
+      }
       if (message.type === "control") {
         if (message.active) activeControllers.add(message.target);
         else activeControllers.delete(message.target);
@@ -674,10 +695,15 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   const secondViewer = await context.newPage();
   await secondViewer.addInitScript(installViewerProbe);
   const secondControllers = new Set();
+  const secondAcks = [];
   secondViewer.on("websocket", socket => {
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       const message = JSON.parse(payload);
+      if (message.type === "ack") {
+        secondAcks.push(message);
+        if (secondAcks.length > 8) secondAcks.shift();
+      }
       if (message.type === "control") {
         if (message.active) secondControllers.add(message.target);
         else secondControllers.delete(message.target);
@@ -708,7 +734,41 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     "First tab did not regain the shared source controller when focused",
   );
   await click(dom.locator("#modal-open"));
-  await modal.waitFor({ timeout: 8000 });
+  try {
+    await modal.waitFor({ timeout: 8000 });
+  } catch {
+    const sourceState = await readSource(
+      '({ path: location.pathname, modalOpen: document.querySelector("#modal")?.open, active: document.activeElement?.id })');
+    const viewerState = await viewer.evaluate(() => ({
+      frames: [...document.querySelectorAll("#projection iframe")].map(frame => {
+        const rect = frame.getBoundingClientRect();
+        return {
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+          visibility: getComputedStyle(frame).visibility,
+        };
+      }),
+      surfaces: [...document.querySelectorAll(".floe-projection")].map(surface => ({
+        hidden: surface.getAttribute("aria-hidden"),
+        width: surface.style.width,
+        height: surface.style.height,
+        transform: surface.style.transform,
+      })),
+    }));
+    const dialogs = await dom.locator("dialog").count().catch(() => -1);
+    throw new Error(`First tab modal did not open: ${JSON.stringify({
+      sourceState,
+      viewerState,
+      dialogs,
+      viewerActions,
+      viewerAcks,
+      secondAcks,
+      activeControllers: [...activeControllers],
+      secondControllers: [...secondControllers],
+    })}`);
+  }
   await click(modal.getByRole("button", { name: "Close site modal" }));
   await modal.waitFor({ state: "hidden", timeout: 8000 });
   t.diagnostic("Two tabs observed one source projection and hand off the native input controller");
