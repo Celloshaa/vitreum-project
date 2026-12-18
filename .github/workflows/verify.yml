@@ -722,18 +722,18 @@ jobs:
           print("Artifact manifest matches exact verified SHA")
           PY
 
-      - name: Require protected deployment credentials
+      - name: Require protected deployment configuration
         shell: bash
         env:
-          DEPLOY_HOST: ${{ secrets.VITREUM_DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.VITREUM_DEPLOY_USER }}
+          DEPLOY_HOST: ${{ vars.VITREUM_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.VITREUM_DEPLOY_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.VITREUM_DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.VITREUM_DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.VITREUM_DEPLOY_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
             if [[ -z "${!name}" ]]; then
-              echo "Protected environment credential is not configured: $name" >&2
+              echo "Required deployment configuration is not configured: $name" >&2
               exit 1
             fi
           done
@@ -741,11 +741,11 @@ jobs:
       - name: Deploy exact artifact over restricted SSH command
         shell: bash
         env:
-          DEPLOY_HOST: ${{ secrets.VITREUM_DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.VITREUM_DEPLOY_USER }}
-          DEPLOY_PORT: ${{ secrets.VITREUM_DEPLOY_PORT }}
+          DEPLOY_HOST: ${{ vars.VITREUM_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.VITREUM_DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.VITREUM_DEPLOY_PORT }}
           DEPLOY_SSH_KEY: ${{ secrets.VITREUM_DEPLOY_SSH_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.VITREUM_DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.VITREUM_DEPLOY_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           archive=".deploy/vitreum-${GITHUB_SHA}.tar.gz"

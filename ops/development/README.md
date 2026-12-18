@@ -82,9 +82,11 @@ waits rather than cancelling an active activation. Target credentials live only 
 the protected `development` environment and target-side secret storage; they are
 never printed, written to the repository, or exposed to untrusted pull requests.
 
-Required protected environment secrets: `VITREUM_DEPLOY_HOST`, `VITREUM_DEPLOY_USER`,
-`VITREUM_DEPLOY_SSH_KEY`, `VITREUM_DEPLOY_KNOWN_HOSTS`, and optional
-`VITREUM_DEPLOY_PORT`. Host provisioning must install the `ops/development`
+Required protected environment variables: `VITREUM_DEPLOY_HOST`,
+`VITREUM_DEPLOY_USER`, `VITREUM_DEPLOY_KNOWN_HOSTS`, and optional
+`VITREUM_DEPLOY_PORT`. The only required protected environment secret is
+`VITREUM_DEPLOY_SSH_KEY`; non-sensitive target host details remain configuration,
+not secrets. Host provisioning must install the `ops/development`
 deployment scripts under the Development state root `deployment/` directory, authorize
 the dedicated key only through `authorized_keys` with
 `command="/var/lib/developer/runtime/vitreum-development/deployment/ssh-deploy-command.sh",restrict`,
