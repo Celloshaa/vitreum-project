@@ -2,8 +2,18 @@
 
 Date: 2026-12-09
 Task: P1-03.2 — a8058d86-de89-4716-b915-a7163b7d4ab3
-Status: Gate-B decision packet for owner/coordinator acceptance
+Status: Gate-B decision packet for owner/coordinator acceptance — AI/Knowledge authority amended 2026-12-19 by coordinator correction P1-03.3
 Scope: minimum Phase-1 technology and semantic-contract freeze; no production implementation, merge, or deployment
+
+> **Revision 2026-12-19 — owner supersession of Gate-B AI procurement/architecture portions (P1-03.3).**
+>
+> The owner superseded the AI portions of P1-03.1/P1-03.2 after Gate B: Vitreum will consume **purchased external AI APIs** (potentially Plati.Market, another marketplace/reseller, or a direct provider); local/self-hosted AI research is out of scope; overall AI provider/model/reseller/Runtime topology/vector-store topology/embedding provider-dimension/cross-provider fallback architecture is **OPEN/deferred** until actual purchasable APIs are evaluated.
+>
+> - Authoritative AI/Knowledge Gate-A SHA: `7b2af66dd32153e4943d40bfa6bb1b92887adcf1` (replaces the earlier `39eb474...` input for active authority).
+> - Active owner-scoped AI authority: `research/p1-03-1-ai-knowledge/AI_CAPABILITY_REQUIREMENTS.md` and `research/p1-03-1-ai-knowledge/ADR_DEFER_AI_PROVIDER_AND_ARCHITECTURE.md`.
+> - Preserved from this packet: per-product AI capability requirements, provider-neutral typed request/result/trace/usage/failure semantics, Knowledge/RAG safety invariants, deterministic authority boundaries, and proposal-vs-authorization separation.
+> - Earlier local-Qwen benchmark results and PostgreSQL-first/thin-runtime selections are historical evidence only, not current provider/model/runtime selection authority.
+> - All unrelated Admin/Content/Coach/Advanced/Measure Gate-B decisions below remain unchanged.
 
 ## 1. Executive decision
 
@@ -11,11 +21,11 @@ Phase 1 will extend the current Vitreum .NET modular monolith rather than introd
 
 The accepted structural baseline is:
 
-1. AI/Knowledge starts as in-process modules behind narrow interfaces in the existing backend. There is no new event bus, workflow engine, microservice split, or agent framework in Phase 1.
-2. PostgreSQL remains the durable source for Business Knowledge metadata, structured facts/rules, provenance, version/effective-time, approval state, and retrieval indexes. Current structured truth is evaluated before semantic retrieval.
-3. Retrieval is PostgreSQL-first: deterministic structured lookup, tenant/approval/trust/effective-time gating, lexical full-text search, then dense retrieval and fusion when enabled. Phase 1 does not provision Qdrant. pgvector is the default dense-storage direction, with the exact tested extension version/index parameters pinned by P1-03 implementation.
-4. The shared AI Runtime is a thin provider-neutral capability router / Model Gateway. It owns invocation policy, schema validation, provider/model trace, timeout/fallback, usage/cost/latency telemetry and eval hooks. It does not own domain state, authorization, Business Truth, conversation memory, content projects, growth plans, or external actions.
-5. No single universal model is frozen. Production provider/model/embedding binding remains configurable and must be selected from the same Vitreum golden/eval corpus. Qwen3.5-0.8B Q8 is explicitly rejected as the grounded interactive Admin baseline in its measured local configuration.
+1. AI/Knowledge stays within the existing Vitreum backend as the default integration boundary unless the owner later approves another topology; no new event bus, workflow engine, microservice split, or agent framework is authorized by this packet. The exact AI Runtime topology remains OPEN/deferred (P1-03.3).
+2. PostgreSQL remains the durable source for Business Knowledge metadata, structured facts/rules, provenance, version/effective-time, approval state, and governance state. Current structured truth is evaluated before semantic retrieval. Dense index/vector-store topology, embedding provider/dimension and retrieval stack are OPEN/deferred pending purchased-API evaluation.
+3. Retrieval safety order remains: deterministic structured lookup, tenant/approval/trust/effective-time gating, lexical full-text search, and only then dense retrieval/fusion/rerank when a tested purchased API proves value. Phase 1 does not provision Qdrant. Whether pgvector or another dense-storage/index topology is used is OPEN/deferred.
+4. Shared AI access must preserve a provider-neutral capability contract: invocation policy, schema validation, provider/model trace, timeout/fallback behavior, usage/cost/latency telemetry and eval hooks as product requirements. The runtime topology (in-process module, separate service, or other) is OPEN/deferred. It does not own domain state, authorization, Business Truth, conversation memory, content projects, growth plans, or external actions.
+5. No single universal model or provider is frozen. Vitreum consumes purchased external AI APIs; local/self-hosted AI research is out of scope. Provider/model/reseller, runtime topology, embedding/vector choices and fallback architecture remain OPEN/deferred until actual purchasable APIs are evaluated against the same Vitreum golden/eval corpus. Historical local Qwen results are not selection authority.
 6. Domain outputs are proposals or decisions, never implicit authorization. External writes require deterministic product policy, tenant authorization, idempotency/correlation and an authorized typed command.
 7. One correlation identity crosses AI, knowledge, conversation, growth, content, authorized execution and measurement. Each domain object also keeps its own immutable identity and lineage.
 8. Admin owns durable Conversation State, OwnerQuestion/resume, KnowledgeChangeProposal approval, and deterministic reply/action state. Model memory is never canonical conversation state.
@@ -34,17 +44,15 @@ P1-03.2 reconciles these immutable worker results:
 
 | Lane | Task | Exact published SHA | Primary artifacts |
 |---|---|---|---|
-| Shared AI / Knowledge / RAG | P1-03.1 | 39eb4742214a11caac227122e08831ce1a274104 | research/p1-03-1-ai-knowledge/RESEARCH_DECISION_PACKET.md; P1-03-2_PROPOSED_CONTRACTS.md; retrieval/model fixtures/results |
+| Shared AI / Knowledge / RAG | P1-03.1 | 7b2af66dd32153e4943d40bfa6bb1b92887adcf1 | research/p1-03-1-ai-knowledge/AI_CAPABILITY_REQUIREMENTS.md; ADR_DEFER_AI_PROVIDER_AND_ARCHITECTURE.md; RESEARCH_DECISION_PACKET.md; P1-03-2_PROPOSED_CONTRACTS.md |
 | Admin / Business Knowledge | P1-04.1 | 70696ee12c2f37d903c3d7436db292b6e35d20e0 | VITREUM_ADMIN_BUSINESS_KNOWLEDGE_GATE_A_2026-12-09.md |
 | Content Studio | P1-05.1 | 2da3f5b74d90f23f12048d56b41f9c03b069777c | CONTENT_STUDIO_GATE_A_DECISION_PACKET_2026-12-09.md; research/content_golden_benchmark_v1.json |
 | Growth Coach / Community | P1-07.1 | 0484cc994a8cfa6131dcd820801043f2fb67d91c | VITREUM_GROWTH_COACH_GATE_A_RESEARCH_2026-12-09.md; VITREUM_GROWTH_COACH_GOLDEN_CASES_V1.json |
 
-AI direct evidence at its accepted SHA includes:
-- Qwen3-Embedding-0.6B Q8: semantic MRR 0.8667, Recall@5 1.0.
-- Hybrid RRF: MRR 0.9417, Recall@5 1.0.
-- Zero forbidden-result or metadata-gate violations on the committed multi-tenant corpus.
-- Qwen3.5-0.8B Q8 grounded model: schema-valid 1.0, decision/citation 0.8333, full-case pass 0.6667, local CPU median latency about 11.17 s; rejected for grounded interactive use.
-- Targeted ai-research run 48331556514 and full Verify Vitreum run 48331824217 succeeded on the exact SHA.
+AI/Knowledge evidence at authoritative SHA `7b2af66dd32153e4943d40bfa6bb1b92887adcf1` is provider-neutral:
+- PostgreSQL/lexical baseline on the committed synthetic-but-realistic multi-tenant Persian/mixed-language corpus: BM25 MRR 0.85, Recall@5 0.95, structured current-truth accuracy 1.00, zero forbidden/stale-result queries, zero metadata-gate violations.
+- Deterministic current truth, tenant/approval/trust/effective-time gates and lexical retrieval remain valid independent of provider/topology.
+- No local/self-hosted model result is part of the active Gate-A evidence set. Earlier local notebook/benchmark measurements are historical evidence only and are not model/provider/runtime selection authority.
 
 No Gate-A worker performed a production deployment or finalized a cross-domain API independently.
 
@@ -56,9 +64,9 @@ The cost figures below are dated Gate-A evidence, not contractual quotes.
 
 | Area | Accepted Phase-1 direction | Main alternative | Quality / Persian | Latency / cost evidence | Privacy / operations / lock-in |
 |---|---|---|---|---|---|
-| Knowledge store | PostgreSQL structured truth + FTS + pgvector direction | Qdrant hybrid | Vitreum corpus already proves lexical strength and measured hybrid gain; explicit Persian normalization remains required | local semantic query median about 0.84 s in the measured CPU path; no dedicated vector-service cost | one existing durable authority and backup/ops surface; Qdrant adds another data/index lifecycle and isolation boundary |
-| AI runtime | thin in-process capability router | agent framework or separate AI service | preserves domain-specific Persian/eval rubrics without model ownership leakage | no extra network hop/service baseline; provider usage measured per request | lowest operations surface; provider remains replaceable |
-| Model strategy | per-capability evaluated routing, no universal model | one global model | Vitreum-specific Persian/structured eval required; local 0.8B candidate rejected for grounded interactive role | Gate-A hosted candidates range from low-cost sub-$1/M-token classes to stronger $2/$10+ input/output classes | direct provider adapters preferred for production observability/data-policy clarity; provider binding remains configurable |
+| Knowledge store | PostgreSQL durable structured truth + governance + lexical baseline; dense index/vector topology OPEN/deferred (P1-03.3) | dedicated vector engine (Qdrant/etc.) — deferred | Vitreum lexical baseline is retained; explicit Persian normalization remains required; dense/rerank value must be evaluated with purchased APIs | lexical baseline evidence is provider-independent; dense latency/cost not yet selected | one existing durable authority and backup/ops surface remains; vector-store lifecycle/isolation choice deferred with purchased-API evaluation |
+| AI runtime | provider-neutral capability contract; runtime topology OPEN/deferred (P1-03.3) | agent framework or separate AI service — not selected | preserves domain-specific Persian/eval rubrics without model ownership leakage | provider usage measured per request; topology cost not yet selected | provider remains replaceable; exact service/module topology deferred |
+| Model strategy | per-capability evaluated routing, no universal model; purchased external AI APIs only; local/self-hosted out of scope | one global model | Vitreum-specific Persian/structured eval required; local models excluded from research scope | provider/model/reseller and spend ceilings OPEN/deferred until actual purchasable APIs are benchmarked | purchased API routes chosen later on observability/data-policy/quality; provider binding remains configurable |
 | Admin brain | Vitreum-owned state/governance/actions + replaceable AI/ASR + Zernio transport | full support/DM SaaS as canonical brain | preserves tenant Business Truth and Persian business semantics | adjacent SaaS references around $0.90-$0.99 per automated interaction/outcome; hybrid usage should be measured below/against this | avoids surrendering canonical state and workflow lock-in |
 | Content storage | R2 direct multipart/presigned | S3 / provider ingest | neutral to media quality; preserves originals/provenance | Gate-A R2 reference $0.015/GB-month; egress free | simple direct ingest; no app-memory proxy of multi-GB media |
 | Content render | Shotstack first adapter behind Vitreum project envelope | self-managed SynthCut/FFmpeg / Creatomate | visual/Persian Golden jobs still gate acceptance | Shotstack PayGo about $0.20/output minute; 45 s render about $0.15, rough+final about $0.30 | low ops; licensing/processing-region caveats must be accepted before production activation |
@@ -105,11 +113,11 @@ Rules:
 - retrieval empty/insufficient/conflicting are explicit outcomes;
 - Persian normalization and synonym/typo handling are explicit tested behavior.
 
-Phase 1 does not provision Qdrant. Reopen a dedicated vector engine only when PostgreSQL quality/latency/scale or advanced sparse/multivector evidence fails an accepted target.
+Phase 1 does not provision Qdrant or commit to a dense-storage/vector-engine topology. Dense-index/vector-store topology (including pgvector), embedding provider/dimension, fusion/rerank choices and cross-provider fallback architecture are OPEN/deferred (P1-03.3) until purchased external AI APIs are evaluated against the committed Vitreum corpus and security profile. PostgreSQL remains the durable Business Knowledge/governance authority; lexical retrieval and deterministic gates remain the provider-neutral baseline.
 
 ### 4.3 Shared AI Runtime / Model Gateway
 
-The shared runtime owns:
+The provider-neutral AI access contract must preserve these product requirements:
 - approved provider credential resolution;
 - capability -> route policy;
 - provider/model/revision identity;
@@ -120,6 +128,8 @@ The shared runtime owns:
 - normalized token/unit, estimated cost, latency and failure trace;
 - correlation IDs and eval hooks;
 - optional cache/dedup where semantics permit.
+
+**Topology is OPEN/deferred (P1-03.3):** whether this contract is implemented in-process in the existing backend, as a separate service, or otherwise — and the provider/model/reseller/runtime/vector/embedding/fallback selections — must be decided after actual purchasable external APIs are evaluated. Purchase is via external APIs; local/self-hosted AI is out of scope. No worker may treat the earlier thin-runtime/in-process selection as frozen authority.
 
 It does not own:
 - tenant authorization;
@@ -662,13 +672,14 @@ Until decided:
 Blocks: production model default.
 Does not block: shared runtime and domain implementation.
 
-### O3 — Embedding provider/deployment and cross-provider fallback
+### O3 — Embedding provider/dimension and cross-provider fallback
 
-Need owner preference after same-corpus hosted comparison:
-- managed Qwen-class embedding vs low-cost hosted open model vs self-hosted;
-- cross-provider fallback allowed per capability or disabled.
+Need owner preference after same-corpus evaluation using **purchased external APIs** (for example a managed embedding API or a hosted open-model embedding offered through a purchased API):
+- embedding provider/model/dimension;
+- dense-index/vector-store topology (including whether pgvector or another store is used);
+- cross-provider fallback allowed per capability or disabled, and its architecture.
 
-Default safety rule until decided: fallback is disabled unless an equivalent candidate has passed the same capability eval and privacy profile.
+Local/self-hosted AI is out of scope. Default safety rule until decided: fallback is disabled unless an equivalent candidate has passed the same capability eval and privacy profile; embedding/vector/fallback architecture remains OPEN/deferred (P1-03.3).
 
 ### O4 — Coach public-data provider risk
 
@@ -696,10 +707,10 @@ The owner has already accepted minimizing raw-audio retention and preserving app
 
 Downstream workers must not reopen these without new measured evidence or explicit owner direction:
 
-- current .NET modular monolith first; no new microservice/bus/agent framework for this scope;
-- PostgreSQL remains the durable Knowledge authority; no dedicated vector database in the Phase-1 baseline;
+- current .NET modular monolith first; no new microservice/bus/agent framework for this scope unless the owner approves another topology;
+- PostgreSQL remains the durable Business Knowledge/governance authority; vector-store topology is OPEN/deferred (no dedicated vector engine is provisioned by default);
 - structured current truth and tenant/approval/effective-time gates precede ranking;
-- AI Runtime is provider-neutral and does not own domain state or authorization;
+- AI access is provider-neutral and does not own domain state or authorization; provider/model/reseller, AI Runtime topology, vector-store topology, embedding provider/dimension and cross-provider fallback are OPEN/deferred (P1-03.3);
 - no universal model assumption;
 - proposals are not authorization;
 - external writes are deterministic, idempotent and auditable;
@@ -716,16 +727,15 @@ Downstream workers must not reopen these without new measured evidence or explic
 
 ### P1-03 — Shared AI / Knowledge
 
-Implement:
-- in-process provider-neutral Model Gateway interfaces;
-- route/eval/trace/failure semantics from sections 6 and 13;
-- PostgreSQL Knowledge metadata/structured truth/FTS and dense-retrieval boundary;
+Implement against provider-neutral capability contracts without freezing deferred architecture:
+- provider-neutral AI capability interfaces, typed request/result/trace/usage/failure semantics from sections 6 and 13;
+- PostgreSQL Knowledge metadata/structured truth/FTS and deterministic retrieval gates;
 - tenant/approval/trust/effective-time gates;
-- committed retrieval/model eval harness integration.
+- committed provider-neutral retrieval/model eval harness integration against purchased APIs when procured.
 
 Do not:
-- pick a universal model;
-- add Qdrant or agent framework;
+- pick a universal model, provider/reseller, embedding provider/dimension or cross-provider fallback;
+- freeze AI Runtime topology or vector-store topology or add Qdrant/agent framework/service without owner decision;
 - own domain state or side effects.
 
 ### P1-04 — Admin

@@ -4,6 +4,10 @@ Status: **LOCKED / canonical architecture authority**
 Effective: 2026-12-03
 Updated: 2026-12-04
 
+> **Reconciliation note — 2026-12-19 (Stage 1 onboarding audit; original lock text preserved):**
+> 1. **PostgreSQL version contradiction — OPEN, requires owner/architecture decision.** This lock and the CI backend service name PostgreSQL 18, while the canonical Development artifact currently packages portable PostgreSQL 15 + pgvector 1.0.0 (`ops/development/run-stack.sh`, `.github/workflows/verify.yml`, `ready.json`/manifest). Stage 1 did not alter runtime or silently resolve the contradiction.
+> 2. **Zustand/shared client workflow store — stale statement, source governs.** Current `frontend/src` has no `zustand` usage or `frontend/src/shared/appStore.ts`; `zustand` 5.1.0 is installed but unused. Current effective state ownership is TanStack Query (server state), React Router (URL state), and component-local React state (ephemeral UI). The Zustand store requirement below is not implemented and must be reconciled by the owner when this lock is next updated; see `VITREUM_PRODUCT_ONBOARDING.md` §6.3/§6.5.
+
 This file is the final stack and architecture authority for the Vitreum rewrite. Feature work is not permission to reopen these decisions.
 
 ## 1. Governing rule

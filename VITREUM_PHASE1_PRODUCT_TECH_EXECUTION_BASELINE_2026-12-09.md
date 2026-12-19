@@ -4,6 +4,11 @@ Date: 2026-12-09
 Status: CURRENT SUPPORTING BASELINE — subordinate to VITREUM_PROJECT_REFERENCE.md and live Shrimp; not a second product authority  
 Purpose: consolidate the product model, Phase-1 scope, historical technology decisions/candidates, current re-evaluation, implementation boundaries, remaining gaps, and the new parallel-work operating model in one place.
 
+> **Reconciliation 2026-12-19 (Stage 1 onboarding/knowledge consolidation and P1-03.3):**
+> - **Workflow supersession:** the task-branch/worker-isolation model in §1.2–§1.4 and Part VIII is **HISTORICAL/SUPERSEDED** by the current direct-to-dev workflow (`CLAUDE.md`, `.claude/rules/workflow.md`, `VITREUM_ENVIRONMENTS_AND_BRANCHING_2026-12-03.md`). `dev` is the single active routine development branch in the persistent canonical checkout; preserve existing feature branches/worktrees untouched; do not create task branches by default. Hosted verification/build/deploy remain authoritative.
+> - **AI authority supersession (P1-03.3):** authoritative P1-03.1 Gate-A SHA is `7b2af66dd32153e4943d40bfa6bb1b92887adcf1`; active AI authority is `research/p1-03-1-ai-knowledge/AI_CAPABILITY_REQUIREMENTS.md` and `ADR_DEFER_AI_PROVIDER_AND_ARCHITECTURE.md`. Vitreum consumes purchased external AI APIs; local/self-hosted AI is out of scope. Provider/model/reseller, AI Runtime topology, vector-store topology, embedding provider/dimension and cross-provider fallback architecture are **OPEN/deferred**. Historical local Qwen results and PostgreSQL-first/thin-runtime selections are not current selection authority; provider-neutral typed contracts and deterministic AI/RAG safety boundaries remain valid. Unrelated Admin/Content/Coach decisions are unchanged.
+> - **Current state:** use `HANDOFF_CURRENT.md`, live Shrimp, and exact Git/CI/runtime evidence for current implementation/deployment state. §2's 2026-12-09 checkpoint below is historical.
+
 ---
 
 ## 0. Authority and reading rules
@@ -42,7 +47,11 @@ No historical model/provider/tool name becomes a requirement merely because it a
 - Production public domain is not assigned yet and will be different from the current test domain space; public/OAuth/provider URLs must be supplied by environment/provider configuration.
 - There is no staging environment.
 
-### 1.2 Worker isolation
+### 1.2 Worker isolation — HISTORICAL / SUPERSEDED by direct-to-dev (2026-12-18)
+
+> Do not follow this subsection for new work. Current policy: work directly in the persistent canonical `dev` checkout; create short-lived branches only for the documented high-risk exception; preserve all existing feature branches/worktrees untouched. See `CLAUDE.md`, `.claude/rules/workflow.md`, and `VITREUM_ENVIRONMENTS_AND_BRANCHING_2026-12-03.md`.
+
+Historical text:
 
 Normal implementation/research work that changes repository source belongs on a task branch:
 
@@ -59,7 +68,11 @@ A worker:
 
 A coordinating parent/epic normally has no branch.
 
-### 1.3 Integration
+### 1.3 Integration — HISTORICAL / SUPERSEDED
+
+> Current direct-to-dev pushes coherent verified work on `dev`; a successful `dev` push runs hosted verification/build and deploys Development only after gates pass. The worker-branch merge flow below is historical.
+
+Historical text:
 
 Integration is a separate explicit coordinator Turn on dev:
 
@@ -73,7 +86,9 @@ accepted dev
 
 Production promotion is a separate explicit main Turn.
 
-### 1.4 Resource rule for parallel work
+### 1.4 Resource rule for parallel work — HISTORICAL
+
+> The no-deployment-per-branch rule still holds, but current workflow uses direct-to-dev and preserves existing feature branches/worktrees without new per-task branches. `workflow_dispatch` scope names below are historical; current scopes are documented in `.github/workflows/verify.yml` and `CLAUDE.md`.
 
 Do not run one permanent Vitreum deployment per branch.
 
@@ -104,7 +119,9 @@ This is the default parallel-preview architecture because it consumes resources 
 
 ---
 
-## 2. Current Phase-1 implementation checkpoint
+## 2. Current Phase-1 implementation checkpoint — HISTORICAL (2026-12-09)
+
+> Superseded as a current-state source. As of 2026-12-19 the deployed Development baseline is `dev` @ `f8feda9fa997fa0b93f98bb05a78ee4e8d8a3bc0`; current operational state is in `HANDOFF_CURRENT.md`, task/status authority is live Shrimp, and the verified onboarding map is `VITREUM_PRODUCT_ONBOARDING.md`. Historical text below is retained for provenance only.
 
 Current live task authority remains the P1-02 Advanced foundation lane.
 
@@ -753,11 +770,11 @@ No follow/unfollow farming.
 
 HISTORICAL: Qwen3.5-9B was a specific implementation choice.
 
-OPEN / RE-BENCHMARK:
+OPEN / RE-BENCHMARK (owner direction 2026-12-09, reaffirmed P1-03.3):
 
-The worker must compare current model/provider options using the same Vitreum strategy corpus.
+Vitreum consumes purchased external AI APIs; local/self-hosted models are out of scope. The worker must compare purchasable external API capability candidates using the same Vitreum strategy corpus; provider/model/reseller, Coach model binding and shared AI Runtime topology remain OPEN/deferred until actual APIs are evaluated.
 
-Prior 2026 re-research identified newer Qwen-family multimodal models and current managed/direct providers as options that invalidate a frozen Qwen3.5 assumption.
+Prior 2026 re-research identified newer Qwen-family multimodal models and current managed/direct providers as options that invalidate a frozen Qwen3.5 assumption; these are historical candidate observations, not selection authority.
 
 Evaluation must score:
 
@@ -866,7 +883,11 @@ Tenant isolation must be enforced before/inside retrieval, not merely in the mod
 
 ## 24. Current RAG re-evaluation
 
-RE-BENCHMARK:
+OPEN/deferred (P1-03.3, 2026-12-19):
+
+PostgreSQL durable structured truth + lexical baseline remain accepted product/security requirements. Dense-index/vector-store topology (including whether pgvector or another store is used), embedding provider/dimension, fusion/rerank and cross-provider fallback are OPEN/deferred until purchased external AI APIs are evaluated; local/self-hosted AI is out of scope. The historical hypothesis below is provenance, not a current selection:
+
+Historical text:
 
 Postgres + full-text + pgvector has aged well and remains the simplest strong baseline.
 
@@ -969,11 +990,16 @@ ASR choice can differ between Admin voice-ingestion and Content captioning if wo
 
 ## 28. AI Runtime / Model Gateway
 
-OPEN:
+OPEN/deferred (owner direction 2026-12-09; P1-03.3 reconciliation 2026-12-19):
 
-Need a narrow provider-neutral capability router.
+Product requirement: preserve a narrow provider-neutral AI capability contract with typed request/result/trace/usage/failure semantics and evaluation. Do not build a generic agent platform.
 
-Do not build a generic agent platform.
+Owner procurement/architecture direction:
+- Vitreum consumes **purchased external AI APIs** (potentially Plati.Market, another marketplace/reseller, or direct provider);
+- local/self-hosted AI is out of scope;
+- provider/model/reseller, AI Runtime topology (in-process/separate service/other), vector-store topology, embedding provider/dimension, and cross-provider fallback architecture are **OPEN/deferred** until actual purchasable APIs are evaluated;
+- active authority: `research/p1-03-1-ai-knowledge/AI_CAPABILITY_REQUIREMENTS.md` and `ADR_DEFER_AI_PROVIDER_AND_ARCHITECTURE.md` (P1-03.1 SHA `7b2af66dd32153e4943d40bfa6bb1b92887adcf1`);
+- deterministic AI boundaries and Knowledge/RAG safety invariants remain mandatory; historical local-Qwen/topology selections are not authority.
 
 Workload classes differ:
 
@@ -987,7 +1013,7 @@ Workload classes differ:
 - multimodal strategy;
 - video/media generation.
 
-Each capability should route to the cheapest model/provider that meets the accepted quality, privacy, latency and reliability requirement.
+Each capability must meet accepted quality, privacy, latency and reliability requirements through a replaceable external API provider.
 
 Model/provider conversation state is never authoritative product memory.
 
@@ -1303,6 +1329,8 @@ Do not introduce Kafka/message-bus infrastructure without measured need.
 
 # PART VIII — CURRENT PARALLEL WORK DECOMPOSITION
 
+> **HISTORICAL / SUPERSEDED (2026-12-18 direct-to-dev; 2026-12-19 Stage 1):** The worker-branch/parallel-lane model below is preserved as provenance. Current branch/delivery policy is direct-to-dev in `CLAUDE.md`, `.claude/rules/workflow.md`, and `VITREUM_ENVIRONMENTS_AND_BRANCHING_2026-12-03.md`; task/dependency/acceptance authority is live Shrimp. Do not use this section to create task branches or parallel trackers.
+
 ## 40. Why the old task graph must change
 
 The old future sequence was effectively:
@@ -1348,7 +1376,7 @@ At minimum it must reconcile:
 
 No generic event bus, workflow platform, microservice split or agent framework is implied by this gate. A document/ADR + accepted typed contracts are sufficient.
 
-**Gate-B result — 2026-12-09:** P1-03.2 reconciliation is recorded in `VITREUM_PHASE1_GATE_B_DECISION_PACKET_2026-12-09.md`. That packet is the Phase-1 shared technology/semantic-contract freeze for Gate-C implementation: existing .NET modular monolith first, PostgreSQL-first Knowledge, thin provider-neutral AI Runtime, proposal/authorization separation, shared correlation/lineage rules, and reconciled Admin/Coach/Content/Advanced/Measure semantics. Vendor/privacy/procurement choices explicitly marked OPEN in that packet are not silently delegated to implementation workers.
+**Gate-B result — 2026-12-09; AI portions amended 2026-12-19 (P1-03.3):** P1-03.2 reconciliation is recorded in `VITREUM_PHASE1_GATE_B_DECISION_PACKET_2026-12-09.md`. That packet remains the Phase-1 shared technology/semantic-contract freeze for Gate-C implementation, with AI procurement/architecture portions superseded by owner direction: authoritative AI/Knowledge Gate-A SHA `7b2af66dd32153e4943d40bfa6bb1b92887adcf1`, purchased external AI APIs only, local/self-hosted out of scope, and provider/model/reseller/AI Runtime topology/vector-store topology/embedding provider-dimension/cross-provider fallback OPEN/deferred. Preserved: PostgreSQL durable Knowledge authority and lexical baseline, provider-neutral typed AI contracts, proposal/authorization separation, deterministic authority boundaries, shared correlation/lineage rules, and reconciled Admin/Coach/Content/Advanced/Measure semantics. Vendor/privacy/procurement choices explicitly marked OPEN in that packet are not silently delegated to implementation workers.
 
 **Gate C — implementation against frozen contracts**
 
@@ -1659,10 +1687,10 @@ Before merge:
 Do not claim these as final until worker evidence closes them:
 
 - final Admin RAG architecture;
-- final vector/lexical/reranker stack;
-- final Admin live model/provider;
+- final vector/lexical/reranker stack; dense/vector-store topology and embedding provider/dimension;
+- final Admin live model/provider and cross-provider fallback architecture;
+- AI Runtime topology (in-process vs separate service vs other) and Model Gateway implementation;
 - final Persian ASR;
-- final Model Gateway implementation;
 - final eval platform;
 - final Coach model;
 - final trend/public acquisition route;

@@ -1,8 +1,8 @@
 # Vitreum Project Reference
 ## Product Constitution, Onboarding & System Definition
 
-**Version:** 1.1.12
-**Date:** 2026-12-09
+**Version:** 1.1.14
+**Date:** 2026-12-19
 **Status:** **CANONICAL PROJECT REFERENCE**
 **Audience:** owner, product/design, engineering, AI agents, operators, reviewers
 **Scope:** product intent -> operating concept -> requirements -> semantic architecture -> quality/safety -> current capability state -> controlled change
@@ -228,6 +228,9 @@ framework، package، model provider، database technology، queue، browser imp
 | چه چیزی verify/accept شده؟ | exact SHA + GitHub-hosted CI/live acceptance receipt |
 | چه چیزی historical evidence است؟ | `docs/evidence/` و legacy/research docs |
 | provider فعلی چه capabilityهایی دارد؟ | provider operating model + live provider docs/evidence |
+| onboarding یکپارچه، نقشهٔ پیاده‌سازی/معماری، نقشهٔ source و protocol ادامهٔ session کجاست؟ | **`VITREUM_PRODUCT_ONBOARDING.md`** (verified onboarding entrypoint/map؛ معنای محصول همچنان در همین سند است) |
+| وضعیت عملیاتی/تحویل جاری (baseline، release، CI، artifact، next action) کجاست؟ | **`HANDOFF_CURRENT.md`** + live Git/CI/runtime evidence (تاریخچهٔ handoff در `docs/evidence/handoffs/`) |
+| چه تصمیم/تغییر AI/Knowledge در Gate-B معتبر است؟ | این سند + `VITREUM_PHASE1_GATE_B_DECISION_PACKET_2026-12-09.md` (اصلاح‌شده 2026-12-19) + `research/p1-03-1-ai-knowledge/AI_CAPABILITY_REQUIREMENTS.md` + `ADR_DEFER_AI_PROVIDER_AND_ARCHITECTURE.md` |
 
 **در conflict:** implementation truth می‌تواند بگوید محصول هنوز چیزی را ندارد؛ نمی‌تواند بگوید محصول باید معنای دیگری داشته باشد.
 
@@ -549,7 +552,7 @@ Current product direction می‌تواند **CapCut-class capability floor بر
 
 ## S01 — Vitreum signup/login
 
-کاربر با **username + password متعلق به Vitreum** وارد می‌شود؛ این credential با Instagram یا provider اجتماعی یکی نیست. در Phase 1 accountها از قبل provision می‌شوند و signup عمومی هنوز scope نیست. login موفق همان Vitreum user/tenant موجود را resolve می‌کند و session امن را شروع می‌کند.
+کاربر می‌تواند با **Google Sign-In/Sign-Up (OIDC با subject تأییدشده)** یا با **username + password متعلق به Vitreum** وارد شود؛ این credentialها با Instagram/provider اجتماعی یکی نیستند. مسیر Google که در task مجاز مالک (2026-12-11/12) پیاده شد، در اولین ورود معتبر Google برای subject جدید user/tenant می‌سازد؛ مسیر username/password برای accountهای provisionشده است و self-registration عمومی با password وجود ندارد. login موفق همان Vitreum user/tenant موجود را resolve می‌کند و session امن را شروع می‌کند. Google Calendar scopes بخشی از sign-in عادی نیستند و Calendar runtime هنوز پیاده نشده است.
 
 ## S02 — Initial Instagram connect
 
@@ -859,8 +862,8 @@ success تنها journey نیست. design باید حداقل این حالت‌
 
 ## 17.1 Branch/environment
 
-- `dev` = Development integration branch؛
-- `main` = Production source branch؛
+- `dev` = تنها branch فعال توسعهٔ روزمره (direct-to-dev) در canonical checkout؛ feature branchهای موجود/worktreeها حفظ می‌شوند و task branch پیش‌فرض ساخته نمی‌شود؛
+- `main` = Production source branch و فقط با promotion صریح مالک از `dev` پذیرفته می‌شود؛
 - Development/Test endpoint فعلی: `https://vitreum-dev.7x0.ir`؛
 - کل دامنه/hostnameهای Vitreum زیر `7x0.ir` فعلاً فقط برای Development/Test هستند و هویت یا دامنهٔ Production محصول محسوب نمی‌شوند؛
 - دامنهٔ Production هنوز تعیین نشده و هنگام Production با دامنهٔ دیگری جایگزین می‌شود؛
@@ -885,58 +888,41 @@ Phase 1 یک active logical runtime slot دارد و customer profileهای dura
 
 ---
 
-# 18. Current accepted capability snapshot — 2026-12-05
+# 18. Current accepted capability snapshot — 2026-12-19
 
-**این بخش snapshot است؛ برای وضعیت جدیدتر `HANDOFF_CURRENT.md` + Shrimp + exact code/CI مقدم‌اند.**
+**این بخش snapshot عملیاتی است؛ برای جزئیات جاری `HANDOFF_CURRENT.md`، live Shrimp و exact Git/CI/runtime evidence مقدم‌اند. نقشهٔ کامل و قابل‌ردیابی محصول/معماری/source در `VITREUM_PRODUCT_ONBOARDING.md` است.**
 
-| Capability checkpoint | State | Evidence |
+| Capability checkpoint | State (2026-12-19) | Evidence / authority |
 |---|---|---|
-| P1-02.05 foundation/locks/contracts | ACCEPTED | hosted CI |
-| P1-02.06 Customer/Identity/session/tenant/PostgreSQL | ACCEPTED | hosted CI |
-| P1-02.07 official Zernio account lifecycle | ACCEPTED | SHA `fc519810...`, run `47390387732` |
-| P1-02.08 signed/durable Social event ingress | ACCEPTED | SHA `8d496f52ed47ea68db74996deedbda2ae6732f78`, run `47426738742` |
-| P1-02.09 real React identity/official-connect/Advanced-entry shell | ACCEPTED | SHA `9945525098b854b9eefedf5796bcf8804561780e`, run `47452088375` |
-| P1-02.10 dedicated Vitreum Browser + durable profile + session route | ACCEPTED | code SHA `e3b4b0001b4c3a25edba41a6cf44f4015e6f5d82`; targeted run `47461308302`; full run `47461406880` |
-| P1-02.11 real Instagram second-login UX | IN_PROGRESS — CURRENT / DEPLOYED / MOBILE TOUCH FIXED | exact SHA `947364a8dcde7ca020be52b57d0004a0b899301a` is hosted-green and live; the mobile viewer now relays Pointer/touch down/up (not mouse-only) and a live harmless touch produced two successful `/viewer/input` POSTs; owner-authorized temporary Psiphon headless US fallback is qualified on exit `104.131.183.182` while Flame trial remains unusable; current viewer is a normal empty Instagram login page after deploy restart |
-| P1-02.12 isolated Development deployment | ACCEPTED | exact hosted-built Development artifact is live; public shell/readiness/session exact-artifact checks passed; canonical `vitreum_1`/`vitreum_2` existing Zernio bindings are connected without duplicate provider connections; signed event routing/dedupe passed Accepted→Duplicate; non-Instagram browser/profile/qualified Flame route smoke passed |
-| P1-02.13 cross-host profile continuity | PENDING | Shrimp |
-| P1-02.14 read-only Advanced qualification | PENDING | Shrimp |
-| P1-02.15 controlled Advanced write benchmark | PENDING | Shrimp + explicit owner authorization |
-| P1-02.16 five-customer calibration | PENDING | Shrimp |
+| Canonical development baseline | `dev` @ `f8feda9fa997fa0b93f98bb05a78ee4e8d8a3bc0` == `origin/dev` | Git + hosted CI run `50394320467` success; canonical artifact `vitreum-f8feda9...`, 267,355,580 bytes, digest `sha256:b153c9bd5243dfefaf7277b06edd1813bb784fd587aa2d8f39eaa22966e01cad` |
+| Development deployment | active / live baseline `f8feda9...` | host `current`/`ready.json`/manifest SHA match; `vitreum-development.service` active; `https://vitreum-dev.7x0.ir/health/ready` 200 `Healthy` |
+| Production source branch | `main` @ `14482dd02bc9875a75480ef4f753deacaa0d784e` | untouched; explicit owner promotion only |
+| Identity/session/tenant + official Zernio plane | implemented/deployed baseline; broader account workflows partial | source/migrations/OpenAPI + hosted CI on deployed SHA |
+| Canonical Social event ingress (ADR-0002) | implemented/deployed baseline; organic inbound controlled acceptance pending | ADR-0002; hosted product/backend verification; Shrimp task remains `in_progress` for acceptance criteria |
+| Vitreum Browser / Advanced Coaching DOM projection | deployed; §7 authenticated live acceptance flows not fully executed for `f8feda9` | ADR-0001; Browser Product Rules; hosted product verification; no `f8feda9` acceptance directory under `/var/lib/developer/runtime/vitreum-development/acceptance/` |
+| Admin/RAG foundation (dev) | partial foundation on `dev`: Knowledge/AI/Admin modules + Admin Instagram read/write surfaces; full Admin Core P1-04 pending | source map in onboarding; preserved Dashboard owner-console branch unmerged; Shrimp pending tasks |
+| AI/Knowledge Gate-B authority | reconciled 2026-12-19 (P1-03.3): authoritative Gate-A SHA `7b2af66...`; purchased external APIs; provider/model/reseller/runtime/vector/embedding/fallback OPEN/deferred | `VITREUM_PHASE1_GATE_B_DECISION_PACKET_2026-12-09.md`; `research/p1-03-1-ai-knowledge/AI_CAPABILITY_REQUIREMENTS.md`; `ADR_DEFER_AI_PROVIDER_AND_ARCHITECTURE.md` |
+| Preserved unmerged branches | Dashboard/Owner Console, Content Studio + legacy Admin prototype, Growth Coach, captcha fidelity, merged DOM-projection ref | untouched; exact SHAs/worktrees in `HANDOFF_CURRENT.md` |
 
 ## 18.1 آنچه اکنون واقعاً داریم
 
-- مستقل بودن Vitreum identity/session از social provider؛
-- PostgreSQL durable customer/tenant/session state؛
-- official Zernio connect/status/complete/disconnect/reconnect semantics؛
-- canonical account binding with stable platform identity guard؛
-- signed provider webhook ingress؛
-- canonical account->tenant routing؛
-- durable event identity/dedupe/replay/correlation؛
-- hosted OpenAPI + generated frontend types؛
-- real React product shell with durable Vitreum session entry and official Instagram connection lifecycle UI؛
-- provider callback route that forwards only provider profile/account identity for backend re-verification؛
-- Advanced `/dashboard` -> `/advanced` second-login UX with no custom Instagram credential/OTP/challenge form؛
-- real-page interactive viewer over the one active Dedicated Vitreum Browser slot, with official Zernio username as expected-identity authority and wrong-account fail-closed behavior؛
-- durable same-storage Chrome profile persistence: cookies/localStorage/IndexedDB/session state survive viewer/runtime stop/start because the profile directory is retained؛
-- cross-host/server-independent profile restore remains pending P1-02.13 and must not be overclaimed؛
-- generic `VitreumBrowserSession` route lifecycle with loopback-only binding, fail-closed teardown and profile-directory persistence/switching tests؛
-- reusable Flame local-route lifecycle using synchronized `flame_trial_premium` recoverable/encrypted route sources؛
-- dev/main delivery policy.
+- Vitreum identity/session/tenant پایدار در PostgreSQL، official Zernio account binding/connection lifecycle، signed canonical webhook ingress با durable event identity/dedupe/replay/correlation؛
+- Advanced Coaching با Dedicated Vitreum Browser، durable per-customer profile checkpoint، یک active runtime slot، FloeBrowser `0.1.28` `DOMBrowserView` live semantic projection و مسیرهای deactivate/reconnect/identity guard؛
+- React 19 mobile-first customer shell (`/`, `/dashboard`, `/instagram-coaching`, Instagram/read surfaces، privacy/terms) متصل به OpenAPI-generated contracts؛
+- Backend modular monolith با `Vitreum.Host` composition root و ماژول‌های Identity، Social، Admin، Knowledge، AI؛ Admin عملیات Instagram و پایهٔ conversation/knowledge/worker را دارد ولی Admin Core/RAG کامل پیاده نشده؛
+- hosted CI contract/build/deploy زنجیره‌ای که artifact canonical را فقط پس از gateها می‌سازد و Development را فعال می‌کند؛
+- مستندات authority/product/architecture/ADR و Shrimp task graph؛
+- preserving feature branchها و worktreeهای موجود بدون merge/rebase.
 
-## 18.2 آنچه هنوز اثبات نشده
+## 18.2 آنچه هنوز اثبات نشده / باز است
 
-- deployed/live customer journey in isolated Development (P1-02.12)؛
-- live official connect exercised end-to-end from the deployed Development UI؛
-- concrete dedicated Vitreum Browser `RuntimeBackend` with named durable customer profiles and one active runtime slot؛
-- second login real live-view flow؛
-- cross-host restore؛
-- sustainable Advanced automation envelope؛
-- final relationship/Admin behavior؛
-- final Coach behavior؛
-- final Content product؛
-- RAG/model/memory architecture؛
-- end-to-end attribution/measurement.
+- اجرای کامل §7 live acceptance روی SHA جاری (`f8feda9`): authenticated close-checkpoint/reopen، deactivation، fresh reconnect، wrong-account، offline-grace (`5bb3ebc` acceptance قبلی جایگزین evidence این SHA نیست)؛
+- cross-host durable profile restore (P1-02.13) و controlled Advanced write/calibration؛
+- پوشش کامل Instagram operations در همهٔ سطوح customer/operator؛ organic inbound acceptance؛
+- Admin Core P1-04، Knowledge/Conversation/RAG production behavior و provider/model/reseller/runtime/vector/embedding/fallback انتخابی طبق owner direction (OPEN/deferred)؛
+- Growth Coach، Content Studio و Measure/attribution؛
+- رفع/تصمیم PostgreSQL 18 architecture lock در برابر PostgreSQL 15 portable deployment artifact (contradiction ثبت‌شده در onboarding/report؛ تغییر runtime در این pass انجام نشد)؛
+- اجرای §7، provisioning/CI و هرگونه تصمیم محصولی باز دیگر در Project Reference §20 و `VITREUM_PRODUCT_GAP_REGISTER.md`.
 
 ---
 
@@ -1173,11 +1159,19 @@ Onboarding در Vitreum یک **gate اجرایی** است، نه صرفاً خو
 - onboarding protocol؛
 - current capability snapshot.
 
+### `VITREUM_PRODUCT_ONBOARDING.md`
+
+Verified onboarding entrypoint و map (subordinate به Project Reference): خلاصهٔ product/domain، standards applicability، architecture/component model، source/implementation map، decision reconciliation، documentation authority، future-session protocol و continuation prompt. جدیدترین product meaning را تعریف نمی‌کند؛ به مرجع canonical لینک می‌دهد.
+
 ## 24.2 Current operational
 
 ### `HANDOFF_CURRENT.md`
 
-فقط current operational status، exact acceptance receipts، dirty state و next action.
+فقط current operational status، exact baseline/release/CI/artifact evidence، dirty/worktree state، pending work، blockers/constraints و next action. Handoffهای تاریخی به `docs/evidence/handoffs/` منتقل شده‌اند.
+
+### `docs/operations/ONBOARDING_CONSISTENCY_REPORT_2026-12-19.md`
+
+Dated verification report برای Stage 1 onboarding/knowledge consolidation: link/path/claim checks، contradictions resolved/flagged، Shrimp/memory/handoff reconciliation.
 
 ### Shrimp
 
@@ -1311,6 +1305,16 @@ provider-specific capability/operating reference؛ زیر product semantics.
 ---
 
 # 27. Change log
+
+## 1.1.14 — 2026-12-19
+
+- Stage 1 onboarding/knowledge consolidation: `VITREUM_PRODUCT_ONBOARDING.md` is now the verified onboarding entrypoint/map (product/domain summary, standards applicability, architecture/component model, source map, decision reconciliation, documentation authority, future-session protocol and Stage 2 continuation prompt); product meaning remains canonical in this Project Reference;
+- current capability snapshot §18 refreshed to the 2026-12-19 deployed baseline `f8feda9...`, hosted verification/artifact and live runtime evidence;
+- documentation authority structure updated: current operational handoff is `HANDOFF_CURRENT.md`, historical handoffs archived in `docs/evidence/handoffs/`, dated consistency report in `docs/operations/ONBOARDING_CONSISTENCY_REPORT_2026-12-19.md`;
+- AI/Knowledge Gate-B authority reconciled (P1-03.3): authoritative Gate-A SHA `7b2af66dd32153e4943d40bfa6bb1b92887adcf1`; purchased external AI APIs, local/self-hosted out of scope; provider/model/reseller/AI Runtime topology/vector-store topology/embedding provider-dimension/cross-provider fallback OPEN/deferred; unrelated decisions unchanged;
+- S01 login requirement aligned with the owner-authorized 2026-12-11/12 Google Sign-In/Sign-Up implementation (verified OIDC subject; first verified Google login provisions user/tenant) plus pre-provisioned username/password login; no public password self-registration, no Google Calendar runtime/scopes in normal sign-in;
+- recorded contradictions flagged: architecture lock PostgreSQL 18 vs canonical packaged PostgreSQL 15; stale `frontend/src/shared/appStore.ts` claim (Zustand dependency exists but no store on `dev`); stale handoff/phase-1 baseline workflow claims; `Vitreum_1`-only/exclusive-account wording superseded by owner-intent policy;
+- no product implementation, feature-branch integration, benchmark, service restart or deployment change in this documentation/Shrimp consolidation pass.
 
 ## 1.1.13 — 2026-12-18
 
@@ -1462,8 +1466,8 @@ provider-specific capability/operating reference؛ زیر product semantics.
 9. OPEN را حدس نزن؛ evidence spike یا defer کن.
 10. current implementation truth را از Handoff/Shrimp/code/CI بگیر؛ product meaning را از همین سند.
 11. هر تغییر product-level باید به همین سند برگردد؛ implementation حق ندارد product را silently redefine کند.
-12. current checkpoint: **P1-02.12 Development deployment is ACCEPTED; P1-02.11 final real second-login acceptance is CURRENT with the mobile interaction defect fixed and a temporary owner-authorized Psiphon US fallback active while Flame trial remains unusable.** The current Development executable is exact SHA `947364a8dcde7ca020be52b57d0004a0b899301a`, hosted-green and deployed at `https://vitreum-dev.7x0.ir`; the required mobile `/dashboard` -> `/advanced` UX review is complete, stale Dashboard copy is fixed, and the viewer now relays Pointer/touch input instead of mouse-only events. A live harmless touch on the empty Instagram username field produced two successful `/api/social/advanced/viewer/input` POSTs, proving mobile touch -> Vitreum -> CDP relay. The owner-authorized temporary Psiphon headless route is qualified on stable US exit `104.131.183.182`, distinct from host egress; the recoverable Flame source remains untouched and a byte-for-byte encrypted Flame bundle backup is preserved for restoration when the temporary acceptance session ends. `vitreum_1` credentials remain verified complete/exact. The prior pre-fix Psiphon flow reached WhatsApp verification, but the owner-supplied OTP was not accepted and one resend produced no new code; do not reuse that OTP or spam resend. The 947364a deploy restart reset the interactive browser to a normal empty Instagram login form, so any further online acceptance must restart the login/WhatsApp sequence from that page. Production remains separate; Psiphon is temporary only.
+12. current checkpoint (2026-12-19): deployed Development baseline is `dev` exact SHA `f8feda9fa997fa0b93f98bb05a78ee4e8d8a3bc0` (hosted run `50394320467` green; canonical artifact verified/activated; public health `Healthy`). §7 authenticated/deactivation/offline-grace live flows for this SHA remain unexecuted; current operational state and next actions are in `HANDOFF_CURRENT.md`; the verified onboarding/source map is `VITREUM_PRODUCT_ONBOARDING.md`. Production remains `main` at `14482dd02bc9875a75480ef4f753deacaa0d784e`; Feature branches remain preserved untouched.
 
 ---
 
-**End of canonical Vitreum Project Reference — Version 1.1.12 — 2026-12-09**
+**End of canonical Vitreum Project Reference — Version 1.1.14 — 2026-12-19**

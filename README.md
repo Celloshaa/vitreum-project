@@ -1,14 +1,18 @@
 # Vitreum
 
-**Canonical onboarding/product/system reference:** [`VITREUM_PROJECT_REFERENCE.md`](VITREUM_PROJECT_REFERENCE.md)
+**Verified onboarding entrypoint (product/domain, architecture, source map, protocol):** [`VITREUM_PRODUCT_ONBOARDING.md`](VITREUM_PRODUCT_ONBOARDING.md)
+
+**Canonical product/system reference:** [`VITREUM_PROJECT_REFERENCE.md`](VITREUM_PROJECT_REFERENCE.md)
 
 **Read order for active work:**
-1. `VITREUM_PROJECT_REFERENCE.md`
-2. `HANDOFF_CURRENT.md`
-3. live Shrimp task
-4. task-relevant architecture/ADR/source/tests
+1. `VITREUM_PRODUCT_ONBOARDING.md` — verified map and continuation protocol
+2. `VITREUM_PROJECT_REFERENCE.md` — canonical product intent/semantics (with latest owner decisions)
+3. `.developer/PROJECT_POLICY.md` + injected GitRules, then `CLAUDE.md` / `.claude/rules/`
+4. `HANDOFF_CURRENT.md` — current operational state
+5. live Shrimp task + dependencies/acceptance
+6. task-relevant architecture/ADR/source/tests and exact Git/CI/runtime evidence
 
-`VITREUM_PROJECT_REFERENCE.md` is the single authority for product intent, capability semantics, OPEN/DECIDED state, operating scenarios, source-of-truth rules and product-drift control. `VITREUM_EXECUTION_STRATEGY_2026-12-04.md` controls risk/evidence sequencing. Current implementation truth comes from code + exact hosted CI/live evidence + Shrimp/Handoff.
+`VITREUM_PROJECT_REFERENCE.md` is the single authority for product intent, capability semantics, OPEN/DECIDED state, operating scenarios, source-of-truth rules and product-drift control. `VITREUM_PRODUCT_ONBOARDING.md` is the verified onboarding map (subordinate to the Project Reference). `HANDOFF_CURRENT.md` is the current operational handoff; historical handoffs are archived under `docs/evidence/handoffs/`. Current implementation truth comes from code + exact hosted CI/live evidence + Shrimp/Handoff.
 
 The Vitreum Python package is in `src/vitreum`. The .NET Social service uses
 the packaged Python browser bridge and `vitreum.browser` to run the dedicated
