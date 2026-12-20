@@ -4,10 +4,11 @@ using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.Guids;
 using Volo.Abp.MultiTenancy;
+using Volo.Abp.Uow;
 
 namespace Vitreum.Social;
 
-internal sealed record CapabilityMapCommentView(
+public sealed record CapabilityMapCommentView(
     Guid Id,
     string ItemType,
     string ItemId,
@@ -16,12 +17,13 @@ internal sealed record CapabilityMapCommentView(
     string AuthorLabel,
     DateTimeOffset CreatedAtUtc);
 
-public sealed class CapabilityMapCommentStore(
+public class CapabilityMapCommentStore(
     IDbContextProvider<VitreumSocialDbContext> contexts,
     IGuidGenerator guids,
     IDataFilter<IMultiTenant> tenantFilter) : ITransientDependency
 {
-    internal async Task<IReadOnlyList<CapabilityMapCommentView>> ListAsync(
+    [UnitOfWork]
+    public virtual async Task<IReadOnlyList<CapabilityMapCommentView>> ListAsync(
         Guid tenantId,
         string? itemType,
         string? itemId,
@@ -51,7 +53,8 @@ public sealed class CapabilityMapCommentStore(
         }
     }
 
-    internal async Task<CapabilityMapCommentView> AddAsync(
+    [UnitOfWork]
+    public virtual async Task<CapabilityMapCommentView> AddAsync(
         Guid tenantId,
         string itemType,
         string itemId,
