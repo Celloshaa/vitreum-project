@@ -501,7 +501,7 @@ export default function InstagramPublishingPage() {
                 </select></label>
                 <label>From (UTC)<input className={fieldClass} name="from" type="date" /></label>
                 <label>Through (UTC)<input className={fieldClass} name="to" type="date" /></label>
-                <label>Post order<select className={fieldClass} name="order">
+                <label>Post history order<select className={fieldClass} name="order">
                   <option value="newest">Latest first</option><option value="oldest">Earliest first</option>
                 </select></label>
                 <ActionButton type="submit" quiet>Filter posts</ActionButton>

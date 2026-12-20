@@ -108,7 +108,7 @@ it("filters publishing history within the requested date window", async () => {
   expect(screen.getByText("Choose a date range of up to 31 days to filter by status.")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("From (UTC)"), { target: { value: "2026-12-01" } });
   fireEvent.change(screen.getByLabelText("Through (UTC)"), { target: { value: "2026-12-07" } });
-  fireEvent.change(screen.getByLabelText("Post order"), { target: { value: "oldest" } });
+  fireEvent.change(screen.getByLabelText("Post history order"), { target: { value: "oldest" } });
   fireEvent.click(screen.getByRole("button", { name: "Filter posts" }));
   await waitFor(() => expect(listPosts).toHaveBeenLastCalledWith(undefined, {
     status: 1, from: "2026-12-01T00:00:00Z", to: "2026-12-07T23:59:59.999Z", oldestFirst: true
