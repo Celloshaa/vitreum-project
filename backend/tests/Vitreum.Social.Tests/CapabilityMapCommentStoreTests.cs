@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Volo.Abp;
 using Volo.Abp.Testing;
 using Xunit;
 
@@ -7,6 +8,11 @@ namespace Vitreum.Social.Tests;
 [Collection("Social integration")]
 public sealed class CapabilityMapCommentStoreTests : AbpIntegratedTest<SocialTestModule>
 {
+    protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
+    {
+        options.UseAutofac();
+    }
+
     [Fact]
     public async Task CommentsPersistExactChronologicallyAndStayTenantScoped()
     {
