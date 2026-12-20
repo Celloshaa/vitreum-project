@@ -113,16 +113,31 @@ async function waitForActivate() {
   return screen.findByRole("button", { name: "Activate Advanced Coaching" });
 }
 
-async function activateToProjection(state = "reauth_required", projectionPath = testProjectionPath) {
+async function activateViewToProjection(state = "reauth_required", projectionPath = testProjectionPath) {
   const start = deferred<BrowserStatus>();
   mocks.start.mockReturnValueOnce(start.promise);
-  renderPage();
+  const view = renderPage();
   fireEvent.click(await waitForActivate());
   await waitFor(() => {
     expect(mocks.start).toHaveBeenCalledTimes(1);
   });
   await act(async () => {
     start.resolve(activeStatus(state, projectionPath));
+  });
+  const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+  return { view, frame };
+}
+
+async function activateToProjection(state = "reauth_required", projectionPath = testProjectionPath) {
+  return (await activateViewToProjection(state, projectionPath)).frame;
+}
+
+async function renderActiveProjection(state = "challenge_required") {
+  const status = deferred<BrowserStatus>();
+  mocks.getStatus.mockReset().mockReturnValueOnce(status.promise).mockResolvedValue(activeStatus(state));
+  renderPage();
+  await act(async () => {
+    status.resolve(activeStatus(state));
   });
   return (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
 }
@@ -251,14 +266,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("attaches to an active projection without stopping or relaunching it", async () => {
-    const status = deferred<BrowserStatus>();
-    mocks.getStatus.mockReset().mockReturnValueOnce(status.promise).mockResolvedValue(offStatus());
-    renderPage();
-    await act(async () => {
-      status.resolve(activeStatus("challenge_required"));
-    });
-
-    const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+    const frame = await renderActiveProjection();
     expect(frame).toHaveAttribute("src", testProjectionPath);
     expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
     expect(mocks.getStatus).toHaveBeenCalledTimes(1);
@@ -287,13 +295,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("cancels a shared active projection explicitly from a fresh visit", async () => {
-    const status = deferred<BrowserStatus>();
-    mocks.getStatus.mockReset().mockReturnValueOnce(status.promise).mockResolvedValue(offStatus());
-    renderPage();
-    await act(async () => {
-      status.resolve(activeStatus("challenge_required"));
-    });
-    const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+    const frame = await renderActiveProjection();
     await escapeToActivate(frame);
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(mocks.start).not.toHaveBeenCalled();
@@ -301,24 +303,12 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("silently restarts inside the same visit after expiry without showing Off or a closed message", async () => {
-    const firstStart = deferred<BrowserStatus>();
     const restart = deferred<BrowserStatus>();
-    mocks.start
-      .mockReset()
-      .mockReturnValueOnce(firstStart.promise)
-      .mockReturnValueOnce(restart.promise);
-    renderPage();
-    fireEvent.click(await waitForActivate());
-    await waitFor(() => {
-      expect(mocks.start).toHaveBeenCalledTimes(1);
-    });
-    await act(async () => {
-      firstStart.resolve(activeStatus("reauth_required", testProjectionPath));
-    });
-    const firstFrame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+    const firstFrame = await activateToProjection();
     sendProjectionMessage(firstFrame, "ready");
 
     mocks.getStatus.mockResolvedValue(offStatus("closed"));
+    mocks.start.mockReturnValueOnce(restart.promise);
     sendProjectionMessage(firstFrame, "probe");
     await waitFor(() => {
       expect(mocks.start).toHaveBeenCalledTimes(2);
@@ -409,17 +399,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("stops immediately on identity change and session loss", async () => {
-    const start = deferred<BrowserStatus>();
-    mocks.start.mockReturnValueOnce(start.promise);
-    const view = renderPage();
-    fireEvent.click(await waitForActivate());
-    await waitFor(() => {
-      expect(mocks.start).toHaveBeenCalledTimes(1);
-    });
-    await act(async () => {
-      start.resolve(activeStatus());
-    });
-    const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+    const { view, frame } = await activateViewToProjection();
     sendProjectionMessage(frame, "ready");
     mocks.instagram = {
       isPending: false,
@@ -494,17 +474,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("closes the embedded projection on Escape and viewer dismiss", async () => {
-    const start = deferred<BrowserStatus>();
-    mocks.start.mockReturnValueOnce(start.promise);
-    const firstView = renderPage();
-    fireEvent.click(await waitForActivate());
-    await waitFor(() => {
-      expect(mocks.start).toHaveBeenCalledTimes(1);
-    });
-    await act(async () => {
-      start.resolve(activeStatus());
-    });
-    const firstFrame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+    const { view: firstView, frame: firstFrame } = await activateViewToProjection();
     await escapeToActivate(firstFrame);
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -632,17 +602,7 @@ describe("AdvancedCoachingPage", () => {
   });
 
   it("keeps an active shared projection on a fresh visit without launching or stopping anything", async () => {
-    const status = deferred<BrowserStatus>();
-    mocks.getStatus
-      .mockReset()
-      .mockReturnValueOnce(status.promise)
-      .mockResolvedValue(activeStatus("reauth_required"));
-    renderPage();
-    await act(async () => {
-      status.resolve(activeStatus("reauth_required"));
-    });
-
-    const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
+    const frame = await renderActiveProjection("reauth_required");
     sendProjectionMessage(frame, "ready");
 
     expect(mocks.start).not.toHaveBeenCalled();
