@@ -596,16 +596,15 @@
           }
           const wrap = section.querySelector("[data-comment-form-wrap]");
           if (wrap) {
+            attachCommentForm(section, type, id, load);
             const oldList = wrap.querySelector("[data-comment-rendered-list]");
             if (oldList) oldList.remove();
+            const oldSignin = wrap.querySelector(".comment-signin");
+            if (oldSignin) oldSignin.remove();
             const container = document.createElement("div");
             container.dataset.commentRenderedList = "1";
             container.innerHTML = commentItemsHtml(matching);
-            const oldForm = wrap.querySelector("form");
-            const oldSignin = wrap.querySelector(".comment-signin");
-            if (oldSignin) oldSignin.remove();
-            wrap.insertBefore(container, oldForm || null);
-            attachCommentForm(section, type, id, load);
+            wrap.insertBefore(container, wrap.querySelector("form"));
           }
         });
       } catch {
