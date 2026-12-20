@@ -1,0 +1,2152 @@
+/* Vitreum <-> Zernio capability circuit viewer. Data comes from generated data.js; no network calls. */
+(function () {
+  "use strict";
+
+  const D = window.VITREUM_CAPABILITY_MAP;
+  const viewRoot = document.getElementById("view-root");
+  const menuToggle = document.getElementById("menu-toggle");
+  const primaryNav = document.getElementById("primary-nav");
+
+  if (!D) {
+    viewRoot.innerHTML =
+      '<div class="panel"><h1>داده نقشه بارگذاری نشد</h1><p>فایل داده نقشه در دسترس نیست. صفحه را دوباره بارگذاری کنید؛ اگر مشکل ادامه داشت از مدار کل یا فهرست عملیات‌ها شروع کنید.</p><div class="btn-row"><button class="btn btn--primary" type="button" onclick="location.reload()">بارگذاری دوباره</button><a class="btn" href="/">بازگشت به Vitreum</a></div></div>';
+    return;
+  }
+
+  const CONCEPT_BY_ID = Object.fromEntries(D.concepts.map((c) => [c.id, c]));
+  const AREA_BY_ID = D.areas;
+  const OP_BY_ID = D.operationById;
+  const INTERACTION_BY_ID = D.interactions;
+  const RESTRICTION_KINDS = {
+    not_instagram: {
+      labelFa: "در قرارداد Instagram پشتیبانی نمی‌شود",
+      noteFa: "قرارداد Zernio این فیلد یا حالت را برای Instagram محدود اعلام کرده است.",
+    },
+    provider_restricted: {
+      labelFa: "مشروط به مجوز/نوع اتصال ارائه‌دهنده",
+      noteFa: "استفاده از این فیلد به شرایط مجوز یا نوع اتصال در سمت ارائه‌دهنده وابسته است.",
+    },
+    outside_instagram_scope: {
+      labelFa: "وابسته به اتصال یا دامنه جداگانه",
+      noteFa: "این فیلد به قابلیت یا اتصال جداگانه‌ای خارج از دامنه حساب اجتماعی Instagram وابسته است.",
+    },
+  };
+  const AVAILABILITY = {
+    available: { labelFa: "در دامنه قرارداد Instagram", cls: "" },
+    conditional: { labelFa: "مشروط به شرایط ارائه‌دهنده", cls: "badge--conditional" },
+    blocked: { labelFa: "در دامنه Instagram قابل استفاده نیست", cls: "badge--blocked" },
+  };
+  const KIND_LABELS = {
+    path: "پارامتر مسیر",
+    query: "پرس‌وجو",
+    header: "سرآیند",
+    body: "بدنه درخواست",
+  };
+  const EFFECT_ORDER = ["read", "outbound_action", "provider_mutation", "provider_management"];
+
+  const activeObservers = [];
+  const wiringFrames = new WeakMap();
+  let wiringUid = 0;
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function faNumber(n) {
+    try {
+      return Number(n).toLocaleString("fa-IR");
+    } catch (_) {
+      return String(n);
+    }
+  }
+
+  function svgEscape(value) {
+    return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function methodBadge(method) {
+    const m = String(method || "").toUpperCase();
+    return '<span class="badge badge--method method-' + esc(m) + '">' + esc(m) + "</span>";
+  }
+
+  function effectBadge(effect) {
+    return '<span class="badge badge--' + esc(effect) + '">' + esc((D.effects[effect] || {}).labelFa || effect) + "</span>";
+  }
+
+  function roleBadge(role) {
+    return '<span class="badge badge--' + esc(role) + '">' + esc((D.roles[role] || {}).labelFa || role) + "</span>";
+  }
+
+  function availabilityBadge(op) {
+    const av = AVAILABILITY[op.availability] || AVAILABILITY.available;
+    if (!av.cls) return "";
+    return '<span class="badge ' + av.cls + '">' + esc(av.labelFa) + "</span>";
+  }
+
+  function areaLink(areaId, withCount) {
+    const area = AREA_BY_ID[areaId];
+    if (!area) return "";
+    return (
+      '<a class="badge" href="#/section/' +
+      encodeURIComponent(areaId) +
+      '" title="' +
+      esc(area.summaryFa) +
+      '">' +
+      esc(area.labelFa) +
+      (withCount ? " · " + faNumber(area.operationCount) + " عملیات" : "") +
+      "</a>"
+    );
+  }
+
+  function conceptChip(conceptId) {
+    const concept = CONCEPT_BY_ID[conceptId];
+    if (!concept) return "";
+    return (
+      '<a class="chip" href="#/lineage?concept=' +
+      encodeURIComponent(conceptId) +
+      '">' +
+      esc(concept.labelFa) +
+      "</a>"
+    );
+  }
+
+  function opLink(opId) {
+    const op = OP_BY_ID[opId];
+    if (!op) return "";
+    return (
+      '<a class="op-link" href="#/op/' +
+      encodeURIComponent(opId) +
+      '">' +
+      methodBadge(op.method) +
+      "<span>" +
+      esc(opId) +
+      "</span></a>"
+    );
+  }
+
+  function nodeTag(id, classes, inner, href) {
+    const tag = href ? "a" : "div";
+    const hrefAttr = href ? ' href="' + esc(href) + '"' : "";
+    return (
+      "<" +
+      tag +
+      ' class="node ' +
+      esc(classes) +
+      '" data-node="' +
+      esc(id) +
+      '"' +
+      hrefAttr +
+      ">" +
+      inner +
+      "</" +
+      tag +
+      ">"
+    );
+  }
+
+  function circuitHtml(variant, lanesHtml, edges) {
+    return (
+      '<div class="circuit" data-circuit data-edges="' +
+      esc(JSON.stringify(edges)) +
+      '">' +
+      '<div class="circuit-stage circuit-stage--' +
+      esc(variant) +
+      '">' +
+      '<svg class="circuit-wires" aria-hidden="true"></svg>' +
+      lanesHtml +
+      "</div></div>"
+    );
+  }
+
+  function edgeLegend(items) {
+    return (
+      '<div class="legend" aria-label="راهنمای خطوط مدار">' +
+      items
+        .map(
+          (item) =>
+            '<span class="legend-item"><span class="legend-line legend-line--' +
+            esc(item.type) +
+            '"></span>' +
+            esc(item.label) +
+            "</span>"
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function crumb(items) {
+    return (
+      '<nav aria-label="مسیر صفحه"><ol class="crumbs">' +
+      items
+        .map((item, idx) => {
+          if (idx === items.length - 1) return "<li aria-current=\"page\">" + esc(item.label) + "</li>";
+          return '<li><a href="' + esc(item.href) + '">' + esc(item.label) + "</a></li>";
+        })
+        .join("") +
+      "</ol></nav>"
+    );
+  }
+
+  function setTitle(parts) {
+    document.title = (parts ? parts + " | " : "") + "نقشه مدار قابلیت‌ها | Vitreum × Zernio";
+  }
+
+  /* ---------------- Wiring engine ---------------- */
+
+  function edgeGeometry(a, b, horizontal) {
+    const dx = b.cx - a.cx;
+    const dy = b.cy - a.cy;
+    let sx;
+    let sy;
+    let tx;
+    let ty;
+    if (horizontal) {
+      if (dx < 0) {
+        sx = a.left - 4;
+        tx = b.right + 4;
+      } else {
+        sx = a.right + 4;
+        tx = b.left - 4;
+      }
+      sy = a.cy;
+      ty = b.cy;
+      const bend = Math.max(24, Math.min(120, Math.abs(tx - sx) * 0.45));
+      const c1x = sx + (dx < 0 ? -bend : bend);
+      const c2x = tx + (dx < 0 ? bend : -bend);
+      return { d: "M " + sx + " " + sy + " C " + c1x + " " + sy + ", " + c2x + " " + ty + ", " + tx + " " + ty, mx: (sx + 3 * c1x + 3 * c2x + tx) / 8, my: (sy + ty) / 2 };
+    }
+    if (dy < 0) {
+      sy = a.top - 4;
+      ty = b.bottom + 4;
+    } else {
+      sy = a.bottom + 4;
+      ty = b.top - 4;
+    }
+    sx = a.cx;
+    tx = b.cx;
+    const bend = Math.max(18, Math.min(90, Math.abs(ty - sy) * 0.45));
+    const c1y = sy + (dy < 0 ? -bend : bend);
+    const c2y = ty + (dy < 0 ? bend : -bend);
+    return { d: "M " + sx + " " + sy + " C " + sx + " " + c1y + ", " + tx + " " + c2y + ", " + tx + " " + ty, mx: (sx + tx) / 2, my: (sy + 3 * c1y + 3 * c2y + ty) / 8 };
+  }
+
+  function wireCircuit(root) {
+    const stage = root.querySelector(".circuit-stage");
+    const svg = root.querySelector(".circuit-wires");
+    if (!stage || !svg) return;
+    let edges;
+    try {
+      edges = JSON.parse(root.dataset.edges || "[]");
+    } catch (_) {
+      edges = [];
+    }
+    const stageRect = stage.getBoundingClientRect();
+    if (stageRect.width < 10 || stageRect.height < 10) return;
+    const laneRects = new Map();
+    root.querySelectorAll(".circuit-lane").forEach((lane) => {
+      laneRects.set(lane, lane.getBoundingClientRect());
+    });
+    const nodes = new Map();
+    root.querySelectorAll("[data-node]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      nodes.set(el.dataset.node, {
+        left: r.left - stageRect.left,
+        right: r.right - stageRect.left,
+        top: r.top - stageRect.top,
+        bottom: r.bottom - stageRect.top,
+        cx: (r.left + r.right) / 2 - stageRect.left,
+        cy: (r.top + r.bottom) / 2 - stageRect.top,
+        lane: el.closest(".circuit-lane"),
+      });
+    });
+    if (!root.dataset.uid) root.dataset.uid = "circuit-" + ++wiringUid;
+    const uid = root.dataset.uid;
+    const colors = {
+      flow: "#72d5c4",
+      action: "#e0a15c",
+      event: "#edc36b",
+      related: "#b5a7e8",
+      muted: "#7e9e9a",
+    };
+    const defs = Object.keys(colors)
+      .map(
+        (type) =>
+          '<marker id="' +
+          uid +
+          "-arrow-" +
+          type +
+          '" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="' +
+          colors[type] +
+          '"/></marker>'
+      )
+      .join("");
+    let markup = "<defs>" + defs + "</defs>";
+    const showLabels = stageRect.width >= 760;
+    edges.forEach((edge) => {
+      const a = nodes.get(edge.from);
+      const b = nodes.get(edge.to);
+      if (!a || !b) return;
+      const la = a.lane ? laneRects.get(a.lane) : null;
+      const lb = b.lane ? laneRects.get(b.lane) : null;
+      const horizontal = Boolean(a.lane && b.lane && a.lane !== b.lane && la && lb && Math.abs(la.left - lb.left) > 24);
+      const geo = edgeGeometry(a, b, horizontal);
+      const type = colors[edge.type] ? edge.type : "flow";
+      const dashed = type === "muted" ? ' stroke-dasharray="5 6"' : "";
+      const startMarker = edge.both ? ' marker-start="url(#' + uid + "-arrow-" + type + ')"' : "";
+      markup +=
+        '<path class="wire wire--' +
+        type +
+        '" d="' +
+        geo.d +
+        '" fill="none" stroke="' +
+        colors[type] +
+        '" stroke-width="1.8" stroke-linecap="round"' +
+        dashed +
+        startMarker +
+        ' marker-end="url(#' +
+        uid +
+        "-arrow-" +
+        type +
+        ')"><title>' +
+        svgEscape(edge.label || "") +
+        "</title></path>";
+      if (edge.label && showLabels) {
+        markup +=
+          '<text class="wire-label" x="' +
+          geo.mx +
+          '" y="' +
+          geo.my +
+          '" direction="rtl" text-anchor="middle" dominant-baseline="central" fill="#b7cbc7" stroke="#06181d" stroke-width="4" paint-order="stroke" font-size="10.5" font-family="Vazirmatn Arabic, Vazirmatn Latin, Tahoma, sans-serif">' +
+          svgEscape(edge.label) +
+          "</text>";
+      }
+    });
+    svg.setAttribute("viewBox", "0 0 " + stageRect.width + " " + stageRect.height);
+    svg.innerHTML = markup;
+  }
+
+  function scheduleWire(root) {
+    if (wiringFrames.has(root)) return;
+    const frame = requestAnimationFrame(function () {
+      wiringFrames.delete(root);
+      if (root.isConnected) wireCircuit(root);
+    });
+    wiringFrames.set(root, frame);
+  }
+
+  function wireAll() {
+    activeObservers.splice(0).forEach((ro) => ro.disconnect());
+    document.querySelectorAll(".circuit[data-circuit]").forEach((root) => {
+      scheduleWire(root);
+      if ("ResizeObserver" in window) {
+        const stage = root.querySelector(".circuit-stage");
+        if (stage) {
+          const ro = new ResizeObserver(function () {
+            scheduleWire(root);
+          });
+          ro.observe(stage);
+          root.querySelectorAll("[data-node]").forEach((node) => ro.observe(node));
+          activeObservers.push(ro);
+        }
+      }
+    });
+  }
+
+  let globalWireListenersAttached = false;
+  function attachGlobalWireListeners() {
+    if (globalWireListenersAttached) return;
+    globalWireListenersAttached = true;
+    let resizeQueued = false;
+    window.addEventListener("resize", function () {
+      if (resizeQueued) return;
+      resizeQueued = true;
+      requestAnimationFrame(function () {
+        resizeQueued = false;
+        document.querySelectorAll(".circuit[data-circuit]").forEach(scheduleWire);
+      });
+    });
+    document.addEventListener(
+      "toggle",
+      function () {
+        document.querySelectorAll(".circuit[data-circuit]").forEach(scheduleWire);
+      },
+      true
+    );
+  }
+
+  /* ---------------- Shared fragments ---------------- */
+
+  function opCard(op) {
+    const restrictionCount = op.restrictions.filter((r) => !r.fieldCount).length;
+    const extra = [];
+    if (op.availability !== "available") extra.push(availabilityBadge(op));
+    if (restrictionCount > 0) extra.push('<span class="badge badge--restricted">محدودیت مستند</span>');
+    if (op.async) extra.push('<span class="badge">ناهمگام / Job</span>');
+    return (
+      '<a class="op-card" href="#/op/' +
+      encodeURIComponent(op.id) +
+      '">' +
+      '<div class="op-card__head">' +
+      methodBadge(op.method) +
+      "<h3><span class=\"mono\">" +
+      esc(op.id) +
+      "</span></h3></div>" +
+      '<span class="op-card__path">' +
+      esc(op.path) +
+      "</span>" +
+      '<div class="op-card__meta">' +
+      '<span class="badge">' +
+      esc(areaLabelSafe(op.area)) +
+      "</span>" +
+      effectBadge(op.effect) +
+      roleBadge(op.runtimeRole) +
+      extra.join("") +
+      "</div>" +
+      "<p>" +
+      esc(op.purposeFa) +
+      "</p></a>"
+    );
+  }
+
+  function areaLabelSafe(areaId) {
+    return (AREA_BY_ID[areaId] || {}).labelFa || areaId;
+  }
+
+  function renderFieldRow(field) {
+    const restriction = field.restrictionKind ? RESTRICTION_KINDS[field.restrictionKind] : null;
+    const badges = [];
+    if (field.required === true) badges.push('<span class="badge">الزامی</span>');
+    if (field.required === false) badges.push('<span class="badge">اختیاری</span>');
+    if (field.restricted && restriction) badges.push('<span class="badge badge--restricted">' + esc(restriction.labelFa) + "</span>");
+    if (field.nestedRestrictedCount) badges.push('<span class="badge badge--restricted">' + faNumber(field.nestedRestrictedCount) + " زیرفیلد محدود</span>");
+    const typeText = field.type ? String(field.type) : field.schemaSummary || "";
+    const schemaExtra = field.schemaSummary && field.schemaSummary !== "—" && field.schemaSummary !== typeText ? field.schemaSummary : "";
+    const nested = Array.isArray(field.nested) && field.nested.length
+      ? '<details><summary>جزئیات زیرفیلدها (' +
+        faNumber(field.nested.length) +
+        (field.nestedTruncated ? " از " + faNumber(field.nested.length + field.nestedTruncated) : "") +
+        ')</summary><ul class="nested-list">' +
+        field.nested
+          .map((n) => {
+            const nr = n.restrictionKind ? RESTRICTION_KINDS[n.restrictionKind] : null;
+            return (
+              '<li class="' +
+              (n.restricted ? "restricted" : "") +
+              '"><span class="field-name">' +
+              esc(n.path) +
+              '</span> <span class="field-type">' +
+              esc(n.type || n.schemaSummary || "") +
+              "</span>" +
+              (n.schemaSummary && n.schemaSummary !== n.type ? ' <span class="kind-label">' + esc(n.schemaSummary) + "</span>" : "") +
+              (nr ? ' <span class="badge badge--restricted">' + esc(nr.labelFa) + "</span>" : "") +
+              (n.descriptionEn ? '<p class="field-desc en">' + esc(n.descriptionEn) + "</p>" : "") +
+              "</li>"
+            );
+          })
+          .join("") +
+        "</ul></details>"
+      : "";
+    return (
+      '<div class="field-row ' +
+      (field.restricted ? "field-row--restricted" : "") +
+      '">' +
+      '<div class="field-row__head"><span class="field-name">' +
+      esc(field.name) +
+      '</span><span class="kind-label">' +
+      esc(KIND_LABELS[field.kind] || field.kind) +
+      "</span>" +
+      badges.join("") +
+      (typeText ? '<span class="field-type">' + esc(typeText) + "</span>" : "") +
+      "</div>" +
+      (schemaExtra ? '<span class="kind-label">' + esc(schemaExtra) + "</span>" : "") +
+      (field.descriptionEn ? '<p class="field-desc en">' + esc(field.descriptionEn) + "</p>" : "") +
+      (field.restricted && restriction ? '<p class="field-desc">' + esc(restriction.noteFa) + "</p>" : "") +
+      nested +
+      "</div>"
+    );
+  }
+
+  function inputSectionHtml(op) {
+    const inputs = op.inputs || { fields: [] };
+    const fields = inputs.fields || [];
+    const pieces = [];
+    if (inputs.requestType) {
+      pieces.push('<p class="small muted">نوع بدنه درخواست: <code>' + esc(inputs.requestType) + "</code></p>");
+    }
+    if (!fields.length) {
+      pieces.push('<div class="notice">برای این عملیات ورودی اختصاصی در قرارداد فهرست نشده است؛ زمینه فراخوانی از مسیر، نقش عملیات و زمینه حساب تعیین می‌شود.</div>');
+      return pieces.join("");
+    }
+    const kinds = ["path", "query", "header", "body"];
+    kinds.forEach((kind) => {
+      const group = fields.filter((f) => f.kind === kind);
+      if (!group.length) return;
+      pieces.push(
+        '<h3 class="small" style="margin:12px 0 6px">' +
+          esc(KIND_LABELS[kind] || kind) +
+          ' <span class="dim">(' +
+          faNumber(group.length) +
+          ")</span></h3>" +
+          '<div class="field-table">' +
+          group.map(renderFieldRow).join("") +
+          "</div>"
+      );
+    });
+    const restricted = inputs.restrictedFieldSummary;
+    if (restricted && restricted.count) {
+      pieces.push(
+        '<details class="detail-block"><summary>فیلدهای محدود یا خارج از دامنه مستقیم Instagram (' +
+          faNumber(restricted.count) +
+          ")</summary>" +
+          '<div class="field-table">' +
+          restricted.fields
+            .map(
+              (f) =>
+                '<div class="field-row field-row--restricted"><div class="field-row__head"><span class="field-name">' +
+                esc(f.field) +
+                '</span><span class="badge badge--restricted">' +
+                esc(f.labelFa) +
+                '</span></div><p class="field-desc">' +
+                esc(f.noteFa) +
+                "</p>" +
+                (f.descriptionEn ? '<p class="field-desc en">' + esc(f.descriptionEn) + "</p>" : "") +
+                "</div>"
+            )
+            .join("") +
+          "</div>" +
+          (restricted.truncated ? '<p class="small muted">و ' + faNumber(restricted.truncated) + " فیلد دیگر در قرارداد محدود علامت خورده است.</p>" : "") +
+          "</details>"
+      );
+    }
+    return pieces.join("");
+  }
+
+  function outputFieldsTable(fields, emptyText) {
+    if (!fields || !fields.length) {
+      return '<div class="notice">' + esc(emptyText) + "</div>";
+    }
+    return (
+      '<div class="field-table">' +
+      fields
+        .map(
+          (f) =>
+            '<div class="field-row"><div class="field-row__head"><span class="field-name">' +
+            esc(f.name) +
+            "</span>" +
+            (f.required ? '<span class="badge">الزامی</span>' : "") +
+            '<span class="field-type">' +
+            esc(f.type || "—") +
+            "</span></div></div>"
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function outputSectionHtml(op) {
+    const out = op.outputs || {};
+    const pieces = [];
+    pieces.push(
+      '<p class="small muted">پاسخ: <code>' +
+        esc(out.responseType || "—") +
+        "</code>" +
+        (out.itemType && out.itemType !== out.responseType ? ' · آیتم: <code>' + esc(out.itemType) + "</code>" : "") +
+        "</p>"
+    );
+    if (out.responseSchemaRef) {
+      pieces.push('<p class="small dim">مرجع قرارداد: <code>' + esc(out.responseSchemaRef) + "</code>" + (out.itemSchemaRef ? ' · <code>' + esc(out.itemSchemaRef) + "</code>" : "") + "</p>");
+    }
+    pieces.push("<h3 class=\"small\" style=\"margin:12px 0 6px\">پوسته پاسخ</h3>");
+    pieces.push(outputFieldsTable(out.responseFields || [], "فیلدهای سطح‌بالای پوسته پاسخ در منابع این نقشه فهرست نشده‌اند؛ نوع تایپ‌شده قرارداد مرجع است."));
+    if (out.itemType && out.itemType !== out.responseType) {
+      pieces.push("<h3 class=\"small\" style=\"margin:14px 0 6px\">آیتم‌های پاسخ</h3>");
+      pieces.push(outputFieldsTable(out.itemFields || [], "فیلدهای آیتم در منابع این نقشه فهرست نشده‌اند؛ نوع تایپ‌شده قرارداد مرجع است."));
+    }
+    return pieces.join("");
+  }
+
+  function restrictionsHtml(restrictions) {
+    const items = restrictions || [];
+    if (!items.length) {
+      return '<div class="notice">در منابع قرارداد پین‌شده محدودیت مستندی برای این عملیات ثبت نشده است. این وضعیت به معنای تضمین پذیرش زنده در ارائه‌دهنده نیست.</div>';
+    }
+    return items
+      .map(
+        (r) =>
+          '<div class="restriction-card"><p>' +
+          esc(r.fa) +
+          "</p>" +
+          (r.en ? '<p class="en-block">' + esc(r.en) + "</p>" : "") +
+          '<p class="basis">مبنا: ' +
+          esc(r.basis || "قرارداد پین‌شده") +
+          (r.fieldCount ? " · " + faNumber(r.fieldCount) + " فیلد محدود" : "") +
+          "</p></div>"
+      )
+      .join("");
+  }
+
+  function openQuestionsHtml(op) {
+    const questions = op.openQuestions || [];
+    return (
+      '<ul class="clean">' +
+      questions.map((q) => "<li>" + esc(q) + "</li>").join("") +
+      "</ul>"
+    );
+  }
+
+  function eventDetailsHtml(ev, compact) {
+    return (
+      '<div class="panel">' +
+      '<details' +
+      (compact ? "" : " open") +
+      '><summary><span class="badge badge--event">رویداد</span> <span class="mono">' +
+      esc(ev.id) +
+      "</span> — " +
+      esc(ev.labelFa) +
+      "</summary>" +
+      '<p class="small muted">خلاصه قرارداد: <span class="ltr-inline">' +
+      esc(ev.summaryEn || "—") +
+      "</span></p>" +
+      '<p class="small">بار داده: <code>' +
+      esc(ev.payloadSchema || "—") +
+      "</code></p>" +
+      (ev.noteFa ? '<p class="small">' + esc(ev.noteFa) + "</p>" : "") +
+      '<p class="small dim">مبنا: ' +
+      esc(ev.basisFa) +
+      (ev.manifestArea && ev.manifestArea !== ev.area ? " · گروه اصلی در manifest رویداد: " + esc(ev.manifestArea) : "") +
+      "</p>" +
+      '<div class="chips">' +
+      (ev.interactionIds || [])
+        .map((id) => {
+          const inter = INTERACTION_BY_ID[id];
+          return inter ? '<span class="chip">' + esc(inter.labelFa) + "</span>" : "";
+        })
+        .join("") +
+      '<a class="chip" href="#/lineage?concept=webhookEvent">مدل داده رویداد</a>' +
+      "</div></details></div>"
+    );
+  }
+
+  /* ---------------- Master ---------------- */
+
+  function renderMaster() {
+    setTitle("مدار کل");
+    const providerOps = D.operations.filter((o) => o.runtimeRole === "provider_operator");
+    const providerAreas = [...new Set(providerOps.map((o) => o.area))];
+    const explicitOps = D.operations.filter((o) => o.invocation === "explicit");
+    const familyIds = Object.keys(D.families);
+    const explicitFamilies = familyIds.filter((key) =>
+      D.operations.some((o) => o.invocation === "explicit" && D.families[key].areas.includes(o.area))
+    );
+    const operatorFamilies = familyIds.filter((key) =>
+      D.operations.some((o) => o.invocation === "operator" && D.families[key].areas.includes(o.area))
+    );
+    const concepts = D.concepts;
+
+    const readInteractionIds = [
+      "account_status", "account_eligibility", "inbox_view", "inbox_search", "comment_view",
+      "mention_handling", "analytics_view", "post_insights", "external_posts_sync",
+      "provider_automation_templates", "operator_billing_usage", "async_job_tracking",
+    ].filter((id) => INTERACTION_BY_ID[id]);
+    const actionInteractionIds = [
+      "reply_dispatch", "comment_moderation", "message_controls", "post_like", "publish_compose",
+      "publish_recovery", "approval_flow", "queue_planning", "post_controls", "media_prepare",
+      "media_upload", "tracking_windows", "collaboration_handling",
+    ].filter((id) => INTERACTION_BY_ID[id]);
+    const operateInteractionIds = [
+      "connection_lifecycle", "operator_connection_setup", "profile_admin", "business_admin",
+      "message_maintenance", "webhook_ops", "operator_delivery_debug", "automation_ops",
+      "lead_form_ops", "ads_report",
+    ].filter((id) => INTERACTION_BY_ID[id]);
+
+    function interactionNode(id, title, ids, sub) {
+      return nodeTag(
+        id,
+        "node--interaction",
+        '<div class="node-title">' +
+          esc(title) +
+          ' <span class="badge">' +
+          faNumber(ids.length) +
+          "</span></div>" +
+          '<p class="node-sub">' +
+          esc(sub) +
+          "</p>" +
+          '<div class="node-meta">' +
+          ids
+            .slice(0, 4)
+            .map((iid) => '<span class="chip">' + esc(INTERACTION_BY_ID[iid].labelFa) + "</span>")
+            .join("") +
+          (ids.length > 4 ? '<span class="chip">+' + faNumber(ids.length - 4) + " گزینه دیگر</span>" : "") +
+          "</div>" +
+          '<details class="node-details"><summary>فهرست کامل تعامل‌های ممکن</summary><p>' +
+          esc(ids.map((iid) => INTERACTION_BY_ID[iid].labelFa).join("، ")) +
+          "</p></details>"
+      );
+    }
+
+    const triggerLane =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">سطح Instagram، رویداد و فرمان</p>' +
+      nodeTag(
+        "m-trigger-events",
+        "node--trigger node--event-source",
+        '<div class="node-title">رویداد ورودی وب‌هوک <span class="badge badge--event">ورودی</span></div>' +
+          '<p class="node-sub">' +
+          faNumber(D.meta.typedEventCount) +
+          " رویداد تایپ‌شده در Registry؛ رویدادها وضعیت یا رخداد را می‌آورند و به‌خودی‌خود فرمان اجرای عملیات نیستند.</p>" +
+          '<div class="node-meta"><a class="badge" href="#/lineage?concept=webhookEvent">مدل داده رویداد</a><a class="badge" href="#/lineage">مفاهیم داده</a></div>'
+      ) +
+      nodeTag(
+        "m-trigger-explicit",
+        "node--trigger",
+        '<div class="node-title">فراخوانی صریح Vitreum</div>' +
+          '<p class="node-sub">' +
+          faNumber(explicitOps.length) +
+          " عملیات هسته یا اختیاری با فراخوانی صریح در " +
+          faNumber(D.meta.areaCount) +
+          " گروه؛ هر عملیات با ورودی تایپ‌شده، اثر مشخص و نقش قراردادی خود فراخوانی می‌شود.</p>" +
+          '<div class="node-meta"><span class="badge">فرمان</span><a class="badge" href="#/ops">مرور همه عملیات</a></div>'
+      ) +
+      nodeTag(
+        "m-trigger-operator",
+        "node--trigger",
+        '<div class="node-title">ابزار مدیریتی / اپراتوری</div>' +
+          '<p class="node-sub">' +
+          faNumber(providerOps.length) +
+          " عملیات با نقش قراردادی provider_operator در گروه‌های " +
+          esc(providerAreas.map(areaLabelSafe).join("، ")) +
+          ".</p>" +
+          '<div class="node-meta"><span class="badge badge--operator">مدیریت ارائه‌دهنده</span><a class="badge" href="#/ops?role=provider_operator">مرور این عملیات</a></div>'
+      ) +
+      "</div>";
+
+    const familyLane =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">عملیات Zernio بر پایه manifest</p>' +
+      familyIds
+        .map((key) => {
+          const fam = D.families[key];
+          const familyInteractionIds = [];
+          fam.areas.forEach((a) => {
+            (D.areas[a].interactionIds || []).forEach((iid) => {
+              if (!familyInteractionIds.includes(iid) && INTERACTION_BY_ID[iid]) familyInteractionIds.push(iid);
+            });
+          });
+          return nodeTag(
+            "m-family-" + key,
+            "node--op family-node",
+            '<div class="node-title"><span>' +
+              esc(fam.labelFa) +
+              '</span><span class="badge">' +
+              faNumber(fam.operationCount) +
+              "</span></div>" +
+              '<p class="node-sub">' +
+              esc(fam.summaryFa) +
+              "</p>" +
+              '<div class="family-areas">' +
+              fam.areas
+                .map(
+                  (a) =>
+                    '<a class="area-link" href="#/section/' +
+                    encodeURIComponent(a) +
+                    '"><span>' +
+                    esc(D.areas[a].labelFa) +
+                    '</span><span class="count">' +
+                    faNumber(D.areas[a].operationCount) +
+                    "</span></a>"
+                )
+                .join("") +
+              "</div>" +
+              '<details class="node-details"><summary>تعامل‌های ممکن این خانواده</summary><p>' +
+              esc(familyInteractionIds.map((iid) => INTERACTION_BY_ID[iid].labelFa).join("، ")) +
+              "</p></details>"
+          );
+        })
+        .join("") +
+      "</div>";
+
+    const dataLane =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">داده تایپ‌شده و مبدأ</p>' +
+      nodeTag(
+        "m-data-output",
+        "node--data",
+        '<div class="node-title">داده خروجی تایپ‌شده</div>' +
+          '<p class="node-sub">مدل‌های پاسخ و آیتم قرارداد Zernio؛ داده خام ارائه‌دهنده از مرز تایپ‌شده عبور نمی‌کند.</p>' +
+          '<div class="node-meta"><span class="badge">پاسخ / آیتم</span><a class="badge" href="#/lineage">مفاهیم و مبدأ</a></div>'
+      ) +
+      nodeTag(
+        "m-data-events",
+        "node--data node--event-source",
+        '<div class="node-title">بار داده رویداد</div>' +
+          '<p class="node-sub">' +
+          faNumber(D.meta.typedEventCount) +
+          " قرارداد WebhookPayload برای رویدادهای تایپ‌شده؛ رویدادهای بدون نگاشت تایپ‌شده جزء قابلیت‌های این نقشه نیستند.</p>" +
+          '<div class="node-meta"><a class="badge" href="#/lineage?concept=webhookEvent">Webhook contract</a></div>'
+      ) +
+      nodeTag(
+        "m-data-concepts",
+        "node--data",
+        '<div class="node-title">مفاهیم مشترک داده</div>' +
+          '<p class="node-sub">یک تعریف واحد برای هویت حساب، گفتگو، پیام، پست، نظر، منشن، رسانه، رویداد و Job.</p>' +
+          '<div class="chips">' +
+          concepts
+            .slice(0, 11)
+            .map((c) => conceptChip(c.id))
+            .join("") +
+          "</div>"
+      ) +
+      "</div>";
+
+    const interactionLane =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">تعامل ممکن Vitreum</p>' +
+      interactionNode("m-int-observe", "مشاهده و خواندن", readInteractionIds, "مشاهده وضعیت، گفتگو، نظر، منشن، محتوا و متریک‌ها. رفتار محصول انتخاب نشده است.") +
+      interactionNode("m-int-act", "کنش بیرونی", actionInteractionIds, "پاسخ، انتشار، تعامل و کنترل محتوا. هر مسیر فقط گزینه ممکن قراردادی است.") +
+      interactionNode("m-int-operate", "مدیریت وضعیت و زیرساخت", operateInteractionIds, "اتصال، صف و زیرساخت، خودکارسازی، وب‌هوک و صورت‌حساب؛ بخشی از آن‌ها نقش اپراتوری دارند.") +
+      nodeTag(
+        "m-int-open",
+        "node--interaction",
+        '<div class="node-title">تصمیم‌های باز محصول</div>' +
+          '<p class="node-sub">' +
+          faNumber(D.decisions.length) +
+          " پرسش محصولی که قرارداد پاسخ آن‌ها را تعیین نمی‌کند و برای فاز بعد باید توسط مالک انتخاب شوند.</p>" +
+          '<div class="node-meta"><a class="badge" href="#/decisions">مشاهده پرسش‌های باز</a></div>'
+      ) +
+      "</div>";
+
+    const resultLane =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">نتیجه یا کنش بیرونی</p>' +
+      nodeTag(
+        "m-res-data",
+        "node--result",
+        '<div class="node-title">داده یا وضعیت برای Vitreum</div>' +
+          '<p class="node-sub">نتیجه خوانش یا رسید عملیات برای نمایش، پردازش یا تصمیم بعدی در Vitreum.</p>'
+      ) +
+      nodeTag(
+        "m-res-action",
+        "node--result node--effect",
+        '<div class="node-title">کنش یا تغییر بیرونی</div>' +
+          '<p class="node-sub">ارسال پیام/پاسخ، تغییر محتوا یا تغییر وضعیت سمت Zernio/Instagram در عملیات کنشی، تغییردهنده یا مدیریتی.</p>'
+      ) +
+      nodeTag(
+        "m-res-event",
+        "node--result node--event-source",
+        '<div class="node-title">به‌روزرسانی وضعیت از رویداد</div>' +
+          '<p class="node-sub">نتیجه مصرف رویداد ورودی؛ به‌روزرسانی وضعیت یا شروع بررسی، نه فرمان خودکار برای نوشتن.</p>'
+      ) +
+      "</div>";
+
+    const edges = [
+      { from: "m-trigger-events", to: "m-data-events", type: "event" },
+      { from: "m-data-events", to: "m-int-observe", type: "event" },
+      ...explicitFamilies.map((key) => ({ from: "m-trigger-explicit", to: "m-family-" + key, type: "flow" })),
+      ...operatorFamilies.map((key) => ({ from: "m-trigger-operator", to: "m-family-" + key, type: "flow" })),
+      ...familyIds.map((key) => ({ from: "m-family-" + key, to: "m-data-output", type: "flow" })),
+      ...familyIds.map((key) => ({ from: "m-family-" + key, to: "m-res-action", type: "action" })),
+      { from: "m-data-output", to: "m-int-observe", type: "flow" },
+      { from: "m-data-output", to: "m-int-act", type: "flow" },
+      { from: "m-data-output", to: "m-int-operate", type: "flow" },
+      { from: "m-int-observe", to: "m-res-data", type: "flow" },
+      { from: "m-int-observe", to: "m-res-event", type: "event" },
+      { from: "m-int-act", to: "m-res-action", type: "action" },
+      { from: "m-int-operate", to: "m-res-action", type: "action" },
+    ];
+
+    const legend = edgeLegend([
+      { type: "flow", label: "فرمان / داده تایپ‌شده / نتیجه خواندنی" },
+      { type: "action", label: "کنش یا تغییر وضعیت بیرونی (در عملیات غیرخواندنی)" },
+      { type: "event", label: "ورود یا مصرف رویداد وب‌هوک" },
+    ]);
+
+    const notes =
+      '<div class="master-notes">' +
+      '<div class="panel"><h2>مدل واحد قابلیت و رابطه</h2><p class="small muted">همه بخش‌ها و مدارهای عملیات از همین مدل و همین شناسه‌های واحد ساخته می‌شوند. مدل، جریان خطی واحد نیست؛ مسیرهای خواندن، رویداد، کنش و مدیریت از هم جدا می‌مانند.</p>' +
+      '<ol class="model-strip">' +
+      '<li class="model-step"><strong>۱. سطح Instagram: رخداد، رویداد یا فرمان</strong><span>رویداد وب‌هوک از بیرون می‌آید؛ فرمان عملیات را Vitreum با ورودی تایپ‌شده صریحاً فراخوانی می‌کند؛ نقش provider_operator ابزار مدیریتی/اپراتوری را جدا می‌کند.</span></li>' +
+      '<li class="model-step"><strong>۲. عملیات Zernio</strong><span>هر عملیات یک شناسه یکتا، مسیر، نوع اثر (خوانش، کنش بیرونی، تغییر وضعیت، مدیریت) و نقش قراردادی دارد.</span></li>' +
+      '<li class="model-step"><strong>۳. داده تایپ‌شده</strong><span>ورودی‌ها از مسیر/پرس‌وجو/سرآیند/بدنه تایپ‌شده و خروجی‌ها از مدل‌های پاسخ و آیتم می‌آیند؛ رویدادها بار داده تایپ‌شده مستقل دارند.</span></li>' +
+      '<li class="model-step"><strong>۴. تعامل ممکن Vitreum</strong><span>گزینه‌های ممکن بر پایه قرارداد؛ هیچ‌کدام به‌معنای انتخاب رفتار محصول نیست. انتخاب‌ها در پرسش‌های باز آمده‌اند.</span></li>' +
+      '<li class="model-step"><strong>۵. روابط عملیاتی</strong><span>رابطه‌ها فقط از مسیر قرارداد، شناسه مشترک، قرارداد Job یا ادامه مستند آپلود مشتق می‌شوند و هر رابطه مبنا و جهت دارد.</span></li>' +
+      '<li class="model-step"><strong>۶. نتیجه یا کنش بیرونی</strong><span>نتیجه خواندنی/رسید برای Vitreum یا کنش/تغییر وضعیت در سمت ارائه‌دهنده. رویداد نیز می‌تواند وضعیت را به‌روزرسانی کند.</span></li>' +
+      "</ol></div>" +
+      '<div class="panel"><h2>قواعد خواندن نقشه</h2><ul class="clean">' +
+      "<li>جهت پیکان‌ها معنای رابطه را نشان می‌دهد؛ خطوط هم‌خانواده مسیر یا شناسه مشترک جهت «هر دو» دارند.</li>" +
+      "<li>نمودار هر بخش، عملیات را بر اساس اثر گروه‌بندی می‌کند و هر کارت عملیات به مدار فردی همان عملیات می‌رود.</li>" +
+      "<li>در مدار عملیات، تعامل ممکن و نتیجه از هم جدا نمایش داده می‌شوند؛ عملیات خواندنی اثر بیرونی ندارد.</li>" +
+      "<li>وضعیت اجرا، آزمون یا استقرار در مدارهای منطقی نمایش داده نمی‌شود؛ محدودیت‌ها فقط محدودیت مستند قرارداد هستند.</li>" +
+      "<li>رویدادها محرک مستقیم عملیات نوشتنی نیستند؛ برای دیدن شرایط هر رویداد به بخش همان گروه و مدل داده مراجعه کنید.</li>" +
+      "</ul>" +
+      '<div class="btn-row"><a class="btn btn--primary" href="#/sections">ورود به بخش‌ها</a><a class="btn" href="#/ops">مرور ' + faNumber(D.meta.operationCount) + ' عملیات</a><a class="btn" href="#/lineage">داده و مبدأ</a><a class="btn" href="#/decisions">پرسش‌های باز</a></div>' +
+      "</div></div>";
+
+    const sourceNote =
+      '<details class="panel detail-block"><summary>درباره داده و مبنای این نقشه</summary>' +
+      '<p class="small muted">' +
+      esc(D.meta.scopeFa) +
+      " دامنه شامل " +
+      faNumber(D.meta.operationCount) +
+      " عملیات Instagram در manifest پین‌شده است؛ " +
+      faNumber(D.meta.excludedOperationCount) +
+      " عملیات خارج از این دامنه در نقشه نیامده‌اند و " +
+      faNumber(D.meta.typedEventCount) +
+      " رویداد تایپ‌شده وب‌هوک پوشش داده شده است.</p>" +
+      '<p class="small muted">مرجع OpenAPI: <code>' +
+      esc((D.meta.openapi || {}).apiVersion || "—") +
+      "</code> · server: <code>" +
+      esc((D.meta.openapi || {}).server || "—") +
+      "</code> · sha256: <code>" +
+      esc((D.meta.openapi || {}).sha256 || "—") +
+      "</code></p>" +
+      '<p class="small dim">منابع: ' +
+      D.meta.sources.map((s) => "<code>" + esc(s) + "</code>").join(" · ") +
+      "</p></details>";
+
+    viewRoot.innerHTML =
+      crumb([{ label: "مدار کل" }]) +
+      '<header class="page-head"><h1>مدار کل قابلیت‌ها و تعامل‌های Vitreum × Zernio</h1>' +
+      '<p class="lede">یک مدل واحد از آنچه قرارداد فعلی Zernio به Vitreum می‌دهد: از سطح Instagram و رویداد/فرمان، به عملیات Zernio، داده تایپ‌شده، تعامل‌های ممکن، روابط مستند و در نهایت نتیجه یا کنش بیرونی. این نقشه فقط قرارداد را نشان می‌دهد و رفتار محصول را انتخاب نمی‌کند.</p>' +
+      '<div class="stat-strip">' +
+      '<div class="stat"><strong>' + faNumber(D.meta.operationCount) + "</strong><span>عملیات در دامنه Instagram</span></div>" +
+      '<div class="stat"><strong>' + faNumber(D.meta.areaCount) + "</strong><span>گروه قابلیت</span></div>" +
+      '<div class="stat"><strong>' + faNumber(D.meta.typedEventCount) + "</strong><span>رویداد تایپ‌شده وب‌هوک</span></div>" +
+      '<div class="stat"><strong>' + faNumber(D.concepts.length) + "</strong><span>مفهوم مشترک داده</span></div>" +
+      "</div></header>" +
+      '<section aria-label="مدار کل">' +
+      circuitHtml("master", triggerLane + familyLane + dataLane + interactionLane + resultLane, edges) +
+      legend +
+      "</section>" +
+      notes +
+      sourceNote;
+  }
+
+  /* ---------------- Sections index ---------------- */
+
+  function renderSections() {
+    setTitle("بخش‌ها");
+    const cards = D.areaOrder
+      .map((areaId) => {
+        const area = AREA_BY_ID[areaId];
+        return (
+          '<a class="area-card" href="#/section/' +
+          encodeURIComponent(areaId) +
+          '">' +
+          '<div class="area-card__head"><span class="badge">' +
+          esc(D.families[area.family].labelFa) +
+          "</span><h3>" +
+          esc(area.labelFa) +
+          '</h3><span class="mono small dim">' +
+          esc(areaId) +
+          "</span></div>" +
+          "<p>" +
+          esc(area.summaryFa) +
+          "</p>" +
+          '<div class="op-card__meta"><span class="badge">' +
+          faNumber(area.operationCount) +
+          ' عملیات</span><span class="badge badge--event">' +
+          faNumber(area.eventIds.length) +
+          ' رویداد</span><span class="badge">' +
+          faNumber(area.interactionIds.length) +
+          " تعامل ممکن</span></div></a>"
+        );
+      })
+      .join("");
+    viewRoot.innerHTML =
+      crumb([{ label: "مدار کل", href: "#/master" }, { label: "بخش‌ها" }]) +
+      '<header class="page-head"><h1>بخش‌های قابلیت</h1><p class="lede">هر بخش یک گروه واقعی از manifest عملیات Instagram است. مدار هر بخش نشان می‌دهد چه چیزی از رویداد یا فرمان می‌آید، کدام عملیات دخیل‌اند، چه داده تایپ‌شده‌ای وجود دارد و چه تعامل‌ها و نتیجه‌هایی ممکن است.</p></header>' +
+      '<div class="area-grid">' +
+      cards +
+      "</div>" +
+      '<div class="btn-row"><a class="btn btn--primary" href="#/master">بازگشت به مدار کل</a><a class="btn" href="#/ops">همه عملیات</a></div>';
+  }
+
+  /* ---------------- Section circuit ---------------- */
+
+  function sectionOpsGroups(ops) {
+    return EFFECT_ORDER.map((effect) => ({
+      effect: effect,
+      ops: ops.filter((o) => o.effect === effect),
+    })).filter((g) => g.ops.length);
+  }
+
+  function renderSection(areaId) {
+    const area = AREA_BY_ID[areaId];
+    if (!area) {
+      renderNotFound("بخش موردنظر در نقشه پیدا نشد.");
+      return;
+    }
+    setTitle(area.labelFa);
+    const ops = area.operationIds.map((id) => OP_BY_ID[id]).filter(Boolean);
+    const areaEvents = area.eventIds.map((id) => D.eventsById[id]).filter(Boolean);
+    const groups = sectionOpsGroups(ops);
+    const explicitCount = ops.filter((o) => o.invocation === "explicit").length;
+    const operatorCount = ops.filter((o) => o.invocation === "operator").length;
+    const uniqueResponseTypes = [...new Set(ops.flatMap((o) => [o.outputs.responseType, o.outputs.itemType].filter(Boolean)))];
+    const uniqueEventSchemas = [...new Set(areaEvents.map((e) => e.payloadSchema).filter(Boolean))];
+    const conceptIds = [...new Set(ops.flatMap((o) => o.concepts || []))];
+    const usedInteractions = [];
+    ops.forEach((o) => (o.interactions || []).forEach((iid) => {
+      if (!usedInteractions.includes(iid)) usedInteractions.push(iid);
+    }));
+    if (areaEvents.length && !usedInteractions.includes("event_observation")) usedInteractions.unshift("event_observation");
+    const readInts = usedInteractions.filter((iid) => (INTERACTION_BY_ID[iid] || {}).channel === "read");
+    const actionInts = usedInteractions.filter((iid) => (INTERACTION_BY_ID[iid] || {}).channel === "action");
+    const hasEventInt = usedInteractions.includes("event_observation") || areaEvents.length > 0;
+    const effectiveActionOps = ops.filter((o) => o.effect !== "read" && o.availability !== "blocked");
+
+    let triggerLane = '<div class="circuit-lane"><p class="lane-title">محرک و ورودی این گروه</p>';
+    if (areaEvents.length) {
+      triggerLane += nodeTag(
+        "s-trigger-events",
+        "node--trigger node--event-source",
+        '<div class="node-title">رویدادهای ورودی این گروه <span class="badge badge--event">' +
+          faNumber(areaEvents.length) +
+          "</span></div>" +
+          '<p class="node-sub">رویدادهای تایپ‌شده Registry برای همین گروه؛ ورودی مستقل از فراخوانی عملیات.</p>' +
+          '<div class="chips">' +
+          areaEvents
+            .slice(0, 4)
+            .map((e) => '<span class="chip mono">' + esc(e.id) + "</span>")
+            .join("") +
+          (areaEvents.length > 4 ? '<span class="chip">+' + faNumber(areaEvents.length - 4) + "</span>" : "") +
+          "</div>"
+      );
+    }
+    if (explicitCount) {
+      triggerLane += nodeTag(
+        "s-trigger-explicit",
+        "node--trigger",
+        '<div class="node-title">فراخوانی صریح Vitreum <span class="badge">' +
+          faNumber(explicitCount) +
+          " عملیات</span></div>" +
+          '<p class="node-sub">عملیات هسته یا اختیاری این گروه که با ورودی تایپ‌شده و زمینه حساب/پروفایل فراخوانی می‌شوند.</p>'
+      );
+    }
+    if (operatorCount) {
+      triggerLane += nodeTag(
+        "s-trigger-operator",
+        "node--trigger",
+        '<div class="node-title">ابزار مدیریتی / اپراتوری <span class="badge badge--operator">' +
+          faNumber(operatorCount) +
+          " عملیات</span></div>" +
+          '<p class="node-sub">عملیات با نقش قراردادی provider_operator برای مدیریت یا دید اپراتوری سمت Zernio.</p>'
+      );
+    }
+    triggerLane += "</div>";
+
+    let opsLane = '<div class="circuit-lane"><p class="lane-title">عملیات این گروه</p>';
+    groups.forEach((group) => {
+      const meta = D.effects[group.effect];
+      opsLane += nodeTag(
+        "s-ops-" + group.effect,
+        "node--op",
+        '<div class="node-title"><span>' +
+          esc(meta.labelFa) +
+          '</span><span class="badge">' +
+          faNumber(group.ops.length) +
+          "</span></div>" +
+          '<p class="node-sub">' +
+          esc(meta.shortFa) +
+          "</p>" +
+          '<div class="node-op-list">' +
+          group.ops.map((o) => opLink(o.id)).join("") +
+          "</div>"
+      );
+    });
+    opsLane += "</div>";
+
+    let dataLane = '<div class="circuit-lane"><p class="lane-title">داده تایپ‌شده و اثر</p>';
+    dataLane += nodeTag(
+      "s-data-output",
+      "node--data",
+      '<div class="node-title">خروجی‌های تایپ‌شده <span class="badge">' +
+        faNumber(uniqueResponseTypes.length) +
+        "</span></div>" +
+        '<p class="node-sub">مدل‌های پاسخ و آیتم قرارداد برای عملیات این گروه.</p>' +
+        '<div class="chips">' +
+        uniqueResponseTypes
+          .slice(0, 3)
+          .map((t) => '<span class="chip mono">' + esc(t) + "</span>")
+          .join("") +
+        (uniqueResponseTypes.length > 3 ? '<span class="chip">+' + faNumber(uniqueResponseTypes.length - 3) + "</span>" : "") +
+        "</div>" +
+        '<details class="node-details"><summary>همه مدل‌های خروجی</summary><p class="ltr-inline">' +
+        esc(uniqueResponseTypes.join(" · ")) +
+        "</p></details>"
+    );
+    if (areaEvents.length) {
+      dataLane += nodeTag(
+        "s-data-event",
+        "node--data node--event-source",
+        '<div class="node-title">بار داده رویداد <span class="badge badge--event">' +
+          faNumber(areaEvents.length) +
+          "</span></div>" +
+          '<p class="node-sub">قراردادهای WebhookPayload برای رویدادهای این گروه.</p>' +
+          '<div class="chips">' +
+          uniqueEventSchemas
+            .slice(0, 2)
+            .map((s) => '<span class="chip mono">' + esc(s.replace("#/components/schemas/", "")) + "</span>")
+            .join("") +
+          (uniqueEventSchemas.length > 2 ? '<span class="chip">+' + faNumber(uniqueEventSchemas.length - 2) + "</span>" : "") +
+          "</div>"
+      );
+    }
+    if (conceptIds.length) {
+      dataLane += nodeTag(
+        "s-concepts",
+        "node--data",
+        '<div class="node-title">مفاهیم داده در این گروه</div>' +
+          '<p class="node-sub">تعریف واحد مفاهیم مشترک؛ برای دیدن منبع، شناسه، مصرف‌کننده و محدودیت‌ها باز کنید.</p>' +
+          '<div class="chips">' +
+          conceptIds.map((id) => conceptChip(id)).join("") +
+          "</div>"
+      );
+    }
+    if (effectiveActionOps.length) {
+      const effectKinds = [...new Set(effectiveActionOps.map((o) => o.effect))];
+      dataLane += nodeTag(
+        "s-effect",
+        "node--effect",
+        '<div class="node-title">اثر بیرونی یا تغییر وضعیت</div>' +
+          '<p class="node-sub">عملیات غیرخواندنی این گروه (' +
+          faNumber(effectiveActionOps.length) +
+          " مورد) کنش بیرونی یا وضعیتی در سمت Zernio/Instagram ایجاد یا تغییر می‌دهند.</p>" +
+          '<div class="chips">' +
+          effectKinds.map((e) => '<span class="chip">' + esc(D.effects[e].labelFa) + "</span>").join("") +
+          "</div>"
+      );
+    }
+    dataLane += "</div>";
+
+    let resultLane = '<div class="circuit-lane"><p class="lane-title">تعامل ممکن و نتیجه</p>';
+    if (readInts.length) {
+      resultLane += nodeTag(
+        "s-int-read",
+        "node--interaction",
+        '<div class="node-title">مشاهده و خواندن <span class="badge">' +
+          faNumber(readInts.length) +
+          "</span></div>" +
+          '<p class="node-sub">گزینه ممکن؛ رفتار محصول انتخاب نشده است.</p>' +
+          '<div class="chips">' +
+          readInts.map((iid) => '<span class="chip">' + esc(INTERACTION_BY_ID[iid].labelFa) + "</span>").join("") +
+          "</div>"
+      );
+    }
+    if (actionInts.length) {
+      resultLane += nodeTag(
+        "s-int-action",
+        "node--interaction",
+        '<div class="node-title">کنش یا مدیریت <span class="badge">' +
+          faNumber(actionInts.length) +
+          "</span></div>" +
+          '<p class="node-sub">گزینه ممکن؛ هر کنش فقط در صورت انتخاب رفتار محصول و مجوز قراردادی معنا دارد.</p>' +
+          '<div class="chips">' +
+          actionInts.map((iid) => '<span class="chip">' + esc(INTERACTION_BY_ID[iid].labelFa) + "</span>").join("") +
+          "</div>"
+      );
+    }
+    if (hasEventInt) {
+      const eventInteraction = INTERACTION_BY_ID.event_observation;
+      resultLane += nodeTag(
+        "s-int-event",
+        "node--interaction node--event-source",
+        '<div class="node-title">دریافت و واکنش به رویداد</div>' +
+          '<p class="node-sub">' +
+          esc(eventInteraction.descriptionFa) +
+          "</p>" +
+          '<div class="node-meta"><span class="badge badge--event">رویداد</span><a class="badge" href="#/lineage?concept=webhookEvent">مدل داده رویداد</a></div>'
+      );
+    }
+    resultLane += nodeTag(
+      "s-res-data",
+      "node--result",
+      '<div class="node-title">داده یا وضعیت برای Vitreum</div>' +
+        '<p class="node-sub">نتیجه خوانش یا رسید عملیات برای نمایش یا تصمیم بعدی.</p>'
+    );
+    if (effectiveActionOps.length) {
+      resultLane += nodeTag(
+        "s-res-action",
+        "node--result node--effect",
+        '<div class="node-title">کنش یا تغییر بیرونی</div>' +
+          '<p class="node-sub">کنش ارسال‌شده یا وضعیت تغییریافته در سمت Zernio/Instagram.</p>'
+      );
+    }
+    if (hasEventInt) {
+      resultLane += nodeTag(
+        "s-res-event",
+        "node--result node--event-source",
+        '<div class="node-title">به‌روزرسانی وضعیت از رویداد</div>' +
+          '<p class="node-sub">وضعیت یا بررسی آغازشده بر اساس رویداد؛ نه فرمان خودکار نوشتن.</p>'
+      );
+    }
+    resultLane += "</div>";
+
+    const edges = [];
+    groups.forEach((group) => {
+      const hasExplicit = group.ops.some((o) => o.invocation === "explicit");
+      const hasOperator = group.ops.some((o) => o.invocation === "operator");
+      if (hasExplicit) edges.push({ from: "s-trigger-explicit", to: "s-ops-" + group.effect, type: "flow" });
+      if (hasOperator) edges.push({ from: "s-trigger-operator", to: "s-ops-" + group.effect, type: "flow" });
+      edges.push({ from: "s-ops-" + group.effect, to: "s-data-output", type: "flow" });
+      if (group.effect !== "read" && group.ops.some((o) => o.availability !== "blocked")) {
+        edges.push({ from: "s-ops-" + group.effect, to: "s-effect", type: "action" });
+      }
+    });
+    if (areaEvents.length) {
+      edges.push({ from: "s-trigger-events", to: "s-data-event", type: "event" });
+      edges.push({ from: "s-data-event", to: "s-int-event", type: "event" });
+    }
+    if (readInts.length) edges.push({ from: "s-data-output", to: "s-int-read", type: "flow" });
+    if (actionInts.length) edges.push({ from: "s-data-output", to: "s-int-action", type: "flow" });
+    if (!readInts.length && !actionInts.length) edges.push({ from: "s-data-output", to: "s-res-data", type: "muted" });
+    if (readInts.length) edges.push({ from: "s-int-read", to: "s-res-data", type: "flow" });
+    if (actionInts.length) edges.push({ from: "s-int-action", to: "s-res-data", type: "flow" });
+    if (effectiveActionOps.length) edges.push({ from: "s-effect", to: "s-res-action", type: "action" });
+    if (hasEventInt) {
+      edges.push({ from: "s-int-event", to: "s-res-event", type: "event" });
+      edges.push({ from: "s-int-event", to: "s-res-data", type: "event" });
+    }
+    if (conceptIds.length) edges.push({ from: "s-data-output", to: "s-concepts", type: "muted" });
+
+    const legend = edgeLegend([
+      { type: "flow", label: "فرمان، خروجی تایپ‌شده یا نتیجه خواندنی" },
+      { type: "action", label: "کنش/تغییر وضعیت بیرونی" },
+      { type: "event", label: "ورود یا مصرف رویداد" },
+      { type: "muted", label: "پیوند مفهومی/اطلاعاتی" },
+    ]);
+
+    const eventCards = areaEvents.length
+      ? areaEvents.map((e) => eventDetailsHtml(e, true)).join("")
+      : '<div class="notice">برای این گروه رویداد تایپ‌شده‌ای در Registry وب‌هوک فعلی ثبت نشده است.</div>';
+
+    const relations = [];
+    const relSeen = new Set();
+    ops.forEach((o) => {
+      (o.related || []).forEach((r) => {
+        if (!area.operationIds.includes(r.operationId)) return;
+        const key = o.id + ">" + r.operationId + ">" + r.type;
+        if (relSeen.has(key)) return;
+        relSeen.add(key);
+        relations.push({ from: o.id, to: r.operationId, rel: r });
+      });
+    });
+    const relationList = relations.length
+      ? '<details class="panel detail-block"><summary>روابط عملیاتی مستند در این گروه (' +
+        faNumber(relations.length) +
+        ')</summary><div class="field-table">' +
+        relations
+          .slice(0, 80)
+          .map(
+            (r) =>
+              '<div class="field-row"><div class="field-row__head">' +
+              opLink(r.from) +
+              '<span class="badge">' +
+              esc(r.rel.labelFa) +
+              '</span><span class="dim">←</span>' +
+              opLink(r.to) +
+              "</div>" +
+              '<p class="field-desc">' +
+              esc(r.rel.basisFa) +
+              "</p></div>"
+          )
+          .join("") +
+        (relations.length > 80 ? '<p class="small muted">و ' + faNumber(relations.length - 80) + " رابطه دیگر.</p>" : "") +
+        "</div></details>"
+      : "";
+
+    viewRoot.innerHTML =
+      crumb([
+        { label: "مدار کل", href: "#/master" },
+        { label: "بخش‌ها", href: "#/sections" },
+        { label: area.labelFa },
+      ]) +
+      '<header class="page-head"><h1>' +
+      esc(area.labelFa) +
+      ' <span class="mono small dim">' +
+      esc(area.id) +
+      "</span></h1>" +
+      '<p class="lede">' +
+      esc(area.summaryFa) +
+      "</p>" +
+      '<div class="op-card__meta"><span class="badge">' +
+      esc(D.families[area.family].labelFa) +
+      '</span><span class="badge">' +
+      faNumber(area.operationCount) +
+      ' عملیات</span><span class="badge badge--event">' +
+      faNumber(areaEvents.length) +
+      ' رویداد</span><span class="badge badge--wrap">' +
+      esc(area.basisFa) +
+      "</span></div></header>" +
+      '<section aria-label="مدار بخش">' +
+      circuitHtml("section", triggerLane + opsLane + dataLane + resultLane, edges) +
+      legend +
+      "</section>" +
+      '<div class="btn-row"><a class="btn btn--primary" href="#/ops?area=' +
+      encodeURIComponent(area.id) +
+      '">مرور عملیات این گروه</a><a class="btn" href="#/master">مدار کل</a><a class="btn" href="#/sections">همه بخش‌ها</a></div>' +
+      '<section><div class="section-heading"><h2>عملیات این بخش</h2><span class="hint">هر کارت به مدار فردی عملیات می‌رود.</span></div><div class="op-grid">' +
+      ops.map(opCard).join("") +
+      "</div></section>" +
+      '<section><div class="section-heading"><h2>رویدادهای ورودی این بخش</h2><span class="hint">رویدادها مستقل از فرمان‌های عملیات‌اند؛ برای شرایط هر رویداد باز کنید.</span></div>' +
+      eventCards +
+      "</section>" +
+      relationList;
+  }
+
+  /* ---------------- Operations list ---------------- */
+
+  function renderOps(query) {
+    setTitle("عملیات‌ها");
+    const initial = {
+      q: query.get("q") || "",
+      area: AREA_BY_ID[query.get("area")] ? query.get("area") : "",
+      effect: D.effects[query.get("effect")] ? query.get("effect") : "",
+      role: D.roles[query.get("role")] ? query.get("role") : "",
+    };
+    const areaOptions =
+      '<option value="">همه گروه‌ها</option>' +
+      D.areaOrder.map((a) => '<option value="' + a + '"' + (initial.area === a ? " selected" : "") + ">" + esc(AREA_BY_ID[a].labelFa) + " (" + faNumber(AREA_BY_ID[a].operationCount) + ")</option>").join("");
+    const effectOptions =
+      '<option value="">همه انواع اثر</option>' +
+      EFFECT_ORDER.map((e) => '<option value="' + e + '"' + (initial.effect === e ? " selected" : "") + ">" + esc(D.effects[e].labelFa) + "</option>").join("");
+    const roleOptions =
+      '<option value="">همه نقش‌ها</option>' +
+      Object.keys(D.roles).map((r) => '<option value="' + r + '"' + (initial.role === r ? " selected" : "") + ">" + esc(D.roles[r].labelFa) + "</option>").join("");
+
+    viewRoot.innerHTML =
+      crumb([{ label: "مدار کل", href: "#/master" }, { label: "عملیات‌ها" }]) +
+      '<header class="page-head"><h1>مرور عملیات‌های قراردادی</h1><p class="lede">هر ۱۷۰ عملیات دامنه Instagram، با شناسه فنی یکتا، مسیر، نوع اثر و نقش قراردادی. جستجو و فیلترها فقط روی همین مجموعه داده واحد کار می‌کنند.</p></header>' +
+      '<div class="ops-toolbar" role="search" aria-label="فیلتر عملیات">' +
+      '<div class="field-control field-control--search"><label for="op-search">جستجو</label><input id="op-search" type="search" placeholder="شناسه، مسیر یا خلاصه قرارداد…" value="' +
+      esc(initial.q) +
+      '" autocomplete="off" /></div>' +
+      '<div class="field-control"><label for="op-area">گروه قابلیت</label><select id="op-area">' +
+      areaOptions +
+      "</select></div>" +
+      '<div class="field-control"><label for="op-effect">نوع اثر</label><select id="op-effect">' +
+      effectOptions +
+      "</select></div>" +
+      '<div class="field-control"><label for="op-role">نقش قراردادی</label><select id="op-role">' +
+      roleOptions +
+      "</select></div>" +
+      "</div>" +
+      '<div class="filter-status"><span id="op-count" aria-live="polite"></span><button class="btn btn--small btn--ghost" id="op-clear" type="button">پاک‌کردن فیلترها</button></div>' +
+      '<div class="op-grid" id="op-list"></div>';
+
+    const search = document.getElementById("op-search");
+    const areaSel = document.getElementById("op-area");
+    const effectSel = document.getElementById("op-effect");
+    const roleSel = document.getElementById("op-role");
+    const clearBtn = document.getElementById("op-clear");
+    const list = document.getElementById("op-list");
+    const count = document.getElementById("op-count");
+
+    function update() {
+      const q = search.value.trim().toLowerCase();
+      const area = areaSel.value;
+      const effect = effectSel.value;
+      const role = roleSel.value;
+      const filtered = D.operations.filter((op) => {
+        if (area && op.area !== area) return false;
+        if (effect && op.effect !== effect) return false;
+        if (role && op.runtimeRole !== role) return false;
+        if (!q) return true;
+        return (
+          op.id.toLowerCase().includes(q) ||
+          op.path.toLowerCase().includes(q) ||
+          op.summaryEn.toLowerCase().includes(q) ||
+          op.purposeFa.toLowerCase().includes(q) ||
+          areaLabelSafe(op.area).toLowerCase().includes(q) ||
+          op.interactions.some((iid) => (INTERACTION_BY_ID[iid] || {}).labelFa.toLowerCase().includes(q))
+        );
+      });
+      count.textContent = faNumber(filtered.length) + " از " + faNumber(D.operations.length) + " عملیات";
+      if (!filtered.length) {
+        list.innerHTML =
+          '<div class="panel" style="grid-column:1/-1"><h3>عملیاتی با این فیلترها پیدا نشد</h3><p class="small muted">عبارت جستجو را کوتاه‌تر کنید یا فیلترها را پاک کنید.</p><div class="btn-row"><button class="btn btn--primary" type="button" id="op-empty-clear">پاک‌کردن فیلترها</button><a class="btn" href="#/sections">مرور بخش‌ها</a></div></div>';
+        const btn = document.getElementById("op-empty-clear");
+        if (btn) btn.addEventListener("click", clearFilters);
+      } else {
+        list.innerHTML = filtered.map(opCard).join("");
+      }
+      const params = new URLSearchParams();
+      if (q) params.set("q", search.value.trim());
+      if (area) params.set("area", area);
+      if (effect) params.set("effect", effect);
+      if (role) params.set("role", role);
+      const qs = params.toString();
+      history.replaceState(null, "", "#/ops" + (qs ? "?" + qs : ""));
+    }
+
+    function clearFilters() {
+      search.value = "";
+      areaSel.value = "";
+      effectSel.value = "";
+      roleSel.value = "";
+      update();
+      search.focus();
+    }
+
+    search.addEventListener("input", update);
+    areaSel.addEventListener("change", update);
+    effectSel.addEventListener("change", update);
+    roleSel.addEventListener("change", update);
+    clearBtn.addEventListener("click", clearFilters);
+    update();
+  }
+
+  /* ---------------- Operation circuit ---------------- */
+
+  function renderOp(opId) {
+    const op = OP_BY_ID[opId];
+    if (!op) {
+      renderNotFound("عملیات موردنظر در دامنه قرارداد Instagram پیدا نشد.");
+      return;
+    }
+    setTitle(op.id);
+    const area = AREA_BY_ID[op.area];
+    const areaOps = area.operationIds.map((id) => OP_BY_ID[id]).filter(Boolean);
+    const idx = areaOps.findIndex((o) => o.id === op.id);
+    const prev = idx > 0 ? areaOps[idx - 1] : null;
+    const next = idx >= 0 && idx < areaOps.length - 1 ? areaOps[idx + 1] : null;
+    const hasExternalEffect = op.effect !== "read" && op.availability !== "blocked";
+    const interactions = op.interactions || [];
+    const relatedDecisions = D.decisions.filter((d) => d.operationIds.includes(op.id));
+    const areaEvents = op.events.map((id) => D.eventsById[id]).filter(Boolean);
+
+    // lane 1: trigger + typed inputs
+    let triggerInner =
+      '<div class="node-title">' +
+      esc(op.invocation === "operator" ? "فراخوانی مدیریتی / اپراتوری" : "فراخوانی صریح Vitreum") +
+      "</div>" +
+      '<p class="node-sub">' +
+      esc(op.invocationFa) +
+      ". " +
+      esc(op.runtimeRoleDescriptionFa || "") +
+      "</p>" +
+      '<div class="node-meta">' +
+      roleBadge(op.runtimeRole) +
+      effectBadge(op.effect) +
+      availabilityBadge(op) +
+      (op.async ? '<span class="badge">ناهمگام / Job</span>' : "") +
+      "</div>";
+    if (op.async && op.id !== "getJob") {
+      triggerInner +=
+        '<p class="node-sub">نتیجه ممکن است Job باشد؛ پیگیری با <a href="#/op/getJob">getJob</a> از طریق jobId در قرارداد آمده است.</p>';
+    }
+
+    const inputFields = (op.inputs && op.inputs.fields) || [];
+    const topInputNames = inputFields.slice(0, 10).map((f) => f.name);
+    const inputsInner =
+      '<div class="node-title">ورودی‌های تایپ‌شده <span class="badge">' +
+      faNumber(inputFields.length) +
+      "</span></div>" +
+      '<p class="node-sub">' +
+      (op.inputs && op.inputs.requestType
+        ? "مدل بدنه: " + esc(op.inputs.requestType)
+        : inputFields.length
+          ? "پارامترهای مسیر، پرس‌وجو، سرآیند یا بدنه قرارداد"
+          : "ورودی اختصاصی در منابع قرارداد فهرست نشده است") +
+      "</p>" +
+      (topInputNames.length
+        ? '<div class="chips">' +
+          topInputNames.map((n) => '<span class="chip mono">' + esc(n) + "</span>").join("") +
+          (inputFields.length > topInputNames.length ? '<span class="chip">+' + faNumber(inputFields.length - topInputNames.length) + "</span>" : "") +
+          "</div>"
+        : "");
+
+    const laneTrigger =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">محرک و ورودی</p>' +
+      nodeTag("o-trigger", "node--trigger", triggerInner) +
+      nodeTag("o-inputs", "node--data", inputsInner) +
+      "</div>";
+
+    const laneOp =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">عملیات Zernio</p>' +
+      nodeTag(
+        "o-main",
+        "node--op",
+        '<div class="node-title">' +
+          methodBadge(op.method) +
+          '<span class="mono">' +
+          esc(op.id) +
+          "</span></div>" +
+          '<span class="node-path">' +
+          esc(op.path) +
+          "</span>" +
+          '<p class="node-sub ltr-inline">' +
+          esc(op.summaryEn || "—") +
+          "</p>" +
+          '<div class="node-meta">' +
+          effectBadge(op.effect) +
+          roleBadge(op.runtimeRole) +
+          availabilityBadge(op) +
+          "</div>"
+      ) +
+      "</div>";
+
+    const out = op.outputs || {};
+    const outFields = [...(out.responseFields || []), ...(out.itemFields || [])].slice(0, 10);
+    const outputsInner =
+      '<div class="node-title">خروجی تایپ‌شده</div>' +
+      '<p class="node-sub"><span class="mono">' +
+      esc(out.responseType || "—") +
+      "</span>" +
+      (out.itemType && out.itemType !== out.responseType ? ' → <span class="mono">' + esc(out.itemType) + "</span>" : "") +
+      "</p>" +
+      (outFields.length
+        ? '<div class="chips">' +
+          outFields.map((f) => '<span class="chip mono">' + esc(f.name) + "</span>").join("") +
+          "</div>"
+        : '<p class="node-sub">مدل تایپ‌شده ثبت شده است؛ فهرست فیلدهای تفصیلی در منابع این نقشه نیامده است.</p>') +
+      (op.async ? '<p class="node-sub">پاسخ Job/jobId را می‌توان از /jobs/{jobId} پیگیری کرد.</p>' : "");
+
+    let effectTitle;
+    let effectSub;
+    if (hasExternalEffect) {
+      effectTitle = "اثر بیرونی / تغییر وضعیت";
+      effectSub = op.effectDescriptionFa + (op.availability === "conditional" ? " این اثر مشروط به شرایط مستند ارائه‌دهنده است." : "");
+    } else if (op.availability === "blocked") {
+      effectTitle = "اثر بیرونی در دامنه Instagram: ندارد";
+      effectSub = "این عملیات در دامنه Instagram محدودیت قطعی قرارداد دارد؛ اثر بیرونی قابل استفاده برای محصول تعریف نمی‌شود. محدودیت‌ها را ببینید.";
+    } else {
+      effectTitle = "اثر بیرونی: ندارد";
+      effectSub = "این عملیات فقط می‌خواند و وضعیت سمت Zernio یا Instagram را تغییر نمی‌دهد.";
+    }
+    const outputsLane =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">داده و اثر</p>' +
+      nodeTag("o-output", "node--data", outputsInner) +
+      nodeTag("o-effect", hasExternalEffect ? "node--effect" : "node--muted", '<div class="node-title">' + esc(effectTitle) + "</div><p class=\"node-sub\">" + esc(effectSub) + "</p>") +
+      "</div>";
+
+    let interactionsInner;
+    let resultDataSub;
+    if (interactions.length) {
+      interactionsInner =
+        '<div class="node-title">تعامل ممکن Vitreum <span class="badge badge--interaction">' +
+        faNumber(interactions.length) +
+        "</span></div>" +
+        '<p class="node-sub">گزینه ممکن بر پایه قرارداد؛ رفتار محصول انتخاب نشده است.</p>' +
+        '<div class="chips">' +
+        interactions.map((iid) => '<span class="chip">' + esc((INTERACTION_BY_ID[iid] || {}).labelFa || iid) + "</span>").join("") +
+        "</div>";
+      resultDataSub =
+        op.async
+          ? "jobId یا رسید عملیات برای پیگیری و به‌روزرسانی وضعیت در Vitreum."
+          : "داده یا وضعیت تایپ‌شده برگشتی برای نمایش، پردازش یا تصمیم بعدی در Vitreum.";
+    } else {
+      interactionsInner =
+        '<div class="node-title">تعامل ممکن Vitreum</div>' +
+        '<p class="node-sub">' +
+        (op.availability === "blocked"
+          ? "در دامنه Instagram این عملیات محدودیت قطعی قرارداد دارد و تعامل محصولی برای آن پیشنهاد نمی‌شود؛ محدودیت‌ها را ببینید."
+          : "در منابع قرارداد تعامل محصولی مشخصی برای این عملیات نگاشت نشده است.") +
+        "</p>";
+      resultDataSub = "خروجی قرارداد؛ در دامنه Instagram برای تعامل محصولی این عملیات قابل استفاده نیست یا نگاشت نشده است.";
+    }
+    const resultDataInner =
+      '<div class="node-title">نتیجه برای Vitreum</div><p class="node-sub">' + esc(resultDataSub) + "</p>";
+
+    let resultLane =
+      '<div class="circuit-lane">' +
+      '<p class="lane-title">تعامل و نتیجه</p>' +
+      nodeTag("o-interactions", "node--interaction" + (interactions.length ? "" : " node--muted"), interactionsInner) +
+      nodeTag("o-result-data", "node--result", resultDataInner);
+    if (hasExternalEffect) {
+      resultLane += nodeTag(
+        "o-result-action",
+        "node--result node--effect",
+        '<div class="node-title">نتیجه بیرونی</div><p class="node-sub">کنش ارسال‌شده یا وضعیت تغییریافته در سمت Zernio/Instagram.</p>'
+      );
+    }
+    resultLane += "</div>";
+
+    const edges = [
+      { from: "o-trigger", to: "o-main", type: "flow", label: "فرمان" },
+      { from: "o-inputs", to: "o-main", type: "flow", label: "ورودی" },
+      { from: "o-main", to: "o-output", type: "flow", label: "پاسخ" },
+    ];
+    if (hasExternalEffect) {
+      edges.push({ from: "o-main", to: "o-effect", type: "action", label: "اثر" });
+      edges.push({ from: "o-effect", to: "o-result-action", type: "action" });
+    }
+    if (interactions.length) {
+      edges.push({ from: "o-output", to: "o-interactions", type: "flow", label: "داده" });
+      edges.push({ from: "o-interactions", to: "o-result-data", type: "flow" });
+    } else {
+      edges.push({ from: "o-output", to: "o-result-data", type: "muted" });
+    }
+
+    const legend = edgeLegend([
+      { type: "flow", label: "فرمان، ورودی تایپ‌شده، داده یا نتیجه" },
+      { type: "action", label: "کنش/اثر بیرونی" },
+      { type: "muted", label: "خروجی بدون تعامل محصولی در دامنه Instagram" },
+    ]);
+
+    // Related operations circuit
+    let relatedHtml = "";
+    if (op.related && op.related.length) {
+      const relNodes = op.related
+        .map((rel, i) => {
+          const target = OP_BY_ID[rel.operationId];
+          if (!target) return "";
+          return (
+            '<a class="node node--op" data-node="r-' +
+            i +
+            '" href="#/op/' +
+            encodeURIComponent(rel.operationId) +
+            '">' +
+            '<div class="node-title">' +
+            methodBadge(target.method) +
+            '<span class="mono">' +
+            esc(target.id) +
+            "</span></div>" +
+            '<p class="node-sub">' +
+            esc(rel.labelFa) +
+            " · جهت: " +
+            (rel.direction === "in" ? "به این عملیات" : rel.direction === "out" ? "از این عملیات" : "دوطرفه") +
+            "</p>" +
+            '<p class="node-sub">مبنا: ' +
+            esc(rel.basisFa) +
+            "</p></a>"
+          );
+        })
+        .join("");
+      const relEdges = op.related.map((rel, i) => ({
+        from: rel.direction === "in" ? "r-" + i : "r-current",
+        to: rel.direction === "in" ? "r-current" : "r-" + i,
+        type: "related",
+        both: rel.direction === "both",
+      }));
+      const relLaneCurrent =
+        '<div class="circuit-lane"><p class="lane-title">عملیات جاری</p>' +
+        nodeTag(
+          "r-current",
+          "node--op node--current",
+          '<div class="node-title">' +
+            methodBadge(op.method) +
+            '<span class="mono">' +
+            esc(op.id) +
+            "</span></div>" +
+            '<p class="node-sub">' +
+            esc(area.labelFa) +
+            " · " +
+            esc(op.effectFa) +
+            "</p>"
+        ) +
+        "</div>";
+      const relLaneList =
+        '<div class="circuit-lane"><p class="lane-title">عملیات مرتبط با مبنای مستند</p><div class="related-list">' +
+        relNodes +
+        "</div></div>";
+      relatedHtml =
+        '<div class="section-heading"><h2>مدار عملیات‌های مرتبط</h2><span class="hint">جهت پیکان از نوع رابطه قراردادی می‌آید؛ رابطه به‌معنای ترتیب اجرای محصول نیست.</span></div>' +
+        circuitHtml("related", relLaneCurrent + relLaneList, relEdges) +
+        edgeLegend([{ type: "related", label: "رابطه مستند قرارداد (مسیر، شناسه، Job یا ادامه آپلود)" }]);
+    } else {
+      relatedHtml =
+        '<div class="section-heading"><h2>مدار عملیات‌های مرتبط</h2></div>' +
+        '<div class="notice">برای این عملیات رابطه منبع، شناسه یا Job مستندی در قرارداد پین‌شده یافت نشد. عملیات همچنان در بخش «' +
+        esc(area.labelFa) +
+        '» قابل مرور است.</div>';
+    }
+
+    const relatedOpsSection = op.related.length
+      ? ""
+      : '<div class="notice" style="margin-top:8px">از طریق این لینک‌ها می‌توانید به بخش یا فهرست عملیات برگردید: <a href="#/section/' +
+        encodeURIComponent(area.id) +
+        '">' +
+        esc(area.labelFa) +
+        '</a> یا <a href="#/ops">همه عملیات‌ها</a>.</div>';
+
+    const conceptCards = (op.concepts || [])
+      .map((cid) => {
+        const c = CONCEPT_BY_ID[cid];
+        if (!c) return "";
+        return (
+          '<div class="concept-card"><h3>' +
+          esc(c.labelFa) +
+          '</h3><p>' +
+          esc(c.definitionFa) +
+          '</p><p class="small"><strong>محدودیت مستند:</strong> ' +
+          esc(c.constraintsFa) +
+          '</p><a class="chip" href="#/lineage?concept=' +
+          encodeURIComponent(c.id) +
+          '">تعریف کامل و مبدأ داده</a></div>'
+        );
+      })
+      .join("");
+
+    const decisionNote = relatedDecisions.length
+      ? '<div class="notice notice--warn"><strong>پرسش‌های باز مرتبط با این عملیات:</strong> ' +
+        relatedDecisions
+          .map((d) => '<a href="#/decisions">' + esc(d.id) + " — " + esc(d.titleFa) + "</a>")
+          .join(" · ") +
+        "</div>"
+      : "";
+
+    const opNav =
+      '<nav class="op-nav" aria-label="پیمایش عملیات در این گروه">' +
+      (prev
+        ? '<a class="btn" href="#/op/' + encodeURIComponent(prev.id) + '">→ عملیات قبلی</a>'
+        : '<span class="btn btn--disabled" aria-disabled="true">→ عملیات قبلی</span>') +
+      '<a class="btn" href="#/section/' + encodeURIComponent(area.id) + '">بازگشت به بخش ' + esc(area.labelFa) + "</a>" +
+      (next
+        ? '<a class="btn" href="#/op/' + encodeURIComponent(next.id) + '">عملیات بعدی ←</a>'
+        : '<span class="btn btn--disabled" aria-disabled="true">عملیات بعدی ←</span>') +
+      "</nav>";
+
+    const relatedOut = (op.related || [])
+      .map((r) => {
+        const target = OP_BY_ID[r.operationId];
+        if (!target) return "";
+        return (
+          '<div class="field-row"><div class="field-row__head">' +
+          opLink(r.operationId) +
+          '<span class="badge">' +
+          esc(r.labelFa) +
+          '</span><span class="badge">' +
+          (r.direction === "in" ? "به این عملیات" : r.direction === "out" ? "از این عملیات" : "دوطرفه") +
+          "</span></div>" +
+          '<p class="field-desc">مبنا: ' +
+          esc(r.basisFa) +
+          "</p></div>"
+        );
+      })
+      .join("");
+
+    viewRoot.innerHTML =
+      crumb([
+        { label: "مدار کل", href: "#/master" },
+        { label: "بخش‌ها", href: "#/sections" },
+        { label: area.labelFa, href: "#/section/" + encodeURIComponent(area.id) },
+        { label: op.id },
+      ]) +
+      '<header class="page-head"><div class="op-ident">' +
+      methodBadge(op.method) +
+      '<h1 class="mono">' +
+      esc(op.id) +
+      '</h1><span class="badge">' +
+      esc(area.labelFa) +
+      "</span></div>" +
+      '<p class="op-path">' +
+      esc(op.path) +
+      "</p>" +
+      '<p class="lede">' +
+      esc(op.purposeFa) +
+      "</p>" +
+      '<p class="small ltr-inline muted">' +
+      esc(op.summaryEn || "") +
+      "</p>" +
+      '<div class="op-card__meta">' +
+      effectBadge(op.effect) +
+      roleBadge(op.runtimeRole) +
+      availabilityBadge(op) +
+      (op.async ? '<span class="badge">ناهمگام / Job</span>' : "") +
+      (op.idempotency ? '<span class="badge">idempotency: ' + esc(op.idempotency) + "</span>" : "") +
+      (op.pagination ? '<span class="badge">صفحه‌بندی: ' + esc(String(op.pagination)) + "</span>" : "") +
+      "</div></header>" +
+      '<section aria-label="مدار عملیات">' +
+      circuitHtml("operation", laneTrigger + laneOp + outputsLane + resultLane, edges) +
+      legend +
+      "</section>" +
+      relatedHtml +
+      relatedOpsSection +
+      '<div class="op-detail-grid">' +
+      '<section class="panel"><h2>محدودیت‌ها و پیش‌شرط‌های مستند</h2>' +
+      restrictionsHtml(op.restrictions) +
+      (op.availability === "conditional"
+        ? '<p class="small muted">توجه: این عملیات در قرارداد برای عموم حساب‌ها مشروط است؛ تعامل ممکن آن فقط در صورت فراهم‌بودن شرایط ارائه‌دهنده معنا دارد.</p>'
+        : "") +
+      (op.idempotency || op.pagination
+        ? '<p class="small muted">' +
+          (op.idempotency ? "ویژگی idempotency در قرارداد: " + esc(String(op.idempotency)) + ". " : "") +
+          (op.pagination ? "قرارداد صفحه‌بندی: " + esc(String(op.pagination)) + "." : "") +
+          "</p>"
+        : "") +
+      "</section>" +
+      '<section class="panel"><h2>پرسش‌های معماری باز برای فاز بعد</h2>' +
+      (op.openQuestions && op.openQuestions.length
+        ? openQuestionsHtml(op)
+        : '<div class="notice">پرسش معماری باز مشخصی برای این عملیات ثبت نشده است.</div>') +
+      '<p class="small muted">این پرسش‌ها مربوط به تصمیم‌های معماری/وضعیت/حافظه/ابزار در فازهای بعد هستند و رفتار محصول را در این نقشه انتخاب نمی‌کنند.</p>' +
+      decisionNote +
+      "</section>" +
+      "</div>" +
+      '<section class="panel"><h2>ورودی‌های تایپ‌شده و قرارداد درخواست</h2>' +
+      inputSectionHtml(op) +
+      "</section>" +
+      '<section class="panel"><h2>خروجی تایپ‌شده و قرارداد پاسخ</h2>' +
+      outputSectionHtml(op) +
+      "</section>" +
+      '<section class="panel"><h2>داده و مبدأ در مفاهیم مشترک</h2>' +
+      (conceptCards || '<div class="notice">این عملیات به مفهوم مشترک ثبت‌شده‌ای نگاشت نشده است.</div>') +
+      '<div class="btn-row"><a class="btn btn--small" href="#/lineage">مدل کامل داده و مبدأ</a></div>' +
+      "</section>" +
+      (relatedOut
+        ? '<section class="panel"><h2>فهرست روابط عملیاتی مستند</h2><div class="field-table">' + relatedOut + "</div></section>"
+        : "") +
+      '<section class="panel"><h2>رویدادهای هم‌گروه</h2>' +
+      (areaEvents.length
+        ? '<p class="small muted">این رویدادها به گروه «' +
+          esc(area.labelFa) +
+          '» تعلق دارند اما محرک مستقیم این عملیات نیستند؛ شرایط هر رویداد در کارت آن آمده است.</p>' +
+          areaEvents.map((e) => eventDetailsHtml(e, true)).join("")
+        : '<div class="notice">برای گروه این عملیات رویداد تایپ‌شده‌ای در Registry وب‌هوک ثبت نشده است.</div>') +
+      "</section>" +
+      opNav;
+
+    if ((op.events || []).length) {
+      /* events are already surfaced by group; exact mapped ids shown here for clarity */
+    }
+  }
+
+  /* ---------------- Lineage ---------------- */
+
+  const CONCEPT_EVENT_AREAS = {
+    instagramAccount: ["account"],
+    connection: ["account"],
+    conversation: ["inbox"],
+    message: ["inbox"],
+    post: ["publishing", "external_posts"],
+    comment: ["comments"],
+    mention: ["mentions"],
+    webhookEvent: null,
+  };
+
+  function renderLineage(query) {
+    setTitle("داده و مبدأ");
+    const target = query.get("concept");
+    const targetConcept = CONCEPT_BY_ID[target];
+    const cards = D.concepts
+      .map((c) => {
+        const ids = c.operationIds || [];
+        const events = c.id === "webhookEvent"
+          ? D.events
+          : D.events.filter((e) => (CONCEPT_EVENT_AREAS[c.id] || []).includes(e.area));
+        const opLinks = ids.map((id) => opLink(id)).join("");
+        return (
+          '<article class="concept-card' +
+          (targetConcept && targetConcept.id === c.id ? " is-target" : "") +
+          '" id="concept-' +
+          esc(c.id) +
+          '">' +
+          '<div class="area-card__head"><h2>' +
+          esc(c.labelFa) +
+          '</h2><span class="mono small dim">' +
+          esc(c.id) +
+          "</span>" +
+          (targetConcept && targetConcept.id === c.id ? '<span class="badge badge--event">مفهوم انتخابی شما</span>' : "") +
+          "</div>" +
+          "<p>" +
+          esc(c.definitionFa) +
+          "</p>" +
+          '<dl class="concept-dl">' +
+          "<div><dt>منبع داده</dt><dd>" +
+          esc(c.sourceFa) +
+          "</dd></div>" +
+          "<div><dt>جهت جریان</dt><dd>" +
+          esc(c.directionFa) +
+          "</dd></div>" +
+          "<div><dt>شناسه‌ها و کلیدها</dt><dd>" +
+          (c.identifiers || []).map((id) => "<code>" + esc(id) + "</code>").join(" · ") +
+          "</dd></div>" +
+          "<div><dt>قراردادها</dt><dd>" +
+          (c.contracts || []).map((id) => "<code>" + esc(id) + "</code>").join(" · ") +
+          "</dd></div>" +
+          "<div><dt>مصرف‌کننده / کاربرد</dt><dd>" +
+          esc(c.consumerFa) +
+          "</dd></div>" +
+          "<div><dt>محدودیت‌ها و قواعد</dt><dd>" +
+          esc(c.constraintsFa) +
+          "</dd></div>" +
+          "</dl>" +
+          '<details class="detail-block"><summary>عملیات مرتبط (' +
+          faNumber(ids.length) +
+          ")</summary>" +
+          (ids.length
+            ? '<div class="node-op-list">' + opLinks + "</div>"
+            : '<div class="notice">در منابع فعلی عملیاتی به این مفهوم متصل نشده است.</div>') +
+          "</details>" +
+          (events.length
+            ? '<details class="detail-block"><summary>رویدادهای مرتبط (' +
+              faNumber(events.length) +
+              ")</summary>" +
+              '<p class="small muted">' +
+              (c.id === "webhookEvent"
+                ? "همه رویدادهای تایپ‌شده Registry وب‌هوک."
+                : "نگاشت بر پایه گروه manifest رویداد؛ رویداد مستقل از عملیات فراخوانی می‌شود.") +
+              '</p><div class="field-table">' +
+              events
+                .map(
+                  (e) =>
+                    '<div class="field-row"><div class="field-row__head"><span class="field-name mono">' +
+                    esc(e.id) +
+                    '</span><span class="badge badge--event">' +
+                    esc(e.labelFa) +
+                    "</span></div>" +
+                    '<p class="field-desc">' +
+                    esc(e.summaryEn || "") +
+                    "</p></div>"
+                )
+                .join("") +
+              "</div></details>"
+            : "") +
+          "</article>"
+        );
+      })
+      .join("");
+
+    viewRoot.innerHTML =
+      crumb([{ label: "مدار کل", href: "#/master" }, { label: "داده و مبدأ" }]) +
+      '<header class="page-head"><h1>مدل داده و مبدأ مفاهیم مشترک</h1>' +
+      '<p class="lede">برای هر مفهوم مشترک، یک تعریف واحد وجود دارد: منبع، شناسه‌ها، قرارداد داده، جهت جریان، مصرف‌کننده، عملیات مرتبط و محدودیت‌ها. همه مدارهای بخش و عملیات به همین مفاهیم ارجاع می‌دهند.</p></header>' +
+      '<div class="concept-grid">' +
+      cards +
+      "</div>" +
+      '<div class="btn-row"><a class="btn btn--primary" href="#/master">مدار کل</a><a class="btn" href="#/sections">بخش‌ها</a><a class="btn" href="#/decisions">پرسش‌های باز</a></div>';
+
+    if (targetConcept) {
+      requestAnimationFrame(function () {
+        const el = document.getElementById("concept-" + targetConcept.id);
+        if (el) el.scrollIntoView({ block: "start" });
+      });
+    }
+  }
+
+  /* ---------------- Decisions ---------------- */
+
+  const PRIORITY_INFO = {
+    P0: { labelFa: "اولویت ۰ — پیش از انتخاب رفتار اصلی", cls: "badge--p0" },
+    P1: { labelFa: "اولویت ۱ — پیش از طراحی تفصیلی", cls: "badge--p1" },
+    P2: { labelFa: "اولویت ۲ — هنگام گسترش دامنه", cls: "badge--p2" },
+  };
+
+  function renderDecisions() {
+    setTitle("پرسش‌های باز");
+    const priorities = ["P0", "P1", "P2"];
+    const html = priorities
+      .map((p) => {
+        const items = D.decisions.filter((d) => d.priority === p);
+        if (!items.length) return "";
+        const info = PRIORITY_INFO[p] || { labelFa: p, cls: "" };
+        return (
+          '<section><div class="section-heading"><h2>' +
+          esc(info.labelFa) +
+          ' <span class="badge">' +
+          faNumber(items.length) +
+          '</span></h2></div><div class="decision-list">' +
+          items
+            .map(
+              (d) =>
+                '<article class="decision-card" id="' +
+                esc(d.id) +
+                '"><div class="decision-head"><span class="badge ' +
+                esc(info.cls) +
+                '">' +
+                esc(d.priority) +
+                "</span><h3>" +
+                esc(d.id) +
+                " · " +
+                esc(d.titleFa) +
+                "</h3></div>" +
+                '<p><strong>پرسش باز مالک:</strong> ' +
+                esc(d.questionFa) +
+                "</p>" +
+                '<p class="small muted"><strong>چرا این پرسش از نقشه بیرون آمد:</strong> ' +
+                esc(d.whyFa) +
+                "</p>" +
+                '<div class="chips"><span class="small dim">گروه‌های مرتبط:</span>' +
+                (d.areas || []).map((a) => areaLink(a, true)).join("") +
+                "</div>" +
+                '<details class="detail-block"><summary>عملیات مرتبط (' +
+                faNumber((d.operationIds || []).length) +
+                ")</summary>" +
+                '<div class="node-op-list">' +
+                (d.operationIds || []).map((id) => opLink(id)).join("") +
+                "</div></details></article>"
+            )
+            .join("") +
+          "</div></section>"
+        );
+      })
+      .join("");
+
+    viewRoot.innerHTML =
+      crumb([{ label: "مدار کل", href: "#/master" }, { label: "پرسش‌های باز" }]) +
+      '<header class="page-head"><h1>پرسش‌های باز محصول</h1>' +
+      '<p class="lede">این فهرست تصمیم‌هایی است که خود نقشه از قرارداد بیرون کشیده و پاسخشان در قرارداد یا اسناد محصول تعیین نشده است. نقشه هیچ گزینه‌ای را انتخاب یا پیشنهاد نهایی نمی‌کند؛ تصمیم با مالک محصول است.</p></header>' +
+      '<div class="notice notice--warn">این پرسش‌ها به‌ترتیب اولویت برای فاز بعد آمده‌اند. هر تصمیم می‌تواند دامنه کنش، نمایش، ذخیره‌سازی یا کنترل را تغییر دهد و باید پیش از معماری نهایی روشن شود.</div>' +
+      html +
+      '<div class="btn-row"><a class="btn btn--primary" href="#/master">بازگشت به مدار کل</a><a class="btn" href="#/sections">بخش‌ها</a><a class="btn" href="#/ops">عملیات‌ها</a></div>';
+  }
+
+  /* ---------------- Not found / recovery ---------------- */
+
+  function renderNotFound(detail) {
+    setTitle("صفحه پیدا نشد");
+    viewRoot.innerHTML =
+      crumb([{ label: "مدار کل", href: "#/master" }, { label: "صفحه پیدا نشد" }]) +
+      '<div class="panel"><h1>این نشانی در نقشه پیدا نشد</h1>' +
+      "<p>" +
+      esc(detail || "نشانی واردشده با هیچ بخش یا عملیات این نقشه تطبیق ندارد.") +
+      "</p>" +
+      '<p class="small muted">می‌توانید از مدار کل شروع کنید یا عملیات موردنظر را در فهرست جستجو کنید.</p>' +
+      '<div class="btn-row"><a class="btn btn--primary" href="#/master">مدار کل</a><a class="btn" href="#/sections">بخش‌ها</a><a class="btn" href="#/ops">فهرست عملیات‌ها</a><a class="btn" href="#/decisions">پرسش‌های باز</a></div></div>';
+  }
+
+  /* ---------------- Router / shell ---------------- */
+
+  function parseHash() {
+    const raw = location.hash.replace(/^#\/?/, "");
+    const splitAt = raw.indexOf("?");
+    const pathPart = splitAt >= 0 ? raw.slice(0, splitAt) : raw;
+    const queryPart = splitAt >= 0 ? raw.slice(splitAt + 1) : "";
+    const parts = pathPart
+      .split("/")
+      .filter(Boolean)
+      .map(function (p) {
+        try {
+          return decodeURIComponent(p);
+        } catch (_) {
+          return p;
+        }
+      });
+    let query;
+    try {
+      query = new URLSearchParams(queryPart);
+    } catch (_) {
+      query = new URLSearchParams("");
+    }
+    return { parts: parts, query: query };
+  }
+
+  function closeMenu() {
+    if (!menuToggle || !primaryNav) return;
+    menuToggle.setAttribute("aria-expanded", "false");
+    primaryNav.classList.remove("is-open");
+  }
+
+  function setActiveNav(route) {
+    let key = route;
+    if (route === "section" || route === "sections") key = "sections";
+    if (route === "op" || route === "ops") key = "ops";
+    document.querySelectorAll("[data-nav]").forEach(function (link) {
+      if (link.dataset.nav === key) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  function renderRoute() {
+    const route = parseHash();
+    const first = route.parts[0] || "master";
+    closeMenu();
+    let navKey = first;
+    if (first === "master" || route.parts.length === 0) {
+      renderMaster();
+    } else if (first === "sections") {
+      renderSections();
+    } else if (first === "section") {
+      if (route.parts[1]) renderSection(route.parts[1]);
+      else renderSections();
+    } else if (first === "ops") {
+      renderOps(route.query);
+    } else if (first === "op") {
+      if (route.parts[1]) renderOp(route.parts[1]);
+      else renderNotFound("شناسه عملیات در نشانی نیامده است.");
+    } else if (first === "lineage") {
+      renderLineage(route.query);
+    } else if (first === "decisions") {
+      renderDecisions();
+    } else {
+      renderNotFound("");
+    }
+    setActiveNav(first === "section" ? "sections" : first === "op" ? "ops" : navKey);
+    attachGlobalWireListeners();
+    wireAll();
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    } catch (_) {
+      window.scrollTo(0, 0);
+    }
+    try {
+      viewRoot.focus({ preventScroll: true });
+    } catch (_) {
+      /* focus is an accessibility improvement only */
+    }
+  }
+
+  function initShell() {
+    const skipLink = document.querySelector(".skip-link");
+    if (skipLink) {
+      skipLink.addEventListener("click", function (event) {
+        event.preventDefault();
+        try {
+          viewRoot.focus({ preventScroll: true });
+        } catch (_) {
+          viewRoot.focus();
+        }
+      });
+    }
+    if (menuToggle && primaryNav) {
+      menuToggle.addEventListener("click", function () {
+        const next = menuToggle.getAttribute("aria-expanded") !== "true";
+        menuToggle.setAttribute("aria-expanded", next ? "true" : "false");
+        primaryNav.classList.toggle("is-open", next);
+      });
+      primaryNav.addEventListener("click", function (event) {
+        if (event.target && event.target.closest && event.target.closest("a")) closeMenu();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && primaryNav.classList.contains("is-open")) {
+          closeMenu();
+          menuToggle.focus();
+        }
+      });
+      document.addEventListener("click", function (event) {
+        if (!primaryNav.classList.contains("is-open")) return;
+        if (primaryNav.contains(event.target) || menuToggle.contains(event.target)) return;
+        closeMenu();
+      });
+    }
+    const footer = document.getElementById("footer-meta");
+    if (footer) {
+      const hashes = D.meta.sourceHashes || {};
+      const hashLine = Object.keys(hashes)
+        .map(function (name) {
+          return "<code>" + esc(name) + "</code>: <code>" + esc(String(hashes[name]).slice(0, 16)) + "…</code>";
+        })
+        .join(" · ");
+      footer.innerHTML =
+        "<span>مدل واحد قابلیت‌های Zernio برای Instagram — " +
+        faNumber(D.meta.operationCount) +
+        " عملیات، " +
+        faNumber(D.meta.areaCount) +
+        " گروه، " +
+        faNumber(D.meta.typedEventCount) +
+        " رویداد تایپ‌شده.</span>" +
+        '<span class="small dim">مبنا: manifest عملیات، OpenAPI پین‌شده، projection تایپ‌شده، capability matrix و Registry وب‌هوک. ' +
+        (hashLine ? "هش منابع: " + hashLine : "") +
+        "</span>";
+    }
+  }
+
+  initShell();
+  window.addEventListener("hashchange", renderRoute);
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+    document.fonts.ready.then(function () {
+      document.querySelectorAll(".circuit[data-circuit]").forEach(scheduleWire);
+    });
+  }
+  renderRoute();
+})();

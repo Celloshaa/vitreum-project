@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#06181d" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%2306181d'/%3E%3Cpath d='M10 14h10a4 4 0 0 1 4 4v8M10 26h7a4 4 0 0 0 4-4v-4' fill='none' stroke='%2372d5c4' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='14' r='2.6' fill='%2372d5c4'/%3E%3Ccircle cx='10' cy='26' r='2.6' fill='%23e0a15c'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="نقشه تعاملی قابلیت‌ها، رویدادها، قراردادهای داده و تعامل‌های ممکن Vitreum از طریق یکپارچگی Zernio."
+    />
+    <title>نقشه مدار قابلیت‌ها | Vitreum × Zernio</title>
+    <link rel="stylesheet" href="/capability-map/circuit.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">پرش به محتوای نقشه</a>
+    <header class="app-header">
+      <a class="brand" href="#/master" aria-label="بازگشت به مدار کل">
+        <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="34" height="34" rx="9" stroke="currentColor" stroke-width="1.6" />
+          <path d="M10 14h10a4 4 0 0 1 4 4v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M10 26h7a4 4 0 0 0 4-4v-4" stroke="#e0a15c" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="10" cy="14" r="2.2" fill="currentColor" />
+          <circle cx="10" cy="26" r="2.2" fill="#e0a15c" />
+          <circle cx="24" cy="26" r="2.2" fill="currentColor" />
+          <circle cx="21" cy="18" r="2.2" fill="currentColor" />
+        </svg>
+        <span class="brand-text">
+          <span>مدار قابلیت‌ها</span>
+          <span class="brand-sub ltr">Vitreum × Zernio</span>
+        </span>
+      </a>
+      <button
+        class="menu-toggle"
+        type="button"
+        id="menu-toggle"
+        aria-expanded="false"
+        aria-controls="primary-nav"
+      >
+        منو
+      </button>
+      <nav class="primary-nav" id="primary-nav" aria-label="ناوبری اصلی">
+        <a class="nav-link" href="#/master" data-nav="master">مدار کل</a>
+        <a class="nav-link" href="#/sections" data-nav="sections">بخش‌ها</a>
+        <a class="nav-link" href="#/ops" data-nav="ops">عملیات‌ها</a>
+        <a class="nav-link" href="#/lineage" data-nav="lineage">داده و مبدأ</a>
+        <a class="nav-link" href="#/decisions" data-nav="decisions">پرسش‌های باز</a>
+      </nav>
+    </header>
+
+    <main class="shell" id="main-content">
+      <div id="view-root" class="view" tabindex="-1">
+        <noscript>
+          <div class="notice notice--warn">
+            برای نمایش تعاملی مدارها، جاوااسکریپت باید فعال باشد. نقشه یک فایل ثابت روی دامنه
+            توسعه Vitreum است و درخواست زنده‌ای به ارائه‌دهنده ارسال نمی‌کند.
+          </div>
+        </noscript>
+      </div>
+    </main>
+
+    <footer class="site-footer shell" aria-label="درباره داده نقشه">
+      <div class="footer-meta" id="footer-meta">
+        <span>مبنای داده: قراردادهای پین‌شده Zernio در مخزن Vitreum؛ بدون فراخوانی زنده ارائه‌دهنده.</span>
+      </div>
+    </footer>
+
+    <script src="/capability-map/data.js" defer></script>
+    <script src="/capability-map/circuit.js" defer></script>
+  </body>
+</html>
