@@ -6,6 +6,9 @@
 https://:8790 {
     tls {$VITREUM_TLS_CERT} {$VITREUM_TLS_KEY}
 
+    @capability_map path /capability-map /capability-map/*
+    header @capability_map Cache-Control "no-store"
+
     @projection path /vitreum-browser-projection/*
     handle @projection {
         reverse_proxy 127.0.0.1:1812
