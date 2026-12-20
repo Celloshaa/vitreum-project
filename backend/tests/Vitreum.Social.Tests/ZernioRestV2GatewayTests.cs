@@ -10,46 +10,6 @@ namespace Vitreum.Social.Tests;
 public sealed class ZernioRestV2GatewayTests
 {
     [Fact]
-    public void OperatorPublishingKeepsNativeAnnotationsInsideProviderBoundaryAndChecksDestination()
-    {
-        const string post = """
-            {"id":"editable","status":"draft","title":null,"content":"Updated caption","contentNotRetained":false,
-             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"queuedFromProfile":null,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"original-command",
-             "scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],
-             "mediaItems":[],"platforms":[{"id":"destination","accountId":"mine","profileId":"profile","status":"pending",
-             "scheduledFor":null,"publishedAt":null,"platformPostId":null,"platformPostUrl":null,"customContent":null,
-             "customMedia":[],"error":null,"publishAttempts":0,"publishRetries":0,"removedFromPlatformAt":null,"platformError":null,"deferral":null,
-             "platform":"instagram"}],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}
-            """;
-        const string request = """
-            {"profileId":"profile","platforms":[{"platform":"instagram","accountId":"mine"}],
-             "content":"caption","isDraft":true,"metadata":{"campaign":{"id":"campaign-42","approved":true}}}
-            """;
-        var f = CreateFixture();
-        f.Handler.Enqueue(HttpStatusCode.Created, post);
-        f.Handler.Enqueue(HttpStatusCode.OK, post);
-        f.Handler.Enqueue(HttpStatusCode.OK, post);
-        f.Handler.Enqueue(HttpStatusCode.OK, """{"valid":true,"issues":[],"destinations":[{"platform":"instagram","accountId":"mine","characters":{"count":7,"limit":2200},"tiktokDirectPost":null}]}""");
-        var create = JsonSerializer.Deserialize<InstagramProviderCreatePostRequest>(request, ZernioV2Client.JsonOptions)!;
-        Assert.Equal("editable", f.Gateway.CreateInstagramPostDefinition("profile", "mine", create, "operator-post").RequirePayload<InstagramProviderPost>().Id);
-        Assert.Throws<ArgumentException>(() => f.Gateway.CreateInstagramPostDefinition("profile", "other", create, "foreign"));
-        var patch = new InstagramProviderUpdatePostRequest { Metadata = create.Metadata };
-        Assert.Equal("editable", f.Gateway.UpdateInstagramPostDefinition("profile", "mine", "editable", patch, "operator-patch").RequirePayload<InstagramProviderPost>().Id);
-        Assert.True(f.Gateway.ValidateInstagramPostDefinition("profile", "mine",
-            JsonSerializer.Deserialize<InstagramProviderValidatePostRequest>(request, ZernioV2Client.JsonOptions)!).RequirePayload<InstagramProviderPostValidation>().Valid);
-        foreach (var index in new[] { 0, 2, 3 })
-        {
-            using var body = JsonDocument.Parse(f.Handler.Requests[index].Body!);
-            Assert.Equal("campaign-42", body.RootElement.GetProperty("metadata").GetProperty("campaign").GetProperty("id").GetString());
-        }
-        Assert.Equal("operator-post", f.Handler.Requests[0].IdempotencyKey);
-        Assert.Equal("operator-patch", f.Handler.Requests[2].IdempotencyKey);
-        f.Handler.Enqueue(HttpStatusCode.OK, post.Replace("\"profileId\":\"profile\"", "\"profileId\":\"foreign\"", StringComparison.Ordinal));
-        Assert.Equal("post_scope_mismatch", Assert.Throws<ZernioGatewayException>(() =>
-            f.Gateway.UpdateInstagramPostDefinition("profile", "mine", "editable", patch, "foreign-scope")).ProviderCode);
-    }
-
-    [Fact]
     public void CreateProfileUsesV2BearerAuthAndStableIdempotencyHeader()
     {
         var fixture = CreateFixture();
@@ -714,47 +674,6 @@ public sealed class ZernioRestV2GatewayTests
     }
 
     [Fact]
-    public void OperatorAutomationTrackingSettingsPreserveExplicitFalse()
-    {
-        var f = CreateFixture();
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"commentLinkTrackingEnabled\":true}");
-        Assert.True(f.Gateway.GetAutomationSettings().RequirePayload<InstagramProviderAutomationSettings>().CommentLinkTrackingEnabled);
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"commentLinkTrackingEnabled\":false}");
-        Assert.False(f.Gateway.UpdateAutomationSettings(false).RequirePayload<InstagramProviderAutomationSettings>().CommentLinkTrackingEnabled);
-        using var request = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
-        Assert.False(request.RootElement.GetProperty("commentLinkTrackingEnabled").GetBoolean());
-        Assert.Equal(HttpMethod.Patch, f.Handler.Requests.Last().Method);
-    }
-
-    [Fact]
-    public void WorkspaceHistoryCleanupRequiresConfirmationAndPreservesScope()
-    {
-        var f = CreateFixture();
-        Assert.Throws<ArgumentException>(() => f.Gateway.PurgeConversations(new() { Confirm = false }, "identity"));
-        Assert.Empty(f.Handler.Requests);
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"purged\":true,\"accountsPurged\":1,\"deletedConversations\":2,\"deletedMessages\":3}");
-        var result = f.Gateway.PurgeConversations(new() { Confirm = true, ProfileId = "profile", AccountId = "account" }, "identity")
-            .RequirePayload<InstagramProviderPurgedConversations>();
-        Assert.Equal(3, result.DeletedMessages);
-        using var request = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
-        Assert.Equal("account", request.RootElement.GetProperty("accountId").GetString());
-        Assert.Equal("profile", request.RootElement.GetProperty("profileId").GetString());
-        Assert.Equal("identity", f.Handler.Requests.Last().IdempotencyKey);
-    }
-
-    [Fact]
-    public void WorkspaceSyncRequiresExactProviderConfirmation()
-    {
-        var f = CreateFixture();
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"workspaceId\":\"workspace\",\"enabled\":false}");
-        Assert.False(f.Gateway.UpdateWorkspaceInboxSync("workspace", false).RequirePayload<InstagramProviderWorkspaceInboxSync>().Enabled);
-        using var request = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
-        Assert.False(request.RootElement.GetProperty("enabled").GetBoolean());
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"workspaceId\":\"other\",\"enabled\":false}");
-        Assert.Throws<ZernioGatewayException>(() => f.Gateway.UpdateWorkspaceInboxSync("workspace", false));
-    }
-
-    [Fact]
     public void AccountDisconnectReturnsAsyncReceiptAndOnlyLegacyRepeatNormalizesNotFound()
     {
         var f = CreateFixture();
@@ -817,28 +736,6 @@ public sealed class ZernioRestV2GatewayTests
     }
 
     [Fact]
-    public void AutomationQualificationReadsAndDryRunsRetainProviderDecisionsWithoutExecutingSteps()
-    {
-        var f = CreateFixture();
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"schema\":{\"type\":\"object\"},\"triggers\":[]}");
-        Assert.Equal("object", f.Gateway.GetAutomationCatalog().RequirePayload<InstagramProviderAutomationCatalog>().Schema.GetProperty("type").GetString());
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"data\":[],\"pagination\":{\"nextCursor\":\"next\",\"hasMore\":true}}");
-        Assert.True(f.Gateway.ListAutomationTemplates(new("cursor value", 10), providerTemplates: true).RequirePayload<InstagramProviderListAutomationTemplatesResponse>().Pagination.HasMore);
-        Assert.Contains("cursor=cursor%20value", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
-        Assert.Contains("source=zernio", f.Handler.Requests.Last().Url);
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"id\":\"comment-keyword-dm\",\"name\":\"Comment\",\"description\":\"Instagram comment\",\"publisher\":{\"type\":\"zernio\"},\"visibility\":\"public\",\"version\":1,\"areas\":[],\"inputs\":[],\"automations\":[],\"installs\":0,\"share\":null}");
-        Assert.Equal("comment-keyword-dm", f.Gateway.GetAutomationTemplate("comment-keyword-dm").RequirePayload<InstagramProviderAutomationTemplate1067EBDC>().Id);
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"kind\":\"comment\",\"sample\":{\"description\":\"Keyword comment\",\"event\":{\"text\":\"price\"}}}");
-        var sample = f.Gateway.GetAutomationDryRunSample("automation").RequirePayload<InstagramProviderGetAutomationDryRunSampleResponse>();
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"decision\":{\"wouldRun\":false,\"reason\":\"paused\",\"matched\":[],\"plannedSteps\":[]}}");
-        var decision = f.Gateway.CreateAutomationDryRun("automation", new() { Event = sample.Sample.Event }).RequirePayload<InstagramProviderCreateAutomationDryRunResponse>().Decision;
-        Assert.False(decision.WouldRun);
-        Assert.Equal("paused", decision.Reason);
-        Assert.Single(f.Handler.Requests, request => request.Method == HttpMethod.Post);
-        Assert.EndsWith("/automations/automation/dry-runs", f.Handler.Requests.Last().Url);
-    }
-
-    [Fact]
     public void FullConnectionSettingsKeepThemeFieldsAndExplicitFalse()
     {
         var f = CreateFixture();
@@ -886,85 +783,6 @@ public sealed class ZernioRestV2GatewayTests
         f.Gateway.ListOAuthApps(new SocialPageRequest("app cursor", 7));
         Assert.Contains("limit=7", f.Handler.Requests.Last().Url);
         Assert.Contains("cursor=app%20cursor", new Uri(f.Handler.Requests.Last().Url).AbsoluteUri);
-    }
-
-    [Fact]
-    public void OperatorAutomationAuthoringPreservesDefinitionAndOptimisticVersion()
-    {
-        var f = CreateFixture();
-        const string automation = """
-            {"id":"automation","kind":"event","name":"Failure recovery","status":"paused","version":"v1",
-             "createdAt":"2026-12-15T00:00:00Z","updatedAt":"2026-12-15T00:00:00Z",
-             "trigger":{"type":"event"},"lastCheckAt":null,"nextCheckAt":null}
-            """;
-        var definition = JsonSerializer.Deserialize<InstagramProviderCreateAutomationRequest>("""
-            {"name":"Failure recovery","status":"paused","trigger":{"type":"post.failed","profileId":"aaaaaaaaaaaaaaaaaaaaaaaa","accountIds":["bbbbbbbbbbbbbbbbbbbbbbbb"]},
-             "steps":[{"type":"webhook.call","url":"https://example.test/recovery","method":"POST","body":"{{post.id}}"}],"limits":{"cooldown":"1h"}}
-            """, ZernioV2Client.JsonOptions)!;
-        f.Handler.Enqueue(HttpStatusCode.Created, automation);
-        Assert.Equal("event", f.Gateway.CreateAutomationDefinition(definition, "automation-command").RequirePayload<InstagramProviderAutomation>().Kind.Value);
-        Assert.Equal("automation-command", f.Handler.Requests.Last().IdempotencyKey);
-        using var created = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
-        Assert.Equal("1h", created.RootElement.GetProperty("limits").GetProperty("cooldown").GetString());
-        Assert.Equal("post.failed", created.RootElement.GetProperty("trigger").GetProperty("type").GetString());
-        f.Handler.Enqueue(HttpStatusCode.OK, automation);
-        f.Handler.Enqueue(HttpStatusCode.OK, automation.Replace("v1", "v2", StringComparison.Ordinal));
-        var update = new InstagramProviderUpdateAutomationRequest { Name = JsonSerializer.SerializeToElement("Updated recovery") };
-        Assert.Equal("v2", f.Gateway.UpdateAutomationDefinition("automation", update, "v1").RequirePayload<InstagramProviderAutomation>().Version);
-        Assert.Equal("v1", f.Handler.Requests.Last().ExpectedVersion);
-        Assert.Equal(HttpMethod.Patch, f.Handler.Requests.Last().Method);
-        Assert.Throws<ArgumentException>(() => f.Gateway.UpdateAutomationDefinition("automation", new()));
-    }
-
-    [Fact]
-    public void OperatorWorkflowRunPreservesVariablesWarningsAndConfirmedAutomation()
-    {
-        var f = CreateFixture();
-        var request = new InstagramProviderStartAutomationRunRequest
-        {
-            ConversationId = "thread", Variables = new() { ["orderNumber"] = JsonSerializer.SerializeToElement("10482") }
-        };
-        f.Handler.Enqueue(HttpStatusCode.OK, """
-            {"runId":"run","automationId":"automation","warnings":[{"code":"outside_messaging_window","message":"Wait for the user","lastIncomingAt":null}]}
-            """);
-        var receipt = f.Gateway.StartAutomationRun("automation", request, "run-command").RequirePayload<InstagramProviderStartAutomationRunResponse>();
-        Assert.Equal("run", receipt.RunId);
-        Assert.Single(receipt.Warnings!);
-        Assert.EndsWith("/automations/automation/run", f.Handler.Requests.Last().Url);
-        Assert.Equal("run-command", f.Handler.Requests.Last().IdempotencyKey);
-        using var body = JsonDocument.Parse(f.Handler.Requests.Last().Body!);
-        Assert.Equal("10482", body.RootElement.GetProperty("variables").GetProperty("orderNumber").GetString());
-        Assert.Throws<ArgumentException>(() => f.Gateway.StartAutomationRun("automation", new() { ConversationId = "thread", ContactId = "contact" }, "invalid"));
-        Assert.Throws<ArgumentException>(() => f.Gateway.StartAutomationRun("automation", new() { To = "+123456789" }, "non-instagram"));
-        f.Handler.Enqueue(HttpStatusCode.OK, "{\"runId\":\"run\",\"automationId\":\"foreign\"}");
-        Assert.Throws<ZernioGatewayException>(() => f.Gateway.StartAutomationRun("automation", request, "mismatch"));
-    }
-
-    [Fact]
-    public void OperatorPostJobsKeepCsvAndConfirmedJobTypeWithoutPublishingDuringValidation()
-    {
-        var f = CreateFixture();
-        const string csv = "post_content,platforms,profiles,is_draft\nHello,instagram,QA,true\n";
-        const string job = """
-            {"id":"job-1","type":"post_bulk_validation","status":"queued","progress":{"done":0,"total":1},"result":null,"errors":[]}
-            """;
-        f.Handler.Enqueue(HttpStatusCode.Accepted, job);
-        Assert.Equal("job-1", f.Gateway.ValidatePostCsv(csv, "validate-csv").Id);
-        var validation = f.Handler.Requests.Single();
-        Assert.EndsWith("/post-jobs/validations", validation.Url);
-        Assert.Equal("validate-csv", validation.IdempotencyKey);
-        using var body = JsonDocument.Parse(validation.Body!);
-        Assert.Equal(csv, body.RootElement.GetProperty("csv").GetString());
-        f.Handler.Enqueue(HttpStatusCode.Accepted, job.Replace("post_bulk_validation", "post_bulk_upload", StringComparison.Ordinal));
-        var import = InstagramProviderCreatePostJobRequestUnion.FromOption1(new() { Type = "import", Csv = csv });
-        f.Gateway.CreatePostJob(import, "import-csv");
-        Assert.EndsWith("/post-jobs", f.Handler.Requests.Last().Url);
-        Assert.Equal("import-csv", f.Handler.Requests.Last().IdempotencyKey);
-        Assert.Throws<ArgumentException>(() => f.Gateway.ValidatePostCsv(" ", "invalid"));
-        Assert.Throws<ArgumentException>(() => f.Gateway.CreatePostJob(
-            InstagramProviderCreatePostJobRequestUnion.FromOption2(new() { Type = "delete", PostIds = [] }), "invalid"));
-        f.Handler.Enqueue(HttpStatusCode.Accepted, job.Replace("post_bulk_validation", "queue_reshuffle", StringComparison.Ordinal));
-        Assert.Throws<ZernioGatewayException>(() => f.Gateway.ValidatePostCsv(csv, "wrong-receipt"));
     }
 
     private static GatewayFixture CreateFixture(IReadOnlyDictionary<string, string?>? overrides = null)
@@ -1058,7 +876,7 @@ public sealed class ZernioRestV2GatewayTests
                 request.Headers.TryGetValues("Idempotency-Key", out var values)
                     ? values.Single()
                     : null,
-                body, request.Headers.TryGetValues("If-Match", out var versions) ? versions.Single() : null));
+                body));
         }
     }
 
@@ -1067,6 +885,5 @@ public sealed class ZernioRestV2GatewayTests
         string Url,
         string? Authorization,
         string? IdempotencyKey,
-        string? Body,
-        string? ExpectedVersion = null);
+        string? Body);
 }

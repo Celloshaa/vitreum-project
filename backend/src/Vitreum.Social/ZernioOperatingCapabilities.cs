@@ -42,32 +42,11 @@ internal sealed partial class ZernioOperatingPort
         // An existing share is unchanged; changing tasks requires removing that share first. Instagram itself has no direct sharing API.
         // Ref: https://zernio.com/openapi-v2.json — operationId=createBusinessPartner
         ShareBusinessPartner c => (HttpMethod.Post, $"/accounts/{Escape(accountId)}/business-partners", "createBusinessPartner", new { c.BusinessId, c.Tasks }),
-        UpdatePost c => (HttpMethod.Patch, $"/posts/{Escape(c.PostId)}", "updatePost", UpdateBody(accountId, profileId, c)),
-        ReviewPost c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/reviews", "createPostReview",
-            new { decision = c.Approve ? "approve" : "reject", comment = c.Comment }),
-        HidePostFromPublishingHistory c => (HttpMethod.Post, $"/posts/{Escape(c.PostId)}/hide", "hidePost", null),
-        SetPostRecycling c => (HttpMethod.Patch, $"/posts/{Escape(c.PostId)}/recycling", "updatePostRecycling", RecyclingBody(c.Settings)),
-        StopPostRecycling c => (HttpMethod.Delete, $"/posts/{Escape(c.PostId)}/recycling", "deletePostRecycling", null),
-        CreatePublishingQueueCommand c => (HttpMethod.Post, QueuePath(profileId), "createQueue", new
-        {
-            c.Settings.Name, timezone = c.Settings.TimeZone, slots = c.Settings.Slots.Select(QueueSlot),
-            c.Settings.Description, c.Settings.Active
-        }),
-        UpdatePublishingQueueCommand c => (HttpMethod.Patch, QueuePath(profileId, c.QueueId), "updateQueue", QueuePatch(c.Changes)),
-        DeletePublishingQueueCommand c => (HttpMethod.Delete, QueuePath(profileId, c.QueueId), "deleteQueue", null),
-        DeleteAllPublishingQueues => (HttpMethod.Delete, QueuePath(profileId), "deleteQueues", null),
-        RescheduleQueuedPosts c => (HttpMethod.Post, "/post-jobs", "createPostJob", new { type = "queue_reshuffle", profileId, c.QueueId }),
         RespondToCollaborationInvite c => (HttpMethod.Post, $"/accounts/{Escape(accountId)}/collaboration-invites/{Escape(c.MediaId)}/responses",
             "createCollaborationInviteResponse", new { action = c.Accept ? "accept" : "decline" }),
-        DeletePost c => (new HttpMethod("DELETE"), $"/posts/{Escape(c.PostId)}", "deletePost", null),
         RetryPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/retries", "createPostRetry", new { platforms = new[] { new { platform = "instagram", accountId } } }),
         DeletePlatformPost c => (new HttpMethod("POST"), $"/posts/{Escape(c.PostId)}/platform-deletions", "createPostPlatformDeletion", new { platform = "instagram" }),
         SyncExternalPosts c => (new HttpMethod("POST"), $"/accounts/{Escape(accountId)}/external-posts/syncs", "createExternalPostsSync", new { postId = c.PostId, url = c.Url }),
-        SetConversationStatus c => (new HttpMethod("PATCH"), $"/conversations/{Escape(c.ConversationId)}", "updateConversation", new { status = c.Status }),
-        // Zernio: deleteConversation — DELETE /conversations/{conversationId}.
-        // Use: Removes only the provider inbox copy after ownership checks; preserve its confirmed deletion count on replay.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=deleteConversation
-        DeleteInboxCopy c => (HttpMethod.Delete, $"/conversations/{Escape(c.ConversationId)}", "deleteConversation", null),
         MarkRead c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/reads", "createConversationRead", null),
         // Zernio: createTypingIndicator — POST /conversations/{conversationId}/typing-indicators.
         // Use: Sends typing for the owned Instagram conversation; best-effort sent=false remains a valid provider result.
@@ -81,8 +60,6 @@ internal sealed partial class ZernioOperatingPort
             MessageBody(c.ConversationId, null, null, c.Text, c.AttachmentUrl, c.AttachmentType, c.Options)),
         ReplyToMessageRequest c => (HttpMethod.Post, "/messages", "sendMessage",
             MessageBody(null, accountId, c.PlatformConversationId, c.Text, c.AttachmentUrl, c.AttachmentType, c.Options)),
-        EditMessage c => (new HttpMethod("PATCH"), $"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}", "updateMessage", new { text = c.Text }),
-        DeleteMessage c => (new HttpMethod("DELETE"), $"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}", "deleteMessage", null),
         React c => (new HttpMethod("POST"), $"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}/reactions", "createMessageReaction", new { emoji = c.Emoji }),
         RemoveReaction c => (new HttpMethod("DELETE"), $"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}/reactions", "deleteMessageReaction", null),
         Comment c => (new HttpMethod("POST"), $"/comments", "createComment", new { accountId, postId = c.PostId, text = c.Text }),
@@ -101,42 +78,6 @@ internal sealed partial class ZernioOperatingPort
         CreatePostWindow c => (HttpMethod.Post, "/metrics/post-windows", "createPostWindow",
             new { postId = c.PostId, accountId = c.Url is not null ? accountId : null, url = c.Url, trackingDays = c.TrackingDays, requestedBy = c.RequestedBy }),
         DeletePostWindow c => (new HttpMethod("DELETE"), $"/metrics/post-windows/{Escape(c.WindowId)}", "deletePostWindow", null),
-        // Zernio: activateAutomation — POST /automations/{automationId}/activate.
-        // Use: Activate a bound automation; explicit keyword-comment rewind may process up to 168 prior hours and returns a job. Cross-account automation is refused.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=activateAutomation
-        ActivateCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/activate", "activateAutomation", new { c.Rewind }),
-        // Zernio: startAutomationManualRun — POST /automations/{automationId}/manual-runs.
-        // Use: Explicitly test an owned workflow with real messages; one account-owned conversation/contact, runnable graph and provider run allowance required.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=startAutomationManualRun
-        StartAutomationManualRun c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/manual-runs", "startAutomationManualRun",
-            new { c.ConversationId, c.ContactId, c.Text }),
-        // Zernio: createAutomationEnrollment — POST /automations/{automationId}/enrollments.
-        // Use: Enroll contacts on the bound sequence account; inbox access, runnable sequence and provider allowance required. Returns an asynchronous job.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=createAutomationEnrollment
-        EnrollAutomationContacts c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/enrollments", "createAutomationEnrollment", new { c.ContactIds, c.ChannelIds }),
-        // Zernio: deleteAutomationEnrollment — DELETE /automations/{automationId}/enrollments/{contactId}.
-        // Use: Stop future sequence messages for a contact in the bound account; provider returns 404 if not enrolled and 409 for other kinds.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=deleteAutomationEnrollment
-        RemoveAutomationEnrollment c => (HttpMethod.Delete, $"/automations/{Escape(c.AutomationId)}/enrollments/{Escape(c.ContactId)}", "deleteAutomationEnrollment", null),
-        // Zernio: takeOverAutomation — POST /automations/{automationId}/take-over.
-        // Use: Recover an owned Instagram automation after its provider owner left; workspace owner/admin credential required, comment/ad-rule kinds excluded.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=takeOverAutomation
-        TakeOverAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/take-over", "takeOverAutomation", null),
-        // Zernio: pauseAutomation — POST /automations/{automationId}/pause.
-        // Use: Pause a bound Instagram automation after verifying its account/profile scope.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=pauseAutomation
-        PauseCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/pause", "pauseAutomation", null),
-        // Zernio: deleteAutomation — DELETE /automations/{automationId}.
-        // Use: Delete a bound Instagram automation after verifying its account/profile scope.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=deleteAutomation
-        DeleteCommentAutomation c => (HttpMethod.Delete, $"/automations/{Escape(c.AutomationId)}", "deleteAutomation", null),
-        // Zernio: duplicateAutomation — POST /automations/{automationId}/duplicate.
-        // Use: Copy a bound Instagram automation; the provider leaves the copy paused.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=duplicateAutomation
-        DuplicateCommentAutomation c => (HttpMethod.Post, $"/automations/{Escape(c.AutomationId)}/duplicate", "duplicateAutomation",
-            new InstagramProviderDuplicateAutomationRequest { Name = c.Name }),
-        CreateKeywordCommentAutomation c => (HttpMethod.Post, "/automations", "createAutomation",
-            KeywordCommentAutomationBody(accountId, profileId, c)),
         MetricReport c => (new HttpMethod("POST"), $"/metrics/jobs", "createMetricReport", new { accountId, adAccountId = c.AdAccountId, fromDate = c.From, toDate = c.To, source = c.Source }),
         _ => throw new ArgumentException("Unsupported Instagram command.")
     };
@@ -182,15 +123,10 @@ internal sealed partial class ZernioOperatingPort
 
         var thread = command switch
         {
-            StartAutomationManualRun manual => manual.ConversationId,
             SendMessage send => send.ConversationId,
-            DeleteInboxCopy delete => delete.ConversationId,
-            SetConversationStatus status => status.ConversationId,
             MarkRead read => read.ConversationId,
             Typing typing => typing.ConversationId,
             ThreadControl control => control.ConversationId,
-            EditMessage edit => edit.ConversationId,
-            DeleteMessage delete => delete.ConversationId,
             React react => react.ConversationId,
             RemoveReaction reaction => reaction.ConversationId,
             _ => null
@@ -202,11 +138,8 @@ internal sealed partial class ZernioOperatingPort
             var ownedId = OwnedConversationId(conversation, accountId);
             command = command switch
             {
-                StartAutomationManualRun manual => manual with { ConversationId = ownedId },
                 SendMessage send => send with { ConversationId = ownedId },
-                DeleteInboxCopy delete => delete with { ConversationId = ownedId },
                 MarkRead read => read with { ConversationId = ownedId },
-                SetConversationStatus status => status with { ConversationId = ownedId },
                 Typing typing => typing with { ConversationId = ownedId },
                 ThreadControl control => control with { ConversationId = ownedId },
                 React reaction => reaction with { ConversationId = ownedId },
@@ -214,86 +147,18 @@ internal sealed partial class ZernioOperatingPort
                 _ => command
             };
         }
-        var automationId = command switch
-        {
-            StartAutomationManualRun manual => manual.AutomationId,
-            EnrollAutomationContacts enrolling => enrolling.AutomationId,
-            RemoveAutomationEnrollment enrollment => enrollment.AutomationId,
-            TakeOverAutomation takeover => takeover.AutomationId,
-            ActivateCommentAutomation activate => activate.AutomationId,
-            PauseCommentAutomation pause => pause.AutomationId,
-            DeleteCommentAutomation delete => delete.AutomationId,
-            DuplicateCommentAutomation duplicate => duplicate.AutomationId,
-            _ => null
-        };
-        if (automationId is not null)
-        {
-            if (command is DuplicateCommentAutomation { Name.Length: < 1 or > 200 })
-                throw Refused("instagram_automation_invalid_name");
-            var automation = RequireOwnedInstagramAutomation(automationId, accountId, profileId);
-            if (command is StartAutomationManualRun manualRun &&
-                (automation.Kind.Value != "workflow" ||
-                 (string.IsNullOrWhiteSpace(manualRun.ConversationId) == string.IsNullOrWhiteSpace(manualRun.ContactId)) ||
-                 manualRun.Text?.Length > 4096))
-                throw Refused("instagram_automation_invalid_manual_run");
-            if (command is EnrollAutomationContacts enroll &&
-                (automation.Kind.Value != "sequence" || enroll.ContactIds.Count is < 1 or > 5000 ||
-                 enroll.ContactIds.Any(string.IsNullOrWhiteSpace) || enroll.ChannelIds?.Count > 5000 ||
-                 enroll.ChannelIds?.Any(string.IsNullOrWhiteSpace) == true))
-                throw Refused("instagram_automation_invalid_enrollment");
-            if (command is RemoveAutomationEnrollment enrollment &&
-                (automation.Kind.Value != "sequence" || string.IsNullOrWhiteSpace(enrollment.ContactId)))
-                throw Refused("instagram_automation_invalid_enrollment");
-            if (command is TakeOverAutomation && automation.Kind.Value == "comment")
-                throw Refused("instagram_automation_takeover_unsupported");
-            if (command is ActivateCommentAutomation { Rewind: { } rewind } &&
-                (rewind.WindowHours is < 1 or > 168 || rewind.Enabled &&
-                    (automation.Kind.Value != "comment" || automation.Trigger is not { Type: "comment.keyword" })))
-                throw Refused("instagram_automation_invalid_rewind");
-        }
 
         var ownedPost = command switch
         {
-            UpdatePost update => update.PostId,
-            DeletePost delete => delete.PostId,
             RetryPost retry => retry.PostId,
             DeletePlatformPost delete => delete.PostId,
-            ReviewPost review => review.PostId,
-            HidePostFromPublishingHistory hide => hide.PostId,
             SetPostCommentSettings comments => comments.PostId,
-            SetPostRecycling recycling => recycling.PostId,
-            StopPostRecycling recycling => recycling.PostId,
             _ => null
         };
         if (ownedPost is not null)
         {
             var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(ownedPost)}", "getPost");
             RequireOwnedPost(post, accountId);
-            if (command is UpdatePost)
-            {
-                var existing = ResponseResource(post);
-                if (Read(existing, "id") != ownedPost)
-                    throw Refused("instagram_post_not_found");
-                var correlationOnly = command is UpdatePost { Post: null, Changes: { } patch } &&
-                    patch == new InstagramPostChanges(ExternalReference: patch.ExternalReference,
-                        ClearExternalReference: patch.ClearExternalReference) &&
-                    (patch.ExternalReference is not null || patch.ClearExternalReference);
-                if (!correlationOnly && Read(existing, "status") is not ("draft" or "scheduled" or "failed" or "partial" or "cancelled"))
-                    throw Refused("instagram_post_not_editable");
-            }
-        }
-        if (command is CreateKeywordCommentAutomation create)
-        {
-            if (string.IsNullOrWhiteSpace(profileId))
-                throw Refused("instagram_automation_invalid_query");
-            var post = client.Send<JsonElement>(HttpMethod.Get, $"/posts/{Escape(create.PostId)}", "getPost");
-            RequireOwnedPost(post, accountId);
-            var item = ResponseResource(post);
-            if (Read(item, "id") != create.PostId ||
-                Read(item.GetProperty("platforms")[0], "status") != "published" ||
-                Read(item.GetProperty("platforms")[0], "platformPostId") is not { Length: > 0 } platformPostId)
-                throw Refused("instagram_post_not_found");
-            command = create with { PostId = platformPostId };
         }
         if (command is ShareBusinessPartner share &&
             (!ValidMetaIdentifier(share.BusinessId) || share.Tasks is { Count: 0 } ||
@@ -349,40 +214,6 @@ internal sealed partial class ZernioOperatingPort
         var response = client.Send<JsonElement>(mapped.Method, mapped.Path, mapped.Operation, mapped.Body, idempotencyKey);
         var result = ResponseResource(response);
         var projection = ProjectResponse(mapped.Operation, response);
-        if (command is ActivateCommentAutomation activationReceipt)
-        {
-            var activated = projection.RequirePayload<InstagramProviderActivatedAutomation>();
-            if (activated.Id != activationReceipt.AutomationId || activated.Status != "active" ||
-                activationReceipt.Rewind?.Enabled == true && string.IsNullOrWhiteSpace(activated.Rewind?.JobId))
-                throw new SocialProviderException("instagram_automation_activation_unconfirmed");
-            return new(activated.Rewind?.JobId ?? activated.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
-        }
-        if (command is StartAutomationManualRun manualReceipt)
-        {
-            var run = projection.RequirePayload<InstagramProviderStartAutomationManualRunResponse>();
-            if (run.AutomationId != manualReceipt.AutomationId || string.IsNullOrWhiteSpace(run.RunId))
-                throw new SocialProviderException("instagram_automation_manual_run_unconfirmed");
-            return new(run.RunId, "succeeded", RequestId: SocialProviderCallContext.RequestId);
-        }
-        if (command is EnrollAutomationContacts)
-        {
-            var job = projection.RequirePayload<InstagramProviderSequenceEnrollmentJob>();
-            if (string.IsNullOrWhiteSpace(job.Id) || job.Type != "sequence_enrollment")
-                throw new SocialProviderException("instagram_automation_enrollment_unconfirmed");
-            return new(job.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
-        }
-        if (command is RemoveAutomationEnrollment removedEnrollment)
-        {
-            var removed = projection.RequirePayload<InstagramProviderDeletedResource>();
-            if (removed.Id != removedEnrollment.ContactId || !removed.Deleted)
-                throw new SocialProviderException("instagram_automation_enrollment_unconfirmed");
-        }
-        if (command is TakeOverAutomation takeoverReceipt)
-        {
-            var recovered = projection.RequirePayload<InstagramProviderTakeOverAutomationResponse>();
-            if (recovered.Id != takeoverReceipt.AutomationId || string.IsNullOrWhiteSpace(recovered.UserId))
-                throw new SocialProviderException("instagram_automation_takeover_unconfirmed");
-        }
         if (command is CreateConnectionInvitation createdInvite)
         {
             var invite = projection.RequirePayload<InstagramProviderConnectInvite>();
@@ -432,28 +263,12 @@ internal sealed partial class ZernioOperatingPort
             return new(control.ConversationId, "succeeded", RequestId: SocialProviderCallContext.RequestId,
                 Inbox: new(ThreadOwner: control.Control.Owner.Value, ThreadOwnerAppId: control.Control.OwnerAppId));
         }
-        if (command is DeleteInboxCopy deleteCopy)
-        {
-            var removed = projection.RequirePayload<InstagramProviderDeletedConversation>();
-            if (!removed.Deleted || removed.Id != deleteCopy.ConversationId)
-                throw new SocialProviderException("instagram_conversation_removal_unconfirmed");
-            return new(removed.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId,
-                Inbox: new(DeletedMessages: removed.DeletedMessages));
-        }
         if (command is ShareBusinessPartner shared)
         {
             if (!response.TryGetProperty("partner", out var partner) || Read(partner, "businessId") != shared.BusinessId)
                 throw new SocialProviderException("instagram_business_share_unconfirmed");
             // alreadyShared deliberately retains Meta's current tasks; never claim that a repeated share changed permissions.
             return new(shared.BusinessId, "succeeded", projection, SocialProviderCallContext.RequestId);
-        }
-        if (command is UpdatePost updatedPost)
-        {
-            var updated = projection.RequirePayload<InstagramProviderPost>();
-            if (updated.Id != updatedPost.PostId || updated.Platforms is not [{ Option2: { Platform: "instagram" } destination }] ||
-                destination.AccountId != accountId)
-                throw new SocialProviderException("instagram_post_edit_unconfirmed");
-            return new(updated.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
         }
         if (command is CreatePostWindow)
         {
@@ -500,36 +315,7 @@ internal sealed partial class ZernioOperatingPort
                 throw new SocialProviderException("instagram_media_preparation_unconfirmed");
             return new(job.Id, "succeeded", RequestId: SocialProviderCallContext.RequestId);
         }
-        if (command is CreateKeywordCommentAutomation)
-        {
-            var automation = projection.RequirePayload<InstagramProviderAutomation>();
-            if (string.IsNullOrWhiteSpace(automation.Id) || automation.Status != "paused" ||
-                (automation.Kind.Value != "comment" || !OwnsInstagramAutomation(automation, accountId, profileId)))
-                throw new SocialProviderException("instagram_automation_creation_unconfirmed");
-        }
-        if (command is CreatePublishingQueueCommand or UpdatePublishingQueueCommand)
-        {
-            var queue = projection.RequirePayload<InstagramProviderQueue>();
-            if (string.IsNullOrWhiteSpace(queue.Id) || queue.ProfileId != profileId ||
-                (command is UpdatePublishingQueueCommand updateQueue && queue.Id != updateQueue.QueueId))
-                throw new SocialProviderException("instagram_queue_change_unconfirmed");
-        }
-        if (command is DeletePublishingQueueCommand or DeleteAllPublishingQueues or RescheduleQueuedPosts)
-        {
-            var job = projection.Payload switch
-            {
-                InstagramProviderQueueDeleteJob { Type: "queue_delete" } deleted when command is DeletePublishingQueueCommand => deleted.Id,
-                InstagramProviderQueueDeleteAllJob { Type: "queue_delete_all" } deleted when command is DeleteAllPublishingQueues => deleted.Id,
-                InstagramProviderCreatePostJobResponseUnion { Option3: { Type: "queue_reshuffle" } reshuffled } when command is RescheduleQueuedPosts
-                    => reshuffled.Id,
-                _ => null
-            };
-            if (string.IsNullOrWhiteSpace(job))
-                throw new SocialProviderException("instagram_queue_change_unconfirmed");
-            return new(job, "succeeded", RequestId: SocialProviderCallContext.RequestId);
-        }
-        return new(ResourceId(result), "succeeded",
-            automationId is null && command is not CreateKeywordCommentAutomation ? projection : null, SocialProviderCallContext.RequestId);
+        return new(ResourceId(result), "succeeded", projection, SocialProviderCallContext.RequestId);
     }
     internal static (string Path, string Operation) MapRead(string accountId, string profileId, InstagramRead request) => request switch
     {
@@ -608,16 +394,10 @@ internal sealed partial class ZernioOperatingPort
         Posts c => ($"/posts", "listPosts"),
         ExternalPosts c => ($"/accounts/{Escape(accountId)}/external-posts", "listExternalPosts"),
         ExternalPostsSyncStatus c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
-        PublishingQueues => (QueuePath(profileId), "listQueues"),
-        PublishingQueueDetails c => (QueuePath(profileId, c.QueueId), "getQueue"),
-        PublishingQueueSlots c => ($"{QueuePath(profileId, c.QueueId)}/slots", "listQueueSlots"),
-        NextPublishingQueueSlot c => ($"{QueuePath(profileId, c.QueueId)}/slots/next", "getNextQueueSlot"),
-        PublishingQueueJob c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         // Zernio: listConversations — GET /conversations. Lists inbox threads with referral/ad attribution and capped counts.
         // Use: bound Instagram inbox inspection; incremental sync filters remain compatible. Instagram does not support the requests folder.
         // Ref: https://zernio.com/openapi-v2.json — operationId=listConversations
         Conversations c => ($"/conversations", "listConversations"),
-        FindConversations c => ($"/conversations/search" + "?participant=" + Escape(c.Search), "searchConversations"),
         // Zernio: getConversation — GET /conversations/{conversationId}.
         // Use: Reads the bound Instagram conversation, participants and referral; resolve native IDs before customer actions.
         // Ref: https://zernio.com/openapi-v2.json — operationId=getConversation
@@ -626,32 +406,11 @@ internal sealed partial class ZernioOperatingPort
         // Use: bound conversation history; preserve sort/include with pagination, never send a read receipt from a read.
         // Ref: https://zernio.com/openapi-v2.json — operationId=listConversationMessages
         Messages c => ($"/conversations/{Escape(c.ConversationId)}/messages", "listConversationMessages"),
-        FindMessages c => ($"/messages/search" + "?query=" + Escape(c.Search), "searchMessages"),
         Attachment c => ($"/conversations/{Escape(c.ConversationId)}/messages/{Escape(c.MessageId)}/attachments/{Escape(c.Index)}", "getMessageAttachment"),
         CommentedPosts c => ($"/comments/posts", "listCommentedPosts"),
         Comments c => ($"/comments?postId=" + Escape(c.PostId), "listPostComments"),
         Mentions c => ($"/mentions", "listMentions"),
         MentionsSyncStatus c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
-        // Zernio: listAutomations — GET /automations.
-        // Use: List one kind under the tenant profile, filtering to its bound Instagram account; ad rules use a separately connected Ads account.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=listAutomations
-        CommentAutomations => ("/automations", "listAutomations"),
-        // Zernio: getAutomation — GET /automations/{automationId}.
-        // Use: Inspect a bound Instagram automation; the kind-specific account/profile scope is verified before exposing it.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=getAutomation
-        CommentAutomation c => ($"/automations/{Escape(c.AutomationId)}", "getAutomation"),
-        // Zernio: listAutomationRuns — GET /automations/{automationId}/runs.
-        // Use: Inspect owned Instagram automation runs, optionally since a timestamp or including no-op checks; inbox access is required.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=listAutomationRuns
-        CommentAutomationRuns c => ($"/automations/{Escape(c.AutomationId)}/runs", "listAutomationRuns"),
-        // Zernio: getAutomationRun — GET /automations/{automationId}/runs/{runId}.
-        // Use: Inspect a tenant-owned automation run and its stored trace; some stores do not retain traces.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=getAutomationRun
-        AutomationRun c => ($"/automations/{Escape(c.AutomationId)}/runs/{Escape(c.RunId)}", "getAutomationRun"),
-        // Zernio: listAutomationRunEvents — GET /automations/{automationId}/runs/{runId}/events.
-        // Use: Inspect up to 2,000 timed events on an owned flow run; only workflow runs support this (90-day retention, messages scope/inbox access).
-        // Ref: https://zernio.com/openapi-v2.json — operationId=listAutomationRunEvents
-        AutomationRunEvents c => ($"/automations/{Escape(c.AutomationId)}/runs/{Escape(c.RunId)}/events", "listAutomationRunEvents"),
         // Zernio: getMetricsCatalog — GET /metrics/catalog. Reads supported metrics and query limits.
         // Use: Instagram account/post/insight/inbox/tracking definitions; Ads entities require a separate Ads connection.
         // Ref: https://zernio.com/openapi-v2.json — operationId=getMetricsCatalog
@@ -662,10 +421,6 @@ internal sealed partial class ZernioOperatingPort
         InboxMetrics c => ($"/metrics/inbox", "getInboxMetrics"),
         PostWindow c => ($"/metrics/post-windows/{Escape(c.WindowId)}", "getPostWindow"),
         PostWindows => ("/metrics/post-windows", "listPostWindows"),
-        // Zernio: getJob — GET /jobs/{jobId}.
-        // Use: Observe enrollment/explicit rewind jobs after the operating plane verifies the exact successful tenant/account command receipt.
-        // Ref: https://zernio.com/openapi-v2.json — operationId=getJob
-        AutomationJob c => ($"/jobs/{Escape(c.JobId)}", "getJob"),
         // Zernio: getJob — GET /jobs/{jobId}. Reads asynchronous execution progress, typed results and failures.
         // Use: the operating plane requires a successful tenant/account command receipt or ownership of job_post_{postId}.
         // Non-resource jobs expire after at least 72 hours; job webhooks are preferred to polling.
@@ -719,15 +474,13 @@ internal sealed partial class ZernioOperatingPort
         {
             if (!publishingPosts.Valid())
                 throw Refused("instagram_post_filter_invalid");
-            query["status"] = publishingPosts.Status is InstagramPostStatus.PendingApproval ? "pending_approval" :
-                publishingPosts.Status?.ToString().ToLowerInvariant();
+            query["status"] = publishingPosts.Status?.ToString().ToLowerInvariant();
             query["fromDate"] = publishingPosts.From?.ToString("O");
             query["toDate"] = publishingPosts.To?.ToString("O");
             query["sort"] = publishingPosts.OldestFirst ? "scheduled-asc" : "scheduled-desc";
             query["include"] = IncludeFields((publishingPosts.IncludeMetadata, "metadata"),
                 (publishingPosts.IncludePlatformOptions, "platformOptions"), (publishingPosts.IncludeTotal, "total"));
             query["createdBy"] = publishingPosts.CreatedBy;
-            query["includeHidden"] = publishingPosts.IncludeHidden ? "true" : null;
             query["fields"] = publishingPosts.Fields is { Count: > 0 }
                 ? string.Join(',', publishingPosts.Fields.Distinct(StringComparer.Ordinal)) : null;
             query["search"] = publishingPosts.Search;
@@ -800,12 +553,6 @@ internal sealed partial class ZernioOperatingPort
             query["limit"] = Math.Min(25, page.Size).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
         if (request is DailyUsage usage) query["date"] = usage.Date?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-        if (request is PublishingQueueSlots slots)
-        {
-            if (slots.Count is < 1 or > 100)
-                throw Refused("instagram_queue_invalid_query");
-            query["count"] = slots.Count?.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
         if (request is AccountSounds sounds)
         {
             query["type"] = sounds.Kind == InstagramSoundKind.OriginalSound ? "original_sound" : "music";
@@ -835,62 +582,12 @@ internal sealed partial class ZernioOperatingPort
         }
         if (request is ExternalPosts { IncludeTotal: true } && page.Cursor is null)
             query["include"] = "total";
-        if (request is CommentAutomations automations)
-        {
-            if (string.IsNullOrWhiteSpace(profileId) || automations.Search is { Length: < 2 or > 100 } || !Enum.IsDefined(automations.Kind))
-                throw Refused("instagram_automation_invalid_query");
-            // Zernio: listAutomations — GET /automations. Filters the tenant-owned automation catalog.
-            // Use: bound Instagram account and workflow/sequence state; adAccountId belongs to the separate Ads setup.
-            // Ref: https://zernio.com/openapi-v2.json — operationId=listAutomations
-            if (automations.Status is { } state && (!Enum.IsDefined(state) || automations.Kind is not (InstagramAutomationKind.Workflow or InstagramAutomationKind.Sequence)))
-                throw Refused("instagram_automation_invalid_query");
-            query["accountId"] = accountId;
-            query["status"] = automations.Status?.ToString().ToLowerInvariant();
-            query["kind"] = automations.Kind.ToString().ToLowerInvariant();
-            query["profileId"] = profileId;
-            query["q"] = automations.Search;
-        }
-        if (request is CommentAutomation automation && automation.IncludeKeywordMisses)
-            query["include"] = "keywordMisses";
-        if (request is CommentAutomationRuns { Status: { } status })
-        {
-            if (!Enum.IsDefined(status))
-                throw Refused("instagram_automation_invalid_query");
-            query["status"] = status.ToString().ToLowerInvariant();
-        }
-        if (request is CommentAutomationRuns runFilters)
-        {
-            query["since"] = runFilters.Since?.ToString("O");
-            query["checks"] = runFilters.IncludeChecks ? "true" : null;
-        }
-        if (request is AutomationRunEvents events)
-        {
-            if (events.Limit is < 1 or > 2000)
-                throw Refused("instagram_automation_invalid_query");
-            query["limit"] = events.Limit.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
         ApplyInboxReadFilters(request, query);
         var allowed = ZernioReadParameters.For(mapped.Operation);
         var suffix = string.Join("&", query.Where(x => x.Value is not null && allowed.Contains(x.Key)).Select(x => Escape(x.Key) + "=" + Escape(x.Value!)));
         var path = mapped.Path + (suffix.Length == 0 ? "" : (mapped.Path.Contains('?') ? "&" : "?") + suffix);
         try
         {
-            InstagramProviderAutomation? runParent = request switch
-            {
-                CommentAutomationRuns runPage => RequireOwnedInstagramAutomation(runPage.AutomationId, accountId, profileId),
-                AutomationRun run => RequireOwnedInstagramAutomation(run.AutomationId, accountId, profileId),
-                AutomationRunEvents eventRead => RequireOwnedInstagramAutomation(eventRead.AutomationId, accountId, profileId),
-                _ => null
-            };
-            if (request is AutomationRunEvents runEvents)
-            {
-                if (runParent?.Kind.Value != "workflow")
-                    throw Refused("instagram_automation_events_require_workflow");
-                var runDetail = client.Send<JsonElement>(HttpMethod.Get,
-                    $"/automations/{Escape(runEvents.AutomationId)}/runs/{Escape(runEvents.RunId)}", "getAutomationRun");
-                RequireMatchingAutomationRun(ProjectResponse("getAutomationRun", runDetail)
-                    .RequirePayload<InstagramProviderAutomationRunDetail>(), runEvents.AutomationId, runEvents.RunId, "workflow");
-            }
             var conversationId = request switch
             {
                 Messages messages => messages.ConversationId,
@@ -1036,29 +733,6 @@ internal sealed partial class ZernioOperatingPort
                 if (relationshipResult.AccountId != accountId || relationshipResult.UserId != person.UserId)
                     throw Refused("instagram_relationship_scope_mismatch");
             }
-            var wrongQueue = (request, projected.Payload) switch
-            {
-                (PublishingQueues, InstagramProviderListQueuesResponse queues) => queues.Data.Any(queue => queue.ProfileId != profileId),
-                (PublishingQueueDetails queueRequest, InstagramProviderQueue queue) => queue.ProfileId != profileId || queue.Id != queueRequest.QueueId,
-                (PublishingQueueSlots slotsRequest, InstagramProviderQueueSlotPreview preview) => preview.QueueId != slotsRequest.QueueId,
-                (NextPublishingQueueSlot next, InstagramProviderNextQueueSlot preview) => preview.QueueId != next.QueueId,
-                _ => false
-            };
-            if (wrongQueue)
-                throw Refused("instagram_queue_scope_mismatch");
-            if (request is PublishingQueueJob queueJob)
-            {
-                var matching = projected.RequirePayload<InstagramProviderJob>() switch
-                {
-                    { QueueDeleteJob: { Type: "queue_delete" } deleted } => deleted.Id == queueJob.JobId,
-                    { QueueDeleteAllJob: { Type: "queue_delete_all" } deleted } => deleted.Id == queueJob.JobId &&
-                        (deleted.Result is null || deleted.Result.ProfileId == profileId),
-                    { QueueReshuffleJob: { Type: "queue_reshuffle" } reshuffled } => reshuffled.Id == queueJob.JobId,
-                    _ => false
-                };
-                if (!matching)
-                    throw Refused("instagram_queue_job_not_found");
-            }
             if (request is AccountMetrics &&
                 projected.RequirePayload<InstagramProviderGetAccountMetricsResponse>().Data.Any(row =>
                     row.AccountId is not null && row.AccountId != accountId || row.ProfileId is not null && row.ProfileId != profileId ||
@@ -1098,40 +772,10 @@ internal sealed partial class ZernioOperatingPort
                  mentionJob.Id != mentionSync.JobId || mentionJob.Type != "mentions_sync" ||
                  (mentionJob.Result is not null && mentionJob.Result.AccountId != accountId)))
                 throw Refused("instagram_mention_sync_not_found");
-            if (request is CommentAutomation detail)
-            {
-                var item = projected.RequirePayload<InstagramProviderAutomation>();
-                if (item.Id != detail.AutomationId || !OwnsInstagramAutomation(item, accountId, profileId))
-                    throw Refused("instagram_automation_not_found");
-            }
-            if (request is CommentAutomations)
-            {
-                var pageOfAutomations = projected.RequirePayload<InstagramProviderListAutomationsResponse>();
-                projected = projected with
-                {
-                    Payload = new InstagramProviderListAutomationsResponse
-                    {
-                        Data = pageOfAutomations.Data.Where(item => OwnsInstagramAutomation(item, accountId, profileId) &&
-                            string.Equals(item.Kind.Value, ((CommentAutomations)request).Kind.ToString(), StringComparison.OrdinalIgnoreCase)).ToList(),
-                        Pagination = pageOfAutomations.Pagination
-                    }
-                };
-            }
-            if (request is CommentAutomationRuns runs &&
-                projected.RequirePayload<InstagramProviderListAutomationRunsResponse>().Data.Any(
-                    item => item.AutomationId != runs.AutomationId || item.Kind.Value != runParent?.Kind.Value))
-                throw Refused("instagram_automation_run_scope_mismatch");
-            if (request is AutomationRun requestedRun)
-                RequireMatchingAutomationRun(projected.RequirePayload<InstagramProviderAutomationRunDetail>(),
-                    requestedRun.AutomationId, requestedRun.RunId, runParent!.Kind.Value);
             if ((projected.Payload is InstagramProviderListConversationsResponse conversations &&
                  conversations.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
                 (projected.Payload is InstagramProviderListConversationMessagesResponse messagesPage &&
-                 messagesPage.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
-                (projected.Payload is InstagramProviderSearchConversationsResponse matches &&
-                 matches.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
-                (projected.Payload is InstagramProviderSearchMessagesResponse hits &&
-                 hits.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")))
+                 messagesPage.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")))
                 throw Refused("instagram_inbox_scope_mismatch");
             if ((projected.Payload is InstagramProviderListCommentedPostsResponse commentedPosts &&
                  commentedPosts.Data.Any(item => item.AccountId != accountId || item.Platform != "instagram")) ||
@@ -1150,74 +794,6 @@ internal sealed partial class ZernioOperatingPort
         }
         catch (ZernioGatewayException e) { throw Neutral(e); }
     }
-
-    // Current provider authority: GET /automations/catalog supplies the kind-specific scope schema.
-    // Account-bound reads/actions must not reach an automation spanning another account, even in the same profile.
-    private static bool OwnsInstagramAutomation(InstagramProviderAutomation automation, string accountId, string profileId)
-    {
-        if (string.IsNullOrWhiteSpace(accountId) || string.IsNullOrWhiteSpace(profileId) ||
-            automation.Trigger is not { } trigger)
-            return false;
-        if (automation.Kind.Value is "comment" or "sequence")
-            return trigger.AccountId == accountId && trigger.ProfileId == profileId;
-        if (automation.Kind.Value == "workflow")
-            return trigger.AccountId == accountId;
-        var scopeProfileId = automation.Kind.Value switch
-        {
-            "event" => trigger.ProfileId,
-            "scheduled" when automation.Subjects is { } subjects => subjects.ProfileId,
-            _ => null
-        };
-        var scopeAccountIds = automation.Kind.Value switch
-        {
-            "event" => trigger.AccountIds,
-            "scheduled" when automation.Subjects is { } subjects => subjects.AccountIds,
-            _ => null
-        };
-        return scopeProfileId == profileId && scopeAccountIds is { Count: 1 } && scopeAccountIds[0] == accountId;
-    }
-
-    private InstagramProviderAutomation RequireOwnedInstagramAutomation(string id, string accountId, string profileId)
-    {
-        var response = client.Send<JsonElement>(HttpMethod.Get, $"/automations/{Escape(id)}", "getAutomation");
-        var automation = ProjectResponse("getAutomation", response).RequirePayload<InstagramProviderAutomation>();
-        if (automation.Id != id || !OwnsInstagramAutomation(automation, accountId, profileId))
-            throw Refused("instagram_automation_not_found");
-        return automation;
-    }
-
-    private static void RequireMatchingAutomationRun(InstagramProviderAutomationRunDetail run, string automationId,
-        string runId, string kind)
-    {
-        if (run.AutomationId != automationId || run.Id != runId || run.Kind.Value != kind)
-            throw Refused("instagram_automation_run_scope_mismatch");
-    }
-
-    private static object KeywordCommentAutomationBody(string accountId, string profileId, CreateKeywordCommentAutomation command) => new
-    {
-        command.Name,
-        status = "paused",
-        trigger = new
-        {
-            type = "comment.keyword",
-            profileId,
-            accountId,
-            platformPostId = command.PostId,
-            filter = new
-            {
-                left = new Dictionary<string, string> { ["var"] = "comment.text" },
-                op = "matches_text",
-                right = new { command.Keywords, mode = "word" }
-            },
-            entry = new[] { "dm" }
-        },
-        graph = new
-        {
-            nodes = new[] { new { id = "dm", type = "messages.send", config = new { via = "trigger", text = command.DirectMessage } } },
-            edges = Array.Empty<object>()
-        },
-        limits = new { repeat = new { mode = "once" } }
-    };
 
     private static bool ValidMetaIdentifier(string? value) => value is { Length: >= 1 and <= 200 } &&
         value[0] != '0' && value.All(char.IsAsciiDigit);
@@ -1271,13 +847,6 @@ internal sealed partial class ZernioOperatingPort
                 if (conversations.Tags is { Count: > 20 } ||
                     conversations.Tags?.Any(tag => string.IsNullOrWhiteSpace(tag) || tag.Contains(',')) == true)
                     throw Refused("instagram_inbox_invalid_tags");
-                query["status"] = conversations.Status switch
-                {
-                    InstagramInboxStatus.Active => "active",
-                    InstagramInboxStatus.Archived => "archived",
-                    null => null,
-                    _ => throw Refused("instagram_inbox_invalid_status")
-                };
                 query["updatedSince"] = conversations.UpdatedSince?.ToString("O");
                 query["unread"] = conversations.OnlyUnread ? "true" : null;
                 query["sort"] = conversations.OldestFirst ? "last-message-asc" : null;
@@ -1289,17 +858,6 @@ internal sealed partial class ZernioOperatingPort
                 query["sort"] = messages.NewestFirst ? "sent-desc" : null;
                 query["include"] = IncludeFields((messages.IncludeMetadata, "metadata"),
                     (messages.IncludeEditHistory, "editHistory"), (messages.IncludeTotal, "total"));
-                break;
-            case FindMessages search:
-                query["fromDate"] = search.From.ToString("O");
-                query["toDate"] = search.To?.ToString("O");
-                query["direction"] = search.Direction switch
-                {
-                    InstagramInboxDirection.Incoming => "incoming",
-                    InstagramInboxDirection.Outgoing => "outgoing",
-                    null => null,
-                    _ => throw Refused("instagram_inbox_invalid_direction")
-                };
                 break;
             case CommentedPosts posts:
                 if (posts.MinimumComments is < 0 or > 9_007_199_254_740_991L)
@@ -1581,48 +1139,6 @@ internal sealed partial class ZernioOperatingPort
     private static string? ResourceId(JsonElement value) =>
         Read(value, "id") ?? Read(value, "jobId") ?? Read(value, "uploadId") ?? Read(value, "windowId") ?? Read(value, "messageId");
 
-    // Zernio: updatePost — PATCH /posts/{postId}. Edits an owned draft/scheduled post, or only externalId on a published post.
-    // Use: full replacement or typed patch with explicit schedule/correlation clearing. One bound Instagram destination uses top-level
-    // content/media/schedule instead of duplicating per-destination overrides. Published content edits use createPostEdit separately.
-    // Ref: https://zernio.com/openapi-v2.json — operationId=updatePost
-    private static Dictionary<string, JsonElement> UpdateBody(string accountId, string profileId, UpdatePost request)
-    {
-        if (request.Post is { } post && request.Changes is null)
-            return JsonSerializer.SerializeToElement(PostBody(accountId, profileId, post), ZernioV2Client.JsonOptions)
-                .EnumerateObject().Where(field => field.Name != "profileId").ToDictionary(field => field.Name, field => field.Value.Clone());
-        if (request.Post is not null || request.Changes is not { } changes ||
-            changes is { Text: null, Title: null, ScheduledFor: null, IsDraft: null, PublishNow: null, TimeZone: null,
-                Tags: null, Hashtags: null, Mentions: null, ClearSchedule: false, ExternalReference: null, ClearExternalReference: false, Visibility: null } ||
-            changes.ClearSchedule && (changes.ScheduledFor is not null || changes.PublishNow == true || changes.IsDraft == false) ||
-            changes.ClearExternalReference && changes.ExternalReference is not null ||
-            changes.ExternalReference is { } reference && (string.IsNullOrWhiteSpace(reference) || reference.Length > 255) ||
-            changes.Visibility is { } visibility && !Enum.IsDefined(visibility) ||
-            changes.ScheduledFor is not null && changes.PublishNow == true ||
-            changes.IsDraft == true && (changes.PublishNow == true || changes.ScheduledFor is not null) ||
-            changes.IsDraft == false && changes.ScheduledFor is null && changes.PublishNow != true ||
-            changes.Text?.Length > 2200 || changes.Title?.Length > 2200 || !ValidPublicationMetadata(changes.TimeZone,
-                changes.Tags, changes.Hashtags, changes.Mentions))
-            throw Refused("instagram_post_invalid_changes");
-        var body = new
-        {
-            content = changes.Text,
-            title = changes.Title,
-            scheduledFor = changes.ScheduledFor,
-            isDraft = changes.IsDraft ?? (changes.ClearSchedule ? true : changes.ScheduledFor is not null || changes.PublishNow == true ? false : (bool?)null),
-            publishNow = changes.PublishNow,
-            timezone = changes.TimeZone,
-            tags = changes.Tags,
-            hashtags = changes.Hashtags,
-            mentions = changes.Mentions,
-            externalId = changes.ExternalReference,
-            visibility = changes.Visibility?.ToString().ToLowerInvariant()
-        };
-        var fields = JsonSerializer.SerializeToElement(body, ZernioV2Client.JsonOptions)
-            .EnumerateObject().ToDictionary(field => field.Name, field => field.Value.Clone());
-        if (changes.ClearSchedule) fields["scheduledFor"] = JsonSerializer.SerializeToElement<object?>(null);
-        if (changes.ClearExternalReference) fields["externalId"] = JsonSerializer.SerializeToElement<object?>(null);
-        return fields;
-    }
     private static string Escape(object value) => Uri.EscapeDataString(value.ToString()!);
     private static bool HttpsAddress(string value) =>
         value.Length <= 4096 && Uri.TryCreate(value, UriKind.Absolute, out var address) &&

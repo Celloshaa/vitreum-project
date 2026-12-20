@@ -6,7 +6,7 @@ namespace Vitreum.Social.Tests;
 public sealed class SocialTransportTests
 {
     [Fact]
-    public void PublishingPreservesCorrelationVisibilityAndExplicitClears()
+    public void PublishingPreservesCorrelationVisibilityAndBoundAccount()
     {
         var post = new InstagramPost("caption", InstagramPostKind.Feed, [new("https://example.com/image.jpg", "image/jpeg")],
             Options: new(ExternalReference: "order-42", Visibility: InstagramPublishingVisibility.Public));
@@ -15,13 +15,6 @@ public sealed class SocialTransportTests
         Assert.Equal("order-42", body.GetProperty("externalId").GetString());
         Assert.Equal("public", body.GetProperty("visibility").GetString());
         Assert.Equal("bound", body.GetProperty("platforms")[0].GetProperty("accountId").GetString());
-        var updated = ZernioOperatingPort.Map("bound", "profile", new UpdatePost("post", Changes: new(ClearSchedule: true, ClearExternalReference: true)));
-        body = JsonSerializer.SerializeToElement(updated.Body, ZernioV2Client.JsonOptions);
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("scheduledFor").ValueKind);
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("externalId").ValueKind);
-        Assert.True(body.GetProperty("isDraft").GetBoolean());
-        Assert.Throws<SocialProviderException>(() => ZernioOperatingPort.Map("bound", "profile", new UpdatePost("post", Changes: new(ClearSchedule: true, PublishNow: true))));
-        Assert.Throws<SocialProviderException>(() => ZernioOperatingPort.Map("bound", "profile", new UpdatePost("post", Changes: new(ExternalReference: "order", ClearExternalReference: true))));
     }
 
     [Fact]
@@ -225,27 +218,6 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
-    public void ContactExportPreservesBomAndSignalsProviderTruncation()
-    {
-        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes("collected_at,handle\n2026-12-15,test\n")).ToArray();
-        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) } };
-        handler.Response.Content.Headers.ContentType = new("text/csv");
-        handler.Response.Headers.TryAddWithoutValidation("X-Export-Truncated", "1");
-        var request = SocialProviderReportCommand.Parse(["contacts", "private.csv", "--automationId", "owned/id",
-            "--from", "2026-12-01T00:00:00Z", "--to", "2026-12-15T00:00:00Z"]);
-        var result = Assert.IsType<ZernioCsvExport>(SocialProviderReportCommand.Read(Client(handler, new(new())), request.Operation, request.Path));
-        Assert.Equal(bytes, result.Content);
-        Assert.True(result.Truncated);
-        Assert.Equal(HttpMethod.Get, handler.Method);
-        Assert.Contains("automationId=owned%2Fid", handler.Path);
-        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["contacts", "private.csv", "--from", "2026-12-01"]));
-        Assert.Throws<ArgumentException>(() => SocialProviderReportCommand.Parse(["contacts", "private.csv", "--from", "2026-12-15T00:00:00Z", "--to", "2026-12-01T00:00:00Z"]));
-        var invalid = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent("{\"error\":\"not a CSV\"}") } };
-        Assert.Equal("provider_contract", Assert.Throws<ZernioGatewayException>(() =>
-            SocialProviderReportCommand.Read(Client(invalid, new(new())), request.Operation, request.Path)).Code);
-    }
-
-    [Fact]
     public void RateFailureCarriesSafeMetadataAndBlocksNextOperatorCall()
     {
         var handler = new Handler(); var budget = new SocialRequestBudget(new());
@@ -274,43 +246,6 @@ public sealed class SocialTransportTests
         Assert.Equal("image",root.GetProperty("mediaItems")[0].GetProperty("type").GetString());
     }
     [Fact]
-    public void ConversationSearchUsesRequiredParticipantAndAccountId()
-    {
-        var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
-        handler.Response = new(HttpStatusCode.OK)
-        {
-            Content = new StringContent("""{"data":[],"pagination":{"nextCursor":null,"hasMore":false},"meta":{"accountsSearched":1,"accountsSkipped":[],"failedAccounts":[]}}""")
-        };
-        adapter.Read("account",string.Empty,new FindConversations("contact user"),new("opaque",25));
-        Assert.Contains("/conversations/search?participant=contact%20user",handler.Path);
-        Assert.Contains("accountId=account",handler.Path);
-        Assert.DoesNotContain("query=",handler.Path);
-    }
-
-    [Fact]
-    public void InboxSearchRejectsCrossAccountResults()
-    {
-        var handler = new Handler
-        {
-            Response = new(HttpStatusCode.OK)
-            {
-                Content = new StringContent("""
-                    {"data":[{"id":"message","conversationId":"thread","accountId":"other","platform":"instagram",
-                    "direction":"incoming","message":"private","senderName":null,"createdAt":"2026-12-13T00:00:00Z"}],
-                    "pagination":{"nextCursor":null,"hasMore":false},
-                    "meta":{"accountsSearched":1,"accountsSkipped":[],"contentNotRetained":false}}
-                    """)
-            }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var from = DateTimeOffset.Parse("2026-12-12T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
-        var error = Assert.Throws<SocialProviderException>(() =>
-            adapter.Read("mine", "profile", new FindMessages("test", from, from.AddDays(2)), new()));
-        Assert.Equal("instagram_inbox_scope_mismatch", error.Code);
-        Assert.Contains("accountId=mine", handler.Path);
-    }
-
-    [Fact]
     public void InboxIncrementalSyncBindsTheAccountAndRejectsAnIncompatibleUnreadFilter()
     {
         var handler = new Handler
@@ -325,321 +260,11 @@ public sealed class SocialTransportTests
         Assert.Equal(0, handler.Calls);
 
         Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile",
-            new Conversations(InstagramInboxStatus.Archived, UpdatedSince: start, Tags: ["lead", "repeat"]),
+            new Conversations(UpdatedSince: start, Tags: ["lead", "repeat"]),
             new("opaque", 25)));
         Assert.Contains("accountId=mine", handler.Path);
         Assert.Contains("updatedSince=1970-01-01T00%3A00%3A00.0000000%2B00%3A00", handler.Path);
-        Assert.Contains("status=archived", handler.Path);
         Assert.Contains("tags=lead%2Crepeat", handler.Path);
-    }
-
-    [Fact]
-    public void CommentAutomationsEnforceAccountAndProfileOwnershipAndPreservePagination()
-    {
-        var owned = Automation("owned", "mine", "profile");
-        var foreignAccount = Automation("foreign-account", "another", "profile");
-        var foreignProfile = Automation("foreign-profile", "mine", "another");
-        var handler = new Handler
-        {
-            Response = new(HttpStatusCode.OK)
-            {
-                Content = new StringContent($$"""
-                    {"data":[{{owned}},{{foreignAccount}},{{foreignProfile}}],
-                    "pagination":{"nextCursor":"more","hasMore":true}
-                    }
-                    """)
-            }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var result = adapter.Read("mine", "profile", new CommentAutomations("shop"), new("before", 25))
-            .RequirePayload<InstagramProviderListAutomationsResponse>();
-        Assert.Equal("owned", Assert.Single(result.Data).Id);
-        Assert.Equal("more", result.Pagination.NextCursor);
-        Assert.Contains("kind=comment", handler.Path);
-        Assert.Contains("profileId=profile", handler.Path);
-        Assert.Contains("q=shop", handler.Path);
-        Assert.Contains("cursor=before", handler.Path);
-    }
-
-    [Theory]
-    [InlineData("mine", "another", "target")]
-    [InlineData("another", "profile", "target")]
-    [InlineData("mine", "profile", "different")]
-    public void CommentAutomationMutationStopsAfterAnUnownedOrMismatchedLookup(string account, string profile, string returnedId)
-    {
-        var handler = new Handler
-        {
-            Response = new(HttpStatusCode.OK) { Content = new StringContent(Automation(returnedId, account, profile)) }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var error = Assert.Throws<SocialProviderException>(() =>
-            adapter.Execute("mine", "profile", new PauseCommentAutomation("target"), "stable"));
-        Assert.Equal("instagram_automation_not_found", error.Code);
-        Assert.True(error.Details?.RefusedBeforeExecution == true);
-        Assert.Equal(1, handler.Calls);
-        Assert.EndsWith("/automations/target", handler.Path);
-    }
-
-    [Theory]
-    [InlineData("target")]
-    [InlineData("different")]
-    public void CommentAutomationRunPagesRequireAnOwnedParentAndMatchingRunIds(string returnedParent)
-    {
-        var handler = new Handler
-        {
-            Respond = request => new(HttpStatusCode.OK)
-            {
-                Content = new StringContent(request.RequestUri!.AbsolutePath.EndsWith("/runs", StringComparison.Ordinal)
-                    ? $$"""
-                        {"data":[{"id":"run","automationId":"{{returnedParent}}","kind":"comment","status":"completed",
-                          "subject":{"type":"commenter","id":"123","name":null,"handle":"customer"},"startedAt":"2026-12-01T00:00:00Z",
-                          "endedAt":null,"exitReason":null,"error":null,"steps":{"done":1,"currentNodeId":null}
-                        }],"pagination":{"nextCursor":null,"hasMore":false}
-                        }
-                        """
-                    : Automation("target", "mine", "profile"))
-            }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var read = new CommentAutomationRuns("target", InstagramAutomationRunStatus.Completed,
-            DateTimeOffset.Parse("2026-12-01T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture), true);
-        if (returnedParent == "target")
-        {
-            var result = adapter.Read("mine", "profile", read, new("more", 25))
-                .RequirePayload<InstagramProviderListAutomationRunsResponse>();
-            Assert.Equal("customer", Assert.Single(result.Data).Subject?.Handle);
-        }
-        else
-        {
-            var error = Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", read, new("more", 25)));
-            Assert.Equal("instagram_automation_run_scope_mismatch", error.Code);
-        }
-        Assert.Equal(2, handler.Calls);
-        Assert.Contains("/automations/target/runs?", handler.Path);
-        Assert.Contains("status=completed", handler.Path);
-        Assert.Contains("since=2026-12-01", handler.Path);
-        Assert.Contains("checks=true", handler.Path);
-        Assert.Contains("cursor=more", handler.Path);
-    }
-
-    [Theory]
-    [InlineData("workflow", "{\"type\":\"inbound_message\",\"accountId\":\"mine\"}", true)]
-    [InlineData("workflow", "{\"accountId\":\"other\"}", false)]
-    [InlineData("sequence", "{\"type\":\"enrollment\",\"accountId\":\"mine\",\"profileId\":\"profile\"}", true)]
-    [InlineData("event", "{\"type\":\"post.published\",\"profileId\":\"profile\",\"accountIds\":[\"mine\"]}", true)]
-    [InlineData("event", "{\"profileId\":\"profile\",\"accountIds\":[\"mine\",\"other\"]}", false)]
-    [InlineData("event", "{\"profileId\":\"other\",\"accountIds\":[\"mine\"]}", false)]
-    [InlineData("ad_rule", "{\"accountId\":\"mine\",\"profileId\":\"profile\"}", false)]
-    public void AutomationReadsRespectKindSpecificSingleAccountOwnership(string kind, string trigger, bool owned)
-    {
-        var payload = Automation("target", "mine", "profile");
-        var prefix = payload[..payload.IndexOf("\"trigger\"", StringComparison.Ordinal)];
-        payload = prefix.Replace("\"kind\":\"comment\"", "\"kind\":\"" + kind + "\"", StringComparison.Ordinal) + "\"trigger\":" + trigger + "}";
-        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        if (owned)
-            Assert.Equal("target", adapter.Read("mine", "profile", new CommentAutomation("target"), new())
-                .RequirePayload<InstagramProviderAutomation>().Id);
-        else
-            Assert.Equal("instagram_automation_not_found", Assert.Throws<SocialProviderException>(() =>
-                adapter.Read("mine", "profile", new CommentAutomation("target"), new())).Code);
-        Assert.Equal(1, handler.Calls);
-    }
-
-    [Theory]
-    [InlineData("mine", true)]
-    [InlineData("other", false)]
-    public void ScheduledAutomationUsesTypedSubjectsForOwnership(string accountId, bool owned)
-    {
-        const string payload = """
-            {"id":"target","kind":"scheduled","name":"Scheduled","status":"active","version":"v1",
-             "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",
-             "lastCheckAt":null,"nextCheckAt":null,"trigger":{"type":"schedule"},
-             "subjects":{"each":"post","profileId":"profile","accountIds":["mine"]}}
-            """;
-        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        if (owned)
-            Assert.Equal("target", adapter.Read(accountId, "profile", new CommentAutomation("target"), new())
-                .RequirePayload<InstagramProviderAutomation>().Id);
-        else
-            Assert.Equal("instagram_automation_not_found", Assert.Throws<SocialProviderException>(() =>
-                adapter.Read(accountId, "profile", new CommentAutomation("target"), new())).Code);
-        Assert.Equal(1, handler.Calls);
-    }
-
-    [Theory]
-    [InlineData("run", "target", "workflow", true)]
-    [InlineData("other", "target", "workflow", false)]
-    [InlineData("run", "other", "workflow", false)]
-    [InlineData("run", "target", "comment", false)]
-    public void WorkflowEventsRequireExactRunAndParentBeforeReadingEvents(string runId, string parentId, string kind, bool matches)
-    {
-        var handler = new Handler
-        {
-            Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(
-                request.RequestUri!.AbsolutePath.EndsWith("/events", StringComparison.Ordinal)
-                ? "{\"data\":[{\"action\":\"node_executed\",\"sourceHandle\":\"yes\",\"durationMs\":12}]}"
-                : request.RequestUri.AbsolutePath.EndsWith("/runs/run", StringComparison.Ordinal)
-                    ? $$"""
-                    {"id":"{{runId}}","automationId":"{{parentId}}","kind":"{{kind}}","status":"completed",
-                    "subject":null,"startedAt":"2026-12-01T00:00:00Z","endedAt":null,"exitReason":null,"error":null,
-                    "steps":{"done":1,"currentNodeId":null},"trace":null}
-                    """
-                    : Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"workflow\"", StringComparison.Ordinal)) }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        if (matches)
-        {
-            var events = adapter.Read("mine", "profile", new AutomationRunEvents("target", "run", 123), new())
-                .RequirePayload<InstagramProviderListAutomationRunEventsResponse>();
-            Assert.Equal("yes", Assert.Single(events.Data).SourceHandle);
-            Assert.Contains("limit=123", handler.Path);
-            Assert.Equal(3, handler.Calls);
-        }
-        else
-        {
-            Assert.Equal("instagram_automation_run_scope_mismatch", Assert.Throws<SocialProviderException>(() =>
-                adapter.Read("mine", "profile", new AutomationRunEvents("target", "run"), new())).Code);
-            Assert.Equal(2, handler.Calls);
-        }
-    }
-
-    [Theory]
-    [InlineData("workflow", "other", false)]
-    [InlineData("comment", "mine", false)]
-    [InlineData("workflow", "mine", true)]
-    public void ManualWorkflowRunsRequireOwnedConversationAndWorkflow(string kind, string account, bool permitted)
-    {
-        var handler = new Handler
-        {
-            Respond = request => new(HttpStatusCode.OK)
-            {
-                Content = new StringContent(request.Method == HttpMethod.Post
-                    ? """{"runId":"run","automationId":"target"}"""
-                    : request.RequestUri!.AbsolutePath.StartsWith("/v2/conversations/", StringComparison.Ordinal)
-                        ? $$"""{"id":"thread","accountId":"{{account}}","platform":"instagram"}"""
-                        : Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"" + kind + "\"", StringComparison.Ordinal))
-            }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var command = new StartAutomationManualRun("target", "thread", Text: "Help");
-        if (permitted)
-        {
-            Assert.Equal("run", adapter.Execute("mine", "profile", command, "intent").ResourceId);
-            Assert.Contains("\"text\":\"Help\"", handler.Body);
-            Assert.Equal("intent", handler.Key);
-        }
-        else
-        {
-            Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", command, "intent"));
-            Assert.Equal(HttpMethod.Get, handler.Method);
-        }
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(169)]
-    public void RewindRejectsOutOfRangeBeforeActivation(int hours)
-    {
-        var handler = new Handler { Response = new(HttpStatusCode.OK) { Content = new StringContent(Automation("target", "mine", "profile")) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", new ActivateCommentAutomation("target", new(true, hours)), "intent"));
-        Assert.Equal(1, handler.Calls);
-        Assert.Equal(HttpMethod.Get, handler.Method);
-    }
-
-    [Fact]
-    public void RewindMustReturnAConfirmedJobAndPreserveExplicitIntent()
-    {
-        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get
-            ? Automation("target", "mine", "profile")
-            : Automation("target", "mine", "profile").TrimEnd().TrimEnd('}') + ",\"rewind\":{\"windowHours\":24,\"jobId\":\"rewind-job\"}}") } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        Assert.Equal("rewind-job", adapter.Execute("mine", "profile", new ActivateCommentAutomation("target", new(true, 24)), "rewind-intent").ResourceId);
-        Assert.Contains("\"windowHours\":24", handler.Body);
-        Assert.Equal("rewind-intent", handler.Key);
-    }
-
-    [Theory]
-    [InlineData("workflow", false)]
-    [InlineData("sequence", true)]
-    public void EnrollmentRemovalRequiresSequenceAndConfirmedContact(string kind, bool permitted)
-    {
-        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get
-            ? Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"" + kind + "\"", StringComparison.Ordinal)
-            : """{"id":"contact","deleted":true}""") } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        if (permitted)
-            Assert.Equal("succeeded", adapter.Execute("mine", "profile", new RemoveAutomationEnrollment("target", "contact"), "intent").State);
-        else
-        {
-            Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", new RemoveAutomationEnrollment("target", "contact"), "intent"));
-            Assert.Equal(1, handler.Calls);
-        }
-    }
-
-    [Theory]
-    [InlineData("target", true)]
-    [InlineData("other", false)]
-    public void TakeoverRequiresProviderConfirmedAutomationIdentity(string returnedId, bool matches)
-    {
-        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get
-            ? Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"sequence\"", StringComparison.Ordinal)
-            : $$"""{"id":"{{returnedId}}","userId":"new-owner"}""") } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        if (matches) Assert.Equal("succeeded", adapter.Execute("mine", "profile", new TakeOverAutomation("target"), "intent").State);
-        else Assert.Equal("instagram_automation_takeover_unconfirmed", Assert.Throws<SocialProviderException>(() => adapter.Execute("mine", "profile", new TakeOverAutomation("target"), "intent")).Code);
-    }
-
-    [Fact]
-    public void SequenceEnrollmentPreservesChannelsAndReturnsConfirmedJob()
-    {
-        var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get
-            ? Automation("target", "mine", "profile").Replace("\"kind\":\"comment\"", "\"kind\":\"sequence\"", StringComparison.Ordinal)
-            : """{"id":"enrollment-job","type":"sequence_enrollment","status":"queued","progress":{"done":0,"total":1},"result":null,"errors":[]}""") } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        Assert.Equal("enrollment-job", adapter.Execute("mine", "profile", new EnrollAutomationContacts("target", ["contact"], ["channel"]), "enrollment-intent").ResourceId);
-        Assert.Contains("\"contactIds\":[\"contact\"]", handler.Body);
-        Assert.Contains("\"channelIds\":[\"channel\"]", handler.Body);
-        Assert.Equal("enrollment-intent", handler.Key);
-    }
-
-    private static string Automation(string id, string accountId, string profileId) => $$"""
-        {"id":"{{id}}","kind":"comment","name":"Shop","status":"active","version":"v1",
-        "createdAt":"2026-12-01T00:00:00Z","updatedAt":"2026-12-02T00:00:00Z",
-        "lastCheckAt":null,"nextCheckAt":null,
-        "trigger":{"type":"comment.keyword","accountId":"{{accountId}}","profileId":"{{profileId}}"}
-        }
-        """;
-
-    [Fact]
-    public void KeywordCommentAutomationUsesOnlyTheBoundPublishedPostAndStartsPaused()
-    {
-        var handler = new Handler
-        {
-            Respond = request => new(request.Method == HttpMethod.Get ? HttpStatusCode.OK : HttpStatusCode.Created)
-            {
-                Content = new StringContent(request.Method == HttpMethod.Get
-                    ? """{"id":"post","platforms":[{"platform":"instagram","accountId":"mine","status":"published","platformPostId":"1234"}]}"""
-                    : Automation("automation", "mine", "profile").Replace("\"active\"", "\"paused\"", StringComparison.Ordinal))
-            }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var result = adapter.Execute("mine", "profile",
-            new CreateKeywordCommentAutomation("post", "Guide", ["guide"], "Here is your guide."), "stable");
-        Assert.Equal(2, handler.Calls);
-        Assert.Equal("stable", handler.Key);
-        Assert.Equal("automation", result.ResourceId);
-        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
-        Assert.Equal("paused", request.RootElement.GetProperty("status").GetString());
-        var trigger = request.RootElement.GetProperty("trigger");
-        Assert.Equal("1234", trigger.GetProperty("platformPostId").GetString());
-        Assert.Equal("mine", trigger.GetProperty("accountId").GetString());
-        Assert.Equal("profile", trigger.GetProperty("profileId").GetString());
-        Assert.Equal("guide", trigger.GetProperty("filter").GetProperty("right").GetProperty("keywords")[0].GetString());
-        Assert.Equal("Here is your guide.", request.RootElement.GetProperty("graph").GetProperty("nodes")[0]
-            .GetProperty("config").GetProperty("text").GetString());
     }
 
     [Fact]
@@ -752,93 +377,6 @@ public sealed class SocialTransportTests
         Assert.Contains("type=live", handler.Path);
         Assert.DoesNotContain("limit=", handler.Path);
         Assert.DoesNotContain("includeExpired=", handler.Path);
-    }
-
-    [Fact]
-    public void PublishingQueuePreviewsUseTheBoundProfileAndRejectAnUnrelatedQueue()
-    {
-        var handler = new Handler
-        {
-            Response = new(HttpStatusCode.OK)
-            {
-                Content = new StringContent("""{"queueId":"queue","timezone":"UTC","slots":["2026-12-15T12:00:00Z"]}""")
-            }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        Assert.Throws<SocialProviderException>(() =>
-            adapter.Read("mine", "profile", new PublishingQueueSlots("queue", 101), new()));
-        Assert.Equal(0, handler.Calls);
-        var preview = adapter.Read("mine", "profile", new PublishingQueueSlots("queue", 30), new())
-            .RequirePayload<InstagramProviderQueueSlotPreview>();
-        Assert.EndsWith("/profiles/profile/queues/queue/slots?count=30", handler.Path);
-        Assert.Equal("2026-12-15T12:00:00Z", Assert.Single(preview.Slots));
-
-        handler.Response = new(HttpStatusCode.OK)
-        {
-            Content = new StringContent("""{"queueId":"other","timezone":"UTC","slot":"2026-12-15T12:00:00Z"}""")
-        };
-        var error = Assert.Throws<SocialProviderException>(() =>
-            adapter.Read("mine", "profile", new NextPublishingQueueSlot("queue"), new()));
-        Assert.Equal("instagram_queue_scope_mismatch", error.Code);
-    }
-
-    [Fact]
-    public void PublishingQueueChangesKeepProfileAndScheduleTypedAndCanClearTheDescription()
-    {
-        var handler = new Handler
-        {
-            Response = new(HttpStatusCode.OK)
-            {
-                Content = new StringContent("""
-                    {"id":"queue","profileId":"profile","name":"Weekdays","description":null,"timezone":"UTC",
-                     "slots":[{"dayOfWeek":1,"time":"12:30"}],"active":true,"isDefault":true,
-                     "createdAt":"2026-12-01T12:00:00Z","updatedAt":"2026-12-14T12:00:00Z"}
-                    """)
-            }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var command = new UpdatePublishingQueueCommand("queue", new(Name: "Weekdays", TimeZone: "UTC",
-            Slots: [new(DayOfWeek.Monday, new TimeOnly(12, 30))], ClearDescription: true, MakeDefault: true));
-        var result = adapter.Execute("mine", "profile", command, "stable-key");
-        Assert.EndsWith("/profiles/profile/queues/queue", handler.Path);
-        Assert.Equal("stable-key", handler.Key);
-        Assert.Equal("queue", result.ResourceId);
-        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
-        Assert.Equal(JsonValueKind.Null, request.RootElement.GetProperty("description").ValueKind);
-        Assert.True(request.RootElement.GetProperty("isDefault").GetBoolean());
-        var slot = request.RootElement.GetProperty("slots")[0];
-        Assert.Equal(1, slot.GetProperty("dayOfWeek").GetInt32());
-        Assert.Equal("12:30", slot.GetProperty("time").GetString());
-    }
-
-    [Fact]
-    public void PublishingQueueDeleteJobsUseStableCommandKeysAndReturnTypedCounts()
-    {
-        const string pending = """
-            {"id":"job-1","type":"queue_delete_all","status":"queued","progress":{"done":0,"total":2},"result":null,"errors":[]}
-            """;
-        const string finished = """
-            {"id":"job-1","type":"queue_delete_all","status":"succeeded","progress":{"done":2,"total":2},
-             "result":{"profileId":"profile","queuesDeleted":2,"postsUnqueued":3},"errors":[]}
-            """;
-        var handler = new Handler
-        {
-            Response = new(HttpStatusCode.Accepted) { Content = new StringContent(pending) }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var write = adapter.Execute("mine", "profile", new DeleteAllPublishingQueues(), "stable-key");
-        Assert.EndsWith("/profiles/profile/queues", handler.Path);
-        Assert.Equal("stable-key", handler.Key);
-        Assert.Equal("job-1", write.ResourceId);
-        Assert.Null(write.Result);
-
-        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(finished) };
-        var read = adapter.Read("mine", "profile", new PublishingQueueJob("job-1"), new()).RequirePayload<InstagramProviderJob>();
-        Assert.Equal(3m, read.Option16?.Result?.PostsUnqueued);
-        handler.Response = new(HttpStatusCode.OK) { Content = new StringContent(finished) };
-        var foreign = Assert.Throws<SocialProviderException>(() =>
-            adapter.Read("mine", "other-profile", new PublishingQueueJob("job-1"), new()));
-        Assert.Equal("instagram_queue_job_not_found", foreign.Code);
     }
 
     [Fact]
@@ -1084,8 +622,8 @@ public sealed class SocialTransportTests
         };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         var from = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
-        var filters = new Posts(InstagramPostStatus.PendingApproval, from, from.AddDays(7), OldestFirst: true,
-            CreatedBy: "member", IncludeHidden: true, Fields: ["id", "status", "createdBy", "queuedFromProfile"],
+        var filters = new Posts(InstagramPostStatus.Published, from, from.AddDays(7), OldestFirst: true,
+            CreatedBy: "member", Fields: ["id", "status", "createdBy"],
             Search: "launch", Tags: ["winter", "sale"], UpdatedSince: from);
         var result = adapter.Read("mine", "profile", filters, new("previous", 25))
             .RequirePayload<InstagramProviderListPostsResponse>();
@@ -1094,13 +632,12 @@ public sealed class SocialTransportTests
         Assert.Contains("profileId=profile", handler.Path);
         Assert.Contains("platform=instagram", handler.Path);
         Assert.Contains("cursor=previous", handler.Path);
-        Assert.Contains("status=pending_approval", handler.Path);
+        Assert.Contains("status=published", handler.Path);
         Assert.Contains("fromDate=2026-12-01", handler.Path);
         Assert.Contains("toDate=2026-12-08", handler.Path);
         Assert.Contains("sort=scheduled-asc", handler.Path);
         Assert.Contains("createdBy=member", handler.Path);
-        Assert.Contains("includeHidden=true", handler.Path);
-        Assert.Contains("fields=id%2Cstatus%2CcreatedBy%2CqueuedFromProfile", handler.Path);
+        Assert.Contains("fields=id%2Cstatus%2CcreatedBy", handler.Path);
         Assert.Contains("search=launch", handler.Path);
         Assert.Contains("tags=winter%2Csale", handler.Path);
         Assert.Contains("updatedSince=2026-12-01T00%3A00%3A00.0000000%2B00%3A00", handler.Path);
@@ -1153,48 +690,6 @@ public sealed class SocialTransportTests
         Assert.Equal("instagram_thread_control_invalid", Assert.Throws<SocialProviderException>(() =>
             adapter.Execute("mine", "profile", pass with { TargetAppId = null }, "invalid")).Code);
         Assert.Equal(HttpMethod.Get, handler.Method);
-    }
-
-    [Fact]
-    public void EditingAPostChecksOwnershipAndStatusAndOnlyUpdatesRequestedFields()
-    {
-        const string draft = """
-            {"id":"editable","status":"draft","title":null,"content":"Updated caption","contentNotRetained":false,
-             "profileId":"profile","createdBy":"test","queueId":null,"fromQueue":false,"queuedFromProfile":null,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"original-command",
-             "scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],
-             "mediaItems":[],"platforms":[{"id":"destination","accountId":"mine","profileId":"profile","status":"pending",
-             "scheduledFor":null,"publishedAt":null,"platformPostId":null,"platformPostUrl":null,"customContent":null,
-             "customMedia":[],"error":null,"publishAttempts":0,"publishRetries":0,"removedFromPlatformAt":null,"platformError":null,"deferral":null,
-             "platform":"instagram"}],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}
-            """;
-        var handler = new Handler
-        {
-            Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(draft) }
-        };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
-        var edit = new UpdatePost("editable", Changes: new(Text: "Updated caption", Tags: []));
-        Assert.Equal("instagram_post_not_found", Assert.Throws<SocialProviderException>(
-            () => adapter.Execute("other", "profile", edit, "foreign")).Code);
-        Assert.Equal(1, handler.Calls);
-        Assert.Equal("editable", adapter.Execute("mine", "profile", edit, "edit-key").ResourceId);
-        Assert.Equal(HttpMethod.Patch, handler.Method);
-        Assert.Equal("edit-key", handler.Key);
-        using var request = JsonDocument.Parse(Assert.IsType<string>(handler.Body));
-        Assert.Equal("Updated caption", request.RootElement.GetProperty("content").GetString());
-        Assert.Equal(0, request.RootElement.GetProperty("tags").GetArrayLength());
-        Assert.Equal(2, request.RootElement.EnumerateObject().Count());
-        handler.Respond = _ => new(HttpStatusCode.OK)
-        {
-            Content = new StringContent(draft.Replace("\"status\":\"draft\"", "\"status\":\"published\"", StringComparison.Ordinal))
-        };
-        Assert.Equal("instagram_post_not_editable", Assert.Throws<SocialProviderException>(
-            () => adapter.Execute("mine", "profile", edit, "published")).Code);
-        Assert.Equal(HttpMethod.Get, handler.Method);
-        Assert.Equal("editable", adapter.Execute("mine", "profile", new UpdatePost("editable",
-            Changes: new(ExternalReference: "customer-correlation")), "correlate-published").ResourceId);
-        Assert.Equal(HttpMethod.Patch, handler.Method);
-        using var correlation = JsonDocument.Parse(handler.Body!);
-        Assert.Equal("customer-correlation", correlation.RootElement.GetProperty("externalId").GetString());
     }
 
     [Fact]
@@ -1543,12 +1038,11 @@ public sealed class SocialTransportTests
         };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
         Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile",
-            new Conversations(InstagramInboxStatus.Active, OnlyUnread: true, Tags: ["lead", "repeat"],
+            new Conversations(OnlyUnread: true, Tags: ["lead", "repeat"],
                 OldestFirst: true, IncludeTotal: true, IncludeUnreadCount: true), new("opaque", 25)));
         Assert.Contains("profileId=profile", handler.Path);
         Assert.Contains("accountId=mine", handler.Path);
         Assert.Contains("platform=instagram", handler.Path);
-        Assert.Contains("status=active", handler.Path);
         Assert.Contains("tags=lead%2Crepeat", handler.Path);
         Assert.Contains("unread=true", handler.Path);
         Assert.Contains("sort=last-message-asc", handler.Path);

@@ -9,7 +9,6 @@ const listInbox = vi.hoisted(() => vi.fn().mockResolvedValue({
   total: { count: 10000, atLeast: true }
 }));
 const send = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
-const remove = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const change = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const react = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const refresh = vi.hoisted(() => vi.fn().mockResolvedValue({ url: "https://example.test/attachment" }));
@@ -19,9 +18,6 @@ const details = vi.hoisted(() => vi.fn().mockResolvedValue({
 }));
 const typing = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded", typingSent: false }));
 const control = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded", owner: "other", ownerAppId: "1217981644879628" }));
-const search = vi.hoisted(() => vi.fn().mockResolvedValue({ items: [
-  { conversationId: "thread", username: "found-visitor", text: "Last message", archived: false }
-] }));
 const mentions = vi.hoisted(() => ({
   list: vi.fn().mockResolvedValue({
     items: [{ id: "mention", type: "caption", mediaId: "native-media", content: "Mention in a caption", author: "visitor" }], nextCursor: "mention-next"
@@ -45,15 +41,13 @@ vi.mock("@/api/instagramInbox", () => ({
     { id: "message", direction: "incoming", text: "Hello", attachments: [{ name: "photo" }] }
   ] }),
   sendInstagramMessage: send,
-  removeInstagramInboxCopy: remove,
   changeInstagramConversation: change,
   reactToInstagramMessage: react,
   refreshInstagramAttachment: refresh,
   readInstagramInboxContact: contact,
   readInstagramConversationDetails: details,
   showInstagramTyping: typing,
-  changeInstagramThreadControl: control,
-  searchInstagramInbox: search
+  changeInstagramThreadControl: control
 }));
 
 afterEach(cleanup);
@@ -118,7 +112,7 @@ it("filters conversations and distinguishes a lower-bound total", async () => {
   fireEvent.change(screen.getByLabelText("Contact tags (comma-separated)"), { target: { value: "lead, repeat" } });
   fireEvent.click(screen.getByRole("button", { name: "Filter conversations" }));
   fireEvent.click(screen.getByLabelText("Oldest message first"));
-  await waitFor(() => expect(listInbox).toHaveBeenLastCalledWith(undefined, false, false, "lead, repeat", true));
+  await waitFor(() => expect(listInbox).toHaveBeenLastCalledWith(undefined, false, "lead, repeat", true));
 });
 
 it("refreshes media on demand and applies a reaction to the selected message", async () => {
@@ -139,27 +133,20 @@ it("refreshes media on demand and applies a reaction to the selected message", a
   });
 });
 
-it("marks a viewed conversation read and archives it through explicit customer actions", async () => {
+it("marks a viewed conversation read through the explicit customer action", async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter><InstagramInboxPage /></MemoryRouter>
     </QueryClientProvider>
   );
-  fireEvent.click(await screen.findByText("Search Instagram inbox"));
-  fireEvent.change(screen.getByLabelText("Search terms"), { target: { value: "found" } });
-  fireEvent.click(screen.getByRole("button", { name: "Search" }));
-  fireEvent.click(await screen.findByRole("button", { name: "@found-visitor" }));
-  expect(search).toHaveBeenCalledWith({ query: "found" });
+  fireEvent.click(await screen.findByRole("button", { name: "@visitor" }));
   expect(change).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Mark as read" }));
   expect(await screen.findByText("Conversation marked as read.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Archive conversation" }));
-  expect(await screen.findByText("Conversation archived.")).toBeInTheDocument();
-  expect(change).toHaveBeenNthCalledWith(1, "thread", 0, expect.any(String));
-  expect(change).toHaveBeenNthCalledWith(2, "thread", 1, expect.any(String));
+  expect(change).toHaveBeenCalledWith("thread", 0, expect.any(String));
 });
 
-it("sends a composed message and requires explicit confirmation before removing the provider copy", async () => {
+it("sends a composed message", async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter><InstagramInboxPage /></MemoryRouter>
@@ -178,11 +165,4 @@ it("sends a composed message and requires explicit confirmation before removing 
     text: "Reply", requestId: expect.any(String),
     options: { interactive: { quickReplies: [{ title: "More", payload: "more" }] } }
   });
-
-  fireEvent.click(screen.getByText("Remove provider inbox copy"));
-  fireEvent.click(screen.getByRole("button", { name: "Remove stored copy" }));
-  expect(remove).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Confirm removal" }));
-  expect(await screen.findByText("The stored inbox copy was removed.")).toBeInTheDocument();
-  expect(remove).toHaveBeenCalledWith("thread", expect.any(String));
 });

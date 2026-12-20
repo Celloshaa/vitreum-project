@@ -51,7 +51,7 @@ public sealed record InstagramMedia(
 public sealed record InstagramMediaDetails(string? Filename = null, long? Size = null, int? Width = null,
     int? Height = null, string? Title = null, string? AltText = null, decimal? Duration = null, string? Thumbnail = null);
 public sealed record InstagramPost(
-    string? Text, InstagramPostKind Kind, IReadOnlyList<InstagramMedia> Media, DateTimeOffset? ScheduledFor = null,
+    string? Text, InstagramPostKind Kind, IReadOnlyList<InstagramMedia> Media,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramPublishingOptions? Options = null);
 
 public enum InstagramPublishingVisibility { Public, Private, Unlisted }
@@ -74,28 +74,12 @@ public sealed record InstagramPublishingOptions(
     bool? CommentsEnabled = null,
     string? LocationId = null,
     string? Title = null,
-    bool? IsDraft = null,
-    bool? RequiresApproval = null,
-    string? TimeZone = null,
     IReadOnlyList<string>? Tags = null,
     IReadOnlyList<string>? Hashtags = null,
     IReadOnlyList<string>? Mentions = null,
-    bool UsePublishingQueue = false,
-    string? PublishingQueueId = null,
-    InstagramPostRecycling? Recycling = null,
     InstagramCaptionPoll? Poll = null,
     string? ExternalReference = null,
     InstagramPublishingVisibility? Visibility = null);
-
-public enum InstagramRecyclingInterval { Week, Month }
-public sealed record InstagramPostRecycling(bool? Enabled = null, long? Gap = null, InstagramRecyclingInterval? Interval = null,
-    DateTimeOffset? StartDate = null, long? MaximumCopies = null, DateTimeOffset? EndDate = null,
-    IReadOnlyList<string>? CaptionVariations = null, bool ClearMaximumCopies = false, bool ClearEndDate = false);
-public sealed record InstagramQueueSlot(DayOfWeek Day, TimeOnly Time);
-public sealed record InstagramQueueSettings(string Name, string TimeZone, IReadOnlyList<InstagramQueueSlot> Slots,
-    string? Description = null, bool? Active = null);
-public sealed record InstagramQueueChanges(string? Name = null, string? TimeZone = null, IReadOnlyList<InstagramQueueSlot>? Slots = null,
-    string? Description = null, bool ClearDescription = false, bool? Active = null, bool MakeDefault = false);
 
 public enum InstagramTrialGraduation { Manual, Performance }
 public sealed record InstagramUserTag(string Username, decimal? X = null, decimal? Y = null, int? MediaIndex = null);
@@ -128,8 +112,7 @@ public sealed record InstagramPersistentMenu(string Locale, IReadOnlyList<Instag
 public sealed record InstagramIceBreaker(string Question, string Payload);
 public sealed record InstagramResource(string Id, string? Status, string? Text, string? Url);
 public sealed record InstagramMediaTransfer(string Url, string? UploadUrl = null, DateTimeOffset? UploadExpiresAt = null, string? Status = null);
-public sealed record InstagramInboxCommandReceipt(bool? TypingSent = null, string? ThreadOwner = null, string? ThreadOwnerAppId = null,
-    long? DeletedMessages = null);
+public sealed record InstagramInboxCommandReceipt(bool? TypingSent = null, string? ThreadOwner = null, string? ThreadOwnerAppId = null);
 public sealed record InstagramWriteResult(string? ResourceId, string State,
     [property: JsonIgnore] InstagramProviderResult? Result = null,
     string? RequestId = null, InstagramMediaTransfer? Media = null, InstagramInboxCommandReceipt? Inbox = null);

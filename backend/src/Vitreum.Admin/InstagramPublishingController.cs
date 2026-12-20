@@ -22,12 +22,9 @@ public sealed record InstagramMediaUploadTicket(string Id, string UploadUrl, str
 public sealed record InstagramMediaUploadCompleteRequest(Guid RequestId, string? UploadId);
 public sealed record InstagramMediaUploadResult(string Id, string Url, string Status);
 public sealed record InstagramPublishRequest(Guid RequestId, InstagramPost Post);
-public sealed record InstagramPostChangeRequest(Guid RequestId, InstagramPostChanges? Changes);
 public sealed record InstagramPublishReceipt(string State);
-public sealed record InstagramPostRecyclingRequest(Guid RequestId, InstagramPostRecycling? Settings, bool Stop = false);
-public enum InstagramPostAction { Retry, HideFromHistory, DeleteUnpublished, EnableComments, DisableComments }
+public enum InstagramPostAction { Retry, EnableComments, DisableComments }
 public sealed record InstagramPostActionRequest(Guid RequestId, InstagramPostAction? Action);
-public sealed record InstagramPostReviewDecision(Guid RequestId, bool? Approve, string? Comment);
 public sealed record InstagramPostUsage(DateOnly Date, long Limit, long Used, long Remaining, DateTimeOffset ResetsAt);
 public sealed record InstagramCaptionPollChoice(string Text, decimal VoteShare);
 public sealed record InstagramCaptionPollResults(long TotalVotes, string? ExpiresAt, IReadOnlyList<InstagramCaptionPollChoice> Choices);
@@ -522,64 +519,6 @@ public sealed class InstagramPublishingController(
         }
     }
 
-    [HttpPost("{postId}/review")]
-    [Consumes("application/json")]
-    public async Task<ActionResult<InstagramPublishReceipt>> Review(string postId,
-        [FromBody] InstagramPostReviewDecision decision, CancellationToken cancellationToken)
-    {
-        Response.Headers.CacheControl = "no-store";
-        var principal = await sessions.ResolveAsync(Request, cancellationToken);
-        if (principal is null)
-            return Unauthorized();
-        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
-            return StatusCode(403);
-        if (decision.RequestId == Guid.Empty || decision.Approve is not { } approve || decision.Comment?.Length > 2000 ||
-            !ValidPostId(postId))
-            return BadRequest();
-        return await WritePostCommand(principal.Value.TenantId, $"admin.customer.post-review:{decision.RequestId:N}",
-            new ReviewPost(postId, approve, decision.Comment), cancellationToken);
-    }
-
-    [HttpPost("{postId}/recycling")]
-    [Consumes("application/json")]
-    public async Task<ActionResult<InstagramPublishReceipt>> ChangeRecycling(string postId,
-        [FromBody] InstagramPostRecyclingRequest request, CancellationToken cancellationToken)
-    {
-        Response.Headers.CacheControl = "no-store";
-        var principal = await sessions.ResolveAsync(Request, cancellationToken);
-        if (principal is null)
-            return Unauthorized();
-        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
-            return StatusCode(403);
-        if (request.RequestId == Guid.Empty || request.Stop == (request.Settings is not null) ||
-            !ValidPostId(postId))
-            return BadRequest();
-        if (request.Settings?.CaptionVariations?.Any(caption => string.IsNullOrWhiteSpace(caption) || caption.Length > 2200) == true)
-            return BadRequest();
-        InstagramCommand command = request.Settings is { } settings
-            ? new SetPostRecycling(postId, settings)
-            : new StopPostRecycling(postId);
-        return await WritePostCommand(principal.Value.TenantId, $"admin.customer.post-recycling:{request.RequestId:N}",
-            command, cancellationToken);
-    }
-
-    [HttpPatch("{postId}")]
-    [Consumes("application/json")]
-    public async Task<ActionResult<InstagramPublishReceipt>> EditUnpublishedPost(string postId,
-        [FromBody] InstagramPostChangeRequest request, CancellationToken cancellationToken)
-    {
-        Response.Headers.CacheControl = "no-store";
-        var principal = await sessions.ResolveAsync(Request, cancellationToken);
-        if (principal is null)
-            return Unauthorized();
-        if (Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site")
-            return StatusCode(403);
-        if (request.RequestId == Guid.Empty || !ValidPostId(postId) || request.Changes is null)
-            return BadRequest();
-        return await WritePostCommand(principal.Value.TenantId, $"admin.customer.post-edit:{request.RequestId:N}",
-            new UpdatePost(postId, Changes: request.Changes), cancellationToken);
-    }
-
     [HttpPost("{postId}/actions")]
     [Consumes("application/json")]
     public async Task<ActionResult<InstagramPublishReceipt>> ChangePost(string postId,
@@ -597,8 +536,6 @@ public sealed class InstagramPublishingController(
         InstagramCommand? command = request.Action switch
         {
             InstagramPostAction.Retry => new RetryPost(postId),
-            InstagramPostAction.HideFromHistory => new HidePostFromPublishingHistory(postId),
-            InstagramPostAction.DeleteUnpublished => new DeletePost(postId),
             InstagramPostAction.EnableComments => new SetPostCommentSettings(postId, true),
             InstagramPostAction.DisableComments => new SetPostCommentSettings(postId, false),
             _ => null
@@ -624,17 +561,13 @@ public sealed class InstagramPublishingController(
         {
             return NotFound();
         }
-        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required" or "invalid_resource_state" or "duplicate_content" or "instagram_post_not_editable")
+        catch (SocialProviderException error) when (error.Code is "command_intent_conflict" or "instagram_connection_required" or "invalid_resource_state" or "duplicate_content")
         {
             return Conflict();
         }
         catch (SocialProviderException error) when (error.Code == "rate_limited")
         {
             return StatusCode(429);
-        }
-        catch (SocialProviderException error) when (error.Code is "instagram_invalid_recycling" or "instagram_post_invalid_changes")
-        {
-            return BadRequest();
         }
         catch (SocialProviderException)
         {

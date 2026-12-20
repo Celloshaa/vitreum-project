@@ -28,7 +28,7 @@ public sealed class InstagramCapabilityMappingTests
         InstagramRead[] reads =
         [
             new BusinessPartners(), new Businesses(), new PageUsers("123", "456"), new ConnectionAdAccounts(),
-            new AccountConnection(), new AccountConnections(), new ConnectionInvitations(), new ConnectionInvitation("invite"), new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(), new PublishingQueueJob("job"),
+            new AccountConnection(), new AccountConnections(), new ConnectionInvitations(), new ConnectionInvitation("invite"), new AccountCapabilities(), new AccountHealth(), new AccountPosts(), new AccountStories(),
             new BoundAccountHealth(), new CheckAccountHealth(),
             new AccountRelationship("person"), new AccountMention("mention", InstagramMentionKind.Comment), new AccountMentions(),
             new AccountProfileLookup("user"), new MessagingProfile(), new WebhookSubscription(),
@@ -37,11 +37,9 @@ public sealed class InstagramCapabilityMappingTests
             new PublishingLimits(), new DailyUsage(),
             new AccountSounds(), new AccountSound("sound"), new CollaborationInvites(), new PostCollaborators("post"),
             new HashtagPosts("tag"), new Post("post"), new PostPoll("post"), new Posts(), new ExternalPosts(), new ExternalPostsSyncStatus("job"),
-            new PublishingQueues(), new PublishingQueueDetails("queue"), new PublishingQueueSlots("queue"), new NextPublishingQueueSlot("queue"),
-            new Conversations(), new FindConversations("person"), new Conversation("thread"), new Messages("thread"),
-            new FindMessages("text", DateTimeOffset.UnixEpoch), new Attachment("thread", "message", 0),
-            new CommentedPosts(), new Comments("post"), new Mentions(), new MentionsSyncStatus("job"), new CommentAutomations(), new CommentAutomation("automation"), new MetricCatalog(),
-            new CommentAutomationRuns("automation"), new AutomationRun("automation", "run"), new AutomationJob("job"), new AutomationRunEvents("automation", "run"),
+            new Conversations(), new Conversation("thread"), new Messages("thread"),
+            new Attachment("thread", "message", 0),
+            new CommentedPosts(), new Comments("post"), new Mentions(), new MentionsSyncStatus("job"), new MetricCatalog(),
             new AccountMetrics(), new PostMetrics(), new Insights(), new InboxMetrics(),
             new PostWindow("window"), new PostWindows(), new Job("job")
         ];
@@ -52,25 +50,17 @@ public sealed class InstagramCapabilityMappingTests
             new UpdateMessagingProfileSettings(ClearMenu: true), new CreateMediaUploadLink(), new SetPostCommentSettings("post", true),
             new BeginUpload("photo.jpg", "image/jpeg"),
             new CompleteUpload("upload"), new PrepareMedia("https://media.example/photo.jpg"),
-            new CreatePost(post), new UpdatePost("post", post), new ReviewPost("post", true),
-            new HidePostFromPublishingHistory("post"), new SetPostRecycling("post", new(Enabled: true)), new StopPostRecycling("post"),
-            new CreatePublishingQueueCommand(new("Weekdays", "Europe/Paris", [new(DayOfWeek.Monday, new(9, 0))])),
-            new UpdatePublishingQueueCommand("queue", new(MakeDefault: true)), new DeletePublishingQueueCommand("queue"), new DeleteAllPublishingQueues(),
-            new RescheduleQueuedPosts("queue"),
-            new RespondToCollaborationInvite("media", true), new DeletePost("post"), new RetryPost("post"),
-            new DeletePlatformPost("post"), new SyncExternalPosts(), new SetConversationStatus("thread", "archived"), new DeleteInboxCopy("thread"),
+            new CreatePost(post),
+            new RespondToCollaborationInvite("media", true), new RetryPost("post"),
+            new DeletePlatformPost("post"), new SyncExternalPosts(),
             new MarkRead("thread"), new Typing("thread"), new ThreadControl("thread", InstagramThreadControlAction.Take),
             new SendMessage("thread", "Hello"), new ReplyToMessageRequest("person", "Hello"),
-            new EditMessage("thread", "message", "Edited"), new DeleteMessage("thread", "message"),
             new React("thread", "message", "❤️"), new RemoveReaction("thread", "message"),
             new Comment("post", "Comment"), new ReplyComment("account:post:comment", "Reply"),
             new PrivateReply("account:post:comment", "Reply"), new ModerateComment("account:post:comment", Hidden: true),
             new DeleteComment("account:post:comment"), new LikePost("post"), new UnlikePost("post"),
             new SyncMentions(), new ReplyMediaMention("media", "Reply"), new ReplyMention("mention", "Reply"), new CreatePostWindow(),
-            new DeletePostWindow("window"), new ActivateCommentAutomation("automation"), new StartAutomationManualRun("automation", "conversation"),
-            new EnrollAutomationContacts("automation", ["contact"]), new RemoveAutomationEnrollment("automation", "contact"), new TakeOverAutomation("automation"), new PauseCommentAutomation("automation"),
-            new DeleteCommentAutomation("automation"), new DuplicateCommentAutomation("automation"),
-            new CreateKeywordCommentAutomation("post", "Guide", ["guide"], "Here is your guide."),
+            new DeletePostWindow("window"),
             new MetricReport("ad", new(2026, 1, 1), new(2026, 1, 2), "instagram")
         ];
 
@@ -97,7 +87,6 @@ public sealed class InstagramCapabilityMappingTests
         yield return [new BeginUpload("a.jpg","image/jpeg"), "/media/uploads", "filename"];
         yield return [new PrepareMedia("https://example.test/a"), "/media/preparations", "target"];
         yield return [new CreatePost(new("hello", InstagramPostKind.Feed, [])), "/posts", "platforms"];
-        yield return [new UpdatePost("p",new("edit",InstagramPostKind.Feed,[])), "/posts/p", "content"];
         yield return [new SendMessage("c","hi"), "/messages", "message"];
         yield return [new React("c","m","❤️"), "/conversations/c/messages/m/reactions", "emoji"];
         yield return [new ThreadControl("c", InstagramThreadControlAction.Take), "/conversations/c/thread-control", "action"];
@@ -105,7 +94,6 @@ public sealed class InstagramCapabilityMappingTests
         yield return [new ModerateComment("c", Hidden:true), "/comments/c", "hidden"];
         yield return [new ReplyMention("m","hello"), "/mentions/m/replies", "text"];
         yield return [new SyncExternalPosts(), "/accounts/a/external-posts/syncs", "postId"];
-        yield return [new DuplicateCommentAutomation("automation", "Paused copy"), "/automations/automation/duplicate", "name"];
         yield return [new MetricReport("ad",new(2026,1,1),new(2026,1,2),"instagram"), "/metrics/jobs", "source"];
     }
     [Fact]
@@ -124,7 +112,7 @@ public sealed class InstagramCapabilityMappingTests
     [Fact]
     public void BodylessOperationsAndEscapedIdsStayBodyless()
     {
-        foreach (var command in new InstagramCommand[] { new MarkRead("c/x"), new Typing("c/x"), new CompleteUpload("c/x"), new DeletePost("c/x"), new RemoveReaction("c/x","m") })
+        foreach (var command in new InstagramCommand[] { new MarkRead("c/x"), new Typing("c/x"), new CompleteUpload("c/x"), new RemoveReaction("c/x","m") })
         {
             var mapped = ZernioOperatingPort.Map("a","p",command);
             Assert.Contains("c%2Fx",mapped.Path); Assert.Null(mapped.Body);
@@ -182,29 +170,6 @@ public sealed class InstagramCapabilityMappingTests
     }
 
     [Fact]
-    public void RecyclingMapsIntervalCaptionsAndExplicitNullLimits()
-    {
-        var settings = new InstagramPostRecycling(Enabled: true, Gap: 2, Interval: InstagramRecyclingInterval.Week,
-            CaptionVariations: ["First", "Second"], ClearMaximumCopies: true, ClearEndDate: true);
-        var write = ZernioOperatingPort.Map("account", "profile", new SetPostRecycling("post", settings));
-        var stop = ZernioOperatingPort.Map("account", "profile", new StopPostRecycling("post"));
-        var body = JsonSerializer.SerializeToElement(write.Body, ZernioV2Client.JsonOptions);
-        Assert.Equal(HttpMethod.Patch, write.Method);
-        Assert.Equal("updatePostRecycling", write.Operation);
-        Assert.Equal("/posts/post/recycling", write.Path);
-        Assert.True(body.GetProperty("enabled").GetBoolean());
-        Assert.Equal(2, body.GetProperty("gap").GetInt64());
-        Assert.Equal("week", body.GetProperty("gapFreq").GetString());
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("expireCount").ValueKind);
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("expireDate").ValueKind);
-        Assert.Equal("Second", body.GetProperty("contentVariations")[1].GetString());
-        Assert.Equal(HttpMethod.Delete, stop.Method);
-        Assert.Equal("deletePostRecycling", stop.Operation);
-        Assert.Equal(write.Path, stop.Path);
-        Assert.Null(stop.Body);
-    }
-
-    [Fact]
     public void RetryAndPostCommentSettingsUseOnlyTheBoundInstagramAccount()
     {
         var retry = ZernioOperatingPort.Map("bound-account", "profile", new RetryPost("post"));
@@ -233,12 +198,12 @@ public sealed class InstagramCapabilityMappingTests
                 CoverFrameMilliseconds: 2400, AudioName: "Original track", Collaborators: ["collaborator"],
                 IsPaidPartnership: true, BrandedContentSponsors: ["sponsor"],
                 UserTags: [new("featured")], ProductTags: [new("123", 0.1m, 0.5m)],
-                IsAiGenerated: true, CommentsEnabled: false, IsDraft: true));
+                IsAiGenerated: true, CommentsEnabled: false));
 
         var mapped = ZernioOperatingPort.Map("bound-account", "bound-profile", new CreatePost(post));
         var body = JsonSerializer.SerializeToElement(mapped.Body, ZernioV2Client.JsonOptions);
-        Assert.False(body.GetProperty("publishNow").GetBoolean());
-        Assert.True(body.GetProperty("isDraft").GetBoolean());
+        Assert.True(body.GetProperty("publishNow").GetBoolean());
+        Assert.False(body.TryGetProperty("isDraft", out _));
         var destination = body.GetProperty("platforms")[0];
         Assert.Equal("bound-account", destination.GetProperty("accountId").GetString());
         var options = destination.GetProperty("platformOptions");
@@ -319,21 +284,5 @@ public sealed class InstagramCapabilityMappingTests
         Assert.True(mappedMenu.GetProperty("menu")[0].GetProperty("buttons")[0].GetProperty("messengerExtensions").GetBoolean());
         Assert.Equal("hide", mappedMenu.GetProperty("menu")[0].GetProperty("buttons")[0].GetProperty("webviewShareButton").GetString());
         Assert.Equal("compact", mappedMenu.GetProperty("menu")[0].GetProperty("buttons")[0].GetProperty("webviewHeightRatio").GetString());
-    }
-
-    [Fact]
-    public void QueuedPostUsesBoundProfileAndConvertsRecurringLimits()
-    {
-        var post = new InstagramPost("caption", InstagramPostKind.Feed,
-            [new("https://media.example/photo.jpg", "image/jpeg")],
-            Options: new(PublishingQueueId: "queue", Recycling: new(Enabled: true, Gap: 2,
-                Interval: InstagramRecyclingInterval.Week, ClearMaximumCopies: true)));
-        var mapped = ZernioOperatingPort.Map("bound-account", "bound-profile", new CreatePost(post));
-        var body = JsonSerializer.SerializeToElement(mapped.Body, ZernioV2Client.JsonOptions);
-        Assert.False(body.GetProperty("publishNow").GetBoolean());
-        Assert.Equal("bound-profile", body.GetProperty("queuedFromProfile").GetString());
-        Assert.Equal("queue", body.GetProperty("queueId").GetString());
-        Assert.Equal("week", body.GetProperty("recycling").GetProperty("gapFreq").GetString());
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("recycling").GetProperty("expireCount").ValueKind);
     }
 }

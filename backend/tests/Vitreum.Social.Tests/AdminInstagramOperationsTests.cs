@@ -534,60 +534,8 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.Equal(new PostCollaborators("123"), probe.Read);
     }
 
-    [Fact]
-    public async Task PublishingReviewRequiresAnExplicitDecisionAndUsesTheBoundCommandIdentity()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var identity = GetRequiredService<VitreumIdentityService>();
-        var principal = await identity.CreateUserAsync(ct);
-        var session = await identity.StartSessionAsync(principal.UserId, ct);
-        var tenant = GetRequiredService<ICurrentTenant>();
-        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
-        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-        };
-        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
-        var decision = new InstagramPostReviewDecision(Guid.NewGuid(), null, "Confirm timing");
-        Assert.IsType<BadRequestResult>((await controller.Review("post_123", decision, ct)).Result);
-        Assert.Null(probe.Command);
-        Assert.Equal("confirmed", (await controller.Review("post_123", decision with { Approve = false }, ct)).Value?.State);
-        Assert.Equal(new ReviewPost("post_123", false, "Confirm timing"), probe.Command);
-        Assert.Equal($"admin.customer.post-review:{decision.RequestId:N}", probe.CommandIdentity);
-    }
-
-    [Fact]
-    public async Task PublishingRecyclingUsesBoundCommandsAndRequiresAnExplicitAction()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var identity = GetRequiredService<VitreumIdentityService>();
-        var principal = await identity.CreateUserAsync(ct);
-        var session = await identity.StartSessionAsync(principal.UserId, ct);
-        var tenant = GetRequiredService<ICurrentTenant>();
-        var probe = new OperatingPlaneProbe(tenant, principal.TenantId, ct);
-        var controller = new InstagramPublishingController(GetRequiredService<VitreumRequestSession>(), new(tenant, probe))
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-        };
-        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
-        var settings = new InstagramPostRecycling(Enabled: true, Gap: 2, Interval: InstagramRecyclingInterval.Week, ClearEndDate: true);
-        var request = new InstagramPostRecyclingRequest(Guid.NewGuid(), settings);
-        Assert.IsType<BadRequestResult>((await controller.ChangeRecycling("post_123", request with { Stop = true }, ct)).Result);
-        Assert.Null(probe.Command);
-        Assert.Equal("confirmed", (await controller.ChangeRecycling("post_123", request, ct)).Value?.State);
-        Assert.Equal(new SetPostRecycling("post_123", settings), probe.Command);
-        Assert.Equal($"admin.customer.post-recycling:{request.RequestId:N}", probe.CommandIdentity);
-
-        var stop = new InstagramPostRecyclingRequest(Guid.NewGuid(), null, Stop: true);
-        Assert.Equal("confirmed", (await controller.ChangeRecycling("post_123", stop, ct)).Value?.State);
-        Assert.Equal(new StopPostRecycling("post_123"), probe.Command);
-        Assert.Equal($"admin.customer.post-recycling:{stop.RequestId:N}", probe.CommandIdentity);
-    }
-
     [Theory]
     [InlineData(InstagramPostAction.Retry, typeof(RetryPost))]
-    [InlineData(InstagramPostAction.HideFromHistory, typeof(HidePostFromPublishingHistory))]
-    [InlineData(InstagramPostAction.DeleteUnpublished, typeof(DeletePost))]
     [InlineData(InstagramPostAction.EnableComments, typeof(SetPostCommentSettings))]
     [InlineData(InstagramPostAction.DisableComments, typeof(SetPostCommentSettings))]
     public async Task PublishingPostActionsUseTheBoundOperatingPlane(InstagramPostAction action, Type commandType)
@@ -627,27 +575,18 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
         var commandId = Guid.NewGuid();
-        var removal = new InstagramInboxRemoval(commandId, false);
-        Assert.IsType<UnauthorizedResult>((await controller.RemoveProviderCopy("thread_42", removal, ct)).Result);
-        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
-        Assert.IsType<BadRequestResult>((await controller.RemoveProviderCopy("thread_42", removal, ct)).Result);
-        Assert.Null(probe.Command);
-
         var options = new InstagramMessageOptions(Interactive: new(QuickReplies: [new("More", "more")]));
-        var send = await controller.Send("thread_42", new(commandId, "Hello", null, null, options), ct);
-        Assert.Equal("confirmed", send.Value?.State);
+        var sendRequest = new InstagramInboxSend(commandId, "Hello", null, null, options);
+        Assert.IsType<UnauthorizedResult>((await controller.Send("thread_42", sendRequest, ct)).Result);
+        controller.Request.Headers.Cookie = $"vitreum_session={session:N}";
+        var read = new InstagramInboxConversationChange(commandId, InstagramInboxConversationAction.MarkRead);
+        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
+        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.ChangeConversation("thread_42", read, ct)).Result).StatusCode);
+        Assert.Null(probe.Command);
+        controller.Request.Headers.Remove("Sec-Fetch-Site");
+        Assert.Equal("confirmed", (await controller.Send("thread_42", sendRequest, ct)).Value?.State);
         Assert.Equal(new SendMessage("thread_42", "Hello", Options: options), probe.Command);
         Assert.Equal($"admin.customer.inbox.send:{commandId:N}", probe.CommandIdentity);
-
-        var archive = new InstagramInboxConversationChange(commandId, InstagramInboxConversationAction.Archive);
-        controller.Request.Headers["Sec-Fetch-Site"] = "cross-site";
-        Assert.Equal(403, Assert.IsType<StatusCodeResult>((await controller.ChangeConversation("thread_42", archive, ct)).Result).StatusCode);
-        Assert.IsType<SendMessage>(probe.Command);
-        controller.Request.Headers.Remove("Sec-Fetch-Site");
-        Assert.Equal("confirmed", (await controller.ChangeConversation("thread_42", archive, ct)).Value?.State);
-        Assert.Equal(new SetConversationStatus("thread_42", "archived"), probe.Command);
-        Assert.Equal($"admin.customer.inbox.change:{commandId:N}", probe.CommandIdentity);
-        var read = new InstagramInboxConversationChange(Guid.NewGuid(), InstagramInboxConversationAction.MarkRead);
         Assert.Equal("confirmed", (await controller.ChangeConversation("thread_42", read, ct)).Value?.State);
         Assert.Equal(new MarkRead("thread_42"), probe.Command);
         Assert.Equal($"admin.customer.inbox.change:{read.RequestId:N}", probe.CommandIdentity);
@@ -657,11 +596,6 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         Assert.Equal(new React("thread_42", "message_1", "👍"), probe.Command);
         Assert.Equal($"admin.customer.inbox.reaction:{reaction.RequestId:N}", probe.CommandIdentity);
         Assert.IsType<BadRequestResult>((await controller.ReactToMessage("thread_42", reaction with { Remove = true }, ct)).Result);
-
-        var result = await controller.RemoveProviderCopy("thread_42", removal with { Confirmed = true }, ct);
-        Assert.Equal("confirmed", result.Value?.State);
-        Assert.Equal(new DeleteInboxCopy("thread_42"), probe.Command);
-        Assert.Equal($"admin.customer.inbox.remove-copy:{commandId:N}", probe.CommandIdentity);
     }
 
     [Fact]

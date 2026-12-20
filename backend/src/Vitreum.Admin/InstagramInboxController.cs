@@ -21,22 +21,15 @@ public sealed record InstagramInboxConversationPage(IReadOnlyList<InstagramInbox
 public sealed record InstagramInboxAttachment(string Type, string? Url, string? Name, bool? RequiresExternalView);
 public sealed record InstagramInboxMessage(string Id, string Direction, string? Text, string? Timestamp, string? DeliveryStatus,
     bool? Deleted, bool? ContentNotRetained, IReadOnlyList<InstagramInboxAttachment> Attachments);
-public sealed record InstagramInboxRemoval(Guid RequestId, bool? Confirmed);
 public sealed record InstagramInboxSend(Guid RequestId, string? Text, string? AttachmentUrl, string? AttachmentType, InstagramMessageOptions? Options);
-public sealed record InstagramInboxReceipt(string State, long? DeletedMessages = null);
+public sealed record InstagramInboxReceipt(string State);
 public sealed record InstagramInboxConversationChange(Guid RequestId, InstagramInboxConversationAction? Action);
-public enum InstagramInboxConversationAction { MarkRead, Archive, Reopen }
+public enum InstagramInboxConversationAction { MarkRead }
 public sealed record InstagramInboxTypingRequest(Guid RequestId);
 public sealed record InstagramInboxThreadControlRequest(Guid RequestId, InstagramThreadControlAction? Action, string? TargetAppId, string? Metadata);
 public sealed record InstagramInboxThreadReceipt(string State, bool? TypingSent, string? Owner, string? OwnerAppId);
 public sealed record InstagramInboxReactionChange(Guid RequestId, string? MessageId, string? Emoji, bool? Remove);
 public sealed record InstagramInboxMediaLink(string Url, bool Refreshed);
-public sealed record InstagramInboxSearch(string? Query, bool? MessageText, DateTimeOffset? From, DateTimeOffset? To,
-    InstagramInboxDirection? Direction, string? Cursor, int Limit = 25);
-public sealed record InstagramInboxSearchHit(string ConversationId, string? MessageId, string? DisplayName,
-    string? Username, string? Text, string? Timestamp, string? Direction, bool? Archived);
-public sealed record InstagramInboxSearchPage(IReadOnlyList<InstagramInboxSearchHit> Items, string? NextCursor,
-    bool ContentNotRetained = false);
 
 [ApiController]
 [Route("api/admin/instagram/inbox")]
@@ -44,7 +37,7 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
 {
     [HttpGet("conversations")]
     public async Task<ActionResult<InstagramInboxConversationPage>> Conversations([FromQuery] string? cursor,
-        [FromQuery] int limit = 25, [FromQuery] bool unread = false, [FromQuery] bool archived = false,
+        [FromQuery] int limit = 25, [FromQuery] bool unread = false,
         [FromQuery] string? tags = null, [FromQuery] DateTimeOffset? updatedSince = null,
         [FromQuery] bool oldestFirst = false, [FromQuery] bool includeTotal = false,
         CancellationToken cancellationToken = default)
@@ -62,8 +55,7 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
         try
         {
             var result = await operations.ReadAsync(principal.Value.TenantId,
-                new Conversations(archived ? InstagramInboxStatus.Archived : InstagramInboxStatus.Active, unread,
-                    tagFilter, updatedSince, oldestFirst, includeTotal, IncludeUnreadCount: true),
+                new Conversations(unread, tagFilter, updatedSince, oldestFirst, includeTotal, IncludeUnreadCount: true),
                 new(cursor, limit), cancellationToken);
             if (result.Payload is not InstagramProviderListConversationsResponse page || page.Meta.AccountsFailed > 0)
                 return StatusCode(503);
@@ -73,51 +65,6 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
                 page.Pagination.HasMore ? page.Pagination.NextCursor : null,
                 page.Pagination.Total is { } total ? new(total.Count, total.Precision.Value == "atLeast") : null,
                 page.Pagination.HasMore ? null : page.Sync?.NextUpdatedSince);
-        }
-        catch (SocialProviderException error)
-        {
-            return StatusCode(ProviderStatus(error));
-        }
-    }
-
-    [HttpPost("search")]
-    [Consumes("application/json")]
-    public async Task<ActionResult<InstagramInboxSearchPage>> Search([FromBody] InstagramInboxSearch search,
-        CancellationToken cancellationToken)
-    {
-        Response.Headers.CacheControl = "no-store";
-        var principal = await sessions.ResolveAsync(Request, cancellationToken);
-        if (principal is null)
-            return Unauthorized();
-        if (CrossSite())
-            return StatusCode(403);
-
-        var query = search.Query?.Trim() ?? "";
-        var messageText = search.MessageText == true;
-        if (!ValidPage(search.Cursor, search.Limit) || query.Length < 2 || query.Length > (messageText ? 200 : 100))
-            return BadRequest();
-        var end = search.To ?? DateTimeOffset.UtcNow;
-        if (messageText && (search.From is not { } from || end <= from || end - from > TimeSpan.FromDays(31)))
-            return BadRequest();
-        InstagramRead request = messageText
-            ? new FindMessages(query, search.From!.Value, search.To, search.Direction)
-            : new FindConversations(query);
-        try
-        {
-            var result = await operations.ReadAsync(principal.Value.TenantId, request,
-                new(search.Cursor, search.Limit), cancellationToken);
-            return result.Payload switch
-            {
-                InstagramProviderSearchConversationsResponse page => new InstagramInboxSearchPage(
-                    page.Data.Select(item => new InstagramInboxSearchHit(item.Id, null, item.ParticipantName,
-                        item.ParticipantUsername, item.LastMessage, item.LastMessageAt, null, item.Status == "archived")).ToArray(),
-                    page.Pagination.HasMore ? page.Pagination.NextCursor : null),
-                InstagramProviderSearchMessagesResponse page => new InstagramInboxSearchPage(
-                    page.Data.Select(item => new InstagramInboxSearchHit(item.ConversationId, item.Id, item.SenderName,
-                        null, item.Message, item.CreatedAt, item.Direction.Value, null)).ToArray(),
-                    page.Pagination.HasMore ? page.Pagination.NextCursor : null, page.Meta.ContentNotRetained),
-                _ => StatusCode(503)
-            };
         }
         catch (SocialProviderException error)
         {
@@ -260,8 +207,6 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
         InstagramCommand? command = change.Action switch
         {
             InstagramInboxConversationAction.MarkRead => new MarkRead(conversationId),
-            InstagramInboxConversationAction.Archive => new SetConversationStatus(conversationId, "archived"),
-            InstagramInboxConversationAction.Reopen => new SetConversationStatus(conversationId, "active"),
             _ => null
         };
         if (command is null)
@@ -366,31 +311,6 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
                 !Uri.TryCreate(media.Url, UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps || url.UserInfo.Length != 0)
                 return StatusCode(503);
             return new InstagramInboxMediaLink(media.Url, media.Refreshed);
-        }
-        catch (SocialProviderException error)
-        {
-            return StatusCode(ProviderStatus(error));
-        }
-    }
-
-    [HttpPost("conversations/{conversationId}/remove-provider-copy")]
-    [Consumes("application/json")]
-    public async Task<ActionResult<InstagramInboxReceipt>> RemoveProviderCopy(string conversationId, [FromBody] InstagramInboxRemoval removal,
-        CancellationToken cancellationToken)
-    {
-        Response.Headers.CacheControl = "no-store";
-        var principal = await sessions.ResolveAsync(Request, cancellationToken);
-        if (principal is null)
-            return Unauthorized();
-        if (CrossSite())
-            return StatusCode(403);
-        if (!ValidConversation(conversationId) || removal.RequestId == Guid.Empty || removal.Confirmed != true)
-            return BadRequest();
-        try
-        {
-            var result = await operations.ExecuteAsync(principal.Value.TenantId, $"admin.customer.inbox.remove-copy:{removal.RequestId:N}",
-                new DeleteInboxCopy(conversationId), cancellationToken);
-            return new InstagramInboxReceipt(result.State, result.Inbox?.DeletedMessages);
         }
         catch (SocialProviderException error)
         {

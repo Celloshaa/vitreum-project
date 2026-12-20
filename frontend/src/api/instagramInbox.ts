@@ -6,13 +6,12 @@ export type InstagramInboxSend = components["schemas"]["Vitreum.Admin.InstagramI
 export type InstagramInboxConversationAction = components["schemas"]["Vitreum.Admin.InstagramInboxConversationAction"];
 export type InstagramInboxThreadControlRequest = components["schemas"]["Vitreum.Admin.InstagramInboxThreadControlRequest"];
 export type InstagramInboxReactionChange = components["schemas"]["Vitreum.Admin.InstagramInboxReactionChange"];
-export type InstagramInboxSearch = components["schemas"]["Vitreum.Admin.InstagramInboxSearch"];
 
 export function listInstagramInbox(
-  cursor: string | undefined, unread: boolean, archived: boolean, tags: string, oldestFirst: boolean
+  cursor: string | undefined, unread: boolean, tags: string, oldestFirst: boolean
 ) {
   return requireData(api.GET("/api/admin/instagram/inbox/conversations", {
-    params: { query: { ...(cursor ? { cursor } : {}), unread, archived, ...(tags ? { tags } : {}), oldestFirst, includeTotal: true } }
+    params: { query: { ...(cursor ? { cursor } : {}), unread, ...(tags ? { tags } : {}), oldestFirst, includeTotal: true } }
   }), "The Instagram inbox could not be loaded.");
 }
 
@@ -49,10 +48,6 @@ export async function changeInstagramThreadControl(conversationId: string, body:
   throw new Error("The Instagram conversation routing change could not be confirmed.");
 }
 
-export function searchInstagramInbox(body: InstagramInboxSearch) {
-  return requireData(api.POST("/api/admin/instagram/inbox/search", { body }), "The Instagram inbox search could not be completed.");
-}
-
 export function sendInstagramMessage(conversationId: string, body: InstagramInboxSend) {
   return requireData(api.POST("/api/admin/instagram/inbox/conversations/{conversationId}/messages", {
     params: { path: { conversationId } }, body
@@ -75,10 +70,4 @@ export function refreshInstagramAttachment(conversationId: string, messageId: st
   return requireData(api.GET("/api/admin/instagram/inbox/conversations/{conversationId}/attachment", {
     params: { path: { conversationId }, query: { messageId, index } }
   }), "This Instagram attachment could not be opened.");
-}
-
-export function removeInstagramInboxCopy(conversationId: string, requestId: string) {
-  return requireData(api.POST("/api/admin/instagram/inbox/conversations/{conversationId}/remove-provider-copy", {
-    params: { path: { conversationId } }, body: { requestId, confirmed: true }
-  }), "The provider has yet to confirm whether the stored copy was removed.");
 }

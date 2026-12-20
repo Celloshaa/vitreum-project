@@ -70,7 +70,7 @@ internal sealed partial class ZernioOperatingPort
     }
 
     // Zernio: createPost / validatePost — POST /posts and POST /posts/validations. Publishes or validates the bound Instagram destination.
-    // Use: full Instagram options, media and scheduling through the operating plane; externalId is caller correlation, not deduplication.
+    // Use: immediate native Instagram publishing with full options and media; externalId is caller correlation, not deduplication.
     // Stable Idempotency-Key remains command-owned. Visibility is a provider post field, not a promise of Instagram account privacy.
     // Ref: https://zernio.com/openapi-v2.json — operationId=createPost, operationId=validatePost
     private static object PostBody(string accountId, string profileId, InstagramPost post)
@@ -79,11 +79,6 @@ internal sealed partial class ZernioOperatingPort
         if (options?.ExternalReference is { } reference && (string.IsNullOrWhiteSpace(reference) || reference.Length > 255) ||
             options?.Visibility is { } visibility && !Enum.IsDefined(visibility))
             throw Refused("instagram_invalid_publishing_options");
-        var queue = options?.UsePublishingQueue == true || options?.PublishingQueueId is not null;
-        if (options?.RequiresApproval == true && (post.ScheduledFor is null || options.IsDraft == true || queue))
-            throw Refused("instagram_post_review_requires_schedule");
-        if (queue && (post.ScheduledFor is not null || options?.IsDraft == true))
-            throw Refused("instagram_post_schedule_conflict");
         if (options?.Poll is { } poll && (post.Kind == InstagramPostKind.Story || string.IsNullOrWhiteSpace(post.Text) ||
             poll.Options is not { Count: >= 2 and <= 4 } ||
             poll.Options.Any(choice => string.IsNullOrWhiteSpace(choice) || new StringInfo(choice).LengthInTextElements > 25)))
@@ -100,7 +95,7 @@ internal sealed partial class ZernioOperatingPort
              post.Kind == InstagramPostKind.Story && (options.FirstComment is not null || options.Collaborators is { Count: > 0 } ||
                  options.IsPaidPartnership == true || options.BrandedContentSponsors is { Count: > 0 })))
             throw Refused("instagram_invalid_publishing_options");
-        if (options is not null && !ValidPublicationMetadata(options.TimeZone, options.Tags, options.Hashtags, options.Mentions))
+        if (options is not null && !ValidPublicationMetadata(options.Tags, options.Hashtags, options.Mentions))
             throw Refused("instagram_invalid_publishing_options");
         var platformOptions = options is null && post.Kind != InstagramPostKind.Story ? null : new
         {
@@ -133,21 +128,14 @@ internal sealed partial class ZernioOperatingPort
         {
             profileId,
             content = post.Text,
-            publishNow = post.ScheduledFor is null && options?.IsDraft != true && options?.RequiresApproval != true && !queue,
-            scheduledFor = post.ScheduledFor,
+            publishNow = true,
             platforms = new[] { new { platform = "instagram", accountId, platformOptions } },
             title = options?.Title,
             externalId = options?.ExternalReference,
             visibility = options?.Visibility?.ToString().ToLowerInvariant(),
-            isDraft = options?.IsDraft,
-            requiresApproval = options?.RequiresApproval,
-            timezone = options?.TimeZone,
             tags = options?.Tags,
             hashtags = options?.Hashtags,
             mentions = options?.Mentions,
-            queuedFromProfile = queue ? profileId : null,
-            queueId = options?.PublishingQueueId,
-            recycling = options?.Recycling is { } recycling ? RecyclingBody(recycling) : null,
             mediaItems = post.Media.Select(x => new
             {
                 url = x.Url,
@@ -165,61 +153,13 @@ internal sealed partial class ZernioOperatingPort
         };
     }
 
-    private static bool ValidPublicationMetadata(string? timeZone, IReadOnlyList<string>? tags,
+    private static bool ValidPublicationMetadata(IReadOnlyList<string>? tags,
         IReadOnlyList<string>? hashtags, IReadOnlyList<string>? mentions) =>
-        (timeZone is null || timeZone.Length is >= 1 and <= 128 && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out _)) &&
         ValidPublicationLabels(tags) && ValidPublicationLabels(hashtags) && ValidPublicationLabels(mentions);
 
     private static bool ValidPublicationLabels(IReadOnlyList<string>? labels) =>
         labels is null || labels.Count <= 100 && labels.All(label => !string.IsNullOrWhiteSpace(label) &&
             label.Length <= 200 && label.All(ch => !char.IsControl(ch)));
-
-    private static Dictionary<string, object?> RecyclingBody(InstagramPostRecycling request)
-    {
-        const long maxSafeInteger = 9_007_199_254_740_991;
-        if (request.Gap is <= 0 or > maxSafeInteger || request.MaximumCopies is <= 0 or > maxSafeInteger ||
-            request.Interval is { } intervalValue && !Enum.IsDefined(intervalValue) ||
-            request.ClearMaximumCopies && request.MaximumCopies is not null ||
-            request.ClearEndDate && request.EndDate is not null ||
-            request.CaptionVariations is { Count: 1 or > 20 })
-            throw Refused("instagram_invalid_recycling");
-
-        var body = new Dictionary<string, object?>();
-        if (request.Enabled is { } enabled) body["enabled"] = enabled;
-        if (request.Gap is { } gap) body["gap"] = gap;
-        if (request.Interval is { } interval) body["gapFreq"] = interval.ToString().ToLowerInvariant();
-        if (request.StartDate is { } start) body["startDate"] = start.UtcDateTime;
-        if (request.EndDate is { } end) body["expireDate"] = end.UtcDateTime;
-        if (request.MaximumCopies is { } count) body["expireCount"] = count;
-        if (request.CaptionVariations is { } captions) body["contentVariations"] = captions;
-        if (request.ClearMaximumCopies) body["expireCount"] = JsonSerializer.SerializeToElement<object?>(null);
-        if (request.ClearEndDate) body["expireDate"] = JsonSerializer.SerializeToElement<object?>(null);
-        return body;
-    }
-
-    private static string QueuePath(string profileId, string? queueId = null) =>
-        $"/profiles/{Escape(profileId)}/queues" + (queueId is null ? "" : $"/{Escape(queueId)}");
-
-    private static object QueueSlot(InstagramQueueSlot slot) => new
-    {
-        dayOfWeek = (int)slot.Day,
-        time = slot.Time.ToString("HH:mm", CultureInfo.InvariantCulture)
-    };
-
-    private static Dictionary<string, object?> QueuePatch(InstagramQueueChanges request)
-    {
-        if (request.ClearDescription && request.Description is not null)
-            throw Refused("instagram_invalid_queue_description");
-        var body = new Dictionary<string, object?>();
-        if (request.Name is { } name) body["name"] = name;
-        if (request.TimeZone is { } timezone) body["timezone"] = timezone;
-        if (request.Slots is { } slots) body["slots"] = slots.Select(QueueSlot);
-        if (request.Active is { } active) body["active"] = active;
-        if (request.Description is { } description) body["description"] = description;
-        if (request.ClearDescription) body["description"] = JsonSerializer.SerializeToElement<object?>(null);
-        if (request.MakeDefault) body["isDefault"] = true;
-        return body;
-    }
 
     // Zernio: sendMessage — POST /messages. Sends Instagram text/media, quick replies, buttons, carousel, own-media share or heart sticker.
     // Use: the existing bound operating-plane command; sharedMediaId and sticker are standalone body shapes, Meta enforces media ownership.

@@ -30,14 +30,11 @@ export function InstagramPostActions({ postId, status, fieldClass }: { postId: s
       <label className="block">Post action <select name="postAction" defaultValue="" required className={fieldClass}>
         <option value="">Choose an action</option>
         {["failed", "partial"].includes(status) && <option value="0">Retry publishing to Instagram</option>}
-        <option value="1">Hide permanently from publishing history</option>
-        {status !== "published" && <option value="2">Delete from publishing and stop pending delivery</option>}
         {status === "published" && <>
-          <option value="3">Enable comments on Instagram</option>
-          <option value="4">Disable comments on Instagram</option>
+          <option value="1">Enable comments on Instagram</option>
+          <option value="2">Disable comments on Instagram</option>
         </>}
       </select></label>
-      <p className="text-sm">Hiding keeps the post’s publishing schedule. Deleting here leaves any copy already published to Instagram in place.</p>
       <ActionButton type="submit" disabled={change.isPending}>Apply post action</ActionButton>
       {change.isError && <p role="alert">{change.error.message}</p>}
       {change.isSuccess && <p role="status">{["succeeded", "reconciled"].includes(change.data.state ?? "")

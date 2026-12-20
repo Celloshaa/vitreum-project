@@ -21,19 +21,12 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
         page ??= new(); page.Validate(); var account = await AccountAsync(cancellationToken);
         if (request is ExternalPostsSyncStatus sync)
             await RequireBoundJobAsync(account, sync.JobId, [nameof(SyncExternalPosts), nameof(CreatePostWindow)], "instagram_external_sync_not_found", cancellationToken);
-        if (request is PublishingQueueJob queueJob)
-            await RequireBoundJobAsync(account, queueJob.JobId,
-                [nameof(DeletePublishingQueueCommand), nameof(DeleteAllPublishingQueues), nameof(RescheduleQueuedPosts)],
-                "instagram_queue_job_not_found", cancellationToken);
         if (request is MentionsSyncStatus mentions)
             await RequireBoundJobAsync(account, mentions.JobId, [nameof(SyncMentions)], "instagram_mention_sync_not_found", cancellationToken);
         if (request is MediaPreparationStatus media)
             await RequireBoundJobAsync(account, media.JobId, [nameof(PrepareMedia)], "instagram_media_preparation_not_found", cancellationToken);
         if (request is MediaUploadLink link)
             await RequireBoundJobAsync(account, link.UploadLinkId, [nameof(CreateMediaUploadLink)], "instagram_media_upload_not_found", cancellationToken);
-        if (request is AutomationJob automationJob)
-            await RequireBoundJobAsync(account, automationJob.JobId, [nameof(EnrollAutomationContacts), nameof(ActivateCommentAutomation)],
-                "instagram_automation_job_not_found", cancellationToken);
         if (request is Job job)
         {
             if (job.JobId.StartsWith("job_post_", StringComparison.Ordinal) && job.JobId.Length > 9)
@@ -44,9 +37,7 @@ internal sealed class InstagramOperatingPlane(IDbContextProvider<VitreumSocialDb
             }
             else
                 await RequireBoundJobAsync(account, job.JobId,
-                    [nameof(SyncExternalPosts), nameof(CreatePostWindow), nameof(DeletePublishingQueueCommand),
-                     nameof(DeleteAllPublishingQueues), nameof(RescheduleQueuedPosts), nameof(SyncMentions),
-                     nameof(PrepareMedia), nameof(EnrollAutomationContacts), nameof(ActivateCommentAutomation)],
+                    [nameof(SyncExternalPosts), nameof(CreatePostWindow), nameof(SyncMentions), nameof(PrepareMedia)],
                     "instagram_job_not_found", cancellationToken);
         }
         if (request is WebhookSubscription subscription)

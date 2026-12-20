@@ -13,9 +13,6 @@ internal partial interface IZernioGateway
     InstagramProviderResult CreateWebhookRedelivery(string webhookId, string deliveryId, string commandIdentity);
     InstagramProviderResult ListTeamWebhookDeliveries(SocialPageRequest page, ZernioWebhookDeliveryFilter? filter = null);
     InstagramProviderResult ListWebhookDeliveries(string webhookId, SocialPageRequest page, ZernioWebhookDeliveryFilter? filter = null);
-    InstagramProviderResult GetAutomationSettings();
-    InstagramProviderResult UpdateAutomationSettings(bool commentLinkTrackingEnabled);
-
 }
 
 internal sealed partial class ZernioRestV2Gateway
@@ -113,19 +110,6 @@ internal sealed partial class ZernioRestV2Gateway
         if (filter?.WebhookId is not null) throw new ArgumentException("Webhook filter belongs to the team-wide read.");
         return ReadWebhookDeliveries($"/webhooks/{OperatorResourceId(webhookId)}/deliveries", "listWebhookDeliveries", page, filter, 7);
     }
-
-    // Zernio: getAutomationSettings — GET /automations/settings. Reads comment DM link-click tracking policy.
-    // Use: workspace automation diagnostics; team/workspace credential determines the settings scope.
-    // Ref: https://zernio.com/openapi-v2.json — operationId=getAutomationSettings
-    public InstagramProviderResult GetAutomationSettings() => ProjectProviderResponse("getAutomationSettings",
-        _client.Send<System.Text.Json.JsonElement>(HttpMethod.Get, "/automations/settings", "getAutomationSettings"));
-
-    // Zernio: updateAutomationSettings — PATCH /automations/settings. Toggles tracked redirects in comment automation DMs.
-    // Use: explicit owner/admin automation policy changes; does not send a message or rewrite existing messages.
-    // Ref: https://zernio.com/openapi-v2.json — operationId=updateAutomationSettings
-    public InstagramProviderResult UpdateAutomationSettings(bool commentLinkTrackingEnabled) => ProjectProviderResponse("updateAutomationSettings",
-        _client.Send<System.Text.Json.JsonElement>(HttpMethod.Patch, "/automations/settings", "updateAutomationSettings",
-            new InstagramProviderUpdateAutomationSettingsRequest { CommentLinkTrackingEnabled = commentLinkTrackingEnabled }));
 
     private InstagramProviderResult ReadWebhookDeliveries(string path, string operation, SocialPageRequest page,
         ZernioWebhookDeliveryFilter? filter, int maximumDays)

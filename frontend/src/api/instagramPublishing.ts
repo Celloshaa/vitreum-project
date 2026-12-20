@@ -3,7 +3,6 @@ import type { components, paths } from "./generated/schema";
 import { requireData } from "./requireData";
 
 export type InstagramPublishRequest = components["schemas"]["Vitreum.Admin.InstagramPublishRequest"];
-export type InstagramPostChanges = components["schemas"]["Vitreum.Social.InstagramPostChanges"];
 export type InstagramMediaPreparationRequest = components["schemas"]["Vitreum.Admin.InstagramMediaPreparationRequest"];
 export type InstagramReelSound = components["schemas"]["Vitreum.Admin.InstagramReelSound"];
 export type InstagramMediaUploadLinkView = components["schemas"]["Vitreum.Admin.InstagramMediaUploadLinkView"];
@@ -37,36 +36,9 @@ export function publishInstagramPost(request: InstagramPublishRequest) {
   );
 }
 
-export async function editInstagramPost(postId: string, requestId: string, changes: InstagramPostChanges) {
-  const result = await api.PATCH("/api/admin/instagram/posts/{postId}", {
-    params: { path: { postId } },
-    body: { requestId, changes }
-  });
-  if (result.data) return result.data;
-  if (result.response.status === 409) throw new Error("This post changed or can no longer be edited.");
-  if (result.response.status === 400) throw new Error("Check the updated caption, scheduling and publishing labels.");
-  throw new Error("Vitreum could not confirm the post edit.");
-}
-
 export function validateInstagramPost(post: NonNullable<InstagramPublishRequest["post"]>) {
   return requireData(api.POST("/api/admin/instagram/posts/validations", { body: post }),
     "Instagram could not validate this post.");
-}
-
-export function reviewInstagramPost(postId: string, requestId: string, approve: boolean, comment: string) {
-  return requireData(api.POST("/api/admin/instagram/posts/{postId}/review", {
-    params: { path: { postId } },
-    body: { requestId, approve, ...(comment ? { comment } : {}) }
-  }), "The Instagram post review could not be confirmed.");
-}
-
-export type InstagramPostRecyclingRequest = components["schemas"]["Vitreum.Admin.InstagramPostRecyclingRequest"];
-
-export function changeInstagramPostRecycling(postId: string, request: InstagramPostRecyclingRequest) {
-  return requireData(api.POST("/api/admin/instagram/posts/{postId}/recycling", {
-    params: { path: { postId } },
-    body: request
-  }), "The Instagram repost schedule could not be confirmed.");
 }
 
 export type InstagramPostAction = NonNullable<components["schemas"]["Vitreum.Admin.InstagramPostActionRequest"]["action"]>;

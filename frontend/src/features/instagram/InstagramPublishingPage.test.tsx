@@ -22,8 +22,7 @@ const readMediaPreparation = vi.hoisted(() => vi.fn().mockResolvedValue({
   status: "succeeded", done: 1, total: 1, changed: true, mediaType: "image", url: "https://example.test/prepared.jpg"
 }));
 const listPosts = vi.hoisted(() => vi.fn().mockResolvedValue({
-  items: [{ id: "post_123", status: "pending_approval" }, { id: "post_456", status: "published", text: "Published QA caption" },
-    { id: "post_draft", status: "draft", text: "Original draft caption" }]
+  items: [{ id: "post_456", status: "published", text: "Published QA caption" }]
 }));
 const readCaptionPoll = vi.hoisted(() => vi.fn().mockResolvedValue({
   poll: { totalVotes: 4, choices: [{ text: "First choice", voteShare: 0.75 }] }
@@ -49,63 +48,22 @@ const readUploadLink = vi.hoisted(() => vi.fn().mockResolvedValue({
   expiresAt: "2026-12-14T12:30:00Z", createdAt: "2026-12-14T12:00:00Z", completedAt: "2026-12-14T12:05:00Z"
 }));
 const changePost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
-const editPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
-const changeRecycling = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
-const reviewPost = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
-const queues = vi.hoisted(() => ({
-  list: vi.fn().mockResolvedValue({ items: [{ id: "queue-1", name: "Weekly", active: true }] }),
-  read: vi.fn().mockResolvedValue({ name: "Weekly", timeZone: "UTC", slots: [{ dayOfWeek: 1, time: "12:00" }] }),
-  next: vi.fn().mockResolvedValue({ timeZone: "UTC", times: ["2026-12-15T12:00:00Z"] }),
-  preview: vi.fn(),
-  create: vi.fn().mockResolvedValue({ state: "succeeded", queueId: "queue-new" }),
-  update: vi.fn(),
-  change: vi.fn().mockResolvedValue({ state: "succeeded", jobId: "queue-job" }),
-  job: vi.fn().mockResolvedValue({ operation: "delete_all", status: "succeeded", done: 2, total: 2, queuesDeleted: 2, postsUnqueued: 3 })
-}));
-const listAutomations = vi.hoisted(() => vi.fn().mockResolvedValue({
-  items: [{ id: "auto-1", name: "Shop replies", status: "active" }]
-}));
-const readAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({
-  id: "auto-1", name: "Shop replies", status: "active", unmatchedComments: 1,
-  recentMisses: [{ author: "customer", text: "Can I order?" }]
-}));
 const publishedMedia = vi.hoisted(() => vi.fn().mockResolvedValue({
   items: [{ id: "native-id", caption: "Native Instagram media" }], nextCursor: "next-native"
 }));
-const changeAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
-const createAutomation = vi.hoisted(() => vi.fn().mockResolvedValue({ state: "succeeded" }));
 const externalPosts = vi.hoisted(() => ({
   list: vi.fn().mockResolvedValue({ items: [{ id: "external-1", caption: "Published on Instagram", platformPostId: "123" }], total: 1 }),
   sync: vi.fn().mockResolvedValue({ state: "succeeded", jobId: "external-sync-1" }),
   job: vi.fn().mockResolvedValue({ state: "succeeded", found: true, postsFound: 1, postsSynced: 1 })
 }));
-const automationRuns = vi.hoisted(() => vi.fn().mockResolvedValue({
-  items: [{ id: "run-1", commenter: "instagram_user", status: "completed", outcome: "sent" }]
-}));
 
 vi.mock("@/api/queries", async () => (await import("@/test/connectedInstagramQueries")).connectedInstagramQueries);
 vi.mock("@/api/instagramPublishedMedia", () => ({ listInstagramPublishedMedia: publishedMedia }));
-
-vi.mock("@/api/instagramPublishingQueues", () => ({
-  listInstagramPublishingQueues: queues.list, readInstagramPublishingQueue: queues.read,
-  nextInstagramPublishingQueueSlot: queues.next, previewInstagramPublishingQueue: queues.preview,
-  createInstagramPublishingQueue: queues.create, updateInstagramPublishingQueue: queues.update,
-  changeInstagramPublishingQueueSchedule: queues.change, readInstagramPublishingQueueJob: queues.job
-}));
 
 vi.mock("@/api/instagramExternalPosts", () => ({
   listInstagramExternalPosts: externalPosts.list,
   syncInstagramExternalPosts: externalPosts.sync,
   getInstagramExternalSync: externalPosts.job
-}));
-
-vi.mock("@/api/instagramAutomations", () => ({
-  listInstagramAutomations: listAutomations,
-  readInstagramAutomation: readAutomation,
-  changeInstagramAutomation: changeAutomation,
-  createInstagramKeywordAutomation: createAutomation,
-  listInstagramAutomationRuns: automationRuns,
-  readInstagramAutomationRun: vi.fn(), listInstagramAutomationRunEvents: vi.fn(), readInstagramAutomationJob: vi.fn()
 }));
 
 vi.mock("@/api/instagramPublishing", async importOriginal => ({
@@ -124,10 +82,7 @@ vi.mock("@/api/instagramPublishing", async importOriginal => ({
   completeInstagramMediaUpload: completeMediaUpload,
   createInstagramMediaUploadLink: createUploadLink,
   getInstagramMediaUploadLink: readUploadLink,
-  changeInstagramPost: changePost,
-  editInstagramPost: editPost,
-  changeInstagramPostRecycling: changeRecycling,
-  reviewInstagramPost: reviewPost
+  changeInstagramPost: changePost
 }));
 
 vi.mock("@/api/instagramCollaborations", () => ({
@@ -146,78 +101,33 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("filters publishing history within the requested scheduled date window", async () => {
+it("filters publishing history within the requested date window", async () => {
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
   fireEvent.change(await screen.findByLabelText("Status"), { target: { value: "1" } });
   fireEvent.click(screen.getByRole("button", { name: "Filter posts" }));
   expect(screen.getByText("Choose a date range of up to 31 days to filter by status.")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("From (UTC)"), { target: { value: "2026-12-01" } });
   fireEvent.change(screen.getByLabelText("Through (UTC)"), { target: { value: "2026-12-07" } });
-  fireEvent.change(screen.getByLabelText("Scheduled order"), { target: { value: "oldest" } });
+  fireEvent.change(screen.getByLabelText("Post order"), { target: { value: "oldest" } });
   fireEvent.click(screen.getByRole("button", { name: "Filter posts" }));
   await waitFor(() => expect(listPosts).toHaveBeenLastCalledWith(undefined, {
     status: 1, from: "2026-12-01T00:00:00Z", to: "2026-12-07T23:59:59.999Z", oldestFirst: true
   }));
 });
 
-it("edits only the draft fields selected by the owner", async () => {
+it("publishes immediately without scheduling or workflow options", async () => {
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
-  const editor = (await screen.findByText("Edit unpublished post")).closest("details");
-  if (!editor) throw new Error("Missing draft editor");
-  editor.open = true;
-  const form = within(editor);
-  fireEvent.click(form.getByLabelText("Replace caption"));
-  fireEvent.change(form.getByLabelText("Edited caption"), { target: { value: "New draft caption" } });
-  fireEvent.click(form.getByRole("button", { name: "Save post edits" }));
-  expect(await form.findByText("Post edits saved.")).toBeInTheDocument();
-  expect(editPost).toHaveBeenLastCalledWith("post_draft", expect.any(String), { text: "New draft caption" });
-});
-
-it("previews the next slot and queues an Instagram post without copying a scheduled time", async () => {
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
-  fireEvent.change(await screen.findByLabelText("When to publish"), { target: { value: "queue" } });
-  await screen.findByRole("option", { name: "Weekly" });
-  fireEvent.change(screen.getByLabelText("Publishing queue"), { target: { value: "queue-1" } });
-  fireEvent.click(await screen.findByRole("button", { name: "Show next free slot" }));
-  await waitFor(() => expect(queues.next).toHaveBeenLastCalledWith("queue-1"));
-  fireEvent.change(screen.getByLabelText("Public HTTPS media URLs, one per line"), {
+  fireEvent.change(await screen.findByLabelText("Public HTTPS media URLs, one per line"), {
     target: { value: "https://example.com/image.jpg" }
   });
+  fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "Immediate post" } });
   fireEvent.click(screen.getByRole("button", { name: "Submit post" }));
-  await waitFor(() => expect(publish.mock.calls[0]?.[0]).toEqual(expect.objectContaining({
-    post: expect.objectContaining({ options: { usePublishingQueue: true, publishingQueueId: "queue-1" } })
-  })));
-  expect(publish.mock.calls[0]?.[0]).not.toMatchObject({ post: { scheduledFor: expect.anything() } });
-});
-
-it("creates a publishing queue from a typed weekly schedule", async () => {
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
-  const editor = (await screen.findByText("Manage publishing queues")).closest("details");
-  if (!editor) throw new Error("Missing publishing queue editor");
-  editor.open = true;
-  fireEvent(editor, new Event("toggle"));
-  fireEvent.change(screen.getByLabelText("Queue name"), { target: { value: "Store hours" } });
-  fireEvent.change(screen.getByLabelText("Weekly slots, one per line"), { target: { value: "Monday 12:30" } });
-  fireEvent.click(screen.getByRole("button", { name: "Create queue" }));
-  expect(await screen.findByText("Publishing queue saved.")).toBeInTheDocument();
-  expect(queues.create).toHaveBeenLastCalledWith({
+  await waitFor(() => expect(publish.mock.calls[0]?.[0]).toEqual({
     requestId: expect.any(String),
-    settings: { name: "Store hours", timeZone: "UTC", active: true, slots: [{ day: 1, time: "12:30:00" }] }
-  });
-});
-
-it("reports the remove-all queue job and keeps posts at their existing times", async () => {
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
-  const editor = (await screen.findByText("Manage publishing queues")).closest("details");
-  if (!editor) throw new Error("Missing publishing queue editor");
-  editor.open = true;
-  fireEvent(editor, new Event("toggle"));
-  fireEvent.click(await screen.findByRole("button", { name: "Remove all queues" }));
-  expect(screen.getByText(/posts will keep their scheduled times/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-  expect(await screen.findByText("Posts retaining their times 3")).toBeInTheDocument();
-  expect(queues.change).toHaveBeenLastCalledWith("remove-all", "", expect.any(String));
-  expect(queues.job).toHaveBeenLastCalledWith("queue-job");
+    post: { text: "Immediate post", kind: 0, media: [{ url: "https://example.com/image.jpg", contentType: "image/jpeg" }] }
+  }));
+  expect(screen.queryByLabelText("When to publish")).toBeNull();
+  expect(screen.queryByLabelText("Scheduled time")).toBeNull();
 });
 
 it("lists native Instagram media and passes photo-tag pagination back to the provider", async () => {
@@ -247,57 +157,6 @@ it("lists external Instagram posts and reads the job for an explicitly requested
   expect(await screen.findByText("Posts synced 1")).toBeInTheDocument();
   expect(externalPosts.sync).toHaveBeenLastCalledWith({ requestId: expect.any(String), url: "instagram.com/p/example/" });
   expect(externalPosts.job).toHaveBeenLastCalledWith("external-sync-1");
-});
-
-it("creates a paused keyword automation for a published Instagram post", async () => {
-  render(
-    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
-  );
-  const disclosure = (await screen.findByText("Comment automations")).closest("details");
-  if (!disclosure) throw new Error("Missing automation disclosure");
-  disclosure.open = true;
-  const create = screen.getByText("Create keyword automation").closest("details");
-  if (!create) throw new Error("Missing create automation disclosure");
-  create.open = true;
-  fireEvent.change(await screen.findByLabelText("Published Instagram post"), { target: { value: "post_456" } });
-  fireEvent.change(screen.getByLabelText("New automation name"), { target: { value: "Product guide" } });
-  fireEvent.change(screen.getByLabelText("Keywords, separated by commas"), { target: { value: "guide, brochure" } });
-  fireEvent.change(screen.getByLabelText("Private reply message"), { target: { value: "Here is the product guide." } });
-  fireEvent.click(screen.getByRole("button", { name: "Create paused automation" }));
-  expect(await screen.findByText("Paused automation created.")).toBeInTheDocument();
-  expect(createAutomation).toHaveBeenLastCalledWith({
-    requestId: expect.any(String), postId: "post_456", name: "Product guide",
-    keywords: ["guide", "brochure"], directMessage: "Here is the product guide."
-  });
-});
-
-it("reads comment automation misses and pauses only the selected automation", async () => {
-  render(
-    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
-  );
-  const disclosure = (await screen.findByText("Comment automations")).closest("details");
-  if (!disclosure) throw new Error("Missing automation disclosure");
-  disclosure.open = true;
-  fireEvent(disclosure, new Event("toggle"));
-  fireEvent.click(await screen.findByRole("button", { name: "Shop replies" }));
-  expect(await screen.findByText("Can I order?")).toBeInTheDocument();
-  expect(readAutomation).toHaveBeenLastCalledWith("auto-1");
-  fireEvent.change(screen.getByLabelText("Automation action"), { target: { value: "1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
-  expect(await screen.findByText("Automation updated.")).toBeInTheDocument();
-  expect(changeAutomation).toHaveBeenLastCalledWith("auto-1", 1, expect.any(String), undefined);
-  const history = screen.getByText("Automation run history").closest("details");
-  if (!history) throw new Error("Missing automation history disclosure");
-  history.open = true;
-  fireEvent(history, new Event("toggle"));
-  expect(await screen.findByText("instagram_user")).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Run status"), { target: { value: "2" } });
-  await waitFor(() => expect(automationRuns).toHaveBeenLastCalledWith("auto-1", undefined, 2));
-  fireEvent.change(screen.getByLabelText("Automation action"), { target: { value: "3" } });
-  fireEvent.change(screen.getByLabelText("Copy name"), { target: { value: "Welcome replies" } });
-  fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
-  expect(await screen.findByText("Paused copy created.")).toBeInTheDocument();
-  expect(changeAutomation).toHaveBeenLastCalledWith("auto-1", 3, expect.any(String), "Welcome replies");
 });
 
 it("checks a media item without publishing it", async () => {
@@ -427,53 +286,19 @@ it("creates a temporary upload page and adds completed files to the composer", a
   expect(await screen.findByText(/Upload page status: completed/)).toBeInTheDocument();
 });
 
-it("changes and stops the repost schedule from an existing Instagram post", async () => {
-  render(
-    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
-  );
-  const published = (await screen.findAllByText("Published QA caption"))
-    .map(element => element.closest("li"))
-    .find(element => element && within(element).queryByText("published"));
-  if (!published) throw new Error("Missing published post");
-  const controls = within(published);
-  fireEvent.click(controls.getByText("Repost schedule"));
-  fireEvent.change(controls.getByLabelText("Repeat every"), { target: { value: "2" } });
-  fireEvent.change(controls.getByLabelText("Interval"), { target: { value: "0" } });
-  fireEvent.click(controls.getByLabelText("Clear end date"));
-  fireEvent.click(controls.getByRole("button", { name: "Save repost schedule" }));
-  expect(await controls.findByText("Repost schedule updated.")).toBeInTheDocument();
-  expect(changeRecycling).toHaveBeenLastCalledWith("post_456", {
-    requestId: expect.any(String), settings: { enabled: true, gap: 2, interval: 0, clearEndDate: true }
-  });
-  fireEvent.click(controls.getByRole("button", { name: "Stop reposting" }));
-  await waitFor(() => expect(changeRecycling).toHaveBeenLastCalledWith("post_456", { requestId: expect.any(String), stop: true }));
-});
-
 it("changes published Instagram comment settings through the post action", async () => {
   render(
     <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
   );
-  const manage = (await screen.findAllByText("Manage post"))[1];
-  const details = manage?.closest("details");
-  if (!manage || !details) throw new Error("Published post controls are missing");
+  const manage = await screen.findByText("Manage post");
+  const details = manage.closest("details");
+  if (!details) throw new Error("Published post controls are missing");
   fireEvent.click(manage);
   const post = within(details);
-  fireEvent.change(post.getByLabelText("Post action"), { target: { value: "4" } });
+  fireEvent.change(post.getByLabelText("Post action"), { target: { value: "2" } });
   fireEvent.click(post.getByRole("button", { name: "Apply post action" }));
   expect(await post.findByText("Post action accepted.")).toBeInTheDocument();
-  expect(changePost).toHaveBeenLastCalledWith("post_456", 4, expect.any(String));
-});
-
-it("reviews a pending Instagram post through the publishing API", async () => {
-  render(
-    <QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>
-  );
-  fireEvent.click(await screen.findByText("Review scheduled post"));
-  fireEvent.change(screen.getByLabelText("Decision"), { target: { value: "reject" } });
-  fireEvent.change(screen.getByLabelText("Review comment"), { target: { value: "Confirm timing" } });
-  fireEvent.click(screen.getByRole("button", { name: "Submit review decision" }));
-  expect(await screen.findByText("Review submitted.")).toBeInTheDocument();
-  expect(reviewPost).toHaveBeenCalledWith("post_123", expect.any(String), false, "Confirm timing");
+  expect(changePost).toHaveBeenLastCalledWith("post_456", 2, expect.any(String));
 });
 
 it("shows bound collaboration invites and posts and submits the customer's confirmed decision", async () => {
@@ -552,7 +377,6 @@ it("submits Reel publishing options through the existing Instagram product API",
   fireEvent.click(screen.getByText("Individual media settings"));
   fireEvent.change(screen.getByLabelText("Video duration in seconds"), { target: { value: "30" } });
   fireEvent.change(screen.getByLabelText("File name"), { target: { value: "my-reel.mp4" } });
-  fireEvent.change(screen.getByLabelText("When to publish"), { target: { value: "now" } });
   fireEvent.change(screen.getByLabelText("Trial Reel"), { target: { value: "manual" } });
   fireEvent.change(screen.getByLabelText("Reel cover image (public HTTPS JPEG or PNG URL)"), {
     target: { value: "https://example.com/cover.jpg" }
@@ -585,26 +409,4 @@ it("submits Reel publishing options through the existing Instagram product API",
       }
     })
   })));
-});
-
-it("submits explicit workflow targets and assigns a new intent when the target changes", async () => {
-  changeAutomation.mockResolvedValue({ state: "queued", resourceId: "run-qa" });
-  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><InstagramPublishingPage /></MemoryRouter></QueryClientProvider>);
-  const disclosure = (await screen.findByText("Comment automations")).closest("details");
-  if (!disclosure) throw new Error("Missing automation disclosure");
-  disclosure.open = true;
-  fireEvent(disclosure, new Event("toggle"));
-  fireEvent.click(await screen.findByRole("button", { name: "Shop replies" }));
-  await screen.findByText("Can I order?");
-  fireEvent.change(screen.getByLabelText("Automation action"), { target: { value: "4" } });
-  fireEvent.change(screen.getByLabelText("Target ID"), { target: { value: "thread-a" } });
-  fireEvent.change(screen.getByLabelText("Trigger text"), { target: { value: "Help" } });
-  fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
-  await screen.findByText("Provider result: run-qa");
-  const first = changeAutomation.mock.lastCall;
-  expect(first).toEqual(["auto-1", 4, expect.any(String), undefined, { conversationId: "thread-a", text: "Help" }]);
-  fireEvent.change(screen.getByLabelText("Target ID"), { target: { value: "thread-b" } });
-  fireEvent.click(screen.getByRole("button", { name: "Apply automation action" }));
-  await waitFor(() => expect(changeAutomation).toHaveBeenLastCalledWith("auto-1", 4, expect.any(String), undefined, { conversationId: "thread-b", text: "Help" }));
-  expect(changeAutomation.mock.lastCall?.[2]).not.toBe(first?.[2]);
 });

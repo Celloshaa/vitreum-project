@@ -11,7 +11,6 @@ import {
   readDailyInstagramUsage,
   readInstagramPublishingQuota,
   researchInstagramHashtag,
-  reviewInstagramPost,
   validateInstagramPost,
   type InstagramPublishRequest,
   type InstagramReelSound
@@ -24,11 +23,6 @@ import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { InstagramCollaborations } from "./InstagramCollaborations";
 import { InstagramPostActions } from "./InstagramPostActions";
-import { InstagramPostEditor, readPublicationLabels } from "./InstagramPostEditor";
-import { InstagramPostRecycling } from "./InstagramPostRecycling";
-import { InstagramPublishingQueuePicker } from "./InstagramPublishingQueuePicker";
-import { InstagramPublishingQueueSettings } from "./InstagramPublishingQueueSettings";
-import { InstagramCommentAutomations } from "./InstagramCommentAutomations";
 import { InstagramExternalPosts } from "./InstagramExternalPosts";
 import { InstagramPublishedMedia } from "./InstagramPublishedMedia";
 import { InstagramComments } from "./InstagramComments";
@@ -36,6 +30,10 @@ import { InstagramPublishingTags, readPublishingTags } from "./InstagramPublishi
 import { InstagramDirectMediaUpload, InstagramMediaUploadLink, InstagramPublishMediaDetails, readPublishingMedia, splitPublishingUrls } from "./InstagramPublishingMedia";
 
 const fieldClass = "w-full rounded-xl border border-white/20 bg-black/20 px-3 py-2 text-foreground";
+
+function readPublicationLabels(value: FormDataEntryValue | null) {
+  return String(value ?? "").split(",").map(label => label.trim()).filter(Boolean);
+}
 
 function postKind(value: FormDataEntryValue | null) {
   switch (value) {
@@ -177,44 +175,6 @@ function InstagramHashtagResearch() {
   );
 }
 
-function InstagramPostReview({ postId }: { postId: string }) {
-  const client = useQueryClient();
-  const [submitted, setSubmitted] = useState<{ requestId: string; approve: boolean; comment: string }>();
-  const review = useMutation({
-    mutationFn: ({ requestId, approve, comment }: NonNullable<typeof submitted>) =>
-      reviewInstagramPost(postId, requestId, approve, comment),
-    onSuccess: async (result) => {
-      if (result.state === "succeeded" || result.state === "reconciled") {
-        await client.invalidateQueries({ queryKey: instagramPublishingKey });
-      }
-    }
-  });
-  return <details>
-    <summary className="cursor-pointer">Review scheduled post</summary>
-    <form className="space-y-2" onSubmit={event => {
-      event.preventDefault();
-      const fields = new FormData(event.currentTarget);
-      const approve = fields.get("decision") === "approve";
-      const comment = String(fields.get("comment") ?? "").trim();
-      const choice = submitted?.approve === approve && submitted.comment === comment
-        ? submitted : { requestId: crypto.randomUUID(), approve, comment };
-      setSubmitted(choice);
-      review.mutate(choice);
-    }}>
-      <label className="block"><span>Decision</span><select name="decision" className={fieldClass} required defaultValue="">
-        <option value="">Choose a decision</option>
-        <option value="approve">Approve publishing</option>
-        <option value="reject">Return to draft</option>
-      </select></label>
-      <label className="block"><span>Review comment</span><textarea name="comment" maxLength={2000} className={fieldClass} rows={2} /></label>
-      <ActionButton type="submit" disabled={review.isPending}>Submit review decision</ActionButton>
-      {review.isError && <p role="alert">{review.error.message}</p>}
-      {review.isSuccess && <p role="status">{["succeeded", "reconciled"].includes(review.data.state ?? "")
-        ? "Review submitted." : "Instagram has yet to confirm the review."}</p>}
-    </form>
-  </details>;
-}
-
 export default function InstagramPublishingPage() {
   const session = useSession();
   const status = useInstagramStatus(Boolean(session.data?.authenticated));
@@ -222,7 +182,6 @@ export default function InstagramPublishingPage() {
   const connectionState = readInstagramStatusState(status);
   const connected = connectionState === "connected";
   const [kind, setKind] = useState("feed");
-  const [mode, setMode] = useState("draft");
   const [reelSound, setReelSound] = useState<InstagramReelSound>();
   const [composerVersion, setComposerVersion] = useState(0);
   const [mediaText, setMediaText] = useState("");
@@ -269,7 +228,6 @@ export default function InstagramPublishingPage() {
     const fields = new FormData(form);
     const caption = String(fields.get("text") ?? "");
     const title = String(fields.get("title") ?? "").trim();
-    const timeZone = String(fields.get("timeZone") ?? "").trim();
     const publicationTags = readPublicationLabels(fields.get("publicationTags"));
     const publicationHashtags = readPublicationLabels(fields.get("publicationHashtags"));
     const publicationMentions = readPublicationLabels(fields.get("publicationMentions"));
@@ -287,13 +245,6 @@ export default function InstagramPublishingPage() {
     const locationId = String(fields.get("locationId") ?? "").trim();
     const trial = fields.get("trialGraduation");
     const media = readPublishingMedia(fields);
-    const schedule = String(fields.get("scheduledFor") ?? "");
-    const queueId = String(fields.get("publishingQueueId") ?? "");
-    const scheduled = mode === "schedule" || mode === "review";
-    if (scheduled && !schedule) {
-      setFeedback("Choose when the post should publish.");
-      return;
-    }
     if (collaborators.length > 3 || sponsors.length > 2 ||
       [...collaborators, ...sponsors].some(handle => !/^(?:[a-z0-9._]{1,30})$/i.test(handle))) {
       setFeedback("Enter up to three valid collaborator usernames and two valid sponsor usernames or IDs.");
@@ -313,13 +264,9 @@ export default function InstagramPublishingPage() {
     }
     const options: NonNullable<NonNullable<InstagramPublishRequest["post"]>["options"]> = {
       ...(title ? { title } : {}),
-      ...(timeZone ? { timeZone } : {}),
       ...(publicationTags.length ? { tags: publicationTags } : {}),
       ...(publicationHashtags.length ? { hashtags: publicationHashtags } : {}),
       ...(publicationMentions.length ? { mentions: publicationMentions } : {}),
-      ...(mode === "draft" ? { isDraft: true } : {}),
-      ...(mode === "review" ? { requiresApproval: true } : {}),
-      ...(mode === "queue" ? { usePublishingQueue: true, ...(queueId ? { publishingQueueId: queueId } : {}) } : {}),
       ...(firstComment ? { firstComment } : {}),
       ...(collaborators.length ? { collaborators } : {}),
       ...(sponsors.length ? { brandedContentSponsors: sponsors } : {}),
@@ -346,7 +293,6 @@ export default function InstagramPublishingPage() {
       text: caption,
       kind: postKind(kind),
       media,
-      ...(scheduled ? { scheduledFor: new Date(schedule).toISOString() } : {}),
       ...(Object.keys(options).length ? { options } : {})
     };
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
@@ -363,10 +309,9 @@ export default function InstagramPublishingPage() {
     try {
       const result = await publish.mutateAsync({ requestId, post });
       if (result.state === "succeeded" || result.state === "reconciled") {
-        setFeedback(mode === "draft" ? "Draft saved." : mode === "review" ? "Post submitted for review." : "Publishing request received.");
+        setFeedback("Publishing request received.");
         form.reset();
         setKind("feed");
-        setMode("draft");
         setReelSound(undefined);
         setComposerVersion(version => version + 1);
         setMediaText("");
@@ -432,8 +377,6 @@ export default function InstagramPublishingPage() {
                   <summary className="cursor-pointer">Instagram post options</summary>
                   <div className="mt-3 space-y-3">
                     <label className="block">Publishing title<input name="title" className={fieldClass} maxLength={2200} /></label>
-                    <label className="block">Stored publishing time zone (optional)<input name="timeZone" className={fieldClass}
-                      placeholder="America/New_York" maxLength={128} /></label>
                     <label className="block">Publication tags (comma-separated)<input name="publicationTags" className={fieldClass} /></label>
                     <label className="block">Hashtag labels (comma-separated)<input name="publicationHashtags" className={fieldClass} /></label>
                     <label className="block">Mention labels (comma-separated)<input name="publicationMentions" className={fieldClass} /></label>
@@ -519,23 +462,6 @@ export default function InstagramPublishingPage() {
                   </div>
                 </details>
                 <InstagramPublishingTags carousel={kind === "carousel"} fieldClass={fieldClass} />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="space-y-1">
-                    <span>When to publish</span>
-                    <select className={fieldClass} name="mode" value={mode} onChange={event => setMode(event.target.value)}>
-                      <option value="draft">Save draft</option>
-                      <option value="now">Publish now</option>
-                      <option value="schedule">Schedule</option>
-                      <option value="review">Schedule after approval</option>
-                      <option value="queue">Use a publishing queue</option>
-                    </select>
-                  </label>
-                  <label className="space-y-1">
-                    <span>Scheduled time</span>
-                    <input className={fieldClass} type="datetime-local" name="scheduledFor" disabled={mode === "queue"} />
-                  </label>
-                </div>
-                {mode === "queue" && <InstagramPublishingQueuePicker username={status.data?.username} fieldClass={fieldClass} />}
                 <ActionButton type="submit" disabled={publish.isPending || validation.isPending}>
                   {publish.isPending ? "Submitting…" : "Submit post"}
                 </ActionButton>
@@ -554,12 +480,10 @@ export default function InstagramPublishingPage() {
                 </div>}
               </form>
               <div className="mt-4"><InstagramPublishingLimits /></div>
-              <div className="mt-4"><InstagramPublishingQueueSettings username={status.data?.username} fieldClass={fieldClass} /></div>
               <div className="mt-4"><InstagramHashtagResearch /></div>
               <div className="mt-4"><InstagramPublishedMedia username={status.data?.username} fieldClass={fieldClass} /></div>
               <div className="mt-4"><InstagramCollaborations /></div>
               <div className="mt-4"><InstagramComments /></div>
-              <div className="mt-4"><InstagramCommentAutomations fieldClass={fieldClass} posts={posts.data?.items ?? []} /></div>
               <div className="mt-4"><InstagramExternalPosts fieldClass={fieldClass} /></div>
             </SurfaceCard.Content>
           </SurfaceCard>
@@ -571,14 +495,13 @@ export default function InstagramPublishingPage() {
               <form className="flex flex-wrap items-end gap-3" onSubmit={filterPosts}>
                 <label>Status<select className={fieldClass} name="status">
                   <option value="">All statuses</option>
-                  <option value="0">Draft</option><option value="1">Pending approval</option>
-                  <option value="2">Scheduled</option><option value="3">Publishing</option>
-                  <option value="4">Published</option><option value="5">Partial</option>
-                  <option value="6">Failed</option><option value="7">Cancelled</option>
+                  <option value="0">Publishing</option><option value="1">Published</option>
+                  <option value="2">Partial</option><option value="3">Failed</option>
+                  <option value="4">Cancelled</option>
                 </select></label>
                 <label>From (UTC)<input className={fieldClass} name="from" type="date" /></label>
                 <label>Through (UTC)<input className={fieldClass} name="to" type="date" /></label>
-                <label>Scheduled order<select className={fieldClass} name="order">
+                <label>Post order<select className={fieldClass} name="order">
                   <option value="newest">Latest first</option><option value="oldest">Earliest first</option>
                 </select></label>
                 <ActionButton type="submit" quiet>Filter posts</ActionButton>
@@ -593,11 +516,6 @@ export default function InstagramPublishingPage() {
                     <p>{post.text || "Media post"}</p>
                     <p className="text-sm text-foreground/65">{post.status}</p>
                     {post.id && post.status && <InstagramPostActions postId={post.id} status={post.status} fieldClass={fieldClass} />}
-                    {post.id && ["draft", "scheduled", "failed", "partial", "cancelled"].includes(post.status ?? "") &&
-                      <InstagramPostEditor postId={post.id} caption={post.text ?? ""} fieldClass={fieldClass} />}
-                    {post.id && post.status === "pending_approval" && <InstagramPostReview postId={post.id} />}
-                    {post.id && ["published", "draft", "scheduled", "failed", "partial", "cancelled"].includes(post.status ?? "") &&
-                      <InstagramPostRecycling postId={post.id} fieldClass={fieldClass} />}
                   </li>
                 ))}
               </ul>

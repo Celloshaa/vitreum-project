@@ -7,11 +7,6 @@ internal partial interface IZernioGateway
 {
     InstagramProviderResult CreateAccountLeadForm(string accountId, InstagramProviderLeadFormRequestOption1 request, string commandIdentity, bool stage = false);
     InstagramProviderResult CreateLeadFormTestLead(string formId, InstagramProviderCreateLeadFormTestLeadRequest request, string commandIdentity);
-    InstagramProviderResult GetAutomationCatalog();
-    InstagramProviderResult ListAutomationTemplates(SocialPageRequest page, bool providerTemplates = false);
-    InstagramProviderResult GetAutomationTemplate(string templateId);
-    InstagramProviderResult CreateAutomationDryRun(string automationId, InstagramProviderCreateAutomationDryRunRequest request);
-    InstagramProviderResult GetAutomationDryRunSample(string automationId);
 }
 
 internal sealed partial class ZernioRestV2Gateway
@@ -55,42 +50,4 @@ internal sealed partial class ZernioRestV2Gateway
             throw new ZernioGatewayException("provider_contract", providerCode: "lead_form_test_unconfirmed");
         return response;
     }
-
-    // Zernio: getAutomationCatalog — GET /automations/catalog. Reads provider validation schema and supported triggers/steps.
-    // Use: operator authoring/validation diagnostics; always fetch the current representation instead of exposing an ETag cache to application code.
-    // Ref: https://zernio.com/openapi-v2.json — operationId=getAutomationCatalog
-    public InstagramProviderResult GetAutomationCatalog() => ProjectProviderResponse("getAutomationCatalog",
-        _client.Send<JsonElement>(HttpMethod.Get, "/automations/catalog", "getAutomationCatalog"));
-
-    // Zernio: listAutomationTemplates — GET /automations/templates. Lists team templates, or provider templates with source=zernio.
-    // Use: operator automation setup without copying provider definitions into canonical storage; team access, cursor/limit 1–100.
-    // Ref: https://zernio.com/openapi-v2.json — operationId=listAutomationTemplates
-    public InstagramProviderResult ListAutomationTemplates(SocialPageRequest page, bool providerTemplates = false)
-    {
-        page.Validate();
-        return ProjectProviderResponse("listAutomationTemplates", _client.Send<JsonElement>(HttpMethod.Get,
-            WithPage("/automations/templates", page, ("source", providerTemplates ? "zernio" : null)), "listAutomationTemplates"));
-    }
-
-    // Zernio: getAutomationTemplate — GET /automations/templates/{templateId}. Reads one team/provider automation template including inputs.
-    // Use: internal authoring/diagnostics; execution still requires the bound Instagram account and supported kind, not an Ads connection.
-    // Ref: https://zernio.com/openapi-v2.json — operationId=getAutomationTemplate
-    public InstagramProviderResult GetAutomationTemplate(string templateId) => ProjectProviderResponse("getAutomationTemplate",
-        _client.Send<JsonElement>(HttpMethod.Get, $"/automations/templates/{OperatorResourceId(templateId)}", "getAutomationTemplate"));
-
-    // Zernio: createAutomationDryRun — POST /automations/{automationId}/dry-runs. Evaluates a sample without claiming, sending or writing.
-    // Use: authorized operator qualification of saved Instagram automations, preserving provider decision/reason/steps; provider access to the automation required.
-    // Ref: https://zernio.com/openapi-v2.json — operationId=createAutomationDryRun
-    public InstagramProviderResult CreateAutomationDryRun(string automationId, InstagramProviderCreateAutomationDryRunRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        return ProjectProviderResponse("createAutomationDryRun", _client.Send<JsonElement>(HttpMethod.Post,
-            $"/automations/{OperatorResourceId(automationId)}/dry-runs", "createAutomationDryRun", request));
-    }
-
-    // Zernio: getAutomationDryRunSample — GET /automations/{automationId}/dry-runs/sample. Reads the saved trigger's appropriate sample.
-    // Use: internal diagnostics before a side-effect-free dry run; requires access to the saved automation, never a customer-supplied foreign id.
-    // Ref: https://zernio.com/openapi-v2.json — operationId=getAutomationDryRunSample
-    public InstagramProviderResult GetAutomationDryRunSample(string automationId) => ProjectProviderResponse("getAutomationDryRunSample",
-        _client.Send<JsonElement>(HttpMethod.Get, $"/automations/{OperatorResourceId(automationId)}/dry-runs/sample", "getAutomationDryRunSample"));
 }
