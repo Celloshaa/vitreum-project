@@ -17,18 +17,20 @@ public sealed record CapabilityMapCommentView(
     string AuthorLabel,
     DateTimeOffset CreatedAtUtc);
 
-public class CapabilityMapCommentStore(
+public sealed class CapabilityMapCommentStore(
     IDbContextProvider<VitreumSocialDbContext> contexts,
     IGuidGenerator guids,
-    IDataFilter<IMultiTenant> tenantFilter) : ITransientDependency
+    IDataFilter<IMultiTenant> tenantFilter,
+    IUnitOfWorkManager units) : ITransientDependency
 {
-    [UnitOfWork]
-    public virtual async Task<IReadOnlyList<CapabilityMapCommentView>> ListAsync(
+    public async Task<IReadOnlyList<CapabilityMapCommentView>> ListAsync(
         Guid tenantId,
         string? itemType,
         string? itemId,
         CancellationToken cancellationToken)
     {
+        using var uow = units.Begin(requiresNew: true, isTransactional: false);
+        IReadOnlyList<CapabilityMapCommentView> rows;
         using (tenantFilter.Disable())
         {
             var db = await contexts.GetDbContextAsync();
@@ -38,7 +40,7 @@ public class CapabilityMapCommentStore(
                 query = query.Where(comment => comment.ItemType == itemType && comment.ItemId == itemId);
             }
 
-            return await query
+            rows = await query
                 .OrderBy(comment => comment.CreatedAtUtc)
                 .ThenBy(comment => comment.Id)
                 .Select(comment => new CapabilityMapCommentView(
@@ -51,10 +53,12 @@ public class CapabilityMapCommentStore(
                     comment.CreatedAtUtc))
                 .ToListAsync(cancellationToken);
         }
+
+        await uow.CompleteAsync(cancellationToken);
+        return rows;
     }
 
-    [UnitOfWork]
-    public virtual async Task<CapabilityMapCommentView> AddAsync(
+    public async Task<CapabilityMapCommentView> AddAsync(
         Guid tenantId,
         string itemType,
         string itemId,
@@ -63,6 +67,8 @@ public class CapabilityMapCommentStore(
         string authorLabel,
         CancellationToken cancellationToken)
     {
+        using var uow = units.Begin(requiresNew: true, isTransactional: false);
+        CapabilityMapCommentView created;
         using (tenantFilter.Disable())
         {
             var db = await contexts.GetDbContextAsync();
@@ -77,7 +83,7 @@ public class CapabilityMapCommentStore(
                 DateTimeOffset.UtcNow);
             db.CapabilityMapComments.Add(comment);
             await db.SaveChangesAsync(cancellationToken);
-            return new CapabilityMapCommentView(
+            created = new CapabilityMapCommentView(
                 comment.Id,
                 comment.ItemType,
                 comment.ItemId,
@@ -86,5 +92,8 @@ public class CapabilityMapCommentStore(
                 comment.AuthorLabel,
                 comment.CreatedAtUtc);
         }
+
+        await uow.CompleteAsync(cancellationToken);
+        return created;
     }
 }
