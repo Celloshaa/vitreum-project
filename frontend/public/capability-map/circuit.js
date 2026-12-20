@@ -57,7 +57,7 @@
   function faNumber(n) {
     try {
       return Number(n).toLocaleString("fa-IR");
-    } catch (_) {
+    } catch {
       return String(n);
     }
   }
@@ -240,7 +240,7 @@
     let edges;
     try {
       edges = JSON.parse(root.dataset.edges || "[]");
-    } catch (_) {
+    } catch {
       edges = [];
     }
     const stageRect = stage.getBoundingClientRect();
@@ -1591,7 +1591,7 @@
     ]);
 
     // Related operations circuit
-    let relatedHtml = "";
+    let relatedHtml;
     if (op.related && op.related.length) {
       const relNodes = op.related
         .map((rel, i) => {
@@ -2015,14 +2015,14 @@
       .map(function (p) {
         try {
           return decodeURIComponent(p);
-        } catch (_) {
+        } catch {
           return p;
         }
       });
     let query;
     try {
       query = new URLSearchParams(queryPart);
-    } catch (_) {
+    } catch {
       query = new URLSearchParams("");
     }
     return { parts: parts, query: query };
@@ -2076,12 +2076,12 @@
     wireAll();
     try {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    } catch (_) {
+    } catch {
       window.scrollTo(0, 0);
     }
     try {
       viewRoot.focus({ preventScroll: true });
-    } catch (_) {
+    } catch {
       /* focus is an accessibility improvement only */
     }
   }
@@ -2093,7 +2093,7 @@
         event.preventDefault();
         try {
           viewRoot.focus({ preventScroll: true });
-        } catch (_) {
+        } catch {
           viewRoot.focus();
         }
       });

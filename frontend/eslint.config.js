@@ -12,6 +12,12 @@ export default tseslint.config(
   ...tseslint.configs.strict,
   reactHooks.configs.flat.recommended,
   {
+    files: ["public/**/*.js"],
+    languageOptions: {
+      globals: globals.browser
+    }
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     languageOptions: {
       globals: globals.browser
