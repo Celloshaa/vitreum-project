@@ -21,6 +21,8 @@ public sealed class VitreumSocialDbContext : AbpDbContext<VitreumSocialDbContext
 
     internal DbSet<SocialOutboundCommand> OutboundCommands => Set<SocialOutboundCommand>();
 
+    internal DbSet<CapabilityMapComment> CapabilityMapComments => Set<CapabilityMapComment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -42,6 +44,22 @@ public sealed class VitreumSocialDbContext : AbpDbContext<VitreumSocialDbContext
             entity.Property(attempt => attempt.ExpectedProviderAccountId).HasMaxLength(128);
             entity.Property(attempt => attempt.ExpectedPlatformUserId).HasMaxLength(256);
             entity.HasIndex(attempt => attempt.TenantId).IsUnique();
+        });
+
+        modelBuilder.Entity<CapabilityMapComment>(entity =>
+        {
+            entity.ToTable("VitreumCapabilityMapComments");
+            entity.ConfigureByConvention();
+            entity.HasKey(comment => comment.Id);
+            entity.Property(comment => comment.TenantId).IsRequired();
+            entity.Property(comment => comment.ItemType).HasMaxLength(32).IsRequired();
+            entity.Property(comment => comment.ItemId).HasMaxLength(200).IsRequired();
+            entity.Property(comment => comment.Body).HasColumnType("text").IsRequired();
+            entity.Property(comment => comment.AuthorUserId).IsRequired();
+            entity.Property(comment => comment.AuthorLabel).HasMaxLength(160).IsRequired();
+            entity.Property(comment => comment.CreatedAtUtc).IsRequired();
+            entity.HasIndex(comment => new { comment.TenantId, comment.ItemType, comment.ItemId, comment.CreatedAtUtc, comment.Id })
+                .HasDatabaseName("IX_VitreumCapabilityMapComments_Item");
         });
 
         modelBuilder.Entity<SocialInboundEvent>(entity =>

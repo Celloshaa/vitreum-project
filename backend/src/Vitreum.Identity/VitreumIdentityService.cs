@@ -102,6 +102,39 @@ public class VitreumIdentityService : ITransientDependency
     }
 
     [UnitOfWork]
+    public virtual async Task<string> GetAuthorLabelAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var db = await _dbContextProvider.GetDbContextAsync();
+        using (_tenantFilter.Disable())
+        {
+            var displayName = await db.ExternalIdentities
+                .AsNoTracking()
+                .Where(identity => identity.UserId == userId && identity.DisplayName != null)
+                .OrderBy(identity => identity.Provider)
+                .Select(identity => identity.DisplayName)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(displayName))
+            {
+                return displayName.Trim();
+            }
+
+            var username = await db.Users
+                .AsNoTracking()
+                .Where(user => user.Id == userId)
+                .Select(user => user.Username)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (!string.IsNullOrWhiteSpace(username))
+            {
+                return username.Trim();
+            }
+        }
+
+        return "مالک Vitreum";
+    }
+
+    [UnitOfWork]
     public virtual async Task<VitreumPrincipal> GetOrCreateExternalUserAsync(
         string provider,
         string subject,

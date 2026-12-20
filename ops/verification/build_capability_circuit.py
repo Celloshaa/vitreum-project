@@ -277,6 +277,410 @@ ROLES = {
     "provider_operator": {"labelFa": "اپراتور ارائه‌دهنده", "descriptionFa": "در نقش‌بندی manifest برای مدیریت یا دید اپراتوری Zernio تعریف شده است."},
 }
 
+MECHANISMS = {
+    "received_event": {
+        "labelEn": "Received Event",
+        "labelFa": "Received Event — دریافت می‌شود",
+        "shortFa": "رویداد دریافتی",
+        "descriptionFa": "رویدادی که Zernio از طریق وب‌هوک به Vitreum تحویل می‌دهد؛ Vitreum دریافت‌کننده است، نه آغازکننده.",
+        "initiatorFa": "Zernio → Vitreum",
+    },
+    "requestable_operation": {
+        "labelEn": "Requestable Operation",
+        "labelFa": "Requestable Operation — قابل درخواست",
+        "shortFa": "عملیات قابل درخواست",
+        "descriptionFa": "Vitreum این اطلاعات را با یک عملیات مستند از Zernio درخواست می‌کند؛ آغازکننده درخواست Vitreum است.",
+        "initiatorFa": "Vitreum → Zernio",
+    },
+    "executable_action": {
+        "labelEn": "Executable Action",
+        "labelFa": "Executable Action — قابل اجرا",
+        "shortFa": "کنش قابل اجرا",
+        "descriptionFa": "Vitreum از طریق endpoint مستند Zernio یک کنش مشخص را اجرا می‌کند و ممکن است اثر بیرونی یا تغییر وضعیت ایجاد شود.",
+        "initiatorFa": "Vitreum → Zernio → Instagram/ارائه‌دهنده",
+    },
+    "configuration_operation": {
+        "labelEn": "Configuration Operation",
+        "labelFa": "Configuration Operation — قابل تنظیم",
+        "shortFa": "عملیات تنظیمات",
+        "descriptionFa": "این عملیات تنظیمات، اشتراک‌ها یا وضعیت مدیریتی سمت Zernio/ارائه‌دهنده را می‌خواند یا تغییر می‌دهد؛ Vitreum فراخوان است.",
+        "initiatorFa": "Vitreum → Zernio (مدیریت سمت ارائه‌دهنده)",
+    },
+}
+
+EXECUTABLE_MUTATION_OPS = {
+    "syncMentions",
+    "createMessageReaction",
+    "deleteMessageReaction",
+    "createConversationRead",
+    "createTypingIndicator",
+    "createThreadControlChange",
+    "createCollaborationInviteResponse",
+    "createAccountHealthCheck",
+    "createConnectionDomainCheck",
+    "createOAuthAppCheck",
+    "createWebhookRedelivery",
+    "createWebhookTest",
+    "createPostReview",
+    "createPostRetry",
+    "createAutomationDryRun",
+    "startAutomationRun",
+    "startAutomationManualRun",
+}
+
+INTERACTION_PROFILES = {
+    "reply_dispatch": {
+        "contextFa": [
+            {
+                "labelFa": "زمینه پست یا گفتگو",
+                "detailFa": "متن کپشن، توضیح یا محتوای رسانه پست و رشته همان نظر/گفتگو. برای پاسخ ساده مانند تأیید یا تشکر همیشه لازم نیست؛ برای پرسش واقعی درباره محتوای پست یا پیگیری رشته لازم می‌شود.",
+                "appliesWhenFa": "پاسخ به محتوای پست، رسانه، نظرات قبلی یا ادامه گفتگو وابسته باشد.",
+            },
+            {
+                "labelFa": "دانش کسب‌وکار یا پاسخ‌های موردتأیید",
+                "detailFa": "اطلاعاتی مانند قیمت، ساعت کاری، قواعد ارسال، لینک یا متن پاسخ تأییدشده که در قرارداد Zernio وجود ندارد و باید از منبع محصول/مالک بیاید.",
+                "appliesWhenFa": "پاسخ به اطلاعات سازمانی یا عبارت تأییدشده نیاز داشته باشد؛ نه برای هر پاسخ.",
+            },
+            {
+                "labelFa": "سابقه تعامل با همین مخاطب",
+                "detailFa": "نظرات یا پیام‌های قبلی همین شخص برای پیگیری یا پاسخ زمینه‌محور؛ باید از عملیات خواندنی یا داده ذخیره‌شده تأمین شود و همیشه لازم نیست.",
+                "appliesWhenFa": "پاسخ به سابقه یا درخواست قبلی همان مخاطب وابسته باشد.",
+            },
+            {
+                "labelFa": "سطح تصمیم‌گیری پاسخ",
+                "detailFa": "این نقشه فرض نمی‌کند هر پاسخ به مدل زبانی، جستجوی معنایی، RAG، حافظه کامل گفتگو، خواندن همه نظرات یک پست یا یک گره طبقه‌بندی جداگانه نیاز دارد؛ پاسخ‌های ساده و قطعی باید تا حد ممکن بدون این‌ها ممکن باشند.",
+                "appliesWhenFa": "همیشه به‌عنوان پرسش باز معماری؛ مکانیزم نهایی با رفتار محصول انتخاب می‌شود.",
+            },
+        ],
+        "originsFa": [
+            "شناسه‌ها و متن پاسخ از ورودی الزامی قرارداد همین عملیات می‌آیند.",
+            "متن نظر/پیام و هویت فرستنده می‌تواند از بار رویداد وب‌هوک یا پاسخ عملیات خواندنی مرتبط بیاید.",
+            "زمینه پست/رشته و سابقه مخاطب فقط در صورت نیاز باید با عملیات خواندنی مستند واکشی یا از داده محصول تأمین شود.",
+            "دانش کسب‌وکار و متن‌های موردتأیید از منبع محصول/مالک می‌آید و قسمتی از قرارداد Zernio نیست.",
+        ],
+        "resultsFa": [
+            "کنش پاسخ در Instagram/Zernio ارسال و شناسه پاسخ/منبع در پاسخ تایپ‌شده برگردانده می‌شود.",
+            "پاسخ ممکن است در رشته نظر یا گفتگو قابل مشاهده شود؛ نمایش و وضعیت نهایی باید با خوانش بعدی یا رویداد مستند تأیید شود.",
+            "در صورت خطا، محدودیت ارائه‌دهنده یا نبود صلاحیت، نتیجه ممکن است رد شود یا مسیر بازیابی لازم شود.",
+        ],
+        "unresolvedFa": [
+            "اینکه کدام پاسخ‌ها بدون زمینه و کدام‌ها با زمینه پست/کسب‌وکار لازم‌اند، تصمیم رفتار محصول است.",
+            "استفاده از مدل زبانی، جستجو، حافظه یا RAG برای پاسخ‌ها در این نقشه تعیین نشده و نباید فرض شود.",
+        ],
+    },
+    "comment_moderation": {
+        "contextFa": [
+            {
+                "labelFa": "زمینه پست و رشته نظر",
+                "detailFa": "کپشن/رسانه پست و نظرات قبلی همان رشته فقط زمانی لازم است که تصمیم پاسخ یا واکنش به آن وابسته باشد.",
+                "appliesWhenFa": "پاسخ یا اقدام نیازمند فهم محتوای پست یا ادامه رشته باشد.",
+            },
+            {
+                "labelFa": "قواعد کسب‌وکار",
+                "detailFa": "سیاست پاسخ/حذف/ویرایش یا متن‌های تأییدشده که باید از مالک/محصول تعیین شود، نه از قرارداد Zernio.",
+                "appliesWhenFa": "اقدام به سیاست یا متن موردتأیید نیاز داشته باشد.",
+            },
+        ],
+        "originsFa": [
+            "شناسه نظر/پست و متن اقدام از ورودی الزامی قرارداد همین عملیات می‌آیند.",
+            "متن و هویت نظر از رویداد comment.received یا خوانش listPostComments می‌آید.",
+            "قواعد کسب‌وکار از منبع محصول/مالک می‌آید.",
+        ],
+        "resultsFa": [
+            "پاسخ، ویرایش یا حذف نظر در سمت Instagram/Zernio اجرا می‌شود.",
+            "پاسخ تایپ‌شده شناسه یا وضعیت نتیجه را برمی‌گرداند؛ تغییر نهایی ممکن است به خوانش/رویداد بعدی نیاز داشته باشد.",
+        ],
+        "unresolvedFa": [
+            "اینکه چه اقدام‌هایی خودکار، نیمه‌خودکار یا فقط با تأیید انسانی باشند، تصمیم محصول است.",
+        ],
+    },
+    "comment_view": {
+        "contextFa": [
+            {
+                "labelFa": "دامنه پست یا حساب",
+                "detailFa": "انتخاب پست/حساب و فیلترهای خوانش؛ بخشی از ورودی یا زمینه فراخوانی است.",
+                "appliesWhenFa": "برای محدودکردن فهرست به پست یا حساب مشخص.",
+            },
+            {
+                "labelFa": "زمینه نمایش",
+                "detailFa": "اینکه چه اطلاعاتی برای مالک مفید است و تازگی/صفحه‌بندی چگونه نمایش داده شود؛ از قرارداد نمی‌آید.",
+                "appliesWhenFa": "هنگام طراحی تجربه نمایش نظرات.",
+            },
+        ],
+        "originsFa": [
+            "پست/حساب/فیلترها از ورودی همین عملیات می‌آید.",
+            "فهرست نظرات و فراداده آن‌ها از پاسخ تایپ‌شده Zernio می‌آید.",
+        ],
+        "resultsFa": [
+            "فهرست نظرات یا پست‌های دارای نظر و اطلاعات صفحه‌بندی برای Vitreum برمی‌گردد.",
+            "این عملیات به‌خودی‌خود پاسخی ارسال یا نظری را تغییر نمی‌دهد.",
+        ],
+        "unresolvedFa": [
+            "سطح ذخیره‌سازی/نمایش و تازگی اطلاعات در Vitreum تصمیم بعدی است.",
+        ],
+    },
+    "mention_handling": {
+        "contextFa": [
+            {
+                "labelFa": "نوع سطح منشن",
+                "detailFa": "در قرارداد تایپ‌شده، منشن می‌تواند از سطح رسانه یا نظر بیاید (mediaId/commentId در بار رویداد)؛ نباید فرض شود منشن همیشه نظر است.",
+                "appliesWhenFa": "برای تعیین اینکه پاسخ/اقدام روی کدام سطح انجام شود.",
+            },
+            {
+                "labelFa": "زمینه محتوای منشن",
+                "detailFa": "متن منشن، رسانه/پست یا رشته نظر مرتبط فقط در صورت نیاز برای پاسخ یا تصمیم؛ از رویداد/خوانش تأمین می‌شود.",
+                "appliesWhenFa": "پاسخ به محتوای منشن وابسته باشد.",
+            },
+        ],
+        "originsFa": [
+            "شناسه منشن و شناسه‌های مرتبط از بار رویداد mention.received یا پاسخ listMentions می‌آید.",
+            "متن پاسخ از ورودی قرارداد همین عملیات می‌آید.",
+            "زمینه و دانش کسب‌وکار در صورت نیاز از خوانش/منبع محصول می‌آید.",
+        ],
+        "resultsFa": [
+            "منشن‌ها فهرست یا همگام‌سازی می‌شوند و پاسخ مستند در سطح مجاز قرارداد ارسال می‌شود.",
+            "پاسخ تایپ‌شده یا Job نتیجه را برمی‌گرداند؛ وضعیت نهایی با خوانش/رویداد تأیید می‌شود.",
+        ],
+        "unresolvedFa": [
+            "تفکیک رفتار منشن رسانه و منشن نظر در محصول باید صریح تعیین شود.",
+        ],
+    },
+    "post_like": {
+        "contextFa": [
+            {
+                "labelFa": "صلاحیت دسترسی ارائه‌دهنده",
+                "detailFa": "قرارداد این کنش را به نقش‌های برنامه Meta با دسترسی خاص و اتصال Facebook Login محدود کرده است؛ این شرط باید پیش از اقدام بررسی شود.",
+                "appliesWhenFa": "برای حساب‌های عادی مشتری ممکن است در دسترس نباشد.",
+            },
+        ],
+        "originsFa": [
+            "شناسه پست از ورودی الزامی قرارداد می‌آید.",
+            "صلاحیت/وضعیت حساب از عملیات‌های خواندنی account می‌آید.",
+        ],
+        "resultsFa": [
+            "وضعیت لایک پست در Instagram/Zernio تغییر می‌کند یا درخواست با محدودیت ارائه‌دهنده رد می‌شود.",
+        ],
+        "unresolvedFa": [
+            "اینکه لایک/لغو لایک بخشی از رفتار محصول باشد یا نباشد، تصمیم مالک است.",
+        ],
+    },
+    "inbox_view": {
+        "contextFa": [
+            {
+                "labelFa": "دامنه حساب/گفتگو",
+                "detailFa": "حساب، گفتگو یا پیام مشخص برای محدودکردن خوانش.",
+                "appliesWhenFa": "هنگام خواندن فهرست یا جزئیات.",
+            },
+            {
+                "labelFa": "زمینه نمایش گفتگو",
+                "detailFa": "ترتیب/فیلتر و اطلاعات مفید برای مالک؛ از قرارداد نمی‌آید.",
+                "appliesWhenFa": "هنگام طراحی تجربه صندوق ورودی.",
+            },
+        ],
+        "originsFa": [
+            "شناسه‌ها و فیلترها از ورودی قرارداد می‌آیند.",
+            "گفتگوها/پیام‌ها از پاسخ تایپ‌شده Zernio می‌آیند.",
+        ],
+        "resultsFa": [
+            "داده گفتگو/پیام تایپ‌شده برای نمایش یا پردازش در Vitreum برمی‌گردد.",
+            "این عملیات پیامی ارسال یا وضعیتی را تغییر نمی‌دهد.",
+        ],
+        "unresolvedFa": [
+            "سطح ذخیره‌سازی و همگام‌سازی صندوق ورودی تصمیم بعدی است.",
+        ],
+    },
+    "inbox_search": {
+        "contextFa": [
+            {
+                "labelFa": "عبارت و دامنه جستجو",
+                "detailFa": "حساب/گفتگو و معیار جستجو از ورودی قرارداد می‌آید.",
+                "appliesWhenFa": "برای جستجوی هدفمند در گفتگوها یا پیام‌ها.",
+            },
+        ],
+        "originsFa": [
+            "عبارت/فیلترها از ورودی قرارداد می‌آید.",
+            "نتیجه جستجو از پاسخ تایپ‌شده Zernio می‌آید.",
+        ],
+        "resultsFa": [
+            "گفتگوها یا پیام‌های منطبق با معیار جستجو برمی‌گردد.",
+        ],
+        "unresolvedFa": [
+            "کیفیت/دامنه جستجوی ارائه‌دهنده و نحوه نمایش نتیجه در محصول باید جداگانه ارزیابی شود.",
+        ],
+    },
+    "message_controls": {
+        "contextFa": [
+            {
+                "labelFa": "وضعیت و مالکیت کنترل گفتگو",
+                "detailFa": "برای تغییر کنترل یا واکنش/خوانده‌شدن، شناسه گفتگو/پیام و وضعیت کنترل لازم است؛ بخشی از قرارداد و بخشی از وضعیت محلی.",
+                "appliesWhenFa": "برای کنش‌های کنترل گفتگو یا نشانگرها.",
+            },
+        ],
+        "originsFa": [
+            "شناسه گفتگو/پیام و مقدار کنش از ورودی قرارداد می‌آیند.",
+            "وضعیت کنترل/خوانده‌شدن از پاسخ عملیات یا رویداد conversation.control_changed می‌آید.",
+        ],
+        "resultsFa": [
+            "واکنش، نشانگر خوانده‌شدن/تایپ یا تغییر کنترل در سمت ارائه‌دهنده اعمال یا ثبت می‌شود.",
+            "پاسخ تایپ‌شده یا رویداد بعدی وضعیت را منعکس می‌کند.",
+        ],
+        "unresolvedFa": [
+            "قواعد مالکیت کنترل و مجوز اقدام خودکار در محصول باید تعیین شود.",
+        ],
+    },
+    "publish_compose": {
+        "contextFa": [
+            {
+                "labelFa": "رسانه و متن پست",
+                "detailFa": "لینک/شناسه رسانه آپلودشده، متن کپشن و تنظیمات پست از ورودی قرارداد می‌آید.",
+                "appliesWhenFa": "همیشه برای ساخت/اعتبارسنجی پست لازم است.",
+            },
+            {
+                "labelFa": "محدودیت‌ها و سیاست انتشار",
+                "detailFa": "نوع حساب، محدودیت روزانه، طول متن/رسانه و قواعد تأیید از قرارداد و قابلیت‌های حساب خوانده می‌شود.",
+                "appliesWhenFa": "پیش از انتشار یا زمان‌بندی.",
+            },
+        ],
+        "originsFa": [
+            "متن/رسانه/زمان‌بندی از ورودی قرارداد و جریان آپلود می‌آید.",
+            "محدودیت‌ها از عملیات‌های خواندنی قابلیت‌های حساب می‌آید.",
+            "محتوای کسب‌وکار از منبع محصول/مالک تأمین می‌شود.",
+        ],
+        "resultsFa": [
+            "پست در صف/زمان‌بندی ثبت یا برای انتشار/تأیید ارسال می‌شود و ممکن است پاسخ Job بدهد.",
+            "وضعیت نهایی ممکن است از رویدادهای post.* یا خوانش getPost تأیید شود.",
+        ],
+        "unresolvedFa": [
+            "اینکه چه کسی/چه جریانی اجازه انتشار خودکار دارد، تصمیم محصول است.",
+        ],
+    },
+    "media_prepare": {
+        "contextFa": [
+            {
+                "labelFa": "قرارداد رسانه",
+                "detailFa": "نوع رسانه، ابعاد/مدت و URL یا منبع رسانه از ورودی قرارداد می‌آید.",
+                "appliesWhenFa": "برای اعتبارسنجی/آماده‌سازی رسانه.",
+            },
+        ],
+        "originsFa": [
+            "اطلاعات رسانه از ورودی همین عملیات یا آپلود قبلی می‌آید.",
+            "قواعد پشتیبانی از پاسخ قرارداد/اعتبارسنجی می‌آید.",
+        ],
+        "resultsFa": [
+            "نتیجه اعتبارسنجی یا رسید آماده‌سازی/لینک آپلود برمی‌گردد.",
+        ],
+        "unresolvedFa": [
+            "ذخیره‌سازی و مدیریت رسانه در محصول باید تعیین شود.",
+        ],
+    },
+    "media_upload": {
+        "contextFa": [
+            {
+                "labelFa": "منبع فایل و URL عمومی",
+                "detailFa": "شناسه لینک آپلود، نوع/اندازه فایل یا URL نهایی برای استفاده در پست؛ تابع قرارداد جریان آپلود است.",
+                "appliesWhenFa": "در هر مرحله از آپلود یا اتصال به پست.",
+            },
+        ],
+        "originsFa": [
+            "شناسه/URL و فایل از ورودی قرارداد و جریان آپلود می‌آید.",
+            "وضعیت لینک/آپلود از پاسخ عملیات یا خوانش uploadLink برمی‌گردد.",
+        ],
+        "resultsFa": [
+            "لینک آپلود یا URL رسانه آماده می‌شود و می‌تواند در mediaItems پست استفاده شود.",
+        ],
+        "unresolvedFa": [
+            "مدیریت longevity/پاک‌سازی رسانه و مسئولیت فایل‌ها تصمیم بعدی است.",
+        ],
+    },
+    "webhook_ops": {
+        "contextFa": [
+            {
+                "labelFa": "اشتراک رویدادها و حساب‌ها",
+                "detailFa": "فهرست رویدادها، حساب‌ها/پروفایل‌ها و وضعیت فعال‌بودن اشتراک از ورودی قرارداد و پاسخ خوانش می‌آید.",
+                "appliesWhenFa": "هنگام ساخت/ویرایش/بررسی وب‌هوک.",
+            },
+            {
+                "labelFa": "راز امضا و آدرس تحویل",
+                "detailFa": "مقادیر حساس (مانند secret) هرگز نباید در این نقشه یا پاسخ عمومی نمایش داده شوند؛ وجود/وضعیت آن‌ها فقط از مسیر امن ارائه‌دهنده قابل بررسی است.",
+                "appliesWhenFa": "همیشه به‌عنوان محدودیت امنیتی.",
+            },
+        ],
+        "originsFa": [
+            "تنظیمات اشتراک از ورودی قرارداد و پاسخ عملیات می‌آید.",
+            "وضعیت تحویل/رویدادها از خوانش deliveries و لاگ دریافت امن سمت Vitreum می‌آید.",
+        ],
+        "resultsFa": [
+            "اشتراک وب‌هوک ساخته/ویرایش/غیرفعال می‌شود یا اطلاعات تحویل/اعتبارنامه بدون افشای راز برگردانده می‌شود.",
+        ],
+        "unresolvedFa": [
+            "مقادیر فعال محیط توسعه فقط از طریق بررسی امن محیط قابل تأیید است، نه از پیش‌فرض‌های مستند.",
+        ],
+    },
+    "account_status": {
+        "contextFa": [
+            {
+                "labelFa": "هویت حساب متصل",
+                "detailFa": "شناسه حساب/پلتفرم از زمینه اتصال و ورودی می‌آید؛ نمایش وضعیت باید به همان حساب مقید باشد.",
+                "appliesWhenFa": "برای خواندن سلامت/قابلیت‌ها یا واکنش به رویداد account.*",
+            },
+        ],
+        "originsFa": [
+            "وضعیت حساب از پاسخ تایپ‌شده عملیات یا رویداد account.* می‌آید.",
+            "محدودیت‌ها/مجوزها از قرارداد و پاسخ قابلیت‌ها می‌آید.",
+        ],
+        "resultsFa": [
+            "وضعیت/سلامت/محدودیت حساب برای نمایش یا تصمیم بعدی برگردانده می‌شود.",
+        ],
+        "unresolvedFa": [
+            "نحوه نمایش و واکنش خودکار به تغییر وضعیت حساب تصمیم محصول است.",
+        ],
+    },
+    "analytics_view": {
+        "contextFa": [
+            {
+                "labelFa": "بازه زمانی و دامنه متریک",
+                "detailFa": "حساب/پست/صندوق ورودی، بازه زمانی و متریک‌های درخواستی از ورودی قرارداد می‌آید.",
+                "appliesWhenFa": "برای خواندن متریک‌ها یا بینش‌ها.",
+            },
+        ],
+        "originsFa": [
+            "دامنه/بازه از ورودی قرارداد می‌آید.",
+            "مقادیر متریک از پاسخ Zernio می‌آید و ممکن است همگام‌سازی ناهمگام باشد.",
+        ],
+        "resultsFa": [
+            "مقادیر یا بینش‌های تایپ‌شده برای نمایش/تحلیل برمی‌گردد.",
+        ],
+        "unresolvedFa": [
+            "تازگی داده و سطح نمایش تحلیل در محصول تصمیم بعدی است.",
+        ],
+    },
+    "event_observation": {
+        "contextFa": [
+            {
+                "labelFa": "زمینه محصول برای واکنش به رویداد",
+                "detailFa": "اینکه رویداد فقط ثبت شود، وضعیت نمایش را تغییر دهد یا اقدام بعدی را پیشنهاد دهد؛ از قرارداد نمی‌آید.",
+                "appliesWhenFa": "هنگام طراحی رفتار محصول پس از دریافت رویداد.",
+            },
+            {
+                "labelFa": "اطلاعات تکمیلی در صورت نیاز",
+                "detailFa": "اگر رویداد برای اقدام به داده بیشتری نیاز دارد، باید با عملیات خواندنی مستند یا داده ذخیره‌شده تأمین شود؛ نباید فرض کرد همه بار در رویداد هست.",
+                "appliesWhenFa": "وقتی بار رویداد برای تصمیم کافی نیست.",
+            },
+        ],
+        "originsFa": [
+            "بار رویداد از وب‌هوک Zernio و مدل تایپ‌شده ETO می‌آید.",
+            "اطلاعات تکمیلی از عملیات خواندنی مرتبط یا داده ذخیره‌شده محصول می‌آید.",
+        ],
+        "resultsFa": [
+            "رویداد پذیرفته، پارس و برای مسیرهای محصول dispatch می‌شود؛ نتیجه نهایی محصول باید جداگانه تعیین شود.",
+            "وضعیت دریافت/پردازش در جدول دریافت امن سمت Vitreum نگهداری می‌شود.",
+        ],
+        "unresolvedFa": [
+            "رفتار محصول نهایی برای رویداد و اینکه کدام مسیر ذخیره/نمایش/اقدام لازم است، تصمیم فاز بعد است.",
+        ],
+    },
+}
+
 INTERACTIONS = {
     "account_status": {
         "labelFa": "مشاهده وضعیت و سلامت حساب",
@@ -586,6 +990,916 @@ EVENT_NOTE_FA = {
     "mention.received": "شامل شناسه منشن، رسانه، نظر، authorUrn، محتوا و زمان انتشار است.",
     "referral.received": "شامل گفتگو، فرستنده، مقدار ref و source است.",
 }
+
+OWNER_MEANING_FA = {
+    "listPostComments": "نظرات ثبت‌شده روی یک پست مشخص اینستاگرام از Zernio درخواست می‌شود تا Vitreum بتواند آن‌ها را نمایش دهد یا برای پاسخ/بررسی استفاده کند.",
+    "listCommentedPosts": "فهرست پست‌هایی که نظر دارند از Zernio خوانده می‌شود تا مشخص شود کدام پست‌ها برای مرور نظرات مناسب‌اند.",
+    "createComment": "یک نظر جدید روی پست از طریق Zernio ثبت می‌شود؛ این عملیات یک کنش نوشتن عمومی است.",
+    "createCommentReply": "پاسخ عمومی به یک نظر مشخص زیر همان پست ارسال می‌شود. متن پاسخ و شناسه نظر از ورودی قرارداد می‌آیند و زمینه پست/کسب‌وکار فقط در صورت نیاز پاسخ لازم است.",
+    "createCommentPrivateReply": "پاسخ خصوصی به نویسنده یک نظر از طریق پیام خصوصی مجاز ارائه‌دهنده ارسال می‌شود؛ صلاحیت ارائه‌دهنده و زمینه همان نظر باید در نظر گرفته شود.",
+    "updateComment": "متن یک نظر موجود ویرایش می‌شود؛ شناسه نظر و متن جدید از ورودی قرارداد می‌آیند.",
+    "deleteComment": "یک نظر مشخص حذف می‌شود؛ این کنش ممکن است در سمت Instagram/Zernio اثر بیرونی ایجاد کند.",
+    "likePost": "پست مشخصی لایک می‌شود؛ قرارداد این کنش را به صلاحیت ویژه ارائه‌دهنده و نوع اتصال محدود کرده است.",
+    "unlikePost": "لایک پست مشخص برداشته می‌شود؛ مانند likePost به صلاحیت ارائه‌دهنده و اتصال وابسته است.",
+    "listMentions": "منشن‌های دریافت‌شده برای حساب از Zernio خوانده می‌شود؛ منشن می‌تواند از سطح رسانه یا نظر بیاید و نباید همیشه با نظر یکی فرض شود.",
+    "syncMentions": "همگام‌سازی منشن‌ها آغاز می‌شود و بسته به قرارداد ممکن است Job یا نتیجه ناهمگام برگرداند.",
+    "createMentionReply": "پاسخی به یک منشن در سطح مجاز قرارداد ارسال می‌شود؛ شناسه منشن و متن پاسخ از ورودی می‌آیند.",
+    "createMediaMentionReply": "پاسخی به منشن مرتبط با رسانه ارسال می‌شود؛ این مسیر از پاسخ منشن نظری جداست.",
+    "listConversations": "فهرست گفتگوهای حساب از Zernio خوانده می‌شود تا Vitreum بتواند صندوق ورودی یا زمینه یک مخاطب را ببیند.",
+    "getConversation": "جزئیات یک گفتگوی مشخص خوانده می‌شود؛ شناسه گفتگو از ورودی می‌آید.",
+    "listConversationMessages": "پیام‌های یک گفتگو خوانده می‌شود؛ این کار خوانش است و پیامی ارسال نمی‌کند.",
+    "searchMessages": "در پیام‌ها بر اساس عبارت/دامنه مشخص جستجو می‌شود.",
+    "searchConversations": "در گفتگوها بر اساس معیار مشخص جستجو می‌شود.",
+    "sendMessage": "یک پیام در گفتگوی مشخص ارسال می‌شود؛ متن/پیوست و شناسه گفتگو از ورودی قرارداد می‌آیند و این کنش اثر بیرونی دارد.",
+    "createMessageReaction": "واکنش به یک پیام ثبت می‌شود؛ شناسه پیام/گفتگو و مقدار واکنش از ورودی می‌آید.",
+    "deleteMessageReaction": "واکنش ثبت‌شده روی پیام برداشته می‌شود.",
+    "createConversationRead": "وضعیت خوانده‌شدن گفتگو/پیام علامت می‌خورد.",
+    "createTypingIndicator": "نشانگر در حال تایپ برای گفتگو ارسال می‌شود.",
+    "createThreadControlChange": "درخواست/واگذاری/آزادسازی کنترل گفتگو انجام می‌شود؛ قواعد مالکیت کنترل باید رعایت شود.",
+    "getPost": "جزئیات یک پست Zernio خوانده می‌شود؛ شناسه postId با platformPostId متفاوت است.",
+    "listPosts": "فهرست پست‌های Zernio با فیلترهای قرارداد خوانده می‌شود.",
+    "createPost": "یک پست با متن، رسانه و تنظیمات مشخص ساخته یا برای انتشار/زمان‌بندی ثبت می‌شود؛ این کنش اثر بیرونی/وضعیت جدید در Zernio دارد.",
+    "validatePost": "ورودی پست پیش از انتشار در برابر قرارداد اعتبارسنجی می‌شود؛ این عملیات خوانش/بررسی است.",
+    "updatePost": "مشخصات پست موجود ویرایش می‌شود؛ تغییر ممکن است به مرحله/وضعیت پست وابسته باشد.",
+    "deletePost": "پست Zernio حذف می‌شود؛ محدودیت‌های حذف پلتفرمی در بخش محدودیت‌ها جدا شده‌اند.",
+    "updatePostCommentSettings": "تنظیم فعال/غیرفعال بودن نظرات یک پست تغییر می‌دهد؛ این یک عملیات تنظیمات پست است.",
+    "listWebhooks": "فهرست اشتراک‌های وب‌هوک Zernio خوانده می‌شود؛ مقادیر حساس مانند رازها نباید نمایش داده شوند.",
+    "createWebhook": "یک اشتراک وب‌هوک با رویدادها/حساب‌ها/پروفایل‌های مشخص ساخته می‌شود؛ این عملیات تنظیمات سمت Zernio است.",
+    "updateWebhook": "تنظیمات یک اشتراک وب‌هوک موجود تغییر می‌کند؛ فقط فیلدهای ارسالی به‌روزرسانی می‌شوند و رازها نباید افشا شوند.",
+    "getWebhookCredentials": "اطلاعات اعتبارنامه وب‌هوک برگردانده می‌شود؛ این نقشه هرگز مقدار حساس را نمایش نمی‌دهد.",
+    "listAccounts": "فهرست حساب‌های متصل Zernio برای نشان‌دادن وضعیت و زمینه حساب خوانده می‌شود.",
+    "getAccount": "جزئیات یک حساب متصل مشخص خوانده می‌شود.",
+    "getAccountHealth": "سلامت حساب متصل از نظر توکن/مجوز/محدودیت خوانده می‌شود.",
+    "listAccountHealth": "فهرست وضعیت سلامت حساب‌های متصل خوانده می‌شود.",
+    "getAccountCapabilities": "قابلیت‌های مجاز حساب (نشر، پیام، نظر، منشن، تحلیل و غیره) خوانده می‌شود تا امکان یک رفتار مشخص ارزیابی شود.",
+    "getPublishingLimits": "محدودیت‌های انتشار حساب خوانده می‌شود.",
+    "getAccountDailyPostUsage": "مصرف روزانه انتشار حساب خوانده می‌شود.",
+    "getAccountMetrics": "متریک‌های حساب برای بازه/دامنه مشخص خوانده می‌شود.",
+    "getInboxMetrics": "متریک‌های صندوق ورودی خوانده می‌شود.",
+    "getPostMetrics": "متریک‌های یک پست مشخص خوانده می‌شود.",
+    "getInsightsMetrics": "بینش‌های حساب/محتوا از Zernio خوانده می‌شود.",
+    "listMentionsPlaceholder": "",
+    "getJob": "وضعیت و نتیجه یک Job ناهمگام با شناسه jobId خوانده می‌شود.",
+    "createQueue": "یک صف زمان‌بندی برای انتشار ساخته می‌شود؛ این عملیات تنظیمات/برنامه‌ریزی سمت Zernio است.",
+    "getNextQueueSlot": "نوبت بعدی قابل استفاده در صف زمان‌بندی خوانده می‌شود.",
+    "listQueueSlots": "نوبت‌های صف زمان‌بندی خوانده می‌شود.",
+    "updateAutomationSettings": "تنظیمات خودکارسازی سمت Zernio تغییر می‌کند؛ این عملیات تنظیمات ارائه‌دهنده است و مقدار فعال محیط را باید جداگانه تأیید کرد.",
+    "getAutomationSettings": "تنظیمات خودکارسازی سمت Zernio خوانده می‌شود.",
+    "updateConnectionSettings": "تنظیمات جریان اتصال میزبانی‌شده تغییر می‌کند؛ این عملیات تنظیمات زیرساخت اتصال است.",
+    "getConnectionSettings": "تنظیمات جریان اتصال میزبانی‌شده خوانده می‌شود.",
+    "updateAccount": "مشخصات/تنظیمات یک حساب متصل تغییر می‌کند؛ بخشی از فیلدهای غیر Instagram در قرارداد محدود علامت‌گذاری شده‌اند.",
+    "deleteAccount": "یک حساب متصل از Zernio حذف/قطع می‌شود؛ این اقدام اثر جدی روی اتصال دارد و باید در محصول با تأیید و مسیر بازیابی همراه باشد.",
+}
+
+DIRECT_EVENT_OPS = {
+    "comment.received": [
+        "listPostComments", "listCommentedPosts", "createCommentReply", "createCommentPrivateReply",
+        "createComment", "updateComment", "deleteComment", "likePost", "unlikePost",
+    ],
+    "mention.received": [
+        "listMentions", "syncMentions", "createMentionReply", "createMediaMentionReply",
+        "getAccountMention", "listAccountMentions", "getAccount",
+    ],
+    "message.received": [
+        "listConversations", "getConversation", "listConversationMessages", "searchMessages",
+        "getMessageAttachment", "sendMessage", "createMessageReaction", "createConversationRead",
+        "createTypingIndicator", "createThreadControlChange",
+    ],
+    "message.sent": [
+        "listConversations", "getConversation", "listConversationMessages", "searchMessages",
+        "sendMessage", "createMessageReaction", "createConversationRead", "createTypingIndicator",
+        "createThreadControlChange", "getMessageAttachment",
+    ],
+    "message.read": [
+        "listConversations", "getConversation", "listConversationMessages", "searchMessages",
+        "sendMessage", "createMessageReaction", "createConversationRead", "createTypingIndicator",
+        "createThreadControlChange", "getMessageAttachment",
+    ],
+    "message.edited": [
+        "listConversations", "getConversation", "listConversationMessages", "searchMessages",
+        "sendMessage", "createMessageReaction", "createConversationRead", "createTypingIndicator",
+        "createThreadControlChange", "getMessageAttachment",
+    ],
+    "message.deleted": [
+        "listConversations", "getConversation", "listConversationMessages", "searchMessages",
+        "sendMessage", "createMessageReaction", "createConversationRead", "createTypingIndicator",
+        "createThreadControlChange", "getMessageAttachment",
+    ],
+    "reaction.received": [
+        "listConversationMessages", "getConversation", "sendMessage", "createMessageReaction", "deleteMessageReaction",
+    ],
+    "referral.received": ["listConversations", "getConversation", "listConversationMessages", "sendMessage"],
+    "conversation.started": [
+        "listConversations", "getConversation", "listConversationMessages", "sendMessage",
+        "createThreadControlChange", "updateConversation",
+    ],
+    "conversation.control_changed": [
+        "getConversation", "listConversations", "createThreadControlChange", "sendMessage",
+    ],
+    "account.connected": [
+        "listAccounts", "getAccount", "listAccountHealth", "getAccountHealth", "getAccountCapabilities",
+        "getPublishingLimits", "getAccountDailyPostUsage", "getConnection", "getWebhookSubscription",
+    ],
+    "account.disconnected": [
+        "listAccounts", "getAccount", "listAccountHealth", "getAccountHealth", "getConnection",
+        "getAccountCapabilities", "createWebhookSubscriptionRepair",
+    ],
+    "account.recovered": [
+        "listAccounts", "getAccount", "listAccountHealth", "getAccountHealth", "getAccountCapabilities",
+        "getConnection", "getWebhookSubscription",
+    ],
+    "account.restricted": [
+        "getAccountHealth", "listAccountHealth", "getAccountCapabilities", "getPublishingLimits", "getAccount",
+    ],
+    "account.permissions_changed": [
+        "getAccountCapabilities", "getAccountHealth", "getPublishingLimits", "getAccount", "getConnection",
+    ],
+    "account.ads.initial_sync_completed": ["getAccount", "getAccountMetrics", "listAccounts"],
+    "account.ads.sync_failed": ["getAccount", "getAccountMetrics", "getAccountHealth"],
+    "account.ads.sync_recovered": ["getAccount", "getAccountMetrics", "listAccounts"],
+    "analytics.synced": [
+        "getAccountMetrics", "getInboxMetrics", "getPostMetrics", "getInsightsMetrics", "getMetricsCatalog",
+        "listPostWindows", "getPost",
+    ],
+    "post.scheduled": [
+        "getPost", "listPosts", "createPostRetry", "hidePost", "deletePost", "getPostMetrics",
+        "listPostWindows", "getPostWindow",
+    ],
+    "post.pending_approval": [
+        "getPost", "listPosts", "createPostReview", "deletePost", "getPostMetrics",
+    ],
+    "post.published": [
+        "getPost", "listPosts", "hidePost", "deletePost", "getPostMetrics", "listPostWindows", "getPostWindow",
+    ],
+    "post.partial": [
+        "getPost", "listPosts", "createPostRetry", "getPostMetrics", "listPostWindows",
+    ],
+    "post.failed": [
+        "getPost", "listPosts", "createPostRetry", "getPostMetrics", "listPostWindows",
+    ],
+    "post.cancelled": ["getPost", "listPosts", "createPostRetry", "deletePost"],
+    "post.recycled": ["getPost", "listPosts", "getPostMetrics", "listPostWindows"],
+    "post.authenticity_changed": ["getPost", "listPosts", "getPostMetrics"],
+    "post.platform.published": ["getPost", "listPosts", "getPostMetrics", "listPostWindows"],
+    "post.platform.failed": ["getPost", "createPostRetry", "getPostMetrics", "listPostWindows"],
+    "post.platform.deleted": ["getPost", "listPosts", "getPostMetrics"],
+    "post.external.created": ["listExternalPosts", "createExternalPostsSync", "getPost", "listPosts"],
+    "post.external.updated": ["listExternalPosts", "createExternalPostsSync", "getPost", "listPosts"],
+    "post.external.deleted": ["listExternalPosts", "createExternalPostsSync", "getPost", "listPosts"],
+    "post.tracking_completed": [
+        "getPost", "getPostMetrics", "listPostWindows", "getPostWindow", "createPostWindow", "getAccountMetrics",
+    ],
+}
+
+EVENT_AUDIT_DOWNSTREAM = {
+    "message.received": (
+        "implemented",
+        "AdminSocialInboundConsumer پیام را به AdminCustomer/AdminConversation/AdminMessage ذخیره می‌کند و با کلید پیام/رویداد از تکرار جلوگیری می‌کند؛ زمان‌بندی AI فقط در شرایط actionable/non-historical/ownership=ai انجام می‌شود.",
+        "partial",
+        "مسیر دریافت تا ذخیره پیام و زمان‌بندی شرطی AI وجود دارد؛ گردش‌کار نهایی محصول/Admin و پاسخ خودکار هنوز به‌عنوان رفتار نهایی این نقشه تعیین نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialInboundConsumer.cs",
+    ),
+    "message.sent": (
+        "noop",
+        "AdminSocialInboundConsumer برای تغییر Sent فقط no-op دارد؛ مسیر ذخیره/به‌روزرسانی پیام ارسالی در handler دیده نمی‌شود.",
+        "open",
+        "رویداد پس از dispatch به handler می‌رسد اما مسیر محصولی مشخصی برای آن پیاده‌سازی نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialInboundConsumer.cs",
+    ),
+    "message.read": (
+        "partial",
+        "AdminSocialInboundConsumer وضعیت خوانده‌شدن پیام موجود را به‌روزرسانی می‌کند؛ این مسیر به وجود پیام ذخیره‌شده وابسته است.",
+        "partial",
+        "فقط به‌روزرسانی وضعیت خوانده‌شدن پیام موجود؛ نمایش/گردش‌کار نهایی صندوق ورودی تعیین نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialInboundConsumer.cs",
+    ),
+    "message.edited": (
+        "partial",
+        "AdminSocialInboundConsumer متن پیام موجود را به‌روزرسانی و زمان‌بندی AI معلق را باطل می‌کند؛ پیام ناشناس مسیر ذخیره‌سازی کامل ندارد.",
+        "partial",
+        "فقط برای پیام موجود؛ رفتار نهایی نمایش/پاسخ به ویرایش تعیین نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialInboundConsumer.cs",
+    ),
+    "message.deleted": (
+        "partial",
+        "AdminSocialInboundConsumer پیام موجود را به‌روزرسانی/حذف منطقی می‌کند و زمان‌بندی AI معلق را باطل می‌کند؛ پیام ناشناس مسیر کامل ندارد.",
+        "partial",
+        "فقط برای پیام موجود؛ رفتار نهایی نمایش/پاک‌سازی محصول تعیین نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialInboundConsumer.cs",
+    ),
+    "comment.received": (
+        "implemented",
+        "AdminSocialActivityHandler برای نظر غیرخودی یک AdminSocialActivity از نوع Comment ثبت می‌کند.",
+        "partial",
+        "ثبت فعالیت/رویداد انجام می‌شود، اما گردش‌کار نهایی نظرات Admin (نمایش، پاسخ، مدیریت) در handler وجود ندارد و باید در فاز بعد تصمیم/پیاده‌سازی شود.",
+        "backend/src/Vitreum.Admin/AdminSocialActivityHandler.cs",
+    ),
+    "mention.received": (
+        "implemented",
+        "AdminSocialActivityHandler یک AdminSocialActivity از نوع Mention ثبت می‌کند.",
+        "partial",
+        "ثبت فعالیت انجام می‌شود؛ رفتار نهایی محصول برای منشن (نمایش/پاسخ/تفکیک سطح رسانه و نظر) پیاده‌سازی نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialActivityHandler.cs",
+    ),
+    "reaction.received": (
+        "implemented",
+        "AdminSocialActivityHandler فعالیت ReactionAdded/ReactionRemoved را ثبت می‌کند.",
+        "partial",
+        "ثبت فعالیت انجام می‌شود؛ گردش‌کار نهایی محصول برای واکنش‌ها تعیین نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialActivityHandler.cs",
+    ),
+    "referral.received": (
+        "implemented",
+        "AdminSocialActivityHandler فعالیت Referral را ثبت می‌کند.",
+        "partial",
+        "ثبت فعالیت انجام می‌شود؛ رفتار نهایی محصول برای ارجاع/سرنخ تعیین نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialActivityHandler.cs",
+    ),
+    "conversation.started": (
+        "partial",
+        "AdminSocialActivityHandler در صورت وجود مشتری، رکورد AdminCustomer را لمس می‌کند؛ ایجاد کامل موجودیت‌های گفتگو/پیام از این رویداد دیده نمی‌شود.",
+        "partial",
+        "واکنش محدود به مشتری موجود؛ گردش‌کار نهایی گفتگوهای جدید تعیین نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialActivityHandler.cs",
+    ),
+    "conversation.control_changed": (
+        "partial",
+        "AdminSocialActivityHandler در صورت ControlOwner غیر app، ProviderControl گفتگوهای منطبق را به‌روزرسانی می‌کند؛ سایر حالت‌ها/گفتگوی ناشناس پوشش کامل ندارند.",
+        "partial",
+        "به‌روزرسانی وضعیت کنترل محدود؛ قواعد محصول برای مالکیت/واگذاری کنترل تعیین نشده است.",
+        "backend/src/Vitreum.Admin/AdminSocialActivityHandler.cs",
+    ),
+}
+
+AUDIT_STATUS_FA = {
+    "implemented": "پیاده‌سازی شده",
+    "partial": "پیاده‌سازی محدود/ناقص",
+    "missing": "وجود ندارد",
+    "noop": "دریافت می‌شود اما عملیات مؤثری ندارد",
+    "open": "رفتار محصول تعیین نشده",
+}
+
+WEBHOOK_AUDIT_DEFAULT = (
+    "missing",
+    "هیچ handler یا مشترک محلی در Vitreum.Admin/Social برای این رویداد یافت نشد؛ فقط دریافت، پارس تایپ‌شده، ذخیره رکورد ورودی و انتشار روی bus انجام می‌شود.",
+    "missing",
+    "گردش‌کار محصولی/Admin برای این رویداد تعریف یا پیاده‌سازی نشده است؛ دریافت وب‌هوک به‌معنای وجود رفتار نهایی محصول نیست.",
+    None,
+)
+
+EVENT_PAYLOAD_FIELDS_FA = {
+    "comment.received": [
+        "Context (TenantId، AccountBindingId، DeliveryId، GeneratedAt)",
+        "Comment ID — CommentId (شناسه نظر)",
+        "Comment Text — Text (متن نظر)",
+        "Post ID — PlatformPostId (شناسه پست روی پلتفرم؛ نه لزوماً شناسه داخلی Zernio)",
+        "Author Identity — ActorId (شناسه نویسنده نظر)",
+        "CreatedAt، IsOwnAccount",
+    ],
+    "mention.received": [
+        "Context",
+        "MentionId، MediaId?، CommentId?، ActorId?، Text?، PublishedAt (منشن می‌تواند سطح رسانه یا سطح نظر داشته باشد)",
+    ],
+    "message.received": [
+        "TenantId، AccountBindingId?، Provider، ProviderEventId، ConversationId",
+        "ProviderMessageId?، SenderId، Text?، ObservedAt، Historical، Actionable",
+    ],
+    "message.sent": ["Context، ConversationId، PlatformMessageId، Change=Sent، ChangedAt"],
+    "message.edited": ["Context، ConversationId، PlatformMessageId، Change=Edited، ChangedAt، EditedText?"],
+    "message.deleted": ["Context، ConversationId، PlatformMessageId، Change=Deleted، ChangedAt"],
+    "message.read": ["Context، ConversationId، PlatformMessageId، Change=Read، ChangedAt"],
+    "reaction.received": [
+        "Context",
+        "PlatformMessageId، ConversationId، ActorId، Emoji، Removed، ReactedAt",
+    ],
+    "referral.received": [
+        "Context",
+        "ConversationId، ActorId?، Reference?، Source?، ReceivedAt",
+    ],
+    "conversation.started": [
+        "Context",
+        "PlatformConversationId، ActorId?، Change=Started، ControlOwner?، ChangedAt",
+    ],
+    "conversation.control_changed": [
+        "Context",
+        "PlatformConversationId، ActorId?، Change=ControlChanged، ControlOwner?، ChangedAt",
+    ],
+    "analytics.synced": ["Context، SyncedAt، PostsUpdated"],
+}
+
+
+def event_payload_fields_fa(event_id: str) -> list[str]:
+    if event_id in EVENT_PAYLOAD_FIELDS_FA:
+        return EVENT_PAYLOAD_FIELDS_FA[event_id]
+    if event_id.startswith("account."):
+        return ["Context", "Change (نوع تغییر حساب طبق قرارداد تایپ‌شده)"]
+    if event_id.startswith("post."):
+        return ["Context، PostId، PlatformPostId?، Change (نوع تغییر پست طبق قرارداد تایپ‌شده)"]
+    return ["بار تایپ‌شده طبق قرارداد Registry وب‌هوک"]
+
+
+def classify_mechanisms(raw: dict[str, Any], effect: str) -> list[str]:
+    if effect == "read":
+        return ["requestable_operation"]
+    if effect == "outbound_action":
+        return ["executable_action"]
+    op_id = raw["operationId"]
+    area = raw["area"]
+    if op_id in EXECUTABLE_MUTATION_OPS:
+        return ["executable_action"]
+    if effect == "provider_mutation":
+        if area in {"publishing", "media", "comments", "mentions"}:
+            if op_id.startswith(("createQueue", "deleteQueue", "getQueue", "listQueue", "updateQueue", "deletePostRecycling", "updatePostRecycling", "updatePostCommentSettings")):
+                return ["configuration_operation"]
+            return ["executable_action"]
+        if area == "inbox" and op_id in {
+            "createMessageReaction", "deleteMessageReaction", "createConversationRead",
+            "createTypingIndicator", "createThreadControlChange",
+        }:
+            return ["executable_action"]
+        return ["configuration_operation"]
+    return ["configuration_operation"]
+
+
+def enrich_interactions() -> dict[str, Any]:
+    enriched: dict[str, Any] = {}
+    for iid, meta in INTERACTIONS.items():
+        profile = INTERACTION_PROFILES.get(iid)
+        if profile is None:
+            if meta["channel"] == "action":
+                profile = {
+                    "contextFa": [
+                        {
+                            "labelFa": "زمینه و قاعده تصمیم",
+                            "detailFa": "اطلاعات یا قاعده‌ای که برای استفاده از این کنش در محصول لازم است، از قرارداد Zernio نمی‌آید و باید در فاز طراحی رفتار تعیین شود.",
+                            "appliesWhenFa": "هنگام استفاده از این کنش در یک جریان محصول.",
+                        }
+                    ],
+                    "originsFa": [
+                        "ورودی‌های اجباری از قرارداد همین عملیات می‌آیند.",
+                        "زمینه/قاعده محصول از منبع مالک یا داده ذخیره‌شده Vitreum می‌آید.",
+                    ],
+                    "resultsFa": [
+                        "کنش از طریق endpoint مستند اجرا می‌شود و پاسخ تایپ‌شده یا وضعیت تغییریافته برمی‌گردد.",
+                    ],
+                    "unresolvedFa": [
+                        "اینکه این کنش خودکار، نیمه‌خودکار یا فقط با اقدام انسانی باشد، تصمیم محصول است.",
+                    ],
+                }
+            else:
+                profile = {
+                    "contextFa": [
+                        {
+                            "labelFa": "زمینه نمایش/استفاده",
+                            "detailFa": "اینکه داده خوانده‌شده کجا و چگونه استفاده شود، از قرارداد Zernio نمی‌آید و تصمیم محصول است.",
+                            "appliesWhenFa": "هنگام طراحی تجربه نمایش یا تصمیم بعدی.",
+                        }
+                    ],
+                    "originsFa": [
+                        "ورودی‌های اجباری از قرارداد همین عملیات می‌آیند.",
+                        "داده خوانده‌شده از پاسخ تایپ‌شده همین عملیات می‌آید.",
+                    ],
+                    "resultsFa": [
+                        "داده یا وضعیت تایپ‌شده برای نمایش یا تصمیم بعدی در Vitreum برمی‌گردد؛ این کنش وضعیت ارائه‌دهنده را تغییر نمی‌دهد.",
+                    ],
+                    "unresolvedFa": [
+                        "سطح نمایش، تازگی و ذخیره‌سازی داده تصمیم بعدی محصول است.",
+                    ],
+                }
+        enriched[iid] = {
+            **meta,
+            "contextFa": profile["contextFa"],
+            "originsFa": profile["originsFa"],
+            "resultsFa": profile["resultsFa"],
+            "unresolvedFa": profile["unresolvedFa"],
+        }
+    return enriched
+
+
+def build_webhook_audit(event_id: str) -> dict[str, Any]:
+    persistence_status, persistence_detail, handling_status, handling_detail, handler_source = EVENT_AUDIT_DOWNSTREAM.get(
+        event_id, WEBHOOK_AUDIT_DEFAULT
+    )
+    stages = [
+        {
+            "id": "reception",
+            "labelFa": "دریافت وب‌هوک",
+            "status": "implemented",
+            "statusFa": AUDIT_STATUS_FA["implemented"],
+            "detailFa": "مسیر POST /api/zernio/webhook با تأیید امضای HMAC، تشخیص رویداد ناشناس، مقیدسازی به حساب متصل و ثبت یکتای رکورد در VitreumSocialInboundEvents.",
+            "source": "backend/src/Vitreum.Social/ZernioWebhookController.cs; backend/src/Vitreum.Social/ZernioWebhookIngress.cs",
+        },
+        {
+            "id": "parsing",
+            "labelFa": "پارس و اعتبارسنجی تایپ‌شده",
+            "status": "implemented",
+            "statusFa": AUDIT_STATUS_FA["implemented"],
+            "detailFa": "ZernioWebhookContractRegistry این نوع رویداد را می‌شناسد، بار را با مدل تایپ‌شده سخت‌گیرانه پارس می‌کند و تطابق رویداد/شناسه تحویل و فیلدهای اجباری را بررسی می‌کند.",
+            "source": "backend/src/Vitreum.Social/ZernioWebhookContractRegistry.cs",
+        },
+        {
+            "id": "dispatch",
+            "labelFa": "dispatch رویداد",
+            "status": "implemented",
+            "statusFa": AUDIT_STATUS_FA["implemented"],
+            "detailFa": "SocialInboundProcessor رکورد pending را claim می‌کند و ETO تایپ‌شده را از طریق IDistributedEventBus.PublishAsync منتشر می‌کند؛ خطای schema با provider_schema_drift و تلاش مجدد محدود مدیریت می‌شود.",
+            "source": "backend/src/Vitreum.Social/SocialInboundProcessor.cs",
+        },
+        {
+            "id": "persistence",
+            "labelFa": "ذخیره‌سازی/مسیریابی",
+            "status": persistence_status,
+            "statusFa": AUDIT_STATUS_FA.get(persistence_status, persistence_status),
+            "detailFa": persistence_detail,
+            "source": handler_source,
+        },
+        {
+            "id": "handling",
+            "labelFa": "رفتار محصول/Admin",
+            "status": handling_status,
+            "statusFa": AUDIT_STATUS_FA.get(handling_status, handling_status),
+            "detailFa": handling_detail,
+            "source": handler_source,
+        },
+    ]
+    gaps: list[str] = []
+    if persistence_status != "implemented":
+        gaps.append("ذخیره‌سازی/مسیریابی: " + persistence_detail)
+    if handling_status != "implemented":
+        gaps.append("رفتار محصول: " + handling_detail)
+    has_gap = persistence_status != "implemented" or handling_status != "implemented"
+    return {
+        "eventId": event_id,
+        "declaredInPinnedContract": True,
+        "receivedByBackend": True,
+        "parsedAsTypedPayload": True,
+        "dispatched": True,
+        "persistenceRoutingStatus": persistence_status,
+        "productHandlingStatus": handling_status,
+        "hasFunctionalHandlingPath": persistence_status == "implemented" and handling_status == "implemented",
+        "hasGap": has_gap,
+        "receiverOnly": persistence_status in {"missing", "noop"} and handling_status in {"missing", "open"},
+        "stages": stages,
+        "gapsFa": gaps,
+        "summaryFa": (
+            "دریافت، پارس تایپ‌شده و dispatch پیاده‌سازی شده است؛ "
+            + ("مسیر ذخیره‌سازی/محصول کامل نیست یا محدود است." if has_gap else "مسیر ذخیره‌سازی و رفتار محصول نیز در handler محلی وجود دارد.")
+        ),
+    }
+
+
+def build_settings(op: dict[str, Any], mechanisms: list[str], related_ops: list[dict[str, Any]]) -> dict[str, Any]:
+    input_fields = (op.get("inputs") or {}).get("fields") or []
+    config_like = "configuration_operation" in mechanisms
+    fields: list[dict[str, Any]] = []
+    if config_like:
+        for field in input_fields:
+            if field.get("kind") == "path":
+                continue
+            summary = field.get("schemaSummary") or field.get("type") or "—"
+            default_match = re.search(r"default=([^·]+)", summary)
+            enum_match = re.search(r"enum=\[([^\]]+)\]", summary)
+            fields.append(
+                {
+                    "name": field["name"],
+                    "kind": field.get("kind"),
+                    "kindFa": {"query": "پرس‌وجو", "header": "سرآیند", "body": "بدنه درخواست"}.get(field.get("kind"), field.get("kind")),
+                    "required": bool(field.get("required")),
+                    "type": field.get("type"),
+                    "schemaSummary": summary,
+                    "defaultFa": default_match.group(1).strip() if default_match else "در قرارداد پین‌شده مقدار پیش‌فرض صریحی ذکر نشده است.",
+                    "acceptedValuesFa": enum_match.group(1).strip() if enum_match else summary,
+                    "effectFa": field.get("descriptionEn") or "قرارداد توضیح معنایی جداگانه‌ای برای این فیلد نداده است؛ نام/نوع/محدودیت بالا مبنای مستند است.",
+                    "restricted": bool(field.get("restricted")),
+                    "restrictionKind": field.get("restrictionKind"),
+                    "restrictionNoteFa": field.get("restrictionKind") and RESTRICTED_FIELD_KINDS.get(field["restrictionKind"], {}).get("labelFa"),
+                }
+            )
+    config_ops = [
+        target["operationId"]
+        for target in related_ops
+        if any(m in target.get("mechanisms", []) for m in ("configuration_operation",))
+    ]
+    area_config_ops = [
+        target["operationId"]
+        for target in related_ops
+        if target["operationId"] != op["operationId"]
+        and target["area"] == op["area"]
+        and "configuration_operation" in target.get("mechanisms", [])
+        and any(k in target["operationId"].lower() for k in ("get", "list", "settings", "webhook", "account", "profile", "connection", "automation"))
+    ]
+    related_config_ids: list[str] = []
+    for oid in config_ops + area_config_ops:
+        if oid not in related_config_ids:
+            related_config_ids.append(oid)
+    return {
+        "applicable": config_like,
+        "ownershipFa": "تعریف این گزینه‌ها متعلق به قرارداد Zernio و وضعیت سمت ارائه‌دهنده/Instagram است؛ Vitreum فقط فراخوان است و این نقشه هیچ تنظیمی را تغییر نمی‌دهد.",
+        "activeValuesFa": "مقادیر فعال محیط توسعه از این نقشه قابل تأیید نیستند. مقدار پیش‌فرض مستند، در صورت وجود، به‌معنای تنظیم فعال نیست و مقادیر حساس/اعتبارنامه‌ها هرگز نمایش داده نمی‌شوند.",
+        "fields": fields,
+        "relatedConfigurationOperationIds": related_config_ids[:8],
+    }
+
+
+def build_owner(
+    op: dict[str, Any],
+    rich_interactions: dict[str, Any],
+    op_index: dict[str, dict[str, Any]],
+    direct_events: list[str],
+    events_by_id: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    mechanisms = op["mechanisms"]
+    area_label = AREA_INFO[op["area"]]["fa"]
+    primary = mechanisms[0] if mechanisms else "requestable_operation"
+    if primary == "requestable_operation":
+        trigger = "درخواست صریح Vitreum؛ کاربر/محصول آینده می‌تواند این خوانش را آغاز کند."
+        initiator = "Vitreum آغازکننده درخواست است و Zernio پاسخ تایپ‌شده برمی‌گرداند."
+    elif primary == "executable_action":
+        trigger = "فراخوانی صریح Vitreum برای اجرای یک کنش قراردادی."
+        initiator = "Vitreum آغازکننده است؛ Zernio عملیات را اجرا و در صورت لزوم به Instagram/ارائه‌دهنده ارجاع می‌دهد."
+    else:
+        trigger = "فراخوانی صریح Vitreum برای مدیریت یا خواندن تنظیمات/وضعیت سمت ارائه‌دهنده."
+        initiator = "Vitreum فراخوان است؛ تنظیم/وضعیت متعلق به Zernio یا حساب متصل Instagram است."
+    if op.get("invocation") == "operator":
+        trigger += " این عملیات در قرارداد نقش اپراتور ارائه‌دهنده دارد."
+    if op["id"] in OWNER_MEANING_FA and OWNER_MEANING_FA[op["id"]]:
+        meaning = OWNER_MEANING_FA[op["id"]]
+    elif primary == "requestable_operation":
+        meaning = f"این قابلیت اطلاعات حوزه «{area_label}» را از Zernio درخواست می‌کند تا Vitreum آن را نمایش دهد یا برای تصمیم بعدی به کار ببرد. Vitreum آغازکننده است و Zernio داده تایپ‌شده برمی‌گرداند."
+    elif primary == "executable_action":
+        meaning = f"این قابلیت یک کنش در حوزه «{area_label}» را از طریق endpoint مستند Zernio اجرا می‌کند؛ Vitreum آغازکننده است و ممکن است اثر بیرونی یا تغییر وضعیت در سمت Zernio/Instagram ایجاد شود."
+    else:
+        meaning = f"این قابلیت برای مدیریت یا خواندن تنظیمات/وضعیت سمت ارائه‌دهنده در حوزه «{area_label}» تعریف شده است. Vitreum آن را صریحاً فراخوانی می‌کند و مقادیر فعال محیط از این نقشه قابل تأیید نیستند."
+
+    input_fields = (op.get("inputs") or {}).get("fields") or []
+    contract_required = []
+    for field in input_fields:
+        if field.get("required") is True:
+            desc = field.get("schemaSummary") or field.get("type") or ""
+            if field.get("descriptionEn"):
+                desc += " — " + field["descriptionEn"]
+            contract_required.append(
+                {
+                    "labelFa": field["name"],
+                    "detailFa": desc.strip(" —"),
+                    "originFa": "ورودی الزامی قرارداد Zernio (" + {"path": "پارامتر مسیر", "query": "پرس‌وجو", "header": "سرآیند", "body": "بدنه درخواست"}.get(field.get("kind"), "ورودی") + ")",
+                    "restricted": bool(field.get("restricted")),
+                }
+            )
+
+    available_data = []
+    outputs = op.get("outputs") or {}
+    out_fields = []
+    for f in (outputs.get("responseFields") or []) + (outputs.get("itemFields") or []):
+        if f.get("name") and f["name"] not in out_fields:
+            out_fields.append(f["name"])
+    if outputs.get("responseType") or outputs.get("itemType") or out_fields:
+        detail = "مدل پاسخ: " + str(outputs.get("responseType") or "—")
+        if outputs.get("itemType") and outputs.get("itemType") != outputs.get("responseType"):
+            detail += " · آیتم: " + str(outputs.get("itemType"))
+        if out_fields:
+            detail += " · فیلدهای نمونه/نمایشی: " + "، ".join(out_fields[:12])
+            if len(out_fields) > 12:
+                detail += " و " + str(len(out_fields) - 12) + " فیلد دیگر"
+        available_data.append(
+            {
+                "labelFa": "پاسخ تایپ‌شده همین عملیات",
+                "detailFa": detail,
+                "originFa": "قرارداد پاسخ Zernio (projection تایپ‌شده)",
+            }
+        )
+    if op.get("async"):
+        available_data.append(
+            {
+                "labelFa": "رسید/شناسه Job",
+                "detailFa": "عملیات ناهمگام است؛ نتیجه نهایی ممکن است Job/jobId باشد و با عملیات getJob پیگیری شود.",
+                "originFa": "قرارداد عملیات Jobدار",
+            }
+        )
+    for event_id in direct_events:
+        ev = events_by_id.get(event_id)
+        if not ev:
+            continue
+        available_data.append(
+            {
+                "labelFa": "داده رویداد " + event_id,
+                "detailFa": "در صورت دریافت این رویداد: " + "؛ ".join(event_payload_fields_fa(event_id)),
+                "originFa": "بار وب‌هوک تایپ‌شده؛ دریافت آن تضمین‌شده نیست و به اشتراک/رویداد فعال وابسته است.",
+            }
+        )
+
+    behaviors = []
+    conditional_context = []
+    seen_context = set()
+    retrievable = []
+    unresolved_info = []
+    seen_unresolved = set()
+    for iid in op.get("interactions") or []:
+        meta = rich_interactions.get(iid)
+        if not meta:
+            continue
+        same_interaction_ids = []
+        read_related_ids = []
+        for target in op_index.values():
+            if target["operationId"] == op["operationId"]:
+                continue
+            if iid not in (target.get("interactions") or []):
+                continue
+            same_interaction_ids.append(target["operationId"])
+            if target["effect"] == "read":
+                read_related_ids.append(target["operationId"])
+        same_area_related = [oid for oid in read_related_ids if op_index[oid]["area"] == op["area"]]
+        same_area_same_int = [oid for oid in same_interaction_ids if op_index[oid]["area"] == op["area"]]
+        read_ordered = (same_area_related + [oid for oid in read_related_ids if oid not in same_area_related])[:6]
+        if not read_ordered and op.get("effect") != "read":
+            read_ordered = [
+                t["operationId"] for t in op_index.values()
+                if t["area"] == op["area"]
+                and t["effect"] == "read"
+                and t.get("availability") != "blocked"
+            ][:6]
+        ordered_related = (
+            same_area_related + [oid for oid in same_area_same_int if oid not in same_area_related]
+        )[:8]
+        behaviors.append(
+            {
+                "id": iid,
+                "labelFa": meta["labelFa"],
+                "descriptionFa": meta["descriptionFa"],
+                "channel": meta.get("channel"),
+                "basisFa": meta.get("basisFa"),
+                "relatedOperationIds": ordered_related,
+                "contextFa": meta.get("contextFa") or [],
+                "originsFa": meta.get("originsFa") or [],
+                "resultsFa": meta.get("resultsFa") or [],
+                "unresolvedFa": meta.get("unresolvedFa") or [],
+            }
+        )
+        for context in meta.get("contextFa") or []:
+            key = context.get("labelFa", "") + "|" + context.get("detailFa", "")
+            if key not in seen_context:
+                seen_context.add(key)
+                conditional_context.append(
+                    {
+                        "labelFa": context.get("labelFa"),
+                        "detailFa": context.get("detailFa"),
+                        "appliesWhenFa": context.get("appliesWhenFa"),
+                        "originFa": "الزام زمینه‌ای/محصولی؛ بخشی از قرارداد ورودی Zernio نیست.",
+                        "behaviorId": iid,
+                        "behaviorFa": meta["labelFa"],
+                    }
+                )
+        if read_ordered:
+            retrievable.append(
+                {
+                    "labelFa": "اطلاعات قابل واکشی برای «" + meta["labelFa"] + "»",
+                    "operationIds": read_ordered,
+                    "detailFa": "این عملیات‌های خواندنی مستند می‌توانند اطلاعات تکمیلی را در صورت نیاز و با رعایت محدودیت‌های خود فراهم کنند؛ واکشی همه آن‌ها همیشه لازم نیست.",
+                    "originFa": "عملیات‌های خواندنی مرتبط در قرارداد پین‌شده",
+                }
+            )
+        for item in meta.get("unresolvedFa") or []:
+            if item not in seen_unresolved:
+                seen_unresolved.add(item)
+                unresolved_info.append(
+                    {
+                        "labelFa": "پرسش باز اطلاعات/مکانیزم",
+                        "detailFa": item,
+                        "originFa": "باید در طراحی رفتار محصول/معماری بعدی روشن شود.",
+                    }
+                )
+
+    if op.get("availability") == "blocked":
+        unresolved_info.append(
+            {
+                "labelFa": "محدودیت قطعی قرارداد",
+                "detailFa": "این عملیات در دامنه Instagram محدودیت قطعی دارد؛ رفتار محصولی بر پایه آن قابل اتکا نیست.",
+                "originFa": "محدودیت‌های مستند همین عملیات",
+            }
+        )
+    if any(r.get("fieldCount") for r in op.get("restrictions") or []):
+        count = next(r["fieldCount"] for r in op["restrictions"] if r.get("fieldCount"))
+        unresolved_info.append(
+            {
+                "labelFa": "فیلدهای محدود/خارج از دامنه",
+                "detailFa": f"{count} فیلد یا حالت ورودی در قرارداد Instagram محدود یا خارج از دامنه مستقیم است؛ جزئیات در بخش محدودیت‌ها و ورودی‌ها آمده است.",
+                "originFa": "یادداشت‌های قرارداد فیلدها",
+            }
+        )
+    if not unresolved_info:
+        unresolved_info.append(
+            {
+                "labelFa": "پرسش باز مشخص",
+                "detailFa": "برای این عملیات الزام اطلاعاتی نامشخص ثبت نشده است؛ با این حال مکانیزم دقیق رفتار محصول در فاز بعد تعیین می‌شود.",
+                "originFa": "این نقشه فقط قرارداد را بازتاب می‌دهد و رفتار محصول را انتخاب نمی‌کند.",
+            }
+        )
+
+    conditions = []
+    for r in op.get("restrictions") or []:
+        if r.get("fa"):
+            conditions.append({"labelFa": "محدودیت مستند", "detailFa": r["fa"], "originFa": r.get("basis") or "قرارداد پین‌شده"})
+    if op.get("runtimeRole") == "provider_operator":
+        conditions.append({"labelFa": "نقش قراردادی", "detailFa": "این عملیات برای نقش اپراتور ارائه‌دهنده تعریف شده است، نه لزوماً تجربه مشتری.", "originFa": "نقش‌بندی manifest"})
+    elif op.get("runtimeRole"):
+        conditions.append({"labelFa": "نقش قراردادی", "detailFa": "نقش manifest: " + str(op.get("runtimeRoleFa") or op.get("runtimeRole")), "originFa": "نقش‌بندی manifest"})
+    if op.get("availability") == "conditional":
+        conditions.append({"labelFa": "دسترسی مشروط", "detailFa": "قرارداد این عملیات را مشروط به شرایط مجوز/نوع اتصال ارائه‌دهنده کرده است؛ صلاحیت واقعی باید از عملیات‌های خواندنی حساب بررسی شود.", "originFa": "قرارداد پین‌شده"})
+    if op.get("async"):
+        conditions.append({"labelFa": "ناهمگام", "detailFa": "نتیجه ممکن است فوری نباشد و به Job/jobId نیاز داشته باشد.", "originFa": "قرارداد عملیات"})
+    if op.get("idempotency"):
+        conditions.append({"labelFa": "تکرارپذیری", "detailFa": "ویژگی idempotency در قرارداد: " + str(op.get("idempotency")), "originFa": "قرارداد پین‌شده"})
+
+    results: list[str] = []
+    for behavior in behaviors:
+        for res in behavior.get("resultsFa") or []:
+            if res not in results:
+                results.append(res)
+    if not results:
+        results.append("پاسخ یا وضعیت تایپ‌شده برای استفاده در Vitreum برگردانده می‌شود؛ رفتار نمایش/ذخیره‌سازی بعدی محصول است.")
+
+    settings = build_settings(op, mechanisms, list(op_index.values()))
+
+    return {
+        "meaningFa": meaning,
+        "triggerFa": trigger,
+        "initiatorFa": initiator,
+        "mechanismIds": mechanisms,
+        "infoDependencies": {
+            "contractRequired": contract_required,
+            "availableData": available_data or [
+                {
+                    "labelFa": "داده پاسخ/رویداد",
+                    "detailFa": "داده تایپ‌شده در پاسخ یا رویداد آمده است؛ جزئیات فیلدها در بخش فنی همین صفحه است.",
+                    "originFa": "قرارداد تایپ‌شده Zernio",
+                }
+            ],
+            "conditionalContext": conditional_context,
+            "retrievable": retrievable,
+            "unresolved": unresolved_info,
+        },
+        "behaviors": behaviors,
+        "conditions": conditions,
+        "possibleResultsFa": results,
+        "settings": settings,
+    }
+
+
+def build_event_owner(
+    event: dict[str, Any],
+    rich_interactions: dict[str, Any],
+    op_index: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    event_id = event["id"]
+    related_ops = [oid for oid in DIRECT_EVENT_OPS.get(event_id, []) if oid in op_index]
+    audit = event["audit"]
+    behaviors = []
+    conditional_context = []
+    seen_context = set()
+    unresolved_info = []
+    seen_unresolved = set()
+    results = []
+    interaction_ids = list(event.get("interactionIds") or ["event_observation"])
+    for oid in related_ops:
+        for iid in op_index[oid].get("interactions") or []:
+            if iid not in interaction_ids:
+                interaction_ids.append(iid)
+    for iid in interaction_ids:
+        meta = rich_interactions.get(iid)
+        if not meta:
+            continue
+        if iid == "event_observation":
+            behavior_ops = related_ops
+        else:
+            behavior_ops = [
+                oid for oid in related_ops
+                if iid in (op_index[oid].get("interactions") or [])
+            ]
+        behaviors.append(
+            {
+                "id": iid,
+                "labelFa": meta["labelFa"],
+                "descriptionFa": meta["descriptionFa"],
+                "channel": meta.get("channel"),
+                "basisFa": meta.get("basisFa"),
+                "relatedOperationIds": behavior_ops[:8],
+                "contextFa": meta.get("contextFa") or [],
+                "originsFa": meta.get("originsFa") or [],
+                "resultsFa": meta.get("resultsFa") or [],
+                "unresolvedFa": meta.get("unresolvedFa") or [],
+            }
+        )
+        for context in meta.get("contextFa") or []:
+            key = context.get("labelFa", "") + "|" + context.get("detailFa", "")
+            if key not in seen_context:
+                seen_context.add(key)
+                conditional_context.append(
+                    {
+                        "labelFa": context.get("labelFa"),
+                        "detailFa": context.get("detailFa"),
+                        "appliesWhenFa": context.get("appliesWhenFa"),
+                        "originFa": "الزام زمینه‌ای/محصولی؛ بخشی از بار قراردادی وب‌هوک نیست.",
+                        "behaviorId": iid,
+                        "behaviorFa": meta["labelFa"],
+                    }
+                )
+        for item in meta.get("unresolvedFa") or []:
+            if item not in seen_unresolved:
+                seen_unresolved.add(item)
+                unresolved_info.append(
+                    {
+                        "labelFa": "پرسش باز اطلاعات/مکانیزم",
+                        "detailFa": item,
+                        "originFa": "باید در طراحی رفتار محصول/معماری بعدی روشن شود.",
+                    }
+                )
+        for res in meta.get("resultsFa") or []:
+            if res not in results:
+                results.append(res)
+    for gap in audit.get("gapsFa") or []:
+        unresolved_info.append(
+            {
+                "labelFa": "شکاف پوشش وب‌هوک",
+                "detailFa": gap,
+                "originFa": "بازبینی read-only کد دریافت/پردازش سمت Vitreum",
+            }
+        )
+    if not unresolved_info:
+        unresolved_info.append(
+            {
+                "labelFa": "پرسش باز مشخص",
+                "detailFa": "شکاف فنی مشخصی در دریافت/پارس/dispatch ثبت نشده؛ رفتار نهایی محصول همچنان تصمیم فاز بعد است.",
+                "originFa": "بازبینی سمت Vitreum",
+            }
+        )
+    read_related = [oid for oid in related_ops if op_index[oid].get("effect") == "read"]
+    available = []
+    for field in event_payload_fields_fa(event_id):
+        available.append(
+            {
+                "labelFa": field.split(" — ")[0] if " — " in field else "بار رویداد تایپ‌شده",
+                "detailFa": field,
+                "originFa": "وب‌هوک Zernio از طریق ZernioWebhookContractRegistry (ETO تایپ‌شده)",
+            }
+        )
+    retrievable = []
+    if read_related:
+        retrievable.append(
+            {
+                "labelFa": "اطلاعات تکمیلی قابل واکشی",
+                "operationIds": read_related[:8],
+                "detailFa": "این عملیات‌های خواندنی مرتبط می‌توانند در صورت نیاز داده بیشتری فراهم کنند؛ همه آن‌ها برای هر واکنش لازم نیستند.",
+                "originFa": "عملیات‌های خواندنی مرتبط در قرارداد پین‌شده",
+            }
+        )
+    conditions = [
+        {
+            "labelFa": "پیش‌شرط دریافت",
+            "detailFa": "اشتراک وب‌هوک فعال برای حساب متصل، تطابق رویداد با حساب متصل و امضای معتبر HMAC لازم است؛ تحویل واقعی به تنظیمات محیطی وابسته است.",
+            "originFa": "مسیر دریافت ZernioWebhookIngress و قرارداد وب‌هوک",
+        }
+    ]
+    if audit["hasGap"]:
+        conditions.append(
+            {
+                "labelFa": "پوشش فعلی",
+                "detailFa": "دریافت فنی انجام می‌شود، اما مسیر ذخیره‌سازی/رفتار محصول کامل نیست؛ نباید وجود receiver را با وجود گردش‌کار نهایی Admin اشتباه گرفت.",
+                "originFa": "بازبینی read-only handlerهای محلی",
+            }
+        )
+    related_config = [oid for oid in ("listWebhooks", "createWebhook", "updateWebhook", "getWebhookSubscription") if oid in op_index]
+    return {
+        "meaningFa": event.get("labelFa", event_id) + ". این رویداد از Zernio به Vitreum تحویل داده می‌شود؛ Vitreum آغازکننده نیست و برای دریافت آن درخواست API نمی‌فرستد. معنای محصولی رویداد باید با توجه به مسیر دریافت و شکاف‌های پوشش تعیین شود.",
+        "triggerFa": "تحویل وب‌هوک توسط Zernio به مسیر POST /api/zernio/webhook در Vitreum.",
+        "initiatorFa": "Zernio آغازکننده تحویل است؛ Vitreum دریافت‌کننده و پردازش‌کننده است.",
+        "mechanismIds": ["received_event"],
+        "infoDependencies": {
+            "contractRequired": [
+                {
+                    "labelFa": "ورودی درخواستی از Vitreum",
+                    "detailFa": "ندارد؛ این قابلیت Received Event است و Vitreum برای دریافت آن درخواست API نمی‌فرستد. اشتراک فعال و حساب منطبق پیش‌شرط دریافت است.",
+                    "originFa": "مدل دریافت وب‌هوک Zernio",
+                }
+            ],
+            "availableData": available,
+            "conditionalContext": conditional_context,
+            "retrievable": retrievable,
+            "unresolved": unresolved_info,
+        },
+        "behaviors": behaviors,
+        "conditions": conditions,
+        "possibleResultsFa": results or ["ثبت دریافت، پارس تایپ‌شده و dispatch رویداد؛ رفتار محصولی نهایی بسته به تصمیم فاز بعد است."],
+        "settings": {
+            "applicable": False,
+            "ownershipFa": "فعال‌بودن اشتراک وب‌هوک و رویدادهای آن تنظیمات سمت Zernio/محیط است؛ این رویداد خودش تنظیم نیست.",
+            "activeValuesFa": "مقادیر فعال محیط از این نقشه قابل تأیید نیستند و هیچ راز/امضایی نمایش داده نمی‌شود.",
+            "fields": [],
+            "relatedConfigurationOperationIds": related_config,
+        },
+        "audit": audit,
+        "relatedOperationIds": related_ops,
+    }
+
 
 CONCEPTS = [
     {
@@ -1043,7 +2357,7 @@ def operation_interactions(op: dict[str, Any], effect: str, event_ids: list[str]
             add("comment_view")
         if op_id in {"createComment", "deleteComment", "updateComment", "createCommentReply", "createCommentPrivateReply"}:
             add("comment_moderation")
-        if op_id == "createCommentPrivateReply":
+        if op_id in {"createCommentReply", "createCommentPrivateReply"}:
             add("reply_dispatch")
         if op_id in {"likePost", "unlikePost"}:
             add("post_like")
@@ -1492,6 +2806,7 @@ def main() -> int:
         proj_op = projection_ops.get(op_id)
         matrix_row = matrix_rows.get(op_id)
         effect = classify_effect(raw)
+        mechanisms = classify_mechanisms(raw, effect)
         inputs = build_inputs(raw, matrix_row, proj_op, projection_fields)
         outputs = build_outputs(raw, proj_op, projection_fields)
         area = raw["area"]
@@ -1569,6 +2884,7 @@ def main() -> int:
                 "runtimeRoleFa": ROLES.get(raw.get("runtimeRole"), {}).get("labelFa", raw.get("runtimeRole")),
                 "runtimeRoleDescriptionFa": ROLES.get(raw.get("runtimeRole"), {}).get("descriptionFa"),
                 "effect": effect,
+                "mechanisms": mechanisms,
                 "effectFa": EFFECTS[effect]["labelFa"],
                 "effectDescriptionFa": EFFECTS[effect]["descriptionFa"],
                 "invocation": invocation,
@@ -1750,6 +3066,40 @@ def main() -> int:
 
         op["related"] = related[:12]
 
+    # Curated event-to-operation links are derived only from the pinned contract/registry
+    # and kept explicit so events are never misrepresented as operations or vice versa.
+    known_event_ids = {event["id"] for event in events}
+    if set(DIRECT_EVENT_OPS) != known_event_ids:
+        missing = sorted(known_event_ids - set(DIRECT_EVENT_OPS))
+        extra = sorted(set(DIRECT_EVENT_OPS) - known_event_ids)
+        raise SystemExit(f"Direct event mapping mismatch: missing={missing} extra={extra}")
+    op_direct_events: dict[str, list[str]] = defaultdict(list)
+    for event_id, related_ids in DIRECT_EVENT_OPS.items():
+        for related_id in related_ids:
+            if related_id not in op_index:
+                raise SystemExit(f"Event {event_id} references unknown operation {related_id}")
+            if event_id not in op_direct_events[related_id]:
+                op_direct_events[related_id].append(event_id)
+    for op in operations:
+        op["directEventIds"] = sorted(op_direct_events.get(op["operationId"], []))
+
+    rich_interactions = enrich_interactions()
+    events_by_id = {event["id"]: event for event in events}
+    for op in operations:
+        op["owner"] = build_owner(
+            op,
+            rich_interactions,
+            op_index,
+            op["directEventIds"],
+            events_by_id,
+        )
+    for event in events:
+        event["mechanisms"] = ["received_event"]
+        event["relatedOperationIds"] = list(DIRECT_EVENT_OPS[event["id"]])
+        event["audit"] = build_webhook_audit(event["id"])
+        event["owner"] = build_event_owner(event, rich_interactions, op_index)
+    events_by_id = {event["id"]: event for event in events}
+
     # Sort events per area and attach operation ids for navigation in UI.
     for area, ids in events_by_area.items():
         events_by_area[area] = sorted(ids)
@@ -1780,13 +3130,192 @@ def main() -> int:
                 raise SystemExit(f"Decision {decision['id']} references unknown area {aid}")
     for area, meta in AREA_INFO.items():
         for iid in meta["interactions"]:
-            if iid not in INTERACTIONS:
+            if iid not in rich_interactions:
                 raise SystemExit(f"Area {area} references unknown interaction {iid}")
+    for event in events:
+        for iid in event.get("interactionIds") or []:
+            if iid not in rich_interactions:
+                raise SystemExit(f"Event {event['id']} references unknown interaction {iid}")
 
+    mechanisms_order = ["received_event", "requestable_operation", "executable_action", "configuration_operation"]
     areas_payload = {}
     for area in AREA_ORDER:
         ops = [op for op in operations if op["area"] == area]
         family = next(key for key, fam in FAMILIES.items() if area in fam["areas"])
+        area_events = [events_by_id[eid] for eid in sorted(events_by_area.get(area, [])) if eid in events_by_id]
+        area_mech_counts = Counter()
+        for op in ops:
+            for mechanism in op["mechanisms"]:
+                area_mech_counts[mechanism] += 1
+        for event in area_events:
+            for mechanism in event["mechanisms"]:
+                area_mech_counts[mechanism] += 1
+        area_mechanisms = [m for m in mechanisms_order if area_mech_counts.get(m)]
+        used_interaction_ids: list[str] = []
+        for iid in list(AREA_INFO[area]["interactions"]) + [
+            iid for op in ops for iid in (op.get("interactions") or [])
+        ] + [
+            iid for event in area_events for iid in (event.get("interactionIds") or [])
+        ]:
+            if iid in rich_interactions and iid not in used_interaction_ids:
+                used_interaction_ids.append(iid)
+        area_behaviors = []
+        area_conditional = []
+        area_unresolved = []
+        area_results = []
+        seen_area_context = set()
+        seen_area_unresolved = set()
+        for iid in used_interaction_ids:
+            meta = rich_interactions[iid]
+            related_ops = [op["operationId"] for op in ops if iid in (op.get("interactions") or [])]
+            related_events = [event["id"] for event in area_events] if iid == "event_observation" else []
+            if iid == "event_observation" and not related_ops:
+                related_ops = [op["operationId"] for op in ops if op.get("effect") == "read"]
+            area_behaviors.append(
+                {
+                    "id": iid,
+                    "labelFa": meta["labelFa"],
+                    "descriptionFa": meta["descriptionFa"],
+                    "channel": meta.get("channel"),
+                    "basisFa": meta.get("basisFa"),
+                    "relatedOperationIds": related_ops,
+                    "relatedEventIds": related_events,
+                    "contextFa": meta.get("contextFa") or [],
+                    "originsFa": meta.get("originsFa") or [],
+                    "resultsFa": meta.get("resultsFa") or [],
+                    "unresolvedFa": meta.get("unresolvedFa") or [],
+                }
+            )
+            for context in meta.get("contextFa") or []:
+                key = context.get("labelFa", "") + "|" + context.get("detailFa", "")
+                if key not in seen_area_context:
+                    seen_area_context.add(key)
+                    area_conditional.append(
+                        {
+                            "labelFa": context.get("labelFa"),
+                            "detailFa": context.get("detailFa"),
+                            "appliesWhenFa": context.get("appliesWhenFa"),
+                            "originFa": "الزام زمینه‌ای/محصولی؛ بخشی از قرارداد ورودی Zernio نیست.",
+                            "behaviorId": iid,
+                            "behaviorFa": meta["labelFa"],
+                        }
+                    )
+            for item in meta.get("unresolvedFa") or []:
+                if item not in seen_area_unresolved:
+                    seen_area_unresolved.add(item)
+                    area_unresolved.append(
+                        {
+                            "labelFa": "پرسش باز اطلاعات/مکانیزم",
+                            "detailFa": item,
+                            "originFa": "باید در طراحی رفتار محصول/معماری بعدی روشن شود.",
+                        }
+                    )
+            for res in meta.get("resultsFa") or []:
+                if res not in area_results:
+                    area_results.append(res)
+        blocked_ops = [op["operationId"] for op in ops if op.get("availability") == "blocked"]
+        if blocked_ops:
+            area_unresolved.append(
+                {
+                    "labelFa": "عملیات با محدودیت قطعی قرارداد",
+                    "detailFa": "برای این عملیات در دامنه Instagram محدودیت قطعی ثبت شده و نباید رفتار محصول بر آن‌ها بنا شود: " + "، ".join(blocked_ops),
+                    "originFa": "محدودیت‌های مستند همین بخش",
+                }
+            )
+        area_gap_events = [event for event in area_events if (event.get("audit") or {}).get("hasGap")]
+        if area_gap_events:
+            area_unresolved.append(
+                {
+                    "labelFa": "شکاف پوشش رویدادهای وب‌هوک",
+                    "detailFa": "برای بخشی از رویدادهای این گروه مسیر ذخیره‌سازی/رفتار محصول کامل نیست: " + "، ".join(e["id"] for e in area_gap_events) + ". جزئیات در صفحه هر رویداد آمده است.",
+                    "originFa": "بازبینی read-only کد دریافت/پردازش سمت Vitreum",
+                }
+            )
+        area_available = []
+        for event in area_events:
+            area_available.append(
+                {
+                    "labelFa": "بار رویداد " + event["id"],
+                    "detailFa": "؛ ".join(event_payload_fields_fa(event["id"])),
+                    "originFa": "وب‌هوک تایپ‌شده Zernio؛ فقط در صورت اشتراک/تحویل فعال",
+                }
+            )
+        read_ops = [op for op in ops if op.get("effect") == "read"]
+        area_retrievable = []
+        if read_ops:
+            area_retrievable.append(
+                {
+                    "labelFa": "خوانش‌های مستند این گروه",
+                    "operationIds": [op["operationId"] for op in read_ops[:14]],
+                    "detailFa": "این عملیات‌های خواندنی اطلاعات تایپ‌شده را در صورت نیاز فراهم می‌کنند؛ واکشی همه آن‌ها همیشه لازم نیست.",
+                    "originFa": "عملیات‌های خواندنی همین بخش در قرارداد پین‌شده",
+                }
+            )
+        if not area_results:
+            area_results = [
+                "داده یا وضعیت تایپ‌شده برای استفاده در Vitreum برمی‌گردد؛ رفتار نمایش/ذخیره‌سازی/اقدام بعدی تصمیم محصول است."
+            ]
+        config_op_ids = [op["operationId"] for op in ops if "configuration_operation" in op.get("mechanisms", [])]
+        area_owner = {
+            "meaningFa": (
+                AREA_INFO[area]["summaryFa"]
+                + " این بخش هم رویدادهای دریافتی و هم عملیات درخواستی/قابل اجرا/تنظیماتی را از هم جدا می‌کند تا مشخص باشد Vitreum آغازکننده است یا دریافت‌کننده، و داده از کجا می‌آید."
+            ),
+            "triggerFa": "بسته به مکانیزم: تحویل وب‌هوک از Zernio به Vitreum، فراخوانی صریح Vitreum برای درخواست/اجرا، یا مدیریت تنظیمات سمت ارائه‌دهنده.",
+            "initiatorFa": "برای Received Event آغازکننده Zernio است؛ برای Requestable Operation، Executable Action و Configuration Operation آغازکننده Vitreum است.",
+            "mechanismIds": area_mechanisms,
+            "infoDependencies": {
+                "contractRequired": [
+                    {
+                        "labelFa": "ورودی‌های قراردادی هر عملیات",
+                        "detailFa": "این بخش یک ورودی واحد ندارد؛ ورودی‌های الزامی هر عملیات به‌صورت تایپ‌شده در صفحه همان عملیات فهرست شده است.",
+                        "originFa": "قرارداد درخواست Zernio",
+                    }
+                ],
+                "availableData": area_available or [
+                    {
+                        "labelFa": "داده پاسخ عملیات‌ها",
+                        "detailFa": "داده تایپ‌شده از پاسخ عملیات‌های همین بخش به‌دست می‌آید؛ جزئیات در هر عملیات آمده است.",
+                        "originFa": "قرارداد پاسخ Zernio",
+                    }
+                ],
+                "conditionalContext": area_conditional,
+                "retrievable": area_retrievable,
+                "unresolved": area_unresolved or [
+                    {
+                        "labelFa": "پرسش باز مشخص",
+                        "detailFa": "شکاف اطلاعاتی مشخصی برای این گروه ثبت نشده؛ مکانیزم دقیق رفتار محصول در فاز بعد تعیین می‌شود.",
+                        "originFa": "این نقشه فقط قرارداد را بازتاب می‌دهد.",
+                    }
+                ],
+            },
+            "behaviors": area_behaviors,
+            "conditions": [
+                {
+                    "labelFa": "صلاحیت و محدودیت قراردادی",
+                    "detailFa": "استفاده از قابلیت‌های این بخش به نقش قراردادی، وضعیت حساب متصل، مجوزهای ارائه‌دهنده و محدودیت‌های مستند هر عملیات وابسته است.",
+                    "originFa": "manifest، Matrix قابلیت‌ها و محدودیت‌های عملیات",
+                }
+            ] + (
+                [
+                    {
+                        "labelFa": "دریافت رویداد",
+                        "detailFa": "رویدادها فقط در صورت اشتراک وب‌هوک فعال برای حساب متصل و تحویل معتبر Zernio می‌رسند؛ دریافت رویداد به‌معنای وجود رفتار نهایی محصول نیست.",
+                        "originFa": "قرارداد Registry و مسیر دریافت وب‌هوک",
+                    }
+                ]
+                if area_events
+                else []
+            ),
+            "possibleResultsFa": area_results,
+            "settings": {
+                "applicable": bool(config_op_ids),
+                "ownershipFa": "تنظیمات این بخش متعلق به قرارداد Zernio و وضعیت سمت ارائه‌دهنده/Instagram است؛ Vitreum فقط فراخوان است.",
+                "activeValuesFa": "مقادیر فعال محیط توسعه از این نقشه قابل تأیید نیستند و هیچ راز/اعتبارنامه‌ای نمایش داده نمی‌شود. فیلدهای هر تنظیمات را در صفحه همان عملیات ببینید.",
+                "fields": [],
+                "relatedConfigurationOperationIds": config_op_ids[:12],
+            },
+        }
         areas_payload[area] = {
             "id": area,
             "labelFa": AREA_INFO[area]["fa"],
@@ -1799,9 +3328,10 @@ def main() -> int:
             "eventIds": sorted(events_by_area.get(area, [])),
             "roleCounts": dict(sorted(Counter(op["runtimeRole"] for op in ops).items())),
             "effectCounts": dict(sorted(Counter(op["effect"] for op in ops).items())),
+            "mechanisms": area_mechanisms,
+            "mechanismCounts": {m: area_mech_counts[m] for m in mechanisms_order if area_mech_counts.get(m)},
+            "owner": area_owner,
         }
-
-    events_by_id = {e["id"]: e for e in events}
     families_payload = {}
     for key, fam in FAMILIES.items():
         areas = fam["areas"]
@@ -1815,6 +3345,40 @@ def main() -> int:
             "eventCount": len({e for a in areas for e in events_by_area.get(a, [])}),
         }
 
+    mechanism_counts = Counter()
+    for op in operations:
+        for mechanism in op["mechanisms"]:
+            mechanism_counts[mechanism] += 1
+    mechanism_counts["received_event"] = len(events)
+    gap_event_ids = [event["id"] for event in events if (event.get("audit") or {}).get("hasGap")]
+    functional_event_ids = [
+        event["id"] for event in events if (event.get("audit") or {}).get("hasFunctionalHandlingPath")
+    ]
+    receiver_only_event_ids = [
+        event["id"] for event in events if (event.get("audit") or {}).get("receiverOnly")
+    ]
+    webhook_audit_summary = {
+        "eventCount": len(events),
+        "functionalHandlingCount": len(functional_event_ids),
+        "functionalHandlingEventIds": functional_event_ids,
+        "receiverOnlyCount": len(receiver_only_event_ids),
+        "receiverOnlyEventIds": receiver_only_event_ids,
+        "gapCount": len(gap_event_ids),
+        "gapEventIds": gap_event_ids,
+        "noteFa": (
+            "این بازبینی فقط خواندنی از مسیر دریافت/پارس/مسیریابی و هندلرهای موجود سمت Vitreum است. "
+            "کار کردن دریافت‌کننده وب‌هوک به‌معنای وجود گردش‌کار نهایی کسب‌وکار در Admin نیست؛ "
+            "برای هر رویداد پنج مرحله دریافت، پارس، مسیریابی، ذخیره/انتشار و رفتار محصول جدا شده است."
+        ),
+        "stagesFa": [
+            {"id": "reception", "labelFa": "دریافت وب‌هوک"},
+            {"id": "parsing", "labelFa": "پارس تایپ‌شده"},
+            {"id": "dispatch", "labelFa": "مسیریابی/انتشار رویداد"},
+            {"id": "persistence", "labelFa": "ذخیره‌سازی/مسیریابی مقصد"},
+            {"id": "handling", "labelFa": "پردازش محصول پایین‌دستی"},
+        ],
+    }
+
     payload = {
         "meta": {
             "titleFa": "نقشه مدار قابلیت‌ها و تعامل‌های Vitreum × Zernio",
@@ -1825,6 +3389,9 @@ def main() -> int:
             "eventCount": len(events),
             "familyCount": len(FAMILIES),
             "excludedOperationCount": len(manifest.get("excludedOperations") or []),
+            "mechanismCounts": {m: mechanism_counts[m] for m in mechanisms_order},
+            "webhookGapEventCount": len(gap_event_ids),
+            "webhookFunctionalEventCount": len(functional_event_ids),
             "openapi": manifest.get("openapi"),
             "sourceHashes": {
                 "manifest": sha256_file(MANIFEST),
@@ -1846,7 +3413,9 @@ def main() -> int:
         "areaOrder": AREA_ORDER,
         "effects": EFFECTS,
         "roles": ROLES,
-        "interactions": INTERACTIONS,
+        "mechanisms": MECHANISMS,
+        "interactions": rich_interactions,
+        "webhookAudit": webhook_audit_summary,
         "events": events,
         "eventsById": events_by_id,
         "concepts": CONCEPTS,
