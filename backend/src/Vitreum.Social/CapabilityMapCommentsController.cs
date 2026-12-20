@@ -13,7 +13,7 @@ public sealed record CapabilityMapCommentDto(
     string AuthorLabel,
     DateTimeOffset CreatedAtUtc);
 
-public sealed record CapabilityMapCommentCollection(
+public sealed record CapabilityMapCommentList(
     DateTimeOffset RetrievedAtUtc,
     string? ItemType,
     string? ItemId,
@@ -33,7 +33,7 @@ public sealed class CapabilityMapCommentsController(
     private static readonly HashSet<string> ItemTypes = ["area", "operation", "event", "decision"];
 
     [HttpGet]
-    public async Task<ActionResult<CapabilityMapCommentCollection>> List(
+    public async Task<ActionResult<CapabilityMapCommentList>> List(
         [FromQuery] string? itemType,
         [FromQuery] string? itemId,
         CancellationToken cancellationToken)
@@ -62,7 +62,7 @@ public sealed class CapabilityMapCommentsController(
             normalizedType,
             normalizedId,
             cancellationToken);
-        return new CapabilityMapCommentCollection(
+        return new CapabilityMapCommentList(
             DateTimeOffset.UtcNow,
             normalizedType,
             normalizedId,
