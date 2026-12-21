@@ -510,14 +510,14 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
   }));
 
   async function armReplayScrollEnd(pageDom) {
-    await pageDom.locator("html").evaluate(() => {
+    await pageDom.locator("html").evaluate(node => {
+      const doc = node.ownerDocument;
       window.__vitreumReplayScrollEndCount = 0;
-      if (window.__vitreumReplayScrollEndBound) return;
-      window.__vitreumReplayScrollEndBound = true;
-      // Window listeners survive rrweb's document.open()/close() document reset.
-      window.addEventListener("scrollend", () => {
+      if (doc.__vitreumReplayScrollEndBound) return;
+      doc.__vitreumReplayScrollEndBound = true;
+      doc.addEventListener("scrollend", () => {
         window.__vitreumReplayScrollEndCount = (window.__vitreumReplayScrollEndCount ?? 0) + 1;
-      }, true);
+      }, { capture: true, passive: true });
     });
   }
   const replayScrollEndCount = pageDom =>
