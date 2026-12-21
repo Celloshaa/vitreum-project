@@ -176,14 +176,26 @@ class ProjectionGateway:
         secret: str,
         *,
         timeout: float = DEFAULT_PROJECTION_TIMEOUT_SECONDS,
+        navigation_timeout: float = DEFAULT_CDP_NAVIGATION_TIMEOUT_SECONDS,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.secret = secret
         self.timeout = float(timeout)
-        if not math.isfinite(self.timeout) or self.timeout <= 0:
-            raise ValueError("timeout must be positive")
+        self.navigation_timeout = float(navigation_timeout)
+        for name, value in (
+            ("timeout", self.timeout),
+            ("navigation_timeout", self.navigation_timeout),
+        ):
+            if not math.isfinite(value) or value <= 0:
+                raise ValueError(f"{name} must be positive")
 
-    def _request(self, path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _request(
+        self,
+        path: str,
+        payload: dict[str, Any],
+        *,
+        timeout: float | None = None,
+    ) -> dict[str, Any]:
         body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
         request = urllib.request.Request(
             f"{self.base_url}{path}",
@@ -195,7 +207,10 @@ class ProjectionGateway:
             },
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with urllib.request.urlopen(
+                request,
+                timeout=self.timeout if timeout is None else timeout,
+            ) as response:
                 parsed = json.loads(response.read().decode("utf-8"))
         except Exception as exc:
             raise ViewerError(
@@ -233,6 +248,18 @@ class ProjectionGateway:
             raise ViewerError("projection_unavailable", "Invalid projection lease", status=503)
         return projection_path
 
+    def navigate(self, projection_path: str, url: str) -> None:
+        response = self._request(
+            "/internal/navigate",
+            {
+                "projectionPath": str(projection_path),
+                "url": str(url),
+            },
+            timeout=self.navigation_timeout,
+        )
+        if response.get("navigated") is not True:
+            raise ViewerError("projection_unavailable", "Invalid projection response", status=503)
+
     def stop(self, projection_path: str | None = None) -> None:
         payload: dict[str, Any] = {}
         if projection_path:
@@ -241,25 +268,22 @@ class ProjectionGateway:
 
 
 class CdpViewer:
-    """Small, page-scoped CDP client for the active Vitreum Browser slot."""
+    """Persistent browser-level CDP observer for the active Vitreum Browser slot."""
 
     def __init__(
         self,
         port: int,
         *,
         timeout: float = DEFAULT_CDP_TIMEOUT_SECONDS,
-        navigation_timeout: float = DEFAULT_CDP_NAVIGATION_TIMEOUT_SECONDS,
         ready_timeout: float = DEFAULT_CDP_READY_TIMEOUT_SECONDS,
         ready_retry: float = DEFAULT_CDP_READY_RETRY_SECONDS,
     ) -> None:
         self.port = int(port)
         self.timeout = float(timeout)
-        self.navigation_timeout = float(navigation_timeout)
         self.ready_timeout = float(ready_timeout)
         self.ready_retry = float(ready_retry)
         for name, value in (
             ("timeout", self.timeout),
-            ("navigation_timeout", self.navigation_timeout),
             ("ready_timeout", self.ready_timeout),
             ("ready_retry", self.ready_retry),
         ):
@@ -441,107 +465,7 @@ class CdpViewer:
         with self._command_lock:
             self._drop_connection_locked()
 
-    def navigate(self, url: str) -> None:
-        try:
-            with self._command_lock:
-                connection = self._connection_locked()
-                events: list[dict[str, Any]] = []
-                replies: dict[int, dict[str, Any]] = {}
-                deadline = time.monotonic() + self.navigation_timeout
-
-                def receive_one() -> None:
-                    while time.monotonic() < deadline:
-                        try:
-                            raw = connection.recv()
-                        except websocket.WebSocketTimeoutException:
-                            continue
-                        if not raw:
-                            continue
-                        message = json.loads(raw)
-                        if not isinstance(message, dict):
-                            continue
-                        if "id" in message:
-                            replies[int(message["id"])] = message
-                        elif "method" in message:
-                            events.append(message)
-                        return
-                    raise ViewerError(
-                        "navigation_timeout",
-                        "Instagram login page did not become ready",
-                        status=503,
-                    )
-
-                def send_command(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-                    self._seq += 1
-                    message_id = self._seq
-                    payload: dict[str, Any] = {
-                        "id": message_id,
-                        "method": method,
-                        "params": params or {},
-                    }
-                    if self._session_id:
-                        payload["sessionId"] = self._session_id
-                    connection.send(json.dumps(payload))
-                    while message_id not in replies:
-                        receive_one()
-                    reply = replies.pop(message_id)
-                    if "error" in reply:
-                        error = reply["error"]
-                        message = error.get("message") if isinstance(error, dict) else error
-                        raise ViewerError("cdp_error", str(message), status=503)
-                    return dict(reply.get("result") or {})
-
-                def wait_lifecycle(name: str, frame_id: str, loader_id: str) -> None:
-                    while True:
-                        for index, event in enumerate(events):
-                            if event.get("method") != "Page.lifecycleEvent":
-                                continue
-                            params = event.get("params") or {}
-                            if params.get("name") != name:
-                                continue
-                            if frame_id and str(params.get("frameId") or "") != frame_id:
-                                continue
-                            if loader_id and str(params.get("loaderId") or "") != loader_id:
-                                continue
-                            events.pop(index)
-                            return
-                        receive_one()
-
-                send_command("Page.enable")
-                send_command("Page.setLifecycleEventsEnabled", {"enabled": True})
-                navigation = send_command("Page.navigate", {"url": url})
-                frame_id = str(navigation.get("frameId") or "")
-                loader_id = str(navigation.get("loaderId") or "")
-                wait_lifecycle("networkIdle", frame_id, loader_id)
-        except ViewerError:
-            with self._command_lock:
-                self._drop_connection_locked()
-            raise
-        except websocket.WebSocketTimeoutException as exc:
-            with self._command_lock:
-                self._drop_connection_locked()
-            raise ViewerError(
-                "navigation_timeout",
-                "Instagram login page did not become ready",
-                status=503,
-            ) from exc
-        except (OSError, websocket.WebSocketException) as exc:
-            with self._command_lock:
-                self._drop_connection_locked()
-            raise ViewerError(
-                "cdp_unavailable",
-                "Browser viewer is unavailable",
-                status=503,
-            ) from exc
-        except json.JSONDecodeError as exc:
-            with self._command_lock:
-                self._drop_connection_locked()
-            raise ViewerError(
-                "cdp_error",
-                "Invalid browser response",
-                status=503,
-            ) from exc
-
+    def await_login_surface(self) -> None:
         surface = self._login_surface()
         current = str(surface.get("href") or "")
         if not (
@@ -1459,9 +1383,10 @@ class VitreumBrowserViewerManager:
                 )
                 stage = "navigation"
                 stage_started = time.monotonic()
-                navigate = getattr(cdp, "navigate", None)
-                if callable(navigate):
-                    navigate(INSTAGRAM_URL)
+                self.projection_gateway.navigate(projection_path, INSTAGRAM_URL)
+                await_surface = getattr(cdp, "await_login_surface", None)
+                if callable(await_surface):
+                    await_surface()
                 login_probe = getattr(cdp, "visible_login_form", None)
                 try:
                     login_form_visible = bool(login_probe()) if callable(login_probe) else False
@@ -2166,7 +2091,6 @@ def _manager_instance() -> VitreumBrowserViewerManager:
             port,
             timeout=cdp_timeout,
             ready_timeout=cdp_ready_timeout,
-            navigation_timeout=cdp_navigation_timeout,
             ready_retry=cdp_ready_retry,
         )
 
@@ -2174,6 +2098,7 @@ def _manager_instance() -> VitreumBrowserViewerManager:
         projection_base_url,
         _bridge_secret(),
         timeout=projection_timeout,
+        navigation_timeout=cdp_navigation_timeout,
     )
     idle_timeout_seconds = _env_positive_seconds(
         "VITREUM_BROWSER_IDLE_TIMEOUT_SECONDS",

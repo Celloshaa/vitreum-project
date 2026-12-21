@@ -807,6 +807,47 @@ async function closeAllSessions() {
   await Promise.all([...sessions.values()].map((session) => closeSession(session, "shutdown")));
 }
 
+const projectionNavigationUrl = "https://www.instagram.com/accounts/login/";
+const projectionNavigationTimeoutMs = 20000;
+
+async function navigateProjectionSource(session, targetUrl) {
+  const source = session.source;
+  if (!source || typeof source.navigate !== "function") {
+    throw new Error("source_unavailable");
+  }
+  const deadline = Date.now() + projectionNavigationTimeoutMs;
+  let loaded = false;
+  let resolveLoad;
+  const loadPromise = new Promise((resolve) => {
+    resolveLoad = resolve;
+  });
+  const onLoad = () => {
+    loaded = true;
+    resolveLoad();
+  };
+  source.on("load", onLoad);
+  try {
+    await source.navigate(targetUrl);
+    if (!loaded) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error("source_load_timeout");
+      let timer;
+      try {
+        await Promise.race([
+          loadPromise,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("source_load_timeout")), remaining);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  } finally {
+    source.off("load", onLoad);
+  }
+}
+
 async function startSession(debuggingPort, targetId, profileId, correlationId, mode, deviceProfile) {
   const startedAt = Date.now();
   let stage = "validate";
@@ -850,6 +891,7 @@ async function startSession(debuggingPort, targetId, profileId, correlationId, m
       launchMode: launch.mode,
       projectionPath: `/vitreum-browser-projection/${token}`,
       browser,
+      source: undefined,
       mediaBridge,
       cleanup,
       closing: false,
@@ -879,6 +921,7 @@ async function startSession(debuggingPort, targetId, profileId, correlationId, m
     cleanup.owner = owner;
     session.owner = owner;
     const source = await owner.adopt(page);
+    session.source = source;
     const directory = new StandaloneSourceDirectory(source);
     cleanup.directory = directory;
     session.directory = directory;
@@ -960,6 +1003,46 @@ async function requestHandler(req, res) {
       sendJson(res, 200, { projectionPath: session.projectionPath });
     } catch {
       sendJson(res, 503, { code: "projection_unavailable" });
+    }
+    return;
+  }
+
+  if (url.pathname === "/internal/navigate" && req.method === "POST") {
+    if (!internalAuthorized(req)) {
+      sendJson(res, 401, { code: "unauthorized" });
+      return;
+    }
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      sendJson(res, 400, { code: "invalid_request" });
+      return;
+    }
+    const projectionPath = typeof body.projectionPath === "string" ? body.projectionPath : "";
+    const targetUrl = typeof body.url === "string" ? body.url : "";
+    const token = tokenFromPath(projectionPath);
+    const session = token ? sessions.get(token) : null;
+    if (!session || session.closing || targetUrl !== projectionNavigationUrl) {
+      sendJson(res, 409, { code: "navigation_rejected" });
+      return;
+    }
+    const startedAt = Date.now();
+    try {
+      await navigateProjectionSource(session, targetUrl);
+      logEvent("projection.navigation.completed", {
+        correlationId: session.correlationId,
+        destination: "instagram_login",
+        durationMs: Date.now() - startedAt,
+      });
+      sendJson(res, 200, { navigated: true });
+    } catch (error) {
+      logEvent("projection.navigation.failed", {
+        correlationId: session.correlationId,
+        reason: safeErrorReason(error),
+        durationMs: Date.now() - startedAt,
+      });
+      sendJson(res, 503, { code: "navigation_failed" });
     }
     return;
   }

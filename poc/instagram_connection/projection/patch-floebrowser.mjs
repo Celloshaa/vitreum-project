@@ -1093,8 +1093,8 @@ await patch("@rrweb/replay/dist/replay.js", [
   ],
 ]);
 
-// Transient device emulation belongs to the source adapter and is applied once
-// through the existing CDP owner before the projection is opened/navigated.
+// Transient device emulation belongs to the source adapter and is applied once,
+// last, through the existing CDP owner before the projection is navigated.
 await patch("host/playwright-source.js", [
   [
     `            source = await CDPSourcePage.attach({
@@ -1131,8 +1131,11 @@ await patch("host/cdp-source.js", [
     `            await page.addSession(options.transport, options.contexts);
             page.stopTitle = await observeSourceTitle(options.transport, (title) => {`,
     `            await page.addSession(options.transport, options.contexts);
-            await page.applyDeviceProfile();
-            page.stopTitle = await observeSourceTitle(options.transport, (title) => {`,
+            page.stopTitle = await observeSourceTitle(options.transport, (title) => {
+                page.documentTitle = title;
+                page.emit('titlechanged', title);
+            });
+            await page.applyDeviceProfile();`,
   ],
   [
     `    async setViewportSize(size, deviceScaleFactor = 1) {

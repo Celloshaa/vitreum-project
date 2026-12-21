@@ -131,12 +131,14 @@ class FakeRuntime:
 
 
 class FakeProjectionGateway:
-    def __init__(self) -> None:
+    def __init__(self, cdp: "FakeCdp | None" = None) -> None:
+        self.cdp = cdp
         self.start_calls: list[tuple[int, str]] = []
         self.profile_ids: list[str] = []
         self.correlation_ids: list[str] = []
         self.modes: list[str] = []
         self.device_profiles: list[dict[str, object] | None] = []
+        self.navigate_calls: list[tuple[str, str]] = []
         self.stop_calls = 0
         self.stop_paths: list[str | None] = []
 
@@ -157,6 +159,11 @@ class FakeProjectionGateway:
         self.device_profiles.append(device_profile)
         index = len(self.start_calls)
         return "/vitreum-browser-projection/test-lease" if index == 1 else f"/vitreum-browser-projection/test-lease-{index}"
+
+    def navigate(self, projection_path: str, url: str) -> None:
+        self.navigate_calls.append((projection_path, url))
+        if self.cdp is not None:
+            self.cdp.url = self.cdp.navigate_result_url or url
 
     def stop(self, projection_path: str | None = None) -> None:
         self.stop_calls += 1
@@ -185,16 +192,14 @@ class FakeCdp:
         self.login_progress = login_in_progress
         self.navigate_result_url = navigate_result_url
         self.ready_calls = 0
-        self.navigate_calls: list[str] = []
         self.clear_calls = 0
         self.identity_calls = 0
 
     def wait_ready(self) -> None:
         self.ready_calls += 1
 
-    def navigate(self, url: str) -> None:
-        self.navigate_calls.append(url)
-        self.url = self.navigate_result_url or url
+    def await_login_surface(self) -> None:
+        return
 
     def current_url(self) -> str:
         return self.url
@@ -334,16 +339,9 @@ class CdpViewerNavigationTests(unittest.TestCase):
             ]
         )
 
-        viewer.navigate("https://www.instagram.com/accounts/login/")
+        viewer.await_login_surface()
 
-        self.assertEqual(
-            [
-                ("Page.enable", {}),
-                ("Page.setLifecycleEventsEnabled", {"enabled": True}),
-                ("Page.navigate", {"url": "https://www.instagram.com/accounts/login/"}),
-            ],
-            viewer.connection.sent,
-        )
+        self.assertEqual([], viewer.connection.sent)
         self.assertFalse(viewer.connection.closed)
         mouse_commands = [
             (method, params)
@@ -388,7 +386,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
             ]
         )
 
-        viewer.navigate("https://www.instagram.com/accounts/login/")
+        viewer.await_login_surface()
 
         self.assertEqual(1, len(viewer.evaluate_calls))
         self.assertEqual([], viewer.commands)
@@ -407,7 +405,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
         )
 
         with self.assertRaises(ViewerError) as raised:
-            viewer.navigate("https://www.instagram.com/accounts/login/")
+            viewer.await_login_surface()
 
         self.assertEqual("navigation_timeout", raised.exception.code)
         self.assertEqual([], viewer.commands)
@@ -428,7 +426,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
         )
 
         with self.assertRaises(ViewerError) as raised:
-            viewer.navigate("https://www.instagram.com/accounts/login/")
+            viewer.await_login_surface()
 
         self.assertEqual("navigation_timeout", raised.exception.code)
 
@@ -445,7 +443,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
             ]
         )
 
-        viewer.navigate("https://www.instagram.com/accounts/login/")
+        viewer.await_login_surface()
 
         self.assertEqual(1, len(viewer.evaluate_calls))
         self.assertEqual([], viewer.commands)
@@ -513,7 +511,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         runtime = FakeRuntime(Path(temp.name))
         route = object()
-        projection = FakeProjectionGateway()
+        projection = FakeProjectionGateway(cdp)
         manager = VitreumBrowserViewerManager(
             runtime,
             route_factory=lambda: route,
@@ -567,11 +565,18 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             [("tenant-a", routes[0], "about:blank")],
             runtime_a.session.activations,
         )
-        self.assertEqual(1, len(cdp_a.navigate_calls))
         self.assertEqual(1, cdp_a.ready_calls)
         self.assertEqual([(9222, "target-1")], projection.start_calls)
         self.assertEqual("/vitreum-browser-projection/test-lease", state["projectionPath"])
-        self.assertEqual(["https://www.instagram.com/accounts/login/"], cdp_a.navigate_calls)
+        self.assertEqual(
+            [
+                (
+                    "/vitreum-browser-projection/test-lease",
+                    "https://www.instagram.com/accounts/login/",
+                )
+            ],
+            projection.navigate_calls,
+        )
         self.assertEqual(1, len(projection.correlation_ids))
         self.assertRegex(projection.correlation_ids[0], r"^[0-9a-f]{32}$")
 
@@ -623,7 +628,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             ),
             login_form=True,
         )
-        manager, _runtime, _route, _projection = self.manager(cdp)
+        manager, _runtime, _route, projection = self.manager(cdp)
 
         state = manager.start(
             "tenant-a",
@@ -632,7 +637,15 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             mode="mobile_second_login",
         )
 
-        self.assertEqual(["https://www.instagram.com/accounts/login/"], cdp.navigate_calls)
+        self.assertEqual(
+            [
+                (
+                    "/vitreum-browser-projection/test-lease",
+                    "https://www.instagram.com/accounts/login/",
+                )
+            ],
+            projection.navigate_calls,
+        )
         self.assertEqual("https://www.instagram.com/accounts/login/", cdp.current_url())
         self.assertEqual("reauth_required", state["state"])
 
@@ -1007,7 +1020,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
 
     def test_disconnect_keeps_profile_available_for_a_new_login(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
-        manager, runtime, _route, _projection = self.manager(cdp)
+        manager, runtime, _route, projection = self.manager(cdp)
         manager.start(
             "tenant-a",
             "expected_account",
@@ -1031,7 +1044,13 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertTrue(restarted["profileStored"])
         self.assertTrue(profile_dir.is_dir())
         self.assertEqual("tenant-a", runtime.session.activations[-1][0])
-        self.assertEqual("https://www.instagram.com/accounts/login/", cdp.navigate_calls[-1])
+        self.assertEqual(
+            (
+                "/vitreum-browser-projection/test-lease-2",
+                "https://www.instagram.com/accounts/login/",
+            ),
+            projection.navigate_calls[-1],
+        )
         self.assertTrue(restarted["viewerActive"])
 
     def test_disconnect_does_not_touch_a_mismatched_bound_profile(self) -> None:
