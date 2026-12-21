@@ -63,6 +63,63 @@ LOGIN_SURFACE_SCRIPT = r"""
   };
 })()
 """
+LOGIN_SURFACE_WAIT_SCRIPT = r"""
+(() => new Promise((resolve) => {
+  const visible = (el) => {
+    if (!el) return false;
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.visibility !== "hidden" && style.display !== "none" &&
+      rect.width > 0 && rect.height > 0;
+  };
+  const inspect = () => {
+    const username = [...document.querySelectorAll(
+      'input[name="username"],input[name="email"],input[autocomplete~="username"]'
+    )].find(visible);
+    const password = [...document.querySelectorAll('input[type="password"]')].find(visible);
+    const code = [...document.querySelectorAll(
+      'input[autocomplete="one-time-code"],input[name="verificationCode"],' +
+      'input[name="security_code"],input[inputmode="numeric"]'
+    )].find(visible);
+    const entry = [...document.querySelectorAll('button, [role="button"]')].find((el) => {
+      if (!visible(el)) return false;
+      const label = (el.innerText || el.getAttribute("aria-label") || "")
+        .replace(/\s+/g, " ").trim().toLowerCase();
+      return label === "log in";
+    });
+    return {
+      href: location.href,
+      ready: document.readyState,
+      login: Boolean(username && password),
+      code: Boolean(code),
+      entry: Boolean(entry),
+    };
+  };
+  let observer = null;
+  const cleanup = () => {
+    if (observer) observer.disconnect();
+    document.removeEventListener("readystatechange", check);
+  };
+  const check = () => {
+    const state = inspect();
+    if (state.ready === "complete" && (state.login || state.code || state.entry)) {
+      cleanup();
+      resolve(state);
+      return true;
+    }
+    return false;
+  };
+  observer = new MutationObserver(check);
+  document.addEventListener("readystatechange", check);
+  if (!check()) {
+    observer.observe(document.documentElement || document, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+    });
+  }
+}))()
+"""
 LANDING_LOGIN_BUTTON_SCRIPT = r"""
 (() => {
   const visible = (el) => {
@@ -466,7 +523,17 @@ class CdpViewer:
             self._drop_connection_locked()
 
     def await_login_surface(self) -> None:
-        surface = self._login_surface()
+        try:
+            observed_surface = self.evaluate(LOGIN_SURFACE_WAIT_SCRIPT)
+        except ViewerError as exc:
+            if exc.code != "cdp_timeout":
+                raise
+            raise ViewerError(
+                "navigation_timeout",
+                "Instagram login page did not become ready",
+                status=503,
+            ) from exc
+        surface = dict(observed_surface) if isinstance(observed_surface, dict) else {}
         current = str(surface.get("href") or "")
         if not (
             current.startswith("https://www.instagram.com/")
@@ -483,7 +550,16 @@ class CdpViewer:
             return
         if current.startswith("https://www.instagram.com/accounts/login"):
             if bool(surface.get("entry")) and self._click_landing_login_entry():
-                observed = self.evaluate(LOGIN_FORM_WAIT_SCRIPT)
+                try:
+                    observed = self.evaluate(LOGIN_FORM_WAIT_SCRIPT)
+                except ViewerError as exc:
+                    if exc.code != "cdp_timeout":
+                        raise
+                    raise ViewerError(
+                        "navigation_timeout",
+                        "Instagram login page did not become ready",
+                        status=503,
+                    ) from exc
                 if isinstance(observed, dict) and bool(observed.get("login") or observed.get("code")):
                     return
             raise ViewerError(
