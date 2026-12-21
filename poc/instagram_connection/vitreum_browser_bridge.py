@@ -19,6 +19,13 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from flame_route_runtime import FlameRouteAdapter
+from transient_device_profile import (
+    DESKTOP,
+    MOBILE_SECOND_LOGIN,
+    DeviceProfileError,
+    normalize_device_descriptor,
+    validate_launch_mode,
+)
 from vitreum.browser import VitreumBrowserRuntime
 from vitreum.browser.session import LoopbackSocks5Route
 
@@ -206,13 +213,18 @@ class ProjectionGateway:
         target_id: str,
         *,
         profile_id: str,
+        mode: str,
+        device_profile: dict[str, Any] | None = None,
         correlation_id: str = "",
     ) -> str:
         payload: dict[str, Any] = {
             "debuggingPort": int(debugging_port),
             "targetId": str(target_id),
             "profileId": str(profile_id),
+            "mode": str(mode),
         }
+        if device_profile is not None:
+            payload["deviceProfile"] = device_profile
         if correlation_id:
             payload["correlationId"] = correlation_id
         response = self._request("/internal/start", payload)
@@ -730,6 +742,8 @@ class ActiveViewer:
     grace_timer: threading.Timer | None = None
     presence_epoch: str | None = None
     presence_revision: int = 0
+    mode: str = MOBILE_SECOND_LOGIN
+    device_profile: dict[str, Any] | None = None
 
 
 class VitreumBrowserViewerManager:
@@ -958,6 +972,8 @@ class VitreumBrowserViewerManager:
         with self._lock:
             if self._sessions.get(active.profile_id) is active:
                 self._sessions.pop(active.profile_id, None)
+        # The launch device profile exists only for this live attempt.
+        active.device_profile = None
         _log_event(
             "browser.session.closing",
             active.correlation_id,
@@ -1139,7 +1155,18 @@ class VitreumBrowserViewerManager:
         profile_id: str,
         expected_username: str,
         expected_platform_user_id: str,
+        *,
+        mode: str | None = None,
+        device_descriptor: Any = None,
     ) -> dict[str, Any]:
+        try:
+            launch_mode = validate_launch_mode(mode)
+        except DeviceProfileError as exc:
+            raise ViewerError(
+                "mode_invalid",
+                "A valid browser launch mode is required",
+                status=400,
+            ) from exc
         profile_id = str(profile_id).strip()
         expected_username = str(expected_username).strip()
         expected_platform_user_id = str(expected_platform_user_id).strip()
@@ -1152,6 +1179,12 @@ class VitreumBrowserViewerManager:
             with self._lock:
                 active = self._sessions.get(profile_id)
             if active is not None:
+                if active.mode != launch_mode:
+                    raise ViewerError(
+                        "mode_conflict",
+                        "Stop the current browser session before switching launch modes",
+                        status=409,
+                    )
                 correlation_id = active.correlation_id or correlation_id
                 _log_event(
                     "browser.activation.reused",
@@ -1177,7 +1210,10 @@ class VitreumBrowserViewerManager:
                 correlation_id,
                 profileId=profile_id,
             )
-            if self._verified_auth_valid(profile_id, expected_platform_user_id):
+            if launch_mode == MOBILE_SECOND_LOGIN and self._verified_auth_valid(
+                profile_id,
+                expected_platform_user_id,
+            ):
                 payload = self._status_payload(
                     profile_id,
                     expected_username,
@@ -1195,6 +1231,29 @@ class VitreumBrowserViewerManager:
                     durationMs=_elapsed_ms(started_monotonic),
                 )
                 return payload
+
+            transient_profile: dict[str, Any] | None = None
+            if launch_mode == MOBILE_SECOND_LOGIN:
+                try:
+                    transient_profile, derivation = normalize_device_descriptor(device_descriptor)
+                except DeviceProfileError as exc:
+                    raise ViewerError(
+                        "device_descriptor_invalid",
+                        "Browser device details are invalid",
+                        status=400,
+                    ) from exc
+                _log_event(
+                    "browser.device_profile.derived",
+                    correlation_id,
+                    profileId=profile_id,
+                    derivation=derivation,
+                )
+            elif device_descriptor not in (None, {}):
+                raise ViewerError(
+                    "device_descriptor_invalid",
+                    "Browser device details are not accepted for desktop mode",
+                    status=400,
+                )
 
             with self._lock:
                 self._terminal.pop(profile_id, None)
@@ -1248,6 +1307,8 @@ class VitreumBrowserViewerManager:
                     state.browser.debugging_port,
                     target_id,
                     profile_id=profile_id,
+                    mode=launch_mode,
+                    device_profile=transient_profile,
                     correlation_id=correlation_id,
                 )
                 _log_event(
@@ -1310,6 +1371,8 @@ class VitreumBrowserViewerManager:
                 route,
                 correlation_id=correlation_id,
                 started_monotonic=started_monotonic,
+                mode=launch_mode,
+                device_profile=transient_profile,
             )
             with self._lock:
                 self._sessions[profile_id] = active
@@ -1828,6 +1891,8 @@ class StartRequest(BaseModel):
     profileId: str = Field(min_length=1, max_length=96)
     expectedUsername: str = Field(min_length=1, max_length=128)
     expectedPlatformUserId: str = Field(min_length=1, max_length=256)
+    mode: Any = None
+    deviceDescriptor: Any = None
 
 
 class DisconnectRequest(BaseModel):
@@ -2000,6 +2065,8 @@ def start_viewer(
             request.profileId,
             request.expectedUsername,
             request.expectedPlatformUserId,
+            mode=request.mode,
+            device_descriptor=request.deviceDescriptor,
         )
     )
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Volo.Abp.AspNetCore.Mvc;
 using Volo.Abp.Auditing;
 using Vitreum.Identity;
@@ -49,6 +50,8 @@ public sealed class VitreumBrowserController : AbpControllerBase
 
     [HttpPost("start")]
     public async Task<ActionResult<VitreumBrowserStatus>> Start(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)]
+        VitreumBrowserStartRequest? request,
         CancellationToken cancellationToken)
     {
         var principal = await ResolvePrincipalAsync(cancellationToken);
@@ -60,6 +63,7 @@ public sealed class VitreumBrowserController : AbpControllerBase
         Response.Headers.CacheControl = "no-store";
         var status = await _browser.StartAsync(
             principal.Value,
+            request?.DeviceDescriptor,
             CancellationToken.None);
         if (status.ProjectionPath is { } path)
         {

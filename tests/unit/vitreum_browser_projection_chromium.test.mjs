@@ -249,7 +249,7 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
   await eventually(async () => (await fetch(`${origin}/health`)).ok, "DOM projection relay did not become healthy");
   const start = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
-    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId }) });
+    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId, mode: "desktop" }) });
   assert.equal(start.status, 200);
   console.info("DOM relay attached to the Vitreum-owned fixture target");
   const { projectionPath } = await start.json();
@@ -977,7 +977,7 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
   assert.equal(viewerStates.length, statesBeforeStop);
   const restart = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
-    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId }) });
+    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId, mode: "desktop" }) });
   assert.equal(restart.status, 200);
   const restarted = await restart.json();
   const resumedViewer = await context.newPage();

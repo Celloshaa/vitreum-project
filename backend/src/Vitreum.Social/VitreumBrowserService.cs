@@ -13,6 +13,11 @@ public interface IVitreumBrowserService
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default);
 
+    Task<VitreumBrowserStatus> StartAsync(
+        VitreumPrincipal principal,
+        VitreumBrowserDeviceDescriptor? deviceDescriptor,
+        CancellationToken cancellationToken = default);
+
     Task<VitreumBrowserStatus> StopAsync(
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default);
@@ -54,10 +59,19 @@ internal sealed class VitreumBrowserService : IVitreumBrowserService
         return PublicStatus(status);
     }
 
-    public async Task<VitreumBrowserStatus> StartAsync(
+    public Task<VitreumBrowserStatus> StartAsync(
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default)
     {
+        return StartAsync(principal, null, cancellationToken);
+    }
+
+    public async Task<VitreumBrowserStatus> StartAsync(
+        VitreumPrincipal principal,
+        VitreumBrowserDeviceDescriptor? deviceDescriptor,
+        CancellationToken cancellationToken = default)
+    {
+        VitreumBrowserDeviceDescriptorValidator.Validate(deviceDescriptor);
         var official = await _connections.GetIdentityAsync(principal, cancellationToken);
         if (official is null ||
             string.IsNullOrWhiteSpace(official.Username) ||
@@ -71,6 +85,8 @@ internal sealed class VitreumBrowserService : IVitreumBrowserService
                 ProfileId(principal),
                 official.Username,
                 official.PlatformUserId,
+                VitreumBrowserModes.MobileSecondLogin,
+                deviceDescriptor,
                 cancellationToken));
         return PublicStatus(status);
     }

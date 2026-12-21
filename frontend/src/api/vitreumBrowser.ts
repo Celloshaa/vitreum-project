@@ -8,9 +8,112 @@ export function getVitreumBrowserStatus() {
   );
 }
 
-export function startVitreumBrowser() {
+type BrandVersion = { brand: string; version: string };
+
+async function captureDeviceDescriptor() {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return null;
+  }
+  const userAgent = typeof navigator.userAgent === "string" ? navigator.userAgent : "";
+  if (!userAgent) {
+    return null;
+  }
+  const descriptor: Record<string, unknown> = { userAgent };
+  const uaData = (navigator as Navigator & {
+    userAgentData?: {
+      brands?: BrandVersion[];
+      mobile?: boolean;
+      platform?: string;
+      getHighEntropyValues?: (hints: string[]) => Promise<Record<string, unknown>>;
+    };
+  }).userAgentData;
+  if (uaData) {
+    const data: Record<string, unknown> = {};
+    const brands = (uaData.brands ?? []).slice(0, 16).map((brand) => ({
+      brand: String(brand.brand ?? ""),
+      version: String(brand.version ?? ""),
+    }));
+    if (brands.length > 0) {
+      data.brands = brands;
+    }
+    if (typeof uaData.mobile === "boolean") {
+      data.mobile = uaData.mobile;
+    }
+    if (typeof uaData.platform === "string") {
+      data.platform = uaData.platform;
+    }
+    if (typeof uaData.getHighEntropyValues === "function") {
+      try {
+        const high = await uaData.getHighEntropyValues([
+          "fullVersionList",
+          "platformVersion",
+          "architecture",
+          "bitness",
+          "model",
+        ]);
+        if (Array.isArray(high.fullVersionList)) {
+          data.fullVersionList = high.fullVersionList.slice(0, 16).map((brand) => ({
+            brand: String((brand as BrandVersion).brand ?? ""),
+            version: String((brand as BrandVersion).version ?? ""),
+          }));
+        }
+        for (const field of ["platformVersion", "architecture", "bitness", "model"]) {
+          if (typeof high[field] === "string") {
+            data[field] = high[field];
+          }
+        }
+      } catch {
+        // Without high-entropy hints the server still derives from the available descriptor fields.
+      }
+    }
+    descriptor.userAgentData = data;
+  }
+  if (typeof navigator.platform === "string") {
+    descriptor.platform = navigator.platform;
+  }
+  if (Array.isArray(navigator.languages)) {
+    descriptor.languages = navigator.languages
+      .filter((language) => typeof language === "string")
+      .slice(0, 8);
+  }
+  if (typeof screen !== "undefined") {
+    const width = Math.round(screen.width);
+    const height = Math.round(screen.height);
+    if (width > 0 && height > 0) {
+      descriptor.screen = { width, height };
+    }
+  }
+  if (window.innerWidth > 0 && window.innerHeight > 0) {
+    descriptor.viewport = {
+      width: Math.round(window.innerWidth),
+      height: Math.round(window.innerHeight),
+    };
+  }
+  if (typeof window.devicePixelRatio === "number" && Number.isFinite(window.devicePixelRatio)) {
+    descriptor.devicePixelRatio = window.devicePixelRatio;
+  }
+  const orientation = window.screen?.orientation;
+  if (orientation && typeof orientation.type === "string") {
+    descriptor.orientation = {
+      type: orientation.type,
+      angle: Math.round(orientation.angle),
+    };
+  }
+  if (typeof window.matchMedia === "function") {
+    descriptor.pointerCoarse = window.matchMedia("(pointer: coarse)").matches;
+  }
+  if (typeof navigator.maxTouchPoints === "number") {
+    descriptor.maxTouchPoints = navigator.maxTouchPoints;
+  }
+  return descriptor;
+}
+
+export async function startVitreumBrowser() {
+  const deviceDescriptor = await captureDeviceDescriptor();
   return requireData(
-    api.POST("/api/social/vitreum-browser/viewer/start"),
+    api.POST("/api/social/vitreum-browser/viewer/start", {
+      body: { deviceDescriptor },
+    }),
     "Instagram sign-in could not be started."
   );
 }

@@ -18,6 +18,22 @@ const PRISTINE = {
     sha256: "fb165e03341fc2bda9762d2b59fc9dd186560fb15452a7f8d2045d7d2a26a2d0",
     lines: 484,
   },
+  "host/playwright-source.js": {
+    sha256: "9a2dbe5e40d95be3ea6631edf0e8472c4b592314f2e512d35c6d73e68b7b8245",
+    lines: 315,
+  },
+  "host/cdp-source.js": {
+    sha256: "a7288a0fde681a5d57a267f76747515a78b98a17136856273f5180baf2086324",
+    lines: 691,
+  },
+  "host/engine.js": {
+    sha256: "d40640cf51d10dbaf0b2182114fee4733336698e22aca73b7945e760c4451976",
+    lines: 1742,
+  },
+  "viewer/input-geometry.js": {
+    sha256: "f398c34c279714a71ca5515306bad1c33741807f0dd21adead65ba7ab49e3aae",
+    lines: 190,
+  },
   "viewer/replay.js": {
     sha256: "ef254b7354bfe1f57f4fd614b8cca1ad77e4eda92958f3fb1b73e33c58c9ba36",
     lines: 147,
@@ -757,6 +773,37 @@ const scrollTouchAdapter = `    editableControl(target) {
 
 await patch("viewer/client.js", [
   [
+    `    point(hit) {
+        const node = this.replayer.getMirror().getId(hit.target);
+        const rect = hit.target.getBoundingClientRect();
+        if (node < 1 || !rect.width || !rect.height)
+            return;
+        return {
+            node,
+            x: Math.max(0, Math.min(1, (hit.x - rect.left) / rect.width)),
+            y: Math.max(0, Math.min(1, (hit.y - rect.top) / rect.height)),
+        };
+    }`,
+    `    point(hit) {
+        const target = hit.target;
+        const node = this.replayer.getMirror().getId(target);
+        const doc = target?.ownerDocument;
+        const win = doc?.defaultView;
+        const rootTarget = target === doc || target === doc?.documentElement ||
+            target === doc?.body || target === doc?.scrollingElement;
+        const rect = rootTarget && win
+            ? { left: 0, top: 0, width: win.innerWidth, height: win.innerHeight }
+            : target.getBoundingClientRect();
+        if (node < 1 || !rect.width || !rect.height)
+            return;
+        return {
+            node,
+            x: Math.max(0, Math.min(1, (hit.x - rect.left) / rect.width)),
+            y: Math.max(0, Math.min(1, (hit.y - rect.top) / rect.height)),
+        };
+    }`,
+  ],
+  [
     "import { liveEvents, liveFrameDocuments, liveScroll, liveSelection, svgStyles, mathElements, } from './replay.js';",
     "import { liveEvents, liveFrameDocuments, liveScroll, liveSelection, svgStyles, mathElements, localScrollGuards, } from './replay.js';",
   ],
@@ -994,7 +1041,7 @@ await patch("viewer/client.js", [
         this.resources?.dispose();`,
   ],
   // Preserve strict at-most-one-in-flight wheel sync and clear queued motion on every
-  // lifecycle reset without host viewport resize or source touch emulation patches.
+  // lifecycle reset.
   ["this.queuedWheel = undefined;", "this.scrollGuard?.reset(); this.queuedWheels.length = 0;", { all: true }],
 ]);
 
@@ -1043,5 +1090,320 @@ await patch("@rrweb/replay/dist/replay.js", [
               removeDialogFromTopLevel(target, mutation);
             target.removeAttribute(attributeName);
           } else if (typeof value === "string") {`,
+  ],
+]);
+
+// Transient device emulation belongs to the source adapter and is applied once
+// through the existing CDP owner before the projection is opened/navigated.
+await patch("host/playwright-source.js", [
+  [
+    `            source = await CDPSourcePage.attach({
+                id: id ?? target.targetInfo.targetId,
+                transport: root,
+                downloads: true,
+                viewport: page.viewportSize() ?? undefined,
+                setViewport: async (size, deviceScaleFactor) => {
+                    if (this.options.windowViewport) {`,
+    `            source = await CDPSourcePage.attach({
+                id: id ?? target.targetInfo.targetId,
+                transport: root,
+                downloads: true,
+                deviceProfile: this.options.deviceProfile,
+                viewport: this.options.deviceProfile?.viewport ?? page.viewportSize() ?? undefined,
+                mobile: this.options.deviceProfile?.mobile === true,
+                setViewport: async (size, deviceScaleFactor) => {
+                    if (this.options.deviceProfile)
+                        return;
+                    if (this.options.windowViewport) {`,
+  ],
+]);
+
+await patch("host/cdp-source.js", [
+  [
+    `        this.size = options.viewport ?? null;
+    }`,
+    `        this.size = options.viewport ?? null;
+        this.deviceProfile = options.deviceProfile ?? null;
+        this.mobile = options.deviceProfile?.mobile === true;
+    }`,
+  ],
+  [
+    `            await page.addSession(options.transport, options.contexts);
+            page.stopTitle = await observeSourceTitle(options.transport, (title) => {`,
+    `            await page.addSession(options.transport, options.contexts);
+            await page.applyDeviceProfile();
+            page.stopTitle = await observeSourceTitle(options.transport, (title) => {`,
+  ],
+  [
+    `    async setViewportSize(size, deviceScaleFactor = 1) {
+        if (this.options.setViewport)
+            await this.options.setViewport(size, deviceScaleFactor);
+        else
+            await this.transport.send('Emulation.setDeviceMetricsOverride', {
+                ...size,
+                deviceScaleFactor,
+                mobile: false,
+            });
+        this.size = { ...size };
+    }`,
+    `    async applyDeviceProfile(profile = this.deviceProfile) {
+        if (!profile)
+            return;
+        const orientationType = {
+            'portrait-primary': 'portraitPrimary',
+            'portrait-secondary': 'portraitSecondary',
+            'landscape-primary': 'landscapePrimary',
+            'landscape-secondary': 'landscapeSecondary',
+        }[profile.screenOrientation?.type] ?? 'portraitPrimary';
+        if (profile.mobile) {
+            await this.transport.send('Emulation.setUserAgentOverride', {
+                userAgent: profile.userAgent,
+                acceptLanguage: profile.acceptLanguage,
+                platform: profile.platform,
+                userAgentMetadata: profile.userAgentMetadata,
+            });
+            await this.transport.send('Emulation.setDeviceMetricsOverride', {
+                width: profile.viewport.width,
+                height: profile.viewport.height,
+                deviceScaleFactor: profile.deviceScaleFactor,
+                mobile: true,
+                screenWidth: profile.screen.width,
+                screenHeight: profile.screen.height,
+                screenOrientation: {
+                    type: orientationType,
+                    angle: profile.screenOrientation?.angle ?? 0,
+                },
+            });
+            await this.transport.send('Emulation.setTouchEmulationEnabled', {
+                enabled: true,
+                maxTouchPoints: profile.touchPoints,
+            });
+        }
+        else {
+            await this.transport.send('Emulation.setDeviceMetricsOverride', {
+                width: profile.viewport.width,
+                height: profile.viewport.height,
+                deviceScaleFactor: profile.deviceScaleFactor,
+                mobile: false,
+            });
+            await this.transport.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+        }
+        this.size = { ...profile.viewport };
+    }
+    async setViewportSize(size, deviceScaleFactor = 1) {
+        if (this.deviceProfile)
+            return;
+        if (this.options.setViewport)
+            await this.options.setViewport(size, deviceScaleFactor);
+        else
+            await this.transport.send('Emulation.setDeviceMetricsOverride', {
+                ...size,
+                deviceScaleFactor,
+                mobile: false,
+            });
+        this.size = { ...size };
+    }`,
+  ],
+]);
+
+await patch("host/engine.js", [
+  [
+    `    heldButtons = new Set();
+    pointerOrigin;`,
+    `    heldButtons = new Set();
+    heldTouch = false;
+    pointerOrigin;`,
+  ],
+  [
+    `            this.heldKeys.clear();
+            this.heldButtons.clear();
+            this.pointerOrigin = undefined;
+            this.updateState({ status: 'loading' });`,
+    `            this.heldKeys.clear();
+            this.heldButtons.clear();
+            this.heldTouch = false;
+            this.pointerOrigin = undefined;
+            this.updateState({ status: 'loading' });`,
+  ],
+  [
+    `        if (action.kind === 'viewport' || action.kind === 'zoom') {
+            const display = action.kind === 'viewport'`,
+    `        if (action.kind === 'viewport' || action.kind === 'zoom') {
+            if (this.page.deviceProfile) {
+                this.displayViewport = action.kind === 'viewport'
+                    ? { width: action.width, height: action.height }
+                    : this.displayViewport;
+                return;
+            }
+            const display = action.kind === 'viewport'`,
+  ],
+  [
+    `            await this.cdp.send('Input.dispatchMouseEvent', {
+                type: action.phase === 'down'
+                    ? 'mousePressed'
+                    : action.phase === 'up'
+                        ? 'mouseReleased'
+                        : 'mouseMoved',
+                ...point,
+                button: action.phase === 'move' && !action.buttons ? 'none' : action.button,
+                buttons: action.buttons,
+                clickCount: action.clicks,
+                modifiers: action.modifiers,
+            });`,
+    `            if (this.page.mobile && action.button === 'left') {
+                if (action.phase === 'down' || action.phase === 'move' || action.phase === 'up') {
+                    const type = action.phase === 'down'
+                        ? (this.heldTouch ? 'touchMove' : 'touchStart')
+                        : action.phase === 'up'
+                            ? 'touchEnd'
+                            : (this.heldTouch ? 'touchMove' : 'touchStart');
+                    if (type !== 'touchStart' && type !== 'touchEnd' && !this.heldTouch)
+                        return;
+                    await this.cdp.send('Input.dispatchTouchEvent', {
+                        type,
+                        touchPoints: type === 'touchEnd'
+                            ? []
+                            : [{
+                                x: point.x,
+                                y: point.y,
+                                id: 1,
+                                radiusX: 1,
+                                radiusY: 1,
+                                force: action.phase === 'up' ? 0 : 1,
+                            }],
+                        modifiers: action.modifiers,
+                    });
+                    if (action.phase === 'down')
+                        this.heldTouch = true;
+                    else if (action.phase === 'up')
+                        this.heldTouch = false;
+                }
+            }
+            else {
+                await this.cdp.send('Input.dispatchMouseEvent', {
+                    type: action.phase === 'down'
+                        ? 'mousePressed'
+                        : action.phase === 'up'
+                            ? 'mouseReleased'
+                            : 'mouseMoved',
+                    ...point,
+                    button: action.phase === 'move' && !action.buttons ? 'none' : action.button,
+                    buttons: action.buttons,
+                    clickCount: action.clicks,
+                    modifiers: action.modifiers,
+                });
+            }`,
+  ],
+  [
+    `                : await element.evaluate((node, { point, unsupported, captured }) => {
+                    if (!node.isConnected || node.closest(unsupported))
+                        return;
+                    const rect = node.getBoundingClientRect();
+                    const win = node.ownerDocument.defaultView;
+                    if (!rect.width || !rect.height)
+                        return;`,
+    `                : await element.evaluate((node, { point, unsupported, captured }) => {
+                    if (!node.isConnected || node.closest(unsupported))
+                        return;
+                    const win = node.ownerDocument.defaultView;
+                    const doc = node.ownerDocument;
+                    const rootTarget = node === doc || node === doc.documentElement ||
+                        node === doc.body || node === doc.scrollingElement;
+                    const rect = rootTarget && win
+                        ? { x: 0, y: 0, width: win.innerWidth, height: win.innerHeight }
+                        : node.getBoundingClientRect();
+                    if (!rect.width || !rect.height)
+                        return;`,
+  ],
+  [
+    `        if (this.heldButtons.size)
+            await release('Input.dispatchMouseEvent', {
+                type: 'mouseMoved',
+                x: -1,
+                y: -1,
+                button: 'none',
+            });`,
+    `        if (this.heldTouch) {
+            this.heldTouch = false;
+            await release('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+        }
+        if (this.heldButtons.size)
+            await release('Input.dispatchMouseEvent', {
+                type: 'mouseMoved',
+                x: -1,
+                y: -1,
+                button: 'none',
+            });`,
+  ],
+  [
+    `        this.heldKeys.clear();
+        this.heldButtons.clear();
+        this.pointerOrigin = undefined;`,
+    `        this.heldKeys.clear();
+        this.heldButtons.clear();
+        this.heldTouch = false;
+        this.pointerOrigin = undefined;`,
+  ],
+]);
+
+await patch("viewer/input-geometry.js", [
+  [
+    `function framePoint(frame, clientX, clientY) {
+    const rect = frame.getBoundingClientRect();
+    if (!rect.width || !rect.height || !frame.contentDocument)
+        return;
+    const x = ((clientX - rect.left) * frame.offsetWidth) / rect.width - frame.clientLeft;
+    const y = ((clientY - rect.top) * frame.offsetHeight) / rect.height - frame.clientTop;
+    if (x < 0 || y < 0 || x >= frame.clientWidth || y >= frame.clientHeight)
+        return;
+    return { x, y };
+}`,
+    `function framePoint(frame, clientX, clientY) {
+    const rect = frame.getBoundingClientRect();
+    const doc = frame.contentDocument;
+    if (!rect.width || !rect.height || !doc || !frame.offsetWidth || !frame.offsetHeight)
+        return;
+    const x = ((clientX - rect.left) * frame.offsetWidth) / rect.width - frame.clientLeft;
+    const y = ((clientY - rect.top) * frame.offsetHeight) / rect.height - frame.clientTop;
+    const win = doc.defaultView;
+    const width = Math.max(frame.clientWidth, win?.innerWidth ?? 0, doc.documentElement?.clientWidth ?? 0);
+    const height = Math.max(frame.clientHeight, win?.innerHeight ?? 0, doc.documentElement?.clientHeight ?? 0);
+    if (x < 0 || y < 0 || x >= width || y >= height)
+        return;
+    return { x, y };
+}`,
+  ],
+  [
+    `    if (!target)
+        return;
+    if (target.matches('iframe,frame')) {
+        const child = replayHit(target, x, y);
+        if (child)
+            return child;
+    }`,
+    `    const nestedFrameAt = (root) => {
+        for (const frame of root.querySelectorAll('iframe,frame')) {
+            const rect = frame.getBoundingClientRect();
+            if (!rect.width || !rect.height || x < rect.left || y < rect.top ||
+                x >= rect.right || y >= rect.bottom)
+                continue;
+            const child = replayHit(frame, x, y);
+            if (child)
+                return child;
+        }
+        return undefined;
+    };
+    if (!target)
+        return nestedFrameAt(doc);
+    if (target.matches('iframe,frame')) {
+        const child = replayHit(target, x, y);
+        if (child)
+            return child;
+    }
+    if (target === doc.documentElement || target === doc.body || target === doc.scrollingElement) {
+        const child = nestedFrameAt(doc);
+        if (child)
+            return child;
+    }`,
   ],
 ]);

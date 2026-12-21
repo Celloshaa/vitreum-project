@@ -135,6 +135,8 @@ class FakeProjectionGateway:
         self.start_calls: list[tuple[int, str]] = []
         self.profile_ids: list[str] = []
         self.correlation_ids: list[str] = []
+        self.modes: list[str] = []
+        self.device_profiles: list[dict[str, object] | None] = []
         self.stop_calls = 0
         self.stop_paths: list[str | None] = []
 
@@ -144,11 +146,15 @@ class FakeProjectionGateway:
         target_id: str,
         *,
         profile_id: str,
+        mode: str,
+        device_profile: dict[str, object] | None = None,
         correlation_id: str = "",
     ) -> str:
         self.start_calls.append((debugging_port, target_id))
         self.profile_ids.append(profile_id)
         self.correlation_ids.append(correlation_id)
+        self.modes.append(mode)
+        self.device_profiles.append(device_profile)
         index = len(self.start_calls)
         return "/vitreum-browser-projection/test-lease" if index == 1 else f"/vitreum-browser-projection/test-lease-{index}"
 
@@ -544,7 +550,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             projection_gateway=projection,
         )
 
-        state = manager.start("tenant-a", "expected_account", "platform-expected")
+        state = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("reauth_required", state["state"])
         self.assertTrue(state["viewerActive"])
@@ -563,7 +574,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(1, len(projection.correlation_ids))
         self.assertRegex(projection.correlation_ids[0], r"^[0-9a-f]{32}$")
 
-        second = manager.start("tenant-b", "other_account", "platform-other")
+        second = manager.start(
+            "tenant-b",
+            "other_account",
+            "platform-other",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("reauth_required", second["state"])
         self.assertTrue(second["viewerActive"])
@@ -608,7 +624,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         )
         manager, _runtime, _route, _projection = self.manager(cdp)
 
-        state = manager.start("tenant-a", "expected_account", "platform-expected")
+        state = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual(["https://www.instagram.com/accounts/login/"], cdp.navigate_calls)
         self.assertEqual("https://www.instagram.com/accounts/login/", cdp.current_url())
@@ -618,7 +639,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
         manager, runtime, _route, projection = self.manager(cdp)
 
-        state = manager.start("tenant-a", "expected_account", "platform-expected")
+        state = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("authenticated", state["state"])
         self.assertFalse(state["viewerActive"])
@@ -635,7 +661,9 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         manager, runtime, _route, projection = self.manager(cdp)
 
         state = manager.start(
-            "tenant-a", "@expected.account", "28416625661330921"        )
+            "tenant-a", "@expected.account", "28416625661330921",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("authenticated", state["state"])
         self.assertFalse(state["viewerActive"])
@@ -649,7 +677,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
         manager, _runtime, _route, _projection = self.manager(cdp)
 
-        first = manager.start("tenant-a", "expected_account", "platform-expected")
+        first = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
         second = manager.status("tenant-a", "platform-expected")
 
         self.assertEqual("authenticated", first["state"])
@@ -677,6 +710,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         self.assertEqual("authenticated", authenticated["state"])
         self.assertFalse(authenticated["viewerActive"])
@@ -699,7 +733,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual("not_started", changed_account["state"])
         self.assertFalse(changed_account["viewerActive"])
 
-        restored = restarted_manager.start("tenant-a", "expected_account", "platform-expected")
+        restored = restarted_manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
         self.assertEqual("authenticated", restored["state"])
         self.assertFalse(restored["viewerActive"])
         self.assertIsNone(restored["projectionPath"])
@@ -712,7 +751,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         cdp = FakeCdp(session=True, authenticated_username="wrong_account", username="wrong_account")
         manager, runtime, _route, projection = self.manager(cdp)
 
-        state = manager.start("tenant-a", "expected_account", "platform-expected")
+        state = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("wrong_account", state["state"])
         self.assertFalse(state["viewerActive"])
@@ -725,7 +769,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         cdp = FakeCdp(session=True, username="expected_account")
         manager, runtime, _route, projection = self.manager(cdp)
 
-        state = manager.start("tenant-a", "expected_account", "platform-expected")
+        state = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("viewer_active", state["state"])
         self.assertTrue(state["viewerActive"])
@@ -739,7 +788,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         )
         manager, runtime, _route, projection = self.manager(cdp)
 
-        state = manager.start("tenant-a", "expected_account", "platform-expected")
+        state = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("challenge_required", state["state"])
         self.assertTrue(state["viewerActive"])
@@ -756,7 +810,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         )
         manager, runtime, _route, projection = self.manager(cdp)
 
-        state = manager.start("tenant-a", "expected_account", "platform-expected")
+        state = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("challenge_required", state["state"])
         self.assertTrue(state["viewerActive"])
@@ -768,7 +827,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         cdp = FakeCdp(challenge=True)
         manager, runtime, _route, projection = self.manager(cdp)
 
-        state = manager.start("tenant-a", "expected_account", "platform-expected")
+        state = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("challenge_required", state["state"])
         self.assertTrue(state["viewerActive"])
@@ -784,6 +848,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
                 "tenant-a",
                 "Expected.Account",
                 "platform-secret-id",
+                mode="mobile_second_login",
             )
             manager.stop("tenant-a")
 
@@ -792,6 +857,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(
             [
                 "browser.activation.start",
+                "browser.device_profile.derived",
                 "browser.runtime.ready",
                 "browser.readiness.ready",
                 "browser.target.discovered",
@@ -822,7 +888,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
     def test_stop_closes_viewer_and_releases_browser_for_unverified_session(self) -> None:
         cdp = FakeCdp()
         manager, runtime, route, projection = self.manager(cdp)
-        manager.start("tenant-a", "expected_account", "platform-expected")
+        manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         state = manager.stop("tenant-a")
 
@@ -832,7 +903,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(1, runtime.stop_calls)
         self.assertFalse(runtime.session.active)
 
-        reopened = manager.start("tenant-a", "expected_account", "platform-expected")
+        reopened = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
         self.assertEqual("viewer_active", reopened["state"])
         self.assertEqual(route, runtime.session.activations[1][1])
         self.assertEqual(1, runtime.stop_calls)
@@ -841,7 +917,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
     def test_verified_identity_closes_browser_and_reuses_session_without_launch(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
         manager, runtime, _route, projection = self.manager(cdp)
-        started = manager.start("tenant-a", "expected_account", "platform-expected")
+        started = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("authenticated", started["state"])
         self.assertFalse(started["viewerActive"])
@@ -849,7 +930,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
         self.assertEqual(1, runtime.stop_calls)
         self.assertFalse(runtime.session.active)
 
-        restarted = manager.start("tenant-a", "expected_account", "platform-expected")
+        restarted = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
         self.assertEqual("authenticated", restarted["state"])
         self.assertFalse(restarted["viewerActive"])
         self.assertTrue(restarted["profileStored"])
@@ -867,7 +953,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
     def test_disconnect_clears_instagram_login_but_keeps_the_browser_profile(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
         manager, runtime, _route, projection = self.manager(cdp)
-        started = manager.start("tenant-a", "expected_account", "platform-expected")
+        started = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
         self.assertEqual("authenticated", started["state"])
         profile_dir = runtime.controller.profile_dir("tenant-a")
         marker = runtime.controller.auth_marker_path("tenant-a")
@@ -897,7 +988,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
     def test_disconnect_closes_an_active_prelogin_viewer_and_clears_auth(self) -> None:
         cdp = FakeCdp(login_form=True)
         manager, runtime, _route, projection = self.manager(cdp)
-        manager.start("tenant-a", "expected_account", "platform-expected")
+        manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         disconnected = manager.disconnect("tenant-a", "platform-expected")
 
@@ -911,13 +1007,23 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
     def test_disconnect_keeps_profile_available_for_a_new_login(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
         manager, runtime, _route, _projection = self.manager(cdp)
-        manager.start("tenant-a", "expected_account", "platform-expected")
+        manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
         profile_dir = runtime.controller.profile_dir("tenant-a")
         manager.disconnect("tenant-a", "platform-expected")
 
         cdp.login_form = True
         cdp.authenticated_username = None
-        restarted = manager.start("tenant-a", "expected_account", "platform-expected")
+        restarted = manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         self.assertEqual("reauth_required", restarted["state"])
         self.assertTrue(restarted["viewerActive"])
@@ -930,7 +1036,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
     def test_disconnect_does_not_touch_a_mismatched_bound_profile(self) -> None:
         cdp = FakeCdp(session=True, authenticated_username="expected_account")
         manager, runtime, _route, projection = self.manager(cdp)
-        manager.start("tenant-a", "expected_account", "platform-expected")
+        manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         result = manager.disconnect("tenant-a", "platform-other")
 
@@ -948,6 +1059,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         active = manager._sessions["tenant-a"]
         timer = active.grace_timer
@@ -958,6 +1070,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         self.assertEqual(started["projectionPath"], reused["projectionPath"])
         self.assertIs(manager._sessions["tenant-a"].grace_timer, timer)
@@ -998,6 +1111,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         self.assertTrue(started["viewerActive"])
         deadline = time.monotonic() + 2.0
@@ -1020,6 +1134,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
 
         self.viewer_state(manager, "tenant-a", 1, 1)
@@ -1053,6 +1168,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         self.assertEqual("challenge_required", started["state"])
 
@@ -1081,6 +1197,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         timer = manager._sessions["tenant-a"].grace_timer
         self.assertIsNotNone(timer)
@@ -1097,6 +1214,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         disconnect_timer = manager._sessions["tenant-a"].grace_timer
         self.assertIsNotNone(disconnect_timer)
@@ -1116,6 +1234,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         projection_path = str(started["projectionPath"])
         other_epoch = "fedcba9876543210fedcba9876543210"
@@ -1159,6 +1278,7 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
             "tenant-a",
             "expected_account",
             "platform-expected",
+            mode="mobile_second_login",
         )
         projection_path = str(started["projectionPath"])
 
@@ -1224,7 +1344,12 @@ class VitreumBrowserBridgeTests(unittest.TestCase):
     def test_shutdown_releases_active_runtime_once(self) -> None:
         cdp = FakeCdp()
         manager, runtime, _route, projection = self.manager(cdp)
-        manager.start("tenant-a", "expected_account", "platform-expected")
+        manager.start(
+            "tenant-a",
+            "expected_account",
+            "platform-expected",
+            mode="mobile_second_login",
+        )
 
         manager.shutdown()
         manager.shutdown()

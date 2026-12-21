@@ -153,6 +153,204 @@ function safeProfileId(value) {
   return /^[A-Za-z0-9._:-]{1,96}$/.test(text) ? text : null;
 }
 
+const launchModes = new Set(["mobile_second_login", "desktop"]);
+const profileOrientationTypes = new Set([
+  "portrait-primary",
+  "portrait-secondary",
+  "landscape-primary",
+  "landscape-secondary",
+]);
+const profileArchitectures = new Set(["", "arm", "x86", "arm64", "x64"]);
+const profileBitness = new Set(["", "32", "64"]);
+const printableAscii = /^[\x20-\x7e]+$/;
+
+function profileString(value, maxLength, allowEmpty = false) {
+  if (typeof value !== "string" || value.length > maxLength) {
+    throw new Error("device_profile_invalid");
+  }
+  if (!value && allowEmpty) return "";
+  if (!value || !printableAscii.test(value)) {
+    throw new Error("device_profile_invalid");
+  }
+  return value;
+}
+
+function profileSize(value) {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.keys(value).some((key) => key !== "width" && key !== "height") ||
+    !Number.isSafeInteger(value.width) ||
+    !Number.isSafeInteger(value.height) ||
+    value.width < 160 ||
+    value.width > 4096 ||
+    value.height < 160 ||
+    value.height > 4096
+  ) {
+    throw new Error("device_profile_invalid");
+  }
+  return { width: value.width, height: value.height };
+}
+
+function profileBrandList(value) {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 16) {
+    throw new Error("device_profile_invalid");
+  }
+  return value.map((entry) => {
+    if (
+      !entry ||
+      typeof entry !== "object" ||
+      Array.isArray(entry) ||
+      Object.keys(entry).length !== 2 ||
+      !Object.hasOwn(entry, "brand") ||
+      !Object.hasOwn(entry, "version")
+    ) {
+      throw new Error("device_profile_invalid");
+    }
+    return {
+      brand: profileString(entry.brand, 64),
+      version: profileString(entry.version, 32),
+    };
+  });
+}
+
+function validateMobileDeviceProfile(value) {
+  const requiredKeys = [
+    "mode",
+    "mobile",
+    "viewport",
+    "screen",
+    "deviceScaleFactor",
+    "screenOrientation",
+    "touchPoints",
+    "userAgent",
+    "platform",
+    "acceptLanguage",
+    "userAgentMetadata",
+  ];
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== requiredKeys.length ||
+    requiredKeys.some((key) => !Object.hasOwn(value, key)) ||
+    value.mode !== "mobile_second_login" ||
+    value.mobile !== true
+  ) {
+    throw new Error("device_profile_invalid");
+  }
+  const viewport = profileSize(value.viewport);
+  const screen = profileSize(value.screen);
+  if (
+    typeof value.deviceScaleFactor !== "number" ||
+    !Number.isFinite(value.deviceScaleFactor) ||
+    value.deviceScaleFactor < 0.5 ||
+    value.deviceScaleFactor > 8
+  ) {
+    throw new Error("device_profile_invalid");
+  }
+  const orientation = value.screenOrientation;
+  if (
+    !orientation ||
+    typeof orientation !== "object" ||
+    Array.isArray(orientation) ||
+    Object.keys(orientation).some((key) => key !== "type" && key !== "angle") ||
+    !profileOrientationTypes.has(orientation.type) ||
+    !Number.isSafeInteger(orientation.angle) ||
+    orientation.angle < 0 ||
+    orientation.angle > 360
+  ) {
+    throw new Error("device_profile_invalid");
+  }
+  if (
+    !Number.isSafeInteger(value.touchPoints) ||
+    value.touchPoints < 1 ||
+    value.touchPoints > 10
+  ) {
+    throw new Error("device_profile_invalid");
+  }
+  const userAgent = profileString(value.userAgent, 512);
+  if (!/Chrome\/[0-9.]+ Mobile Safari\//.test(userAgent)) {
+    throw new Error("device_profile_invalid");
+  }
+  const platform = profileString(value.platform, 64);
+  const acceptLanguage = profileString(value.acceptLanguage, 128);
+  const metadata = value.userAgentMetadata;
+  const metadataKeys = [
+    "brands",
+    "fullVersionList",
+    "mobile",
+    "platform",
+    "platformVersion",
+    "architecture",
+    "bitness",
+    "model",
+    "wow64",
+  ];
+  if (
+    !metadata ||
+    typeof metadata !== "object" ||
+    Array.isArray(metadata) ||
+    Object.keys(metadata).length !== metadataKeys.length ||
+    metadataKeys.some((key) => !Object.hasOwn(metadata, key)) ||
+    metadata.mobile !== true ||
+    metadata.platform !== "Android" ||
+    metadata.wow64 !== false ||
+    typeof metadata.platformVersion !== "string" ||
+    !/^[0-9]{1,3}(\.[0-9]{1,3}){0,3}$/.test(metadata.platformVersion) ||
+    !profileArchitectures.has(metadata.architecture) ||
+    !profileBitness.has(metadata.bitness)
+  ) {
+    throw new Error("device_profile_invalid");
+  }
+  return {
+    mode: "mobile_second_login",
+    mobile: true,
+    viewport,
+    screen,
+    deviceScaleFactor: value.deviceScaleFactor,
+    screenOrientation: { type: orientation.type, angle: orientation.angle },
+    touchPoints: value.touchPoints,
+    userAgent,
+    platform,
+    acceptLanguage,
+    userAgentMetadata: {
+      brands: profileBrandList(metadata.brands),
+      fullVersionList: profileBrandList(metadata.fullVersionList),
+      mobile: true,
+      platform: "Android",
+      platformVersion: metadata.platformVersion,
+      architecture: metadata.architecture,
+      bitness: metadata.bitness,
+      model: profileString(metadata.model, 64),
+      wow64: false,
+    },
+  };
+}
+
+function resolveLaunchConfiguration(mode, deviceProfile) {
+  if (typeof mode !== "string" || !launchModes.has(mode)) {
+    throw new Error("mode_invalid");
+  }
+  if (mode === "desktop") {
+    if (deviceProfile !== undefined && deviceProfile !== null) {
+      throw new Error("device_profile_invalid");
+    }
+    return {
+      mode,
+      deviceProfile: {
+        mobile: false,
+        viewport: { width: 1280, height: 800 },
+        screen: { width: 1280, height: 800 },
+        deviceScaleFactor: 1,
+        touchPoints: 0,
+      },
+    };
+  }
+  return { mode, deviceProfile: validateMobileDeviceProfile(deviceProfile) };
+}
+
 function activeViewerCount(session) {
   let count = 0;
   for (const viewer of session.viewers.values()) {
@@ -383,7 +581,7 @@ function publicHeaders(contentType) {
   };
 }
 
-async function readJson(req, maxBytes = 4096) {
+async function readJson(req, maxBytes = 8192) {
   const chunks = [];
   let length = 0;
   for await (const chunk of req) {
@@ -609,7 +807,7 @@ async function closeAllSessions() {
   await Promise.all([...sessions.values()].map((session) => closeSession(session, "shutdown")));
 }
 
-async function startSession(debuggingPort, targetId, profileId, correlationId) {
+async function startSession(debuggingPort, targetId, profileId, correlationId, mode, deviceProfile) {
   const startedAt = Date.now();
   let stage = "validate";
   const cleanup = {
@@ -621,6 +819,7 @@ async function startSession(debuggingPort, targetId, profileId, correlationId) {
   };
   logEvent("projection.session.start", { correlationId });
   try {
+    const launch = resolveLaunchConfiguration(mode, deviceProfile);
     if (!Number.isInteger(debuggingPort) || debuggingPort < 1 || debuggingPort > 65535) {
       throw new Error("debugging_port_invalid");
     }
@@ -648,6 +847,7 @@ async function startSession(debuggingPort, targetId, profileId, correlationId) {
       firstViewerConnectedAt: null,
       targetId,
       profileId: normalizedProfileId,
+      launchMode: launch.mode,
       projectionPath: `/vitreum-browser-projection/${token}`,
       browser,
       mediaBridge,
@@ -675,11 +875,10 @@ async function startSession(debuggingPort, targetId, profileId, correlationId) {
 
     stage = "projection_attach";
     const attachStartedAt = Date.now();
-    const owner = new PlaywrightSourceBrowser();
+    const owner = new PlaywrightSourceBrowser({ deviceProfile: launch.deviceProfile });
     cleanup.owner = owner;
     session.owner = owner;
     const source = await owner.adopt(page);
-    await source.setViewportSize({ width: 1280, height: 800 }, 1);
     const directory = new StandaloneSourceDirectory(source);
     cleanup.directory = directory;
     session.directory = directory;
@@ -754,7 +953,9 @@ async function requestHandler(req, res) {
         Number(body.debuggingPort),
         String(body.targetId ?? ""),
         body.profileId,
-        safeCorrelationId(body.correlationId)
+        safeCorrelationId(body.correlationId),
+        body.mode,
+        body.deviceProfile
       );
       sendJson(res, 200, { projectionPath: session.projectionPath });
     } catch {

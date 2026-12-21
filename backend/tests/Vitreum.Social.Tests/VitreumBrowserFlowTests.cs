@@ -54,6 +54,8 @@ internal sealed class FakeVitreumBrowserBridge : IVitreumBrowserBridge
         string profileId,
         string expectedUsername,
         string expectedPlatformUserId,
+        string mode,
+        VitreumBrowserDeviceDescriptor? deviceDescriptor = null,
         CancellationToken cancellationToken = default)
     {
         StartCalls++;
@@ -249,7 +251,7 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
 
         using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken);
-        var pending = controller.Start(requestCancellation.Token);
+        var pending = controller.Start(null, requestCancellation.Token);
         await entered.Task.WaitAsync(cancellationToken);
         await requestCancellation.CancelAsync();
         gate.SetResult(true);
@@ -298,7 +300,7 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         Assert.True(lease.Authorize(principal, "/vitreum-browser-projection/shared"));
 
         var startCallsBefore = bridge.StartCalls;
-        var sharedStart = await second.Start(cancellationToken);
+        var sharedStart = await second.Start(null, cancellationToken);
         var started = Assert.IsType<VitreumBrowserStatus>(sharedStart.Value);
         Assert.True(started.ViewerActive);
         Assert.Equal(startCallsBefore + 1, bridge.StartCalls);
