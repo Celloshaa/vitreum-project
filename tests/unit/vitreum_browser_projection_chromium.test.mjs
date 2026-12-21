@@ -843,7 +843,23 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
   const secondViewer = await mobileViewerContext.newPage();
   await secondViewer.addInitScript(installViewerProbe);
   const secondControllers = new Set();
+  const swipeSent = [];
+  const swipeAcks = [];
+  const swipeOtherSent = [];
+  const swipeIds = new Set();
   secondViewer.on("websocket", socket => {
+    socket.on("framesent", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      try {
+        const message = JSON.parse(payload);
+        if (message.type === "command" && message.action?.kind === "wheel") {
+          swipeIds.add(message.id);
+          swipeSent.push({ id: message.id, action: message.action });
+        } else if (message.type === "command" && ["pointer", "text", "key", "release_input"].includes(message.action?.kind)) {
+          swipeOtherSent.push({ id: message.id, kind: message.action.kind, phase: message.action.phase, button: message.action.button });
+        }
+      } catch { /* Ignore non-command frames. */ }
+    });
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload !== "string") return;
       let message;
@@ -851,6 +867,8 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
       if (message.type === "control") {
         if (message.active) secondControllers.add(message.target);
         else secondControllers.delete(message.target);
+      } else if (message.type === "ack" && swipeIds.has(message.id)) {
+        swipeAcks.push({ id: message.id, ok: message.ok, error: message.error });
       }
     });
   });
@@ -911,10 +929,26 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     "Source page scroll position did not reset before the page swipe", 40);
   await eventually(async () => (await projectedScroll(secondDom)).page === 0,
     "Projected page scroll position did not reset before the page swipe", 40);
+  await source.evaluate(() => {
+    window.__sourceScrollLog = [];
+    window.addEventListener("scroll", () => { window.__sourceScrollLog.push({ y: window.scrollY, at: Math.round(performance.now()) }); }, true);
+  });
   const scrollEndBeforePageSwipe = await readSource("window.__vitreumScrollEndCount");
-  await swipeOn(secondViewer, secondDom.locator("#page-scroll-target"));
-  await eventually(async () => await readSource("scrollY") > 30,
-    "Touch swipe did not scroll the source document", 60);
+  const pageSwipeStart = await swipeOn(secondViewer, secondDom.locator("#page-scroll-target"));
+  try {
+    await eventually(async () => await readSource("scrollY") > 30,
+      "Touch swipe did not scroll the source document", 60);
+  } catch (error) {
+    const adapter = await secondViewer.evaluate(() => window.__vitreumTouchDebug).catch(() => undefined);
+    const projected = await projectedScroll(secondDom).catch(() => undefined);
+    const sourceState = await readSource(
+      '({ y: window.scrollY, scrollLog: window.__sourceScrollLog, scrollends: window.__vitreumScrollEndCount })').catch(() => undefined);
+    console.error("PAGE_SWIPE_DIAGNOSTIC", JSON.stringify({
+      pageSwipeStart, adapter, swipeSent, swipeAcks, swipeOtherSent, projected, sourceState,
+      relayTail: relayLogs.slice(-8),
+    }));
+    throw error;
+  }
   await eventually(async () => (await projectedScroll(secondDom)).page > 30,
     "Touch swipe did not scroll the projected document", 60);
   await eventually(async () =>
