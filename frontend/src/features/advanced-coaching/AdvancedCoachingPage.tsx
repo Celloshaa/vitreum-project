@@ -201,12 +201,12 @@ export default function AdvancedCoachingPage() {
             className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-white px-6 text-center"
             role="alert"
           >
-            <p className="max-w-sm text-sm leading-6 text-foreground/75">
+            <p className="max-w-sm text-sm leading-6 text-zinc-700">
               {failureMessage(failure)}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <ActionButton onClick={retry}>Try again</ActionButton>
-              <ActionButton quiet onClick={() => navigate("/dashboard")}>
+              <ActionButton tone="light" onClick={retry}>Try again</ActionButton>
+              <ActionButton tone="light" quiet onClick={() => navigate("/dashboard")}>
                 Instagram account
               </ActionButton>
             </div>
