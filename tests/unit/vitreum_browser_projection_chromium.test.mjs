@@ -357,38 +357,30 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
 
   async function projectedPoint(page, locator, label = "projected target") {
     await locator.waitFor({ state: "visible", timeout: 8000 });
-    const localBox = await locator.evaluate(element => {
+    const mapped = await locator.evaluate(element => {
       const rect = element.getBoundingClientRect();
-      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      if (!rect.width || !rect.height) return undefined;
+      // Convert through each same-origin frame boundary, including native fit's
+      // CSS scale on the fixed source iframe.
+      let x = rect.x + rect.width / 2;
+      let y = rect.y + Math.min(rect.height / 2, 24);
+      for (let win = element.ownerDocument.defaultView; win?.frameElement; win = win.frameElement.ownerDocument.defaultView) {
+        const frame = win.frameElement;
+        const bounds = frame.getBoundingClientRect();
+        const scaleX = bounds.width / (frame.offsetWidth || 1);
+        const scaleY = bounds.height / (frame.offsetHeight || 1);
+        x = bounds.x + (frame.clientLeft + x) * scaleX;
+        y = bounds.y + (frame.clientTop + y) * scaleY;
+      }
+      return { x, y, width: rect.width, height: rect.height };
     });
-    assert.ok(localBox && localBox.width > 0 && localBox.height > 0, `${label} has no visible bounding box`);
+    assert.ok(mapped && mapped.width > 0 && mapped.height > 0, `${label} has no visible bounding box`);
     const viewport = page.viewportSize();
     assert.ok(viewport, `${label} requires a sized viewer viewport`);
-    const frame = await page.evaluate(() => {
-      const activeFrame = document.querySelector(".floe-viewport .floe-projection:not([aria-hidden]) iframe");
-      if (!activeFrame) return undefined;
-      const rect = activeFrame.getBoundingClientRect();
-      return {
-        x: rect.x,
-        y: rect.y,
-        scaleX: rect.width / activeFrame.clientWidth,
-        scaleY: rect.height / activeFrame.clientHeight,
-      };
-    });
-    assert.ok(frame, `${label} requires an active projection frame`);
-    // Native fit scales the fixed source surface with a CSS transform. Map the
-    // replay-local target into the viewer viewport through that transform.
-    const localPoint = {
-      x: localBox.x + localBox.width / 2,
-      y: localBox.y + Math.min(localBox.height / 2, 24),
-    };
-    const point = {
-      x: frame.x + localPoint.x * frame.scaleX,
-      y: frame.y + localPoint.y * frame.scaleY,
-    };
+    const point = { x: mapped.x, y: mapped.y };
     assert.ok(
       point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height,
-      `${label} is outside the viewer viewport bounds: point=(${point.x}, ${point.y}) viewport=${viewport.width}x${viewport.height} box=${JSON.stringify(localBox)} frame=${JSON.stringify(frame)}`,
+      `${label} is outside the viewer viewport bounds: point=(${point.x}, ${point.y}) viewport=${viewport.width}x${viewport.height} box=${JSON.stringify(mapped)}`,
     );
     const hit = await page.evaluate(({ x, y }) => {
       const element = document.elementFromPoint(x, y);
