@@ -268,6 +268,8 @@ class CdpViewer:
         self._seq = 0
         self._page_websocket_url: str | None = None
         self._page_target_id: str | None = None
+        self._command_lock = threading.RLock()
+        self._connection: Any | None = None
 
     def _json(self, path: str) -> Any:
         with urllib.request.urlopen(
@@ -321,103 +323,142 @@ class CdpViewer:
             raise ViewerError("page_missing", "Browser page target identity is unavailable", status=503)
         return self._page_target_id
 
-    def _open_connection(self) -> Any:
-        return websocket.create_connection(
-            self.page_websocket_url(),
-            timeout=self.timeout,
-            suppress_origin=True,
-        )
+    def _connection_locked(self) -> Any:
+        connection = self._connection
+        if connection is not None and getattr(connection, "connected", True):
+            return connection
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:
+                pass
+        try:
+            connection = websocket.create_connection(
+                self.page_websocket_url(),
+                timeout=self.timeout,
+                suppress_origin=True,
+            )
+        except ViewerError:
+            self._connection = None
+            raise
+        except (OSError, websocket.WebSocketException) as exc:
+            self._connection = None
+            raise ViewerError(
+                "cdp_unavailable",
+                "Browser viewer is unavailable",
+                status=503,
+            ) from exc
+        self._connection = connection
+        return connection
+
+    def _drop_connection_locked(self) -> None:
+        connection = self._connection
+        self._connection = None
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:
+                pass
+
+    def close(self) -> None:
+        with self._command_lock:
+            self._drop_connection_locked()
 
     def navigate(self, url: str) -> None:
-        connection = None
         try:
-            connection = self._open_connection()
-            events: list[dict[str, Any]] = []
-            replies: dict[int, dict[str, Any]] = {}
-            deadline = time.monotonic() + self.navigation_timeout
+            with self._command_lock:
+                connection = self._connection_locked()
+                events: list[dict[str, Any]] = []
+                replies: dict[int, dict[str, Any]] = {}
+                deadline = time.monotonic() + self.navigation_timeout
 
-            def receive_one() -> None:
-                while time.monotonic() < deadline:
-                    try:
-                        raw = connection.recv()
-                    except websocket.WebSocketTimeoutException:
-                        continue
-                    if not raw:
-                        continue
-                    message = json.loads(raw)
-                    if not isinstance(message, dict):
-                        continue
-                    if "id" in message:
-                        replies[int(message["id"])] = message
-                    elif "method" in message:
-                        events.append(message)
-                    return
-                raise ViewerError(
-                    "navigation_timeout",
-                    "Instagram login page did not become ready",
-                    status=503,
-                )
-
-            def send_command(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-                self._seq += 1
-                message_id = self._seq
-                connection.send(
-                    json.dumps({"id": message_id, "method": method, "params": params or {}})
-                )
-                while message_id not in replies:
-                    receive_one()
-                reply = replies.pop(message_id)
-                if "error" in reply:
-                    error = reply["error"]
-                    message = error.get("message") if isinstance(error, dict) else error
-                    raise ViewerError("cdp_error", str(message), status=503)
-                return dict(reply.get("result") or {})
-
-            def wait_lifecycle(name: str, frame_id: str, loader_id: str) -> None:
-                while True:
-                    for index, event in enumerate(events):
-                        if event.get("method") != "Page.lifecycleEvent":
+                def receive_one() -> None:
+                    while time.monotonic() < deadline:
+                        try:
+                            raw = connection.recv()
+                        except websocket.WebSocketTimeoutException:
                             continue
-                        params = event.get("params") or {}
-                        if params.get("name") != name:
+                        if not raw:
                             continue
-                        if frame_id and str(params.get("frameId") or "") != frame_id:
+                        message = json.loads(raw)
+                        if not isinstance(message, dict):
                             continue
-                        if loader_id and str(params.get("loaderId") or "") != loader_id:
-                            continue
-                        events.pop(index)
+                        if "id" in message:
+                            replies[int(message["id"])] = message
+                        elif "method" in message:
+                            events.append(message)
                         return
-                    receive_one()
+                    raise ViewerError(
+                        "navigation_timeout",
+                        "Instagram login page did not become ready",
+                        status=503,
+                    )
 
-            send_command("Page.enable")
-            send_command("Page.setLifecycleEventsEnabled", {"enabled": True})
-            navigation = send_command("Page.navigate", {"url": url})
-            frame_id = str(navigation.get("frameId") or "")
-            loader_id = str(navigation.get("loaderId") or "")
-            wait_lifecycle("networkIdle", frame_id, loader_id)
+                def send_command(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+                    self._seq += 1
+                    message_id = self._seq
+                    connection.send(
+                        json.dumps({"id": message_id, "method": method, "params": params or {}})
+                    )
+                    while message_id not in replies:
+                        receive_one()
+                    reply = replies.pop(message_id)
+                    if "error" in reply:
+                        error = reply["error"]
+                        message = error.get("message") if isinstance(error, dict) else error
+                        raise ViewerError("cdp_error", str(message), status=503)
+                    return dict(reply.get("result") or {})
+
+                def wait_lifecycle(name: str, frame_id: str, loader_id: str) -> None:
+                    while True:
+                        for index, event in enumerate(events):
+                            if event.get("method") != "Page.lifecycleEvent":
+                                continue
+                            params = event.get("params") or {}
+                            if params.get("name") != name:
+                                continue
+                            if frame_id and str(params.get("frameId") or "") != frame_id:
+                                continue
+                            if loader_id and str(params.get("loaderId") or "") != loader_id:
+                                continue
+                            events.pop(index)
+                            return
+                        receive_one()
+
+                send_command("Page.enable")
+                send_command("Page.setLifecycleEventsEnabled", {"enabled": True})
+                navigation = send_command("Page.navigate", {"url": url})
+                frame_id = str(navigation.get("frameId") or "")
+                loader_id = str(navigation.get("loaderId") or "")
+                wait_lifecycle("networkIdle", frame_id, loader_id)
         except ViewerError:
+            with self._command_lock:
+                self._drop_connection_locked()
             raise
         except websocket.WebSocketTimeoutException as exc:
+            with self._command_lock:
+                self._drop_connection_locked()
             raise ViewerError(
                 "navigation_timeout",
                 "Instagram login page did not become ready",
                 status=503,
             ) from exc
         except (OSError, websocket.WebSocketException) as exc:
+            with self._command_lock:
+                self._drop_connection_locked()
             raise ViewerError(
                 "cdp_unavailable",
                 "Browser viewer is unavailable",
                 status=503,
             ) from exc
         except json.JSONDecodeError as exc:
+            with self._command_lock:
+                self._drop_connection_locked()
             raise ViewerError(
                 "cdp_error",
                 "Invalid browser response",
                 status=503,
             ) from exc
-        finally:
-            if connection is not None:
-                connection.close()
 
         surface = self._login_surface()
         current = str(surface.get("href") or "")
@@ -446,58 +487,59 @@ class CdpViewer:
             )
 
     def command(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        self._seq += 1
-        message_id = self._seq
-        connection = None
-        deadline = time.monotonic() + self.timeout
-        try:
-            connection = self._open_connection()
-            connection.send(
-                json.dumps({"id": message_id, "method": method, "params": params or {}})
-            )
-            while time.monotonic() < deadline:
-                try:
-                    raw = connection.recv()
-                except websocket.WebSocketTimeoutException:
-                    continue
-                if not raw:
-                    continue
-                reply = json.loads(raw)
-                if not isinstance(reply, dict) or reply.get("id") != message_id:
-                    continue
-                if "error" in reply:
-                    error = reply["error"]
-                    message = error.get("message") if isinstance(error, dict) else error
-                    raise ViewerError("cdp_error", str(message), status=503)
-                return dict(reply.get("result") or {})
-            raise ViewerError(
-                "cdp_timeout",
-                f"Timed out waiting for CDP command {method}",
-                status=503,
-            )
-        except ViewerError:
-            raise
-        except websocket.WebSocketTimeoutException as exc:
-            raise ViewerError(
-                "cdp_timeout",
-                f"Timed out waiting for CDP command {method}",
-                status=503,
-            ) from exc
-        except (OSError, websocket.WebSocketException) as exc:
-            raise ViewerError(
-                "cdp_unavailable",
-                "Browser viewer is unavailable",
-                status=503,
-            ) from exc
-        except json.JSONDecodeError as exc:
-            raise ViewerError(
-                "cdp_error",
-                "Invalid browser response",
-                status=503,
-            ) from exc
-        finally:
-            if connection is not None:
-                connection.close()
+        with self._command_lock:
+            self._seq += 1
+            message_id = self._seq
+            deadline = time.monotonic() + self.timeout
+            try:
+                connection = self._connection_locked()
+                connection.send(
+                    json.dumps({"id": message_id, "method": method, "params": params or {}})
+                )
+                while time.monotonic() < deadline:
+                    try:
+                        raw = connection.recv()
+                    except websocket.WebSocketTimeoutException:
+                        continue
+                    if not raw:
+                        continue
+                    reply = json.loads(raw)
+                    if not isinstance(reply, dict) or reply.get("id") != message_id:
+                        continue
+                    if "error" in reply:
+                        error = reply["error"]
+                        message = error.get("message") if isinstance(error, dict) else error
+                        raise ViewerError("cdp_error", str(message), status=503)
+                    return dict(reply.get("result") or {})
+                self._drop_connection_locked()
+                raise ViewerError(
+                    "cdp_timeout",
+                    f"Timed out waiting for CDP command {method}",
+                    status=503,
+                )
+            except ViewerError:
+                raise
+            except websocket.WebSocketTimeoutException as exc:
+                self._drop_connection_locked()
+                raise ViewerError(
+                    "cdp_timeout",
+                    f"Timed out waiting for CDP command {method}",
+                    status=503,
+                ) from exc
+            except (OSError, websocket.WebSocketException) as exc:
+                self._drop_connection_locked()
+                raise ViewerError(
+                    "cdp_unavailable",
+                    "Browser viewer is unavailable",
+                    status=503,
+                ) from exc
+            except json.JSONDecodeError as exc:
+                self._drop_connection_locked()
+                raise ViewerError(
+                    "cdp_error",
+                    "Invalid browser response",
+                    status=503,
+                ) from exc
 
     def evaluate(self, expression: str) -> Any:
         result = self.command(
@@ -918,6 +960,14 @@ class VitreumBrowserViewerManager:
             "projectionPath": projection_path if viewer_active else None,
         }
 
+    def _close_cdp(self, active: ActiveViewer) -> None:
+        close = getattr(active.cdp, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception:
+                pass
+
     def _cancel_grace_timer(self, active: ActiveViewer) -> None:
         with self._lock:
             timer = active.grace_timer
@@ -1010,6 +1060,7 @@ class VitreumBrowserViewerManager:
                 durationMs=_elapsed_ms(runtime_started),
                 totalDurationMs=_elapsed_ms(finish_started),
             )
+            self._close_cdp(active)
             with self._lock:
                 self._terminal.pop(active.profile_id, None)
             raise ViewerError(
@@ -1017,6 +1068,7 @@ class VitreumBrowserViewerManager:
                 "Browser profile state could not be stored. Please try again.",
                 status=503,
             ) from exc
+        self._close_cdp(active)
         _log_event(
             "browser.runtime.stopped",
             active.correlation_id,
@@ -1259,6 +1311,7 @@ class VitreumBrowserViewerManager:
                 self._terminal.pop(profile_id, None)
             route: Any | None = None
             runtime: Any | None = None
+            cdp: Any | None = None
             projection_path = ""
             stage = "runtime_start"
             stage_started = started_monotonic
@@ -1357,6 +1410,12 @@ class VitreumBrowserViewerManager:
                 elif route is not None:
                     try:
                         route.stop()
+                    except Exception:
+                        pass
+                close_cdp = getattr(cdp, "close", None)
+                if callable(close_cdp):
+                    try:
+                        close_cdp()
                     except Exception:
                         pass
                 raise

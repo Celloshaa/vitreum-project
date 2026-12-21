@@ -304,8 +304,9 @@ class StubCdpViewer(CdpViewer):
         self.commands: list[tuple[str, dict[str, object]]] = []
         self.evaluate_calls: list[str] = []
         self.connection = FakeCdpConnection()
+        self._connection = self.connection
 
-    def _open_connection(self) -> FakeCdpConnection:
+    def _connection_locked(self) -> FakeCdpConnection:
         return self.connection
 
     def command(self, method: str, params: dict[str, object] | None = None) -> dict[str, object]:
@@ -343,7 +344,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
             ],
             viewer.connection.sent,
         )
-        self.assertTrue(viewer.connection.closed)
+        self.assertFalse(viewer.connection.closed)
         mouse_commands = [
             (method, params)
             for method, params in viewer.commands
@@ -448,7 +449,7 @@ class CdpViewerNavigationTests(unittest.TestCase):
 
         self.assertEqual(1, len(viewer.evaluate_calls))
         self.assertEqual([], viewer.commands)
-        self.assertTrue(viewer.connection.closed)
+        self.assertFalse(viewer.connection.closed)
 
 
 DEFAULT_PRESENCE_EPOCH = "0123456789abcdef0123456789abcdef"
