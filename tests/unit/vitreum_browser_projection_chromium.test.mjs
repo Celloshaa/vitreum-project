@@ -952,6 +952,45 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     const frameRect = frame?.getBoundingClientRect();
     const nested = document.querySelector("#nested");
     const root = document.documentElement;
+    const inner = nested?.firstElementChild;
+    const styleSummary = node => node && {
+      visibility: getComputedStyle(node).visibility,
+      opacity: getComputedStyle(node).opacity,
+      pointerEvents: getComputedStyle(node).pointerEvents,
+      display: getComputedStyle(node).display,
+      overflowY: getComputedStyle(node).overflowY,
+      touchAction: getComputedStyle(node).touchAction,
+    };
+    const hitPoint = { x: window.innerWidth / 2, y: nested.getBoundingClientRect().y + 24 };
+    const hitStack = points => points.slice(0, 12).map(node => ({
+      node: describe(node),
+      visibility: getComputedStyle(node).visibility,
+      pointerEvents: getComputedStyle(node).pointerEvents,
+    }));
+    log.pre = {
+      hitPoint,
+      nestedRect: (() => {
+        const rect = nested.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      })(),
+      innerRect: (() => {
+        const rect = inner.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+      })(),
+      elementFromPoint: describe(document.elementFromPoint(hitPoint.x, hitPoint.y)),
+      elementsFromPoint: hitStack(document.elementsFromPoint(hitPoint.x, hitPoint.y)),
+      styles: {
+        html: styleSummary(root),
+        body: styleSummary(document.body),
+        nested: styleSummary(nested),
+        inner: styleSummary(inner),
+      },
+      curtainStyles: [...document.querySelectorAll('style')]
+        .filter(style => style.textContent.includes(':root'))
+        .map(style => style.textContent.slice(0, 300)),
+      scrollY: window.scrollY,
+      nestedTop: nested.scrollTop,
+    };
     log.frames.push({
       scrolling: frame?.getAttribute("scrolling"),
       framePointerEvents: frame?.style.pointerEvents,
@@ -970,7 +1009,55 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     });
   });
   let swipeStart;
+  let preHost;
   try {
+    const preStart = await touchStartPoint(secondDom.locator("#nested"), secondViewer);
+    preHost = await secondViewer.evaluate(({ x, y }) => {
+      const iframe = document.querySelector(".floe-viewport .floe-projection:not([aria-hidden]) iframe");
+      if (!iframe)
+        return { missing: true };
+      const rect = iframe.getBoundingClientRect();
+      const local = {
+        x: (x - rect.left) * iframe.offsetWidth / rect.width,
+        y: (y - rect.top) * iframe.offsetHeight / rect.height,
+      };
+      const doc = iframe.contentDocument;
+      const nested = doc?.querySelector("#nested");
+      const inner = nested?.firstElementChild;
+      const describe = node => {
+        if (!node) return null;
+        return `${node.tagName?.toLowerCase() ?? node.nodeName}${node.id ? "#" + node.id : ""}`;
+      };
+      const summary = node => node && {
+        visibility: getComputedStyle(node).visibility,
+        opacity: getComputedStyle(node).opacity,
+        pointerEvents: getComputedStyle(node).pointerEvents,
+        overflowY: getComputedStyle(node).overflowY,
+      };
+      const nestedRect = nested?.getBoundingClientRect();
+      const innerRect = inner?.getBoundingClientRect();
+      return {
+        frameRect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        offsetWidth: iframe.offsetWidth,
+        offsetHeight: iframe.offsetHeight,
+        local,
+        nestedRect: nestedRect && { x: nestedRect.x, y: nestedRect.y, width: nestedRect.width, height: nestedRect.height },
+        innerRect: innerRect && { x: innerRect.x, y: innerRect.y, width: innerRect.width, height: innerRect.height },
+        elementFromPoint: describe(doc?.elementFromPoint(local.x, local.y)),
+        elementsFromPoint: doc ? doc.elementsFromPoint(local.x, local.y).slice(0, 12).map(describe) : [],
+        styles: {
+          html: summary(doc?.documentElement),
+          body: summary(doc?.body),
+          nested: summary(nested),
+          inner: summary(inner),
+        },
+        curtainStyles: doc ? [...doc.querySelectorAll("style")]
+          .filter(style => style.textContent.includes(":root"))
+          .map(style => style.textContent.slice(0, 300)) : [],
+        scrollY: doc?.defaultView?.scrollY,
+        nestedTop: nested?.scrollTop,
+      };
+    }, preStart);
     swipeStart = await swipeOn(secondViewer, secondDom.locator("#nested"));
     await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
       "Touch swipe did not scroll the source nested container", 60);
@@ -979,8 +1066,9 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     const projected = await projectedScroll(secondDom).catch(() => undefined);
     const sourceState = await readSource(
       '({ nested: document.querySelector("#nested")?.scrollTop, page: window.scrollY, scrollends: window.__vitreumScrollEndCount })').catch(() => undefined);
+    const adapter = await secondViewer.evaluate(() => window.__vitreumTouchDebug).catch(() => undefined);
     console.error("SWIPE_DIAGNOSTIC", JSON.stringify({
-      swipeStart, swipeSent, swipeAcks, swipeOtherSent, replayLog, projected, sourceState,
+      swipeStart, preHost, adapter, swipeSent, swipeAcks, swipeOtherSent, replayLog, projected, sourceState,
       relayTail: relayLogs.slice(-12),
     }));
     throw error;

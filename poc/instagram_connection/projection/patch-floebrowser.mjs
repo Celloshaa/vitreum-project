@@ -490,6 +490,20 @@ const scrollTouchAdapter = `    editableControl(target) {
         void this.dispatch({ ...base, phase: 'down', buttons: 1, modifiers: 0 });
         void this.dispatch({ ...base, phase: 'up', buttons: 0, modifiers: 0 });
     }
+    debugDescribe(node) {
+        if (!node)
+            return null;
+        if (node.nodeType !== 1)
+            return String(node.nodeName);
+        return node.tagName.toLowerCase() + (node.id ? '#' + node.id : '');
+    }
+    debugRecord(entry) {
+        if (typeof window === 'undefined')
+            return;
+        const log = window.__vitreumTouchDebug ?? (window.__vitreumTouchDebug = { events: [] });
+        if (log.events.length < 150)
+            log.events.push(entry);
+    }
     handleReplayTouchDown(raw) {
         if (raw.pointerType !== 'touch' || !raw.isPrimary)
             return;
@@ -500,6 +514,23 @@ const scrollTouchAdapter = `    editableControl(target) {
         if (!this.ready)
             return;
         const hit = this.hitFromReplayEvent(raw);
+        const host = this.replayPointerHostPoint(raw);
+        const doc = raw.target?.ownerDocument ?? raw.view?.document;
+        this.debugRecord({
+            type: 'down',
+            rawX: raw.clientX,
+            rawY: raw.clientY,
+            rawTarget: this.debugDescribe(raw.target),
+            hostX: host?.x,
+            hostY: host?.y,
+            hit: this.debugDescribe(hit?.target),
+            hitX: hit?.x,
+            hitY: hit?.y,
+            hitRectY: hit?.target?.getBoundingClientRect?.().y,
+            curtain: doc ? [...doc.querySelectorAll('style')].some(style => style.textContent.includes(':root')) : undefined,
+            ready: this.ready,
+            controlled: this.controlled,
+        });
         if (!hit)
             return;
         this.beginTouchGesture(raw, hit);
@@ -620,6 +651,19 @@ const scrollTouchAdapter = `    editableControl(target) {
             space: 'client',
             x: origin.x,
             y: origin.y,
+            dx,
+            dy,
+        });
+        this.debugRecord({
+            type: 'scroll',
+            target: this.debugDescribe(target),
+            posX: pos.x,
+            posY: pos.y,
+            origin: this.debugDescribe(origin.target),
+            originX: origin.x,
+            originY: origin.y,
+            mapped: this.debugDescribe(mapped?.node),
+            mappedId: mapped?.node && this.replayer ? this.replayer.getMirror().getId(mapped.node) : undefined,
             dx,
             dy,
         });
@@ -782,6 +826,7 @@ await patch("viewer/client.js", [
             });
             localScrollGuards.set(this.replayer, this.scrollGuard);
             this.replayer.on(ReplayerEvents.FullsnapshotRebuilded, () => {
+                this.debugRecord({ type: 'fullsnapshot' });
                 presentation.start();
                 this.bindReplayTouchDocument(this.replayer?.iframe?.contentDocument);
             });`,
