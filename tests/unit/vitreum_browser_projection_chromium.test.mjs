@@ -528,6 +528,7 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
       });
     }
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    return { start, end: { x: start.x, y: start.y - distance } };
   }
 
   const desktopLayout = await eventually(async () => {
@@ -842,13 +843,32 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
   const secondViewer = await mobileViewerContext.newPage();
   await secondViewer.addInitScript(installViewerProbe);
   const secondControllers = new Set();
+  const swipeSent = [];
+  const swipeAcks = [];
+  const swipeOtherSent = [];
+  const swipeIds = new Set();
   secondViewer.on("websocket", socket => {
+    socket.on("framesent", ({ payload }) => {
+      if (typeof payload !== "string") return;
+      try {
+        const message = JSON.parse(payload);
+        if (message.type === "command" && message.action?.kind === "wheel") {
+          swipeIds.add(message.id);
+          swipeSent.push({ id: message.id, action: message.action });
+        } else if (message.type === "command" && ["pointer", "text", "key", "release_input"].includes(message.action?.kind)) {
+          swipeOtherSent.push({ id: message.id, kind: message.action.kind, phase: message.action.phase, button: message.action.button });
+        }
+      } catch { /* Ignore non-command frames. */ }
+    });
     socket.on("framereceived", ({ payload }) => {
-      if (typeof payload !== "string" || !payload.includes('"type":"control"')) return;
-      const message = JSON.parse(payload);
+      if (typeof payload !== "string") return;
+      let message;
+      try { message = JSON.parse(payload); } catch { return; }
       if (message.type === "control") {
         if (message.active) secondControllers.add(message.target);
         else secondControllers.delete(message.target);
+      } else if (message.type === "ack" && swipeIds.has(message.id)) {
+        swipeAcks.push({ id: message.id, ok: message.ok, error: message.error });
       }
     });
   });
@@ -897,9 +917,74 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     window.__vitreumScrollEndCount = 0;
     window.addEventListener("scrollend", () => { window.__vitreumScrollEndCount += 1; }, true);
   });
-  await swipeOn(secondViewer, secondDom.locator("#nested"));
-  await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
-    "Touch swipe did not scroll the source nested container", 60);
+  await secondDom.locator("html").evaluate(() => {
+    const describe = node => {
+      if (!node) return null;
+      if (node.nodeType === 9) return "#document";
+      if (node.nodeType !== 1) return node.nodeName;
+      return `${node.tagName.toLowerCase()}${node.id ? "#" + node.id : ""}${node.className ? "." + String(node.className).replace(/\s+/g, ".") : ""}`;
+    };
+    const log = { events: [], scrolls: [], scrollends: [], frames: [] };
+    window.__swipeLog = log;
+    for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel"]) {
+      document.addEventListener(type, event => {
+        if (log.events.length < 60) log.events.push({
+          type, pointerType: event.pointerType, primary: event.isPrimary,
+          x: Math.round(event.clientX), y: Math.round(event.clientY),
+          target: describe(event.target), touches: event.touches?.length,
+          cancelable: event.cancelable, prevented: event.defaultPrevented,
+        });
+      }, { capture: true, passive: true });
+    }
+    document.addEventListener("scroll", event => {
+      if (log.scrolls.length < 60) log.scrolls.push({
+        target: describe(event.target),
+        top: Math.round((event.target.scrollTop ?? window.scrollY) * 10) / 10,
+        left: Math.round((event.target.scrollLeft ?? window.scrollX) * 10) / 10,
+        pageTop: Math.round(window.scrollY * 10) / 10,
+        nestedTop: document.querySelector("#nested")?.scrollTop,
+      });
+    }, { capture: true, passive: true });
+    document.addEventListener("scrollend", event => {
+      if (log.scrollends.length < 30) log.scrollends.push({ target: describe(event.target) });
+    }, { capture: true, passive: true });
+    const frame = window.frameElement;
+    const frameRect = frame?.getBoundingClientRect();
+    const nested = document.querySelector("#nested");
+    const root = document.documentElement;
+    log.frames.push({
+      scrolling: frame?.getAttribute("scrolling"),
+      framePointerEvents: frame?.style.pointerEvents,
+      frameTouchAction: frame?.style.touchAction,
+      frameRect: frameRect && { x: frameRect.x, y: frameRect.y, width: frameRect.width, height: frameRect.height },
+      nested: nested && {
+        top: nested.scrollTop, clientHeight: nested.clientHeight, scrollHeight: nested.scrollHeight,
+        overflowY: getComputedStyle(nested).overflowY, touchAction: getComputedStyle(nested).touchAction,
+      },
+      root: {
+        htmlOverflowX: getComputedStyle(root).overflowX, htmlOverflowY: getComputedStyle(root).overflowY,
+        bodyOverflowX: getComputedStyle(document.body).overflowX, bodyOverflowY: getComputedStyle(document.body).overflowY,
+        htmlTouchAction: getComputedStyle(root).touchAction, bodyTouchAction: getComputedStyle(document.body).touchAction,
+        innerHeight: window.innerHeight, scrollHeight: root.scrollHeight,
+      },
+    });
+  });
+  let swipeStart;
+  try {
+    swipeStart = await swipeOn(secondViewer, secondDom.locator("#nested"));
+    await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
+      "Touch swipe did not scroll the source nested container", 60);
+  } catch (error) {
+    const replayLog = await secondDom.locator("html").evaluate(() => window.__swipeLog).catch(() => undefined);
+    const projected = await projectedScroll(secondDom).catch(() => undefined);
+    const sourceState = await readSource(
+      '({ nested: document.querySelector("#nested")?.scrollTop, page: window.scrollY, scrollends: window.__vitreumScrollEndCount })').catch(() => undefined);
+    console.error("SWIPE_DIAGNOSTIC", JSON.stringify({
+      swipeStart, swipeSent, swipeAcks, swipeOtherSent, replayLog, projected, sourceState,
+      relayTail: relayLogs.slice(-12),
+    }));
+    throw error;
+  }
   await eventually(async () => (await projectedScroll(secondDom)).nested > 30,
     "Touch swipe did not scroll the projected nested container", 60);
   await eventually(async () => (await readSource("window.__vitreumScrollEndCount")) > 0,
