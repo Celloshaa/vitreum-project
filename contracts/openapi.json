@@ -4193,15 +4193,6 @@
         "tags": [
           "VitreumBrowser"
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStartRequest"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "OK",
@@ -9337,20 +9328,6 @@
           },
           "event": {
             "$ref": "#/components/schemas/Vitreum.Social.SocialInboundEventReceipt"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Social.VitreumBrowserStartRequest": {
-        "type": "object",
-        "properties": {
-          "width": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "height": {
-            "type": "integer",
-            "format": "int32"
           }
         },
         "additionalProperties": false

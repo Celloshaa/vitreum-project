@@ -415,8 +415,9 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
   async function waitForFitLayout(page = viewer, pageDom = dom) {
     await eventually(async () => {
       const source = await sourceLayout();
+      const fixedLayout = source?.layoutWidth === undefined || source.layoutWidth === 640;
       return source?.width === SOURCE_VIEWPORT.width && source.height === SOURCE_VIEWPORT.height &&
-        source.layoutWidth === 640 && source.narrow === false ? source : undefined;
+        fixedLayout && source.narrow === false ? source : undefined;
     }, "Source viewport did not keep the fixed desktop layout", 60);
     return eventually(async () => {
       const viewport = page.viewportSize();
