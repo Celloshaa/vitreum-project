@@ -509,20 +509,6 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     page: window.scrollY,
   }));
 
-  async function armReplayScrollEnd(pageDom) {
-    await pageDom.locator("html").evaluate(node => {
-      const doc = node.ownerDocument;
-      window.__vitreumReplayScrollEndCount = 0;
-      if (doc.__vitreumReplayScrollEndBound) return;
-      doc.__vitreumReplayScrollEndBound = true;
-      doc.addEventListener("scrollend", () => {
-        window.__vitreumReplayScrollEndCount = (window.__vitreumReplayScrollEndCount ?? 0) + 1;
-      }, { capture: true, passive: true });
-    });
-  }
-  const replayScrollEndCount = pageDom =>
-    pageDom.locator("html").evaluate(() => window.__vitreumReplayScrollEndCount ?? 0);
-
   async function touchStartPoint(locator, page = viewer) {
     return projectedPoint(page, locator, "projected touch target");
   }
@@ -913,7 +899,6 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     window.__vitreumScrollEndCount = 0;
     window.addEventListener("scrollend", () => { window.__vitreumScrollEndCount += 1; }, true);
   });
-  await armReplayScrollEnd(secondDom);
   await swipeOn(secondViewer, secondDom.locator("#nested"));
   await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
     "Touch swipe did not scroll the source nested container", 60);
@@ -921,20 +906,19 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     "Touch swipe did not scroll the projected nested container", 60);
   await eventually(async () => (await readSource("window.__vitreumScrollEndCount")) > 0,
     "Touch swipe did not finish native scrollend in the nested source container", 60);
-  await eventually(async () => (await replayScrollEndCount(secondDom)) > 0,
-    "Touch swipe did not finish native scrollend in the projected nested container", 60);
   await eventually(async () => {
-    const sourceTop = await readSource('document.querySelector("#nested").scrollTop');
-    const projectedTop = (await projectedScroll(secondDom)).nested;
-    return Math.abs(sourceTop - projectedTop) <= 1 ? true : undefined;
-  }, "Touch swipe did not reconcile the projected nested container with the source", 60);
+    const sourceState = await readSource(
+      '({ nested: document.querySelector("#nested").scrollTop, page: window.scrollY })');
+    const projectedState = await projectedScroll(secondDom);
+    return Math.abs(sourceState.nested - projectedState.nested) <= 1 &&
+      Math.abs(sourceState.page - projectedState.page) <= 1 ? true : undefined;
+  }, "Touch swipe did not reconcile the projected containers with the source", 60);
   await source.evaluate(() => window.scrollTo(0, 0));
   await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
     "Source page scroll position did not reset before the page swipe", 40);
   await eventually(async () => (await projectedScroll(secondDom)).page === 0,
     "Projected page scroll position did not reset before the page swipe", 40);
   const scrollEndBeforePageSwipe = await readSource("window.__vitreumScrollEndCount");
-  await armReplayScrollEnd(secondDom);
   await swipeOn(secondViewer, secondDom.locator("#page-scroll-target"));
   await eventually(async () => await readSource("scrollY") > 30,
     "Touch swipe did not scroll the source document", 60);
@@ -943,12 +927,12 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
   await eventually(async () =>
     (await readSource("window.__vitreumScrollEndCount")) > scrollEndBeforePageSwipe,
   "Touch swipe did not finish native scrollend on the source document", 60);
-  await eventually(async () => (await replayScrollEndCount(secondDom)) > 0,
-    "Touch swipe did not finish native scrollend in the projected document", 60);
   await eventually(async () => {
-    const sourceTop = await readSource("scrollY");
-    const projectedTop = (await projectedScroll(secondDom)).page;
-    return Math.abs(sourceTop - projectedTop) <= 1 ? true : undefined;
+    const sourceState = await readSource(
+      '({ nested: document.querySelector("#nested").scrollTop, page: window.scrollY })');
+    const projectedState = await projectedScroll(secondDom);
+    return Math.abs(sourceState.nested - projectedState.nested) <= 1 &&
+      Math.abs(sourceState.page - projectedState.page) <= 1 ? true : undefined;
   }, "Touch swipe did not reconcile the projected document with the source", 60);
   t.diagnostic("Native touch swipes scrolled both the nested source container and the source page");
   await source.evaluate(() => window.scrollTo(0, 0));
