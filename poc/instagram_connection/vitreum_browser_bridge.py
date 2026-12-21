@@ -90,6 +90,8 @@ LOGIN_SURFACE_WAIT_SCRIPT = r"""
     return {
       href: location.href,
       ready: document.readyState,
+      instagram: location.hostname === "www.instagram.com",
+      loginPath: location.pathname.startsWith("/accounts/login"),
       login: Boolean(username && password),
       code: Boolean(code),
       entry: Boolean(entry),
@@ -102,7 +104,10 @@ LOGIN_SURFACE_WAIT_SCRIPT = r"""
   };
   const check = () => {
     const state = inspect();
-    if (state.ready === "complete" && (state.login || state.code || state.entry)) {
+    if (
+      state.ready === "complete" && state.instagram &&
+      (state.login || state.code || state.entry || !state.loginPath)
+    ) {
       cleanup();
       resolve(state);
       return true;
