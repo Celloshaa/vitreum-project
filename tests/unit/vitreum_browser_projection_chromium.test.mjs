@@ -385,9 +385,36 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
     const hit = await page.evaluate(({ x, y }) => {
       const element = document.elementFromPoint(x, y);
       const activeFrame = document.querySelector(".floe-viewport .floe-projection:not([aria-hidden]) iframe");
-      return Boolean(element?.closest?.(".floe-input-surface") || (activeFrame && element === activeFrame));
+      const path = [];
+      for (let node = element; node && path.length < 4; node = node.parentElement) {
+        path.push(`${node.tagName}${node.id ? `#${node.id}` : ""}${typeof node.className === "string" && node.className.trim() ? `.${node.className.trim().split(/\s+/).join(".")}` : ""}`);
+      }
+      const surfaces = [...document.querySelectorAll(".floe-viewport .floe-projection")].map(surface => {
+        const frame = surface.querySelector("iframe");
+        return {
+          ariaHidden: surface.getAttribute("aria-hidden"),
+          opacity: surface.style.opacity,
+          visibility: surface.style.visibility,
+          pointerEvents: surface.style.pointerEvents,
+          inert: surface.inert,
+          frameMatches: Boolean(frame && frame === activeFrame),
+          frameIsTarget: Boolean(frame && frame === element),
+          framePointerEvents: frame?.style.pointerEvents,
+          frameRect: frame ? { x: frame.getBoundingClientRect().x, y: frame.getBoundingClientRect().y, width: frame.getBoundingClientRect().width, height: frame.getBoundingClientRect().height } : null,
+        };
+      });
+      return {
+        hit: Boolean(element?.closest?.(".floe-input-surface") || (activeFrame && element === activeFrame)),
+        hitPath: path,
+        activeFrame: Boolean(activeFrame),
+        surfaces,
+        viewport: { width: innerWidth, height: innerHeight, scale: visualViewport?.scale, visualWidth: visualViewport?.width, visualHeight: visualViewport?.height },
+        coarse: matchMedia("(pointer: coarse)").matches,
+        fine: matchMedia("(pointer: fine)").matches,
+        anyCoarse: matchMedia("(any-pointer: coarse)").matches,
+      };
     }, point);
-    assert.equal(hit, true, `${label} hit target is not the native projection input surface`);
+    assert.equal(hit.hit, true, `${label} hit target is not the native projection input surface: point=${JSON.stringify(point)} ${JSON.stringify(hit)}`);
     return point;
   }
 
