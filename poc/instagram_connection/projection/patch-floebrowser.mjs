@@ -27,12 +27,21 @@ const PRISTINE = {
     lines: 1746,
   },
 };
+// FloeBrowser 0.1.28 bundles @rrweb/replay 2.1.7 for the viewer's Replayer.
+const PRISTINE_PACKAGES = {
+  "@rrweb/replay/dist/replay.js": {
+    path: join(runtime, "node_modules/@rrweb/replay/dist/replay.js"),
+    sha256: "f8cdf98e8c5e4ef52c2f3b898af0645fb28b71e4fdc26859e5ae5486ad41c4c4",
+    lines: 12887,
+  },
+};
 
 async function patch(relativePath, replacements) {
-  const expected = PRISTINE[relativePath];
+  const vendored = PRISTINE_PACKAGES[relativePath];
+  const expected = vendored ?? PRISTINE[relativePath];
   if (!expected)
     throw new Error(`Unlisted FloeBrowser patch target: ${relativePath}`);
-  const path = join(upstream, "dist", relativePath);
+  const path = vendored?.path ?? join(upstream, "dist", relativePath);
   const original = await readFile(path, "utf8");
   const digest = createHash("sha256").update(original).digest("hex");
   const lineCount = original.split("\n").length - 1;
@@ -315,6 +324,20 @@ const scrollTouchAdapter = `    editableControl(target) {
         this.listen(this.inputSurface, 'pointerup', (event) => this.handleFineTouchUp(event), { passive: false });
         this.listen(this.inputSurface, 'pointercancel', (event) => this.handleFineTouchCancel(event), { passive: false });
     }
+    resetReplayTouchBindings(doc) {
+        if (!doc)
+            return;
+        this.touchDocuments.delete(doc);
+        for (const frame of doc.querySelectorAll('iframe,frame')) {
+            this.touchFrames.delete(frame);
+            try {
+                this.resetReplayTouchBindings(frame.contentDocument);
+            }
+            catch {
+                /* Cross-origin frames are not part of the controllable projection document. */
+            }
+        }
+    }
     bindReplayTouchDocument(doc) {
         if (!doc || this.touchDocuments.has(doc))
             return;
@@ -490,20 +513,6 @@ const scrollTouchAdapter = `    editableControl(target) {
         void this.dispatch({ ...base, phase: 'down', buttons: 1, modifiers: 0 });
         void this.dispatch({ ...base, phase: 'up', buttons: 0, modifiers: 0 });
     }
-    debugDescribe(node) {
-        if (!node)
-            return null;
-        if (node.nodeType !== 1)
-            return String(node.nodeName);
-        return node.tagName.toLowerCase() + (node.id ? '#' + node.id : '');
-    }
-    debugRecord(entry) {
-        if (typeof window === 'undefined')
-            return;
-        const log = window.__vitreumTouchDebug ?? (window.__vitreumTouchDebug = { events: [] });
-        if (log.events.length < 150)
-            log.events.push(entry);
-    }
     handleReplayTouchDown(raw) {
         if (raw.pointerType !== 'touch' || !raw.isPrimary)
             return;
@@ -514,23 +523,6 @@ const scrollTouchAdapter = `    editableControl(target) {
         if (!this.ready)
             return;
         const hit = this.hitFromReplayEvent(raw);
-        const host = this.replayPointerHostPoint(raw);
-        const doc = raw.target?.ownerDocument ?? raw.view?.document;
-        this.debugRecord({
-            type: 'down',
-            rawX: raw.clientX,
-            rawY: raw.clientY,
-            rawTarget: this.debugDescribe(raw.target),
-            hostX: host?.x,
-            hostY: host?.y,
-            hit: this.debugDescribe(hit?.target),
-            hitX: hit?.x,
-            hitY: hit?.y,
-            hitRectY: hit?.target?.getBoundingClientRect?.().y,
-            curtain: doc ? [...doc.querySelectorAll('style')].some(style => style.textContent.includes(':root')) : undefined,
-            ready: this.ready,
-            controlled: this.controlled,
-        });
         if (!hit)
             return;
         this.beginTouchGesture(raw, hit);
@@ -651,19 +643,6 @@ const scrollTouchAdapter = `    editableControl(target) {
             space: 'client',
             x: origin.x,
             y: origin.y,
-            dx,
-            dy,
-        });
-        this.debugRecord({
-            type: 'scroll',
-            target: this.debugDescribe(target),
-            posX: pos.x,
-            posY: pos.y,
-            origin: this.debugDescribe(origin.target),
-            originX: origin.x,
-            originY: origin.y,
-            mapped: this.debugDescribe(mapped?.node),
-            mappedId: mapped?.node && this.replayer ? this.replayer.getMirror().getId(mapped.node) : undefined,
             dx,
             dy,
         });
@@ -826,9 +805,10 @@ await patch("viewer/client.js", [
             });
             localScrollGuards.set(this.replayer, this.scrollGuard);
             this.replayer.on(ReplayerEvents.FullsnapshotRebuilded, () => {
-                this.debugRecord({ type: 'fullsnapshot' });
                 presentation.start();
-                this.bindReplayTouchDocument(this.replayer?.iframe?.contentDocument);
+                const doc = this.replayer?.iframe?.contentDocument;
+                this.resetReplayTouchBindings(doc);
+                this.bindReplayTouchDocument(doc);
             });`,
   ],
   [
@@ -1012,4 +992,52 @@ await patch("viewer/client.js", [
   // Preserve strict at-most-one-in-flight wheel sync and clear queued motion on every
   // lifecycle reset without host viewport resize or source touch emulation patches.
   ["this.queuedWheel = undefined;", "this.scrollGuard?.reset(); this.queuedWheels.length = 0;", { all: true }],
+]);
+
+// rrweb 2.1.7's live dialog emulation closes a replay <dialog> by removing its
+// attributes without running the dialog's native close steps. A dialog opened
+// by showModal() therefore stays in the top layer and leaves the replay
+// document inert after the source closes it, breaking hit testing and native
+// touch-scroll targeting. Invoke native close() while the open attribute is
+// still present so modality, focus, and hit testing follow standard Chromium.
+await patch("@rrweb/replay/dist/replay.js", [
+  [
+    `function removeDialogFromTopLevel(node2, attributeMutation) {
+  if (node2.nodeName !== "DIALOG" || node2 instanceof BaseRRNode) return;
+  const dialog = node2;
+  if (!dialog.isConnected) {
+    console.warn("dialog is not attached to the dom", dialog);
+    return;
+  }
+  if (attributeMutation.attributes.open === null) {
+    dialog.removeAttribute("open");
+    dialog.removeAttribute("rr_open_mode");
+  }
+}`,
+    `function removeDialogFromTopLevel(node2, attributeMutation) {
+  if (node2.nodeName !== "DIALOG" || node2 instanceof BaseRRNode) return;
+  const dialog = node2;
+  if (!dialog.isConnected) {
+    console.warn("dialog is not attached to the dom", dialog);
+    return;
+  }
+  if (attributeMutation.attributes.open === null) {
+    if (dialog.open && typeof dialog.close === "function") dialog.close();
+    dialog.removeAttribute("open");
+    dialog.removeAttribute("rr_open_mode");
+  }
+}`,
+  ],
+  [
+    `          if (value === null) {
+            target.removeAttribute(attributeName);
+            if (attributeName === "open")
+              removeDialogFromTopLevel(target, mutation);
+          } else if (typeof value === "string") {`,
+    `          if (value === null) {
+            if (attributeName === "open")
+              removeDialogFromTopLevel(target, mutation);
+            target.removeAttribute(attributeName);
+          } else if (typeof value === "string") {`,
+  ],
 ]);
