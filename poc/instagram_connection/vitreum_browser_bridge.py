@@ -266,8 +266,9 @@ class CdpViewer:
             if not math.isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be positive")
         self._seq = 0
-        self._page_websocket_url: str | None = None
+        self._browser_ws_url: str | None = None
         self._page_target_id: str | None = None
+        self._session_id: str | None = None
         self._command_lock = threading.RLock()
         self._connection: Any | None = None
 
@@ -285,8 +286,8 @@ class CdpViewer:
         deadline = time.monotonic() + wait_timeout
         while time.monotonic() < deadline:
             try:
-                self._json("/json/version")
-                self.page_websocket_url()
+                self._discover_browser_ws_url()
+                self._discover_page_target()
                 return
             except Exception:
                 if time.monotonic() >= deadline:
@@ -294,34 +295,38 @@ class CdpViewer:
                 time.sleep(self.ready_retry)
         raise ViewerError("cdp_not_ready", "Browser viewer did not become ready", status=503)
 
-    def page_websocket_url(self) -> str:
-        if self._page_websocket_url:
-            return self._page_websocket_url
+    def _discover_browser_ws_url(self) -> str:
+        if self._browser_ws_url:
+            return self._browser_ws_url
+        version = self._json("/json/version")
+        value = str(version.get("webSocketDebuggerUrl") or "")
+        if not value:
+            raise ViewerError("cdp_not_ready", "Browser viewer did not become ready", status=503)
+        self._browser_ws_url = value
+        return value
+
+    def _discover_page_target(self) -> str:
+        if self._page_target_id:
+            return self._page_target_id
 
         targets = self._json("/json/list")
         for target in targets:
-            if target.get("type") == "page" and "instagram.com" in str(target.get("url") or ""):
-                value = str(target.get("webSocketDebuggerUrl") or "")
-                target_id = str(target.get("id") or "")
-                if value and target_id:
-                    self._page_websocket_url = value
-                    self._page_target_id = target_id
-                    return value
+            if target.get("type") != "page":
+                continue
+            target_id = str(target.get("id") or "")
+            if not target_id:
+                continue
+            if "instagram.com" in str(target.get("url") or ""):
+                self._page_target_id = target_id
+                return target_id
         for target in targets:
-            if target.get("type") == "page":
-                value = str(target.get("webSocketDebuggerUrl") or "")
-                target_id = str(target.get("id") or "")
-                if value and target_id:
-                    self._page_websocket_url = value
-                    self._page_target_id = target_id
-                    return value
+            if target.get("type") == "page" and str(target.get("id") or ""):
+                self._page_target_id = str(target["id"])
+                return self._page_target_id
         raise ViewerError("page_missing", "No browser page target is available", status=503)
 
     def target_id(self) -> str:
-        self.page_websocket_url()
-        if not self._page_target_id:
-            raise ViewerError("page_missing", "Browser page target identity is unavailable", status=503)
-        return self._page_target_id
+        return self._discover_page_target()
 
     def _connection_locked(self) -> Any:
         connection = self._connection
@@ -332,28 +337,100 @@ class CdpViewer:
                 connection.close()
             except Exception:
                 pass
+        self._connection = None
+        self._session_id = None
+
+        target_id = self._discover_page_target()
+        ws_url = self._discover_browser_ws_url()
         try:
             connection = websocket.create_connection(
-                self.page_websocket_url(),
+                ws_url,
                 timeout=self.timeout,
                 suppress_origin=True,
             )
         except ViewerError:
-            self._connection = None
             raise
         except (OSError, websocket.WebSocketException) as exc:
-            self._connection = None
             raise ViewerError(
                 "cdp_unavailable",
                 "Browser viewer is unavailable",
                 status=503,
             ) from exc
+
+        try:
+            self._seq += 1
+            message_id = self._seq
+            connection.send(
+                json.dumps(
+                    {
+                        "id": message_id,
+                        "method": "Target.attachToTarget",
+                        "params": {"targetId": target_id, "flatten": True},
+                    }
+                )
+            )
+            deadline = time.monotonic() + self.timeout
+            session_id = ""
+            while time.monotonic() < deadline:
+                try:
+                    raw = connection.recv()
+                except websocket.WebSocketTimeoutException:
+                    continue
+                if not raw:
+                    continue
+                reply = json.loads(raw)
+                if not isinstance(reply, dict) or reply.get("id") != message_id:
+                    continue
+                if "error" in reply:
+                    error = reply["error"]
+                    message = error.get("message") if isinstance(error, dict) else error
+                    raise ViewerError("cdp_error", str(message), status=503)
+                result = reply.get("result") or {}
+                session_id = str(result.get("sessionId") or "").strip()
+                break
+            if not session_id:
+                raise ViewerError(
+                    "cdp_unavailable",
+                    "Browser page target session is unavailable",
+                    status=503,
+                )
+        except ViewerError:
+            try:
+                connection.close()
+            except Exception:
+                pass
+            raise
+        except websocket.WebSocketTimeoutException as exc:
+            try:
+                connection.close()
+            except Exception:
+                pass
+            raise ViewerError("cdp_timeout", "Browser viewer did not become ready", status=503) from exc
+        except (OSError, websocket.WebSocketException) as exc:
+            try:
+                connection.close()
+            except Exception:
+                pass
+            raise ViewerError(
+                "cdp_unavailable",
+                "Browser viewer is unavailable",
+                status=503,
+            ) from exc
+        except json.JSONDecodeError as exc:
+            try:
+                connection.close()
+            except Exception:
+                pass
+            raise ViewerError("cdp_error", "Invalid browser response", status=503) from exc
+
         self._connection = connection
+        self._session_id = session_id
         return connection
 
     def _drop_connection_locked(self) -> None:
         connection = self._connection
         self._connection = None
+        self._session_id = None
         if connection is not None:
             try:
                 connection.close()
@@ -397,9 +474,14 @@ class CdpViewer:
                 def send_command(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
                     self._seq += 1
                     message_id = self._seq
-                    connection.send(
-                        json.dumps({"id": message_id, "method": method, "params": params or {}})
-                    )
+                    payload: dict[str, Any] = {
+                        "id": message_id,
+                        "method": method,
+                        "params": params or {},
+                    }
+                    if self._session_id:
+                        payload["sessionId"] = self._session_id
+                    connection.send(json.dumps(payload))
                     while message_id not in replies:
                         receive_one()
                     reply = replies.pop(message_id)
@@ -493,9 +575,14 @@ class CdpViewer:
             deadline = time.monotonic() + self.timeout
             try:
                 connection = self._connection_locked()
-                connection.send(
-                    json.dumps({"id": message_id, "method": method, "params": params or {}})
-                )
+                payload: dict[str, Any] = {
+                    "id": message_id,
+                    "method": method,
+                    "params": params or {},
+                }
+                if self._session_id:
+                    payload["sessionId"] = self._session_id
+                connection.send(json.dumps(payload))
                 while time.monotonic() < deadline:
                     try:
                         raw = connection.recv()
