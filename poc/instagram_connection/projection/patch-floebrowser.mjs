@@ -456,10 +456,8 @@ const scrollTouchAdapter = `    editableControl(target) {
         this.scrollGuard.releaseTouchGesture(gesture, gesture.directStates);
     }
     queueReplayWheel(mapped, dx, dy, modifierMask, directState) {
-        if (!this.controlled || !this.connected || !this.ready || !mapped?.node || !this.replayer) {
-            this.debugRecord({ type: 'wheel-reject', controlled: this.controlled, connected: this.connected, ready: this.ready, mapped: Boolean(mapped?.node) });
+        if (!this.controlled || !this.connected || !this.ready || !mapped?.node || !this.replayer)
             return false;
-        }
         const node = this.replayer.getMirror().getId(mapped.node);
         if (node < 1)
             return false;
@@ -471,15 +469,13 @@ const scrollTouchAdapter = `    editableControl(target) {
         const state = this.scrollGuard.markWheelPending(mapped.node);
         if (directState && state)
             state.directTouch = true;
-        const action = {
+        this.queueWheel({
             kind: 'wheel',
             point: { space: 'viewport', node, x: mapped.x, y: mapped.y },
             dx: wheelDx,
             dy: wheelDy,
             modifiers: modifierMask,
-        };
-        this.debugRecord({ type: 'wheel-queued', action, inFlight: this.wheelsInFlight, queued: this.queuedWheels.length });
-        this.queueWheel(action);
+        });
         return true;
     }
     focusTouchTarget(hit) {
@@ -517,35 +513,6 @@ const scrollTouchAdapter = `    editableControl(target) {
         void this.dispatch({ ...base, phase: 'down', buttons: 1, modifiers: 0 });
         void this.dispatch({ ...base, phase: 'up', buttons: 0, modifiers: 0 });
     }
-    debugDescribe(node) {
-        if (!node)
-            return null;
-        if (node.nodeType !== 1)
-            return String(node.nodeName);
-        return node.tagName.toLowerCase() + (node.id ? '#' + node.id : '');
-    }
-    debugRecord(entry) {
-        if (typeof window === 'undefined')
-            return;
-        const log = window.__vitreumTouchDebug ?? (window.__vitreumTouchDebug = { events: [] });
-        if (log.events.length < 250)
-            log.events.push(entry);
-    }
-    debugState(node) {
-        const state = this.scrollGuard?.stateForNode(node);
-        if (!state)
-            return null;
-        return {
-            key: state.entry.key === state.entry.doc ? '#document' : this.debugDescribe(state.entry.key),
-            touchActive: state.touchActive,
-            wheelPending: state.wheelPending,
-            directTouch: state.directTouch,
-            remoteApplied: state.remoteApplied,
-            remoteDeferred: state.remoteDeferred,
-            localApplied: state.localApplied,
-            touchLast: state.touchLast,
-        };
-    }
     handleReplayTouchDown(raw) {
         if (raw.pointerType !== 'touch' || !raw.isPrimary)
             return;
@@ -556,26 +523,15 @@ const scrollTouchAdapter = `    editableControl(target) {
         if (!this.ready)
             return;
         const hit = this.hitFromReplayEvent(raw);
-        this.debugRecord({
-            type: 'down',
-            rawTarget: this.debugDescribe(raw.target),
-            hit: this.debugDescribe(hit?.target),
-            hitX: hit?.x,
-            hitY: hit?.y,
-            controlled: this.controlled,
-            ready: this.ready,
-        });
         if (!hit)
             return;
-        const gesture = this.beginTouchGesture(raw, hit);
-        this.debugRecord({ type: 'baseline', keys: [...gesture.baseline.keys()].map(key => key?.nodeType === 9 ? '#document' : this.debugDescribe(key)) });
+        this.beginTouchGesture(raw, hit);
     }
     handleReplayTouchUp(raw) {
         const gesture = this.touchGesture;
         if (!gesture || gesture.pointerId !== raw.pointerId || raw.pointerType !== 'touch')
             return;
         this.touchGesture = undefined;
-        this.debugRecord({ type: 'up', cancelled: gesture.cancelled, scrolling: gesture.scrolling });
         if (gesture.cancelled || gesture.scrolling) {
             this.finishTouchGesture(gesture);
             return;
@@ -591,7 +547,6 @@ const scrollTouchAdapter = `    editableControl(target) {
         gesture.cancelled = true;
         this.touchGesture = undefined;
         this.pendingPan = gesture;
-        this.debugRecord({ type: 'cancel', rawTarget: this.debugDescribe(raw.target) });
     }
     handleReplayFocusIn(raw) {
         const target = raw.target;
@@ -623,18 +578,6 @@ const scrollTouchAdapter = `    editableControl(target) {
         const pos = this.readScrollPosition(entry);
         const gesture = this.touchGesture;
         const pending = this.pendingPan;
-        this.debugRecord({
-            type: 'scroll-pre',
-            target: this.debugDescribe(target),
-            entryKey: entry.key === entry.doc ? '#document' : this.debugDescribe(entry.key),
-            pos,
-            root: entry.root,
-            state: this.debugState(target),
-            gesture: Boolean(gesture),
-            gestureHasBaseline: Boolean(gesture?.baseline?.has(entry.key)),
-            pending: Boolean(pending),
-            pendingHasBaseline: Boolean(pending?.baseline?.has(entry.key)),
-        });
         if (entry.root && (pos.x !== 0 || entry.element.scrollLeft !== 0)) {
             entry.element.scrollLeft = 0;
             pos.x = 0;
@@ -665,10 +608,8 @@ const scrollTouchAdapter = `    editableControl(target) {
                 ? pending
                 : undefined;
         if (!state.touchActive) {
-            if (!baselineGesture?.hit) {
-                this.debugRecord({ type: 'scroll-idle-return', target: this.debugDescribe(target) });
+            if (!baselineGesture?.hit)
                 return;
-            }
             state.touchActive = true;
             if (this.touchGesture === baselineGesture)
                 baselineGesture.scrolling = true;
@@ -705,18 +646,6 @@ const scrollTouchAdapter = `    editableControl(target) {
             dx,
             dy,
         });
-        this.debugRecord({
-            type: 'scroll-send',
-            target: this.debugDescribe(target),
-            origin: this.debugDescribe(origin.target),
-            originX: origin.x,
-            originY: origin.y,
-            mapped: this.debugDescribe(mapped?.node),
-            mappedX: mapped?.x,
-            mappedY: mapped?.y,
-            dx,
-            dy,
-        });
         if (!mapped?.node)
             return;
         this.queueReplayWheel(mapped, dx, dy, 0);
@@ -728,13 +657,16 @@ const scrollTouchAdapter = `    editableControl(target) {
         const state = this.scrollGuard.stateForNode(raw.target);
         if (!state)
             return;
-        this.debugRecord({ type: 'scrollend', target: this.debugDescribe(raw.target), state: this.debugState(raw.target) });
         if (state.touchActive) {
             state.touchActive = false;
             state.touchLast = null;
             state.touchOrigin = null;
         }
-        this.pendingPan = undefined;
+        // A touch pan whose pointer was cancelled before its first scroll event
+        // waits in pendingPan for that event. Scrollend from a different scroller,
+        // including the tail of an earlier inertial pan, must not discard it.
+        if (this.pendingPan?.baseline.has(entry.key))
+            this.pendingPan = undefined;
         this.scrollGuard.settleNode(raw.target);
     }
     replayScale() {
