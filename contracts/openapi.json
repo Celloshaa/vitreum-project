@@ -4193,6 +4193,25 @@
         "tags": [
           "VitreumBrowser"
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStartRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStartRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStartRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -9332,6 +9351,104 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Social.VitreumBrowserBrandVersion": {
+        "type": "object",
+        "properties": {
+          "brand": {
+            "type": "string",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.VitreumBrowserDeviceDescriptor": {
+        "type": "object",
+        "properties": {
+          "userAgent": {
+            "type": "string",
+            "nullable": true
+          },
+          "userAgentData": {
+            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserUserAgentData"
+          },
+          "platform": {
+            "type": "string",
+            "nullable": true
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "screen": {
+            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserSize"
+          },
+          "viewport": {
+            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserSize"
+          },
+          "devicePixelRatio": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "orientation": {
+            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserOrientation"
+          },
+          "pointerCoarse": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "maxTouchPoints": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.VitreumBrowserOrientation": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "angle": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.VitreumBrowserSize": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.VitreumBrowserStartRequest": {
+        "type": "object",
+        "properties": {
+          "deviceDescriptor": {
+            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserDeviceDescriptor"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Social.VitreumBrowserStatus": {
         "type": "object",
         "properties": {
@@ -9346,6 +9463,50 @@
             "type": "boolean"
           },
           "projectionPath": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Social.VitreumBrowserUserAgentData": {
+        "type": "object",
+        "properties": {
+          "brands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserBrandVersion"
+            },
+            "nullable": true
+          },
+          "fullVersionList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserBrandVersion"
+            },
+            "nullable": true
+          },
+          "mobile": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "platform": {
+            "type": "string",
+            "nullable": true
+          },
+          "platformVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "architecture": {
+            "type": "string",
+            "nullable": true
+          },
+          "bitness": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
             "type": "string",
             "nullable": true
           }

@@ -9,8 +9,30 @@ export function getVitreumBrowserStatus() {
 }
 
 type BrandVersion = { brand: string; version: string };
+type UserAgentDataDescriptor = {
+  brands?: BrandVersion[];
+  fullVersionList?: BrandVersion[];
+  mobile?: boolean;
+  platform?: string;
+  platformVersion?: string;
+  architecture?: string;
+  bitness?: string;
+  model?: string;
+};
+type DeviceDescriptor = {
+  userAgent: string;
+  userAgentData?: UserAgentDataDescriptor;
+  platform?: string;
+  languages?: string[];
+  screen?: { width: number; height: number };
+  viewport?: { width: number; height: number };
+  devicePixelRatio?: number;
+  orientation?: { type: string; angle: number };
+  pointerCoarse?: boolean;
+  maxTouchPoints?: number;
+};
 
-async function captureDeviceDescriptor() {
+async function captureDeviceDescriptor(): Promise<DeviceDescriptor | null> {
   if (typeof window === "undefined" || typeof navigator === "undefined") {
     return null;
   }
@@ -18,7 +40,7 @@ async function captureDeviceDescriptor() {
   if (!userAgent) {
     return null;
   }
-  const descriptor: Record<string, unknown> = { userAgent };
+  const descriptor: DeviceDescriptor = { userAgent };
   const uaData = (navigator as Navigator & {
     userAgentData?: {
       brands?: BrandVersion[];
@@ -28,7 +50,7 @@ async function captureDeviceDescriptor() {
     };
   }).userAgentData;
   if (uaData) {
-    const data: Record<string, unknown> = {};
+    const data: UserAgentDataDescriptor = {};
     const brands = (uaData.brands ?? []).slice(0, 16).map((brand) => ({
       brand: String(brand.brand ?? ""),
       version: String(brand.version ?? ""),
@@ -57,10 +79,17 @@ async function captureDeviceDescriptor() {
             version: String((brand as BrandVersion).version ?? ""),
           }));
         }
-        for (const field of ["platformVersion", "architecture", "bitness", "model"]) {
-          if (typeof high[field] === "string") {
-            data[field] = high[field];
-          }
+        if (typeof high.platformVersion === "string") {
+          data.platformVersion = high.platformVersion;
+        }
+        if (typeof high.architecture === "string") {
+          data.architecture = high.architecture;
+        }
+        if (typeof high.bitness === "string") {
+          data.bitness = high.bitness;
+        }
+        if (typeof high.model === "string") {
+          data.model = high.model;
         }
       } catch {
         // Without high-entropy hints the server still derives from the available descriptor fields.
@@ -112,7 +141,7 @@ export async function startVitreumBrowser() {
   const deviceDescriptor = await captureDeviceDescriptor();
   return requireData(
     api.POST("/api/social/vitreum-browser/viewer/start", {
-      body: { deviceDescriptor },
+      body: deviceDescriptor ? { deviceDescriptor } : {},
     }),
     "Instagram sign-in could not be started."
   );
