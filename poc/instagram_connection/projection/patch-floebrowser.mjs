@@ -343,9 +343,14 @@ const scrollTouchAdapter = `    editableControl(target) {
     resetReplayTouchBindings(doc) {
         if (!doc)
             return;
-        this.touchDocuments.delete(doc);
+        const binding = this.touchDocuments.get(doc);
+        if (binding) {
+            this.touchDocuments.delete(doc);
+            binding.disconnect();
+            for (const [type, listener, options] of binding.listeners)
+                doc.removeEventListener(type, listener, options);
+        }
         for (const frame of doc.querySelectorAll('iframe,frame')) {
-            this.touchFrames.delete(frame);
             try {
                 this.resetReplayTouchBindings(frame.contentDocument);
             }
@@ -354,24 +359,62 @@ const scrollTouchAdapter = `    editableControl(target) {
             }
         }
     }
-    bindReplayTouchDocument(doc) {
-        if (!doc || this.touchDocuments.has(doc))
+    rebindReplayAttachDocuments(adds) {
+        if (!Array.isArray(adds))
             return;
-        this.touchDocuments.add(doc);
-        doc.addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        }, { capture: true, passive: false });
-        doc.addEventListener('pointerdown', (event) => this.handleReplayTouchDown(event), { capture: true, passive: true });
-        doc.addEventListener('pointerup', (event) => this.handleReplayTouchUp(event), { capture: true, passive: true });
-        doc.addEventListener('pointercancel', (event) => this.handleReplayTouchCancel(event), { capture: true, passive: true });
-        doc.addEventListener('focusin', (event) => this.handleReplayFocusIn(event), { capture: true });
-        doc.addEventListener('scroll', (event) => this.handleReplayScroll(event), { capture: true, passive: true });
-        doc.addEventListener('scrollend', (event) => this.handleReplayScrollEnd(event), { capture: true, passive: true });
+        for (const addition of adds) {
+            const frame = this.replayer?.getMirror().getNode(addition?.parentId);
+            if (!frame || !['IFRAME', 'FRAME'].includes(frame.nodeName))
+                continue;
+            try {
+                this.bindReplayTouchDocument(frame.contentDocument, true);
+            }
+            catch {
+                /* Cross-origin frames are not part of the controllable projection document. */
+            }
+        }
+    }
+    bindReplayTouchDocument(doc, force = false) {
+        if (!doc)
+            return;
+        const previous = this.touchDocuments.get(doc);
+        if (previous && !force)
+            return;
+        if (previous) {
+            this.touchDocuments.delete(doc);
+            previous.disconnect();
+            for (const [type, listener, options] of previous.listeners)
+                doc.removeEventListener(type, listener, options);
+        }
+        const listeners = [
+            ['click', (event) => {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }, { capture: true, passive: false }],
+            ['pointerdown', (event) => this.handleReplayTouchDown(event), { capture: true, passive: true }],
+            ['pointerup', (event) => this.handleReplayTouchUp(event), { capture: true, passive: true }],
+            ['pointercancel', (event) => this.handleReplayTouchCancel(event), { capture: true, passive: true }],
+            ['focusin', (event) => this.handleReplayFocusIn(event), { capture: true }],
+            ['scroll', (event) => this.handleReplayScroll(event), { capture: true, passive: true }],
+            ['scrollend', (event) => this.handleReplayScrollEnd(event), { capture: true, passive: true }],
+        ];
+        for (const [type, listener, options] of listeners)
+            doc.addEventListener(type, listener, options);
+        let observer;
+        const binding = {
+            listeners,
+            disconnect() {
+                observer?.disconnect();
+            },
+        };
+        this.touchDocuments.set(doc, binding);
+        let initial = force;
         const bindFrames = () => {
+            const forceChildren = initial;
+            initial = false;
             for (const frame of doc.querySelectorAll('iframe,frame')) {
                 try {
-                    this.bindReplayTouchDocument(frame.contentDocument);
+                    this.bindReplayTouchDocument(frame.contentDocument, forceChildren);
                 }
                 catch {
                     /* Cross-origin frames are not part of the controllable projection document. */
@@ -380,7 +423,7 @@ const scrollTouchAdapter = `    editableControl(target) {
                     this.touchFrames.add(frame);
                     frame.addEventListener('load', () => {
                         try {
-                            this.bindReplayTouchDocument(frame.contentDocument);
+                            this.bindReplayTouchDocument(frame.contentDocument, true);
                         }
                         catch {
                             /* Cross-origin frames are not part of the controllable projection document. */
@@ -392,7 +435,7 @@ const scrollTouchAdapter = `    editableControl(target) {
         bindFrames();
         const root = doc.documentElement;
         if (root && typeof MutationObserver === 'function') {
-            const observer = new MutationObserver(bindFrames);
+            observer = new MutationObserver(bindFrames);
             observer.observe(root, { childList: true, subtree: true });
         }
     }
@@ -821,7 +864,7 @@ await patch("viewer/client.js", [
   ],
   [
     "        this.bindInput();",
-    `        this.touchDocuments = new WeakSet();
+    `        this.touchDocuments = new WeakMap();
         this.touchFrames = new WeakSet();
         this.scrollGuard = this.createScrollGuard();
         this.bindInput();`,
@@ -861,6 +904,22 @@ await patch("viewer/client.js", [
                 this.resetReplayTouchBindings(doc);
                 this.bindReplayTouchDocument(doc);
             });`,
+  ],
+  [
+    `                if (event.type === EventType.FullSnapshot ||
+                    (event.type === EventType.IncrementalSnapshot &&
+                        event.data.source === IncrementalSource.Mutation)) {
+                    this.applyFocus();
+                }
+                else if (event.type === EventType.IncrementalSnapshot &&`,
+    `                if (event.type === EventType.FullSnapshot ||
+                    (event.type === EventType.IncrementalSnapshot &&
+                        event.data.source === IncrementalSource.Mutation)) {
+                    this.applyFocus();
+                    if (event.type === EventType.IncrementalSnapshot && event.data.isAttachIframe)
+                        this.rebindReplayAttachDocuments(event.data.adds);
+                }
+                else if (event.type === EventType.IncrementalSnapshot &&`,
   ],
   [
     `    installInput() {
