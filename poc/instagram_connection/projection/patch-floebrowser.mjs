@@ -1129,7 +1129,10 @@ await patch("host/cdp-source.js", [
   ],
   [
     `            await page.addSession(options.transport, options.contexts);
-            page.stopTitle = await observeSourceTitle(options.transport, (title) => {`,
+            page.stopTitle = await observeSourceTitle(options.transport, (title) => {
+                page.documentTitle = title;
+                page.emit('titlechanged', title);
+            });`,
     `            await page.addSession(options.transport, options.contexts);
             page.stopTitle = await observeSourceTitle(options.transport, (title) => {
                 page.documentTitle = title;
