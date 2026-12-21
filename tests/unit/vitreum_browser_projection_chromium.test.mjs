@@ -61,7 +61,7 @@ function html(response, body) {
   response.end(`<!doctype html><meta name="viewport" content="width=device-width">${body}`);
 }
 
-test("pristine FloeBrowser projects responsive DOM, native interaction, and keeps the source tab alive", { timeout: 190000 }, async t => {
+test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the source tab alive", { timeout: 190000 }, async t => {
   await listen(t, (request, response) => {
     response.writeHead(request.headers.cookie === "fixture=authorized" ? 204 : 403).end();
   }, 5055);
@@ -249,7 +249,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => (await fetch(`${origin}/health`)).ok, "DOM projection relay did not become healthy");
   const start = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
-    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId, width: 1000, height: 700 }) });
+    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId }) });
   assert.equal(start.status, 200);
   console.info("DOM relay attached to the Vitreum-owned fixture target");
   const { projectionPath } = await start.json();
@@ -257,8 +257,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
 
   const initialLayout = await eventually(async () => {
     const viewport = await sourceLayout();
-    return viewport?.width === 1000 && viewport.height === 700 ? viewport : undefined;
-  }, "Source viewport did not use the activation viewport before viewer connection", 60);
+    return viewport?.width === 1280 && viewport.height === 800 ? viewport : undefined;
+  }, "Source viewport did not use the fixed desktop viewport before viewer connection", 60);
   assert.deepEqual({
     width: initialLayout.width, height: initialLayout.height,
     layoutWidth: initialLayout.layoutWidth, coarse: initialLayout.coarse,
@@ -266,16 +266,14 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     touchPoints: initialLayout.touchPoints, userAgent: initialLayout.userAgent,
     mobileHint: initialLayout.mobileHint,
   }, {
-    width: 1000, height: 700, layoutWidth: 640, coarse: false,
+    width: 1280, height: 800, layoutWidth: 640, coarse: false,
     anyCoarse: false, touchEvents: false, touchPoints: 0,
     userAgent: nativeIdentity.userAgent, mobileHint: nativeIdentity.mobile,
   });
 
   viewerBrowser = await chromium.launch({ executablePath, timeout: 10000 });
   const context = await viewerBrowser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
+    viewport: { width: 1280, height: 800 },
   });
   await context.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
   context.setDefaultTimeout(10000);
@@ -293,7 +291,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   };
   const viewer = await context.newPage();
   await viewer.addInitScript(installViewerProbe);
-  const viewerCdp = await context.newCDPSession(viewer);
   const probeValue = "fixture-only-password";
   let passwordPhase = "before";
   let plaintextBeforeReveal = false;
@@ -347,6 +344,17 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(readyMessages[0], "loading");
   assert.equal(readyMessages.at(-1), "ready");
 
+  const SOURCE_VIEWPORT = { width: 1280, height: 800 };
+  const cdpSessions = new WeakMap();
+  async function cdpForPage(page) {
+    let session = cdpSessions.get(page);
+    if (!session) {
+      session = await page.context().newCDPSession(page);
+      cdpSessions.set(page, session);
+    }
+    return session;
+  }
+
   async function projectedPoint(page, locator, label = "projected target") {
     await locator.waitFor({ state: "visible", timeout: 8000 });
     const box = await locator.boundingBox();
@@ -363,14 +371,29 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     );
     const hit = await page.evaluate(({ x, y }) => {
       const element = document.elementFromPoint(x, y);
-      return Boolean(element?.closest?.(".floe-input-surface"));
+      const activeFrame = document.querySelector(".floe-viewport .floe-projection:not([aria-hidden]) iframe");
+      return Boolean(element?.closest?.(".floe-input-surface") || (activeFrame && element === activeFrame));
     }, point);
     assert.equal(hit, true, `${label} hit target is not the native projection input surface`);
     return point;
   }
 
+  async function touchTapAt(page, point) {
+    const session = await cdpForPage(page);
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ ...point, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
+    });
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+
   async function clickOn(page, locator, label = "projected target") {
     const point = await projectedPoint(page, locator, label);
+    const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+    if (coarse) {
+      await touchTapAt(page, point);
+      return;
+    }
     await page.mouse.click(point.x, point.y);
   }
 
@@ -378,14 +401,53 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     await clickOn(viewer, locator);
   }
 
-  async function waitForResponsiveLayout(page = viewer, pageDom = dom) {
+  function expectedFitTransform(viewport) {
+    const scale = Math.min(1, viewport.width / SOURCE_VIEWPORT.width, viewport.height / SOURCE_VIEWPORT.height);
+    return {
+      scale,
+      left: Math.max(0, (viewport.width - SOURCE_VIEWPORT.width * scale) / 2),
+      top: Math.max(0, (viewport.height - SOURCE_VIEWPORT.height * scale) / 2),
+      width: SOURCE_VIEWPORT.width * scale,
+      height: SOURCE_VIEWPORT.height * scale,
+    };
+  }
+
+  async function waitForFitLayout(page = viewer, pageDom = dom) {
     await eventually(async () => {
-      const viewport = await sourceLayout();
-      const size = page.viewportSize();
-      return viewport?.width === size.width && viewport.height === size.height ? viewport : undefined;
-    }, "Source viewport did not follow native responsive sizing", 60);
-    await eventually(async () => {
-      const size = page.viewportSize();
+      const source = await sourceLayout();
+      return source?.width === SOURCE_VIEWPORT.width && source.height === SOURCE_VIEWPORT.height &&
+        source.layoutWidth === 640 && source.narrow === false ? source : undefined;
+    }, "Source viewport did not keep the fixed desktop layout", 60);
+    return eventually(async () => {
+      const viewport = page.viewportSize();
+      const metrics = await page.evaluate(() => {
+        const container = document.querySelector(".floe-viewport");
+        const surface = container?.querySelector(".floe-projection:not([aria-hidden])");
+        const iframe = surface?.querySelector("iframe");
+        if (!container || !surface || !iframe) return undefined;
+        const rect = surface.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const outer = document.documentElement;
+        return {
+          viewportMode: container.dataset.viewportMode,
+          containerWidth: container.clientWidth,
+          containerHeight: container.clientHeight,
+          containerLeft: containerRect.left,
+          containerTop: containerRect.top,
+          surfaceWidth: parseFloat(surface.style.width),
+          surfaceHeight: parseFloat(surface.style.height),
+          surfaceLeft: parseFloat(surface.style.left),
+          surfaceTop: parseFloat(surface.style.top),
+          rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+          iframeWidth: Number(iframe.getAttribute("width")),
+          iframeHeight: Number(iframe.getAttribute("height")),
+          outerScrollWidth: outer.scrollWidth,
+          outerClientWidth: outer.clientWidth,
+        };
+      }).catch(() => undefined);
+      if (!metrics) return undefined;
+      const expected = expectedFitTransform(viewport);
+      const close = (actual, wanted) => Math.abs(actual - wanted) <= 1;
       const replay = await pageDom.locator("html").evaluate(root => {
         const replayWindow = root.ownerDocument.defaultView;
         return {
@@ -394,25 +456,32 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
           scrollWidth: root.scrollWidth,
           clientWidth: root.clientWidth,
         };
-      });
-      const outer = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        clientWidth: document.documentElement.clientWidth,
-      }));
-      return replay.width === size.width && replay.height === size.height &&
+      }).catch(() => undefined);
+      if (!replay) return undefined;
+      const valid =
+        metrics.viewportMode === "fit" &&
+        metrics.containerWidth === viewport.width && metrics.containerHeight === viewport.height &&
+        metrics.iframeWidth === SOURCE_VIEWPORT.width && metrics.iframeHeight === SOURCE_VIEWPORT.height &&
+        metrics.surfaceWidth === SOURCE_VIEWPORT.width && metrics.surfaceHeight === SOURCE_VIEWPORT.height &&
+        close(metrics.surfaceLeft, expected.left) && close(metrics.surfaceTop, expected.top) &&
+        close(metrics.rect.x - metrics.containerLeft, expected.left) &&
+        close(metrics.rect.y - metrics.containerTop, expected.top) &&
+        close(metrics.rect.width, expected.width) && close(metrics.rect.height, expected.height) &&
+        replay.width === SOURCE_VIEWPORT.width && replay.height === SOURCE_VIEWPORT.height &&
         replay.scrollWidth <= replay.clientWidth + 1 &&
-        outer.scrollWidth <= outer.clientWidth + 1;
-    }, "Native responsive projection did not settle to the viewer viewport", 60);
+        metrics.outerScrollWidth <= metrics.outerClientWidth + 1;
+      return valid ? { ...metrics, expected, replay } : undefined;
+    }, "Projection fit did not match the fixed desktop source inside the viewer container", 60);
   }
 
   async function activateSharedViewer(page, pageDom, ownsControl, label) {
     await page.bringToFront();
     // The native client intentionally ignores input until this viewer owns
     // control. Click inert page content to request the controller, then wait
-    // for arbitration and native responsive layout before projecting actions.
+    // for arbitration and native fit layout before projecting actions.
     await clickOn(page, pageDom.getByRole("heading", { name: "Next page" }), `${label} activation`);
     await eventually(ownsControl, `${label} did not hold the shared source controller after activation`);
-    await waitForResponsiveLayout(page, pageDom);
+    await waitForFitLayout(page, pageDom);
   }
 
   async function wheel(locator, deltaY) {
@@ -421,96 +490,91 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     await viewer.mouse.wheel(0, deltaY);
   }
 
-  const projectedScroll = () => dom.locator("#nested").evaluate(node => ({
+  const projectedScroll = (pageDom = dom) => pageDom.locator("#nested").evaluate(node => ({
     nested: node.scrollTop,
     page: window.scrollY,
   }));
 
-  async function touchStartPoint(locator) {
-    return projectedPoint(viewer, locator, "projected touch target");
+  async function touchStartPoint(locator, page = viewer) {
+    return projectedPoint(page, locator, "projected touch target");
   }
 
-  async function tap(locator) {
-    const point = await touchStartPoint(locator);
-    await viewerCdp.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [{ ...point, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
-    });
-    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  }
-
-  async function swipe(locator, distance = 140) {
-    const start = await touchStartPoint(locator);
-    await viewerCdp.send("Input.dispatchTouchEvent", {
+  async function swipeOn(page, locator, distance = 140) {
+    const start = await touchStartPoint(locator, page);
+    const session = await cdpForPage(page);
+    await session.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [{ ...start, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
     });
     const steps = 6;
     for (let step = 1; step <= steps; step++) {
-      await viewerCdp.send("Input.dispatchTouchEvent", {
+      await session.send("Input.dispatchTouchEvent", {
         type: "touchMove",
         touchPoints: [{ x: start.x, y: start.y - (distance * step) / steps, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
       });
     }
-    await viewerCdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
 
-  // The viewer's dimensions drive the source viewport through FloeBrowser's native responsive mode.
-  const mobileLayout = await eventually(async () => {
-    const viewport = await sourceLayout();
-    return viewport?.width === 390 && viewport.layoutWidth === 180 ? viewport : undefined;
-  }, "Source viewport did not follow the narrow viewer", 60);
-  assert.deepEqual({ width: mobileLayout.width, height: mobileLayout.height, layoutWidth: mobileLayout.layoutWidth, narrow: mobileLayout.narrow },
-    { width: 390, height: 844, layoutWidth: 180, narrow: true });
-  assert.equal(mobileLayout.coarse, false, "Narrow source viewport must not enable touch pointer emulation");
-  assert.equal(mobileLayout.anyCoarse, false, "Narrow source viewport must not advertise any coarse pointer");
-  assert.equal(mobileLayout.touchEvents, false, "Narrow source viewport must not expose touch events capability");
-  assert.equal(mobileLayout.touchPoints, 0, "Narrow source viewport must not advertise touch points");
-  assert.equal(mobileLayout.userAgent, nativeIdentity.userAgent, "Narrow projection must preserve native desktop Chrome UA");
-  assert.equal(mobileLayout.platform, nativeIdentity.platform, "Narrow projection must preserve native Chrome platform");
-  assert.equal(mobileLayout.language, nativeIdentity.language, "Narrow projection must preserve native Chrome language");
-  assert.equal(mobileLayout.mobileHint, nativeIdentity.mobile, "Narrow projection must preserve native UA-CH mobile hint");
-  assert.equal(/Android|Mobile/i.test(mobileLayout.userAgent), false, "Narrow projection must not spoof a mobile or Android fingerprint");
-  await viewer.setViewportSize({ width: 1280, height: 800 });
   const desktopLayout = await eventually(async () => {
     const viewport = await sourceLayout();
-    return viewport?.width === 1280 && viewport.layoutWidth === 640 ? viewport : undefined;
-  }, "Source viewport did not follow the desktop-width viewer", 60);
-  assert.deepEqual({ width: desktopLayout.width, layoutWidth: desktopLayout.layoutWidth, narrow: desktopLayout.narrow },
-    { width: 1280, layoutWidth: 640, narrow: false });
-  await viewer.setViewportSize({ width: 390, height: 600 });
-  const narrowLayoutAgain = await eventually(async () => {
-    const viewport = await sourceLayout();
-    return viewport?.width === 390 && viewport.height === 600 &&
-      viewport.layoutWidth === 180 && viewport.narrow ? viewport : undefined;
-  }, "Source viewport did not return to the narrow viewer", 60);
+    return viewport?.width === SOURCE_VIEWPORT.width && viewport.height === SOURCE_VIEWPORT.height &&
+      viewport.layoutWidth === 640 && !viewport.narrow ? viewport : undefined;
+  }, "Source viewport did not keep the fixed desktop layout", 60);
   assert.deepEqual({
-    width: narrowLayoutAgain.width, height: narrowLayoutAgain.height,
-    layoutWidth: narrowLayoutAgain.layoutWidth, narrow: narrowLayoutAgain.narrow,
-  }, { width: 390, height: 600, layoutWidth: 180, narrow: true });
+    width: desktopLayout.width, height: desktopLayout.height,
+    layoutWidth: desktopLayout.layoutWidth, narrow: desktopLayout.narrow,
+  }, { width: 1280, height: 800, layoutWidth: 640, narrow: false });
+  assert.equal(desktopLayout.coarse, false, "Fixed desktop source must not enable touch pointer emulation");
+  assert.equal(desktopLayout.anyCoarse, false, "Fixed desktop source must not advertise any coarse pointer");
+  assert.equal(desktopLayout.touchEvents, false, "Fixed desktop source must not expose touch events capability");
+  assert.equal(desktopLayout.touchPoints, 0, "Fixed desktop source must not advertise touch points");
+  assert.equal(desktopLayout.userAgent, nativeIdentity.userAgent, "Fixed desktop source must preserve native desktop Chrome UA");
+  assert.equal(desktopLayout.platform, nativeIdentity.platform, "Fixed desktop source must preserve native Chrome platform");
+  assert.equal(desktopLayout.language, nativeIdentity.language, "Fixed desktop source must preserve native Chrome language");
+  assert.equal(desktopLayout.mobileHint, nativeIdentity.mobile, "Fixed desktop source must preserve native UA-CH mobile hint");
+  assert.equal(/Android|Mobile/i.test(desktopLayout.userAgent), false, "Fixed desktop source must not spoof a mobile or Android fingerprint");
+  await waitForFitLayout();
+  await viewer.setViewportSize({ width: 390, height: 844 });
+  const mobileFit = await waitForFitLayout();
+  assert.ok(Math.abs(mobileFit.rect.width - 390) <= 1, `Expected fitted width 390, saw ${mobileFit.rect.width}`);
+  assert.ok(Math.abs(mobileFit.rect.height - 243.75) <= 1, `Expected fitted height 243.75, saw ${mobileFit.rect.height}`);
+  assert.ok(Math.abs(mobileFit.rect.x - mobileFit.containerLeft) <= 1);
+  assert.ok(Math.abs((mobileFit.rect.y - mobileFit.containerTop) - 300.125) <= 1);
+  await viewer.setViewportSize({ width: 1280, height: 800 });
+  const desktopFit = await waitForFitLayout();
+  assert.ok(Math.abs(desktopFit.rect.width - 1280) <= 1);
+  assert.ok(Math.abs(desktopFit.rect.height - 800) <= 1);
+  assert.ok(Math.abs(desktopFit.rect.x - desktopFit.containerLeft) <= 1);
+  assert.ok(Math.abs(desktopFit.rect.y - desktopFit.containerTop) <= 1);
+  await viewer.setViewportSize({ width: 390, height: 600 });
+  const mobileFitAgain = await waitForFitLayout();
+  assert.ok(Math.abs(mobileFitAgain.rect.width - 390) <= 1);
+  assert.ok(Math.abs(mobileFitAgain.rect.height - 243.75) <= 1);
+  assert.ok(Math.abs((mobileFitAgain.rect.y - mobileFitAgain.containerTop) - 178.125) <= 1);
   await viewer.setViewportSize({ width: 1024, height: 768 });
   await viewer.setViewportSize({ width: 390, height: 600 });
-  const rapidResizeLayout = await eventually(async () => {
-    const viewport = await sourceLayout();
-    return viewport?.width === 390 && viewport.height === 600 &&
-      viewport.layoutWidth === 180 && viewport.narrow ? viewport : undefined;
-  }, "Source viewport did not settle after rapid viewer resizing", 60);
+  const rapidResizeFit = await waitForFitLayout();
+  assert.ok(Math.abs(rapidResizeFit.rect.width - 390) <= 1);
+  assert.ok(Math.abs(rapidResizeFit.rect.height - 243.75) <= 1);
+  const fixedSourceAfterResize = await sourceLayout();
   assert.deepEqual({
-    width: rapidResizeLayout.width, height: rapidResizeLayout.height,
-    layoutWidth: rapidResizeLayout.layoutWidth, narrow: rapidResizeLayout.narrow,
-  }, { width: 390, height: 600, layoutWidth: 180, narrow: true });
-  await waitForResponsiveLayout();
-  t.diagnostic("Source layout switched between narrow and desktop-width viewers and settled after rapid resizing");
+    width: fixedSourceAfterResize.width, height: fixedSourceAfterResize.height,
+    layoutWidth: fixedSourceAfterResize.layoutWidth, narrow: fixedSourceAfterResize.narrow,
+  }, { width: 1280, height: 800, layoutWidth: 640, narrow: false });
+  await viewer.setViewportSize({ width: 1280, height: 800 });
+  await waitForFitLayout();
+  t.diagnostic("Viewer fit scaled and centered the fixed desktop source without resizing or reflowing it");
 
-  await tap(dom.getByRole("heading", { name: "Source website" }));
+  await click(dom.getByRole("heading", { name: "Source website" }));
   await eventually(async () => {
     const state = await viewer.evaluate(() => ({
       active: document.activeElement?.matches?.("textarea.floe-input-sink, .floe-input-proxy") ?? false,
       proxy: Boolean(document.querySelector(".floe-input-proxy")),
     }));
     return !state.active && !state.proxy ? true : undefined;
-  }, "Tapping non-editable projected content engaged the input sink", 40);
-  t.diagnostic("Touch tap on non-editable content kept the viewer input sink unfocused");
+  }, "Clicking non-editable projected content engaged the input sink", 40);
+  t.diagnostic("Clicking non-editable content kept the viewer input sink unfocused");
 
   const challengeImage = dom.locator("#challenge-image");
   await eventually(async () => {
@@ -518,10 +582,10 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     return state?.complete && state.width === 24 ? state : undefined;
   }, "Cross-origin challenge image did not load through the projection resource route", 100);
   const challengeInput = dom.locator("#challenge-input");
-  await tap(challengeInput);
+  await click(challengeInput);
   await viewer.waitForFunction(() => document.activeElement?.type === "text", {}, { timeout: 8000 });
   await viewer.keyboard.type("fixture-answer");
-  await tap(dom.locator("#challenge-check"));
+  await click(dom.locator("#challenge-check"));
   await dom.getByText("Challenge accepted", { exact: true }).waitFor({ timeout: 8000 });
   assert.equal(await readSource('document.querySelector("#challenge-status").textContent'), "Challenge accepted");
   await eventually(async () => {
@@ -530,8 +594,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
       proxy: Boolean(document.querySelector(".floe-input-proxy")),
     }));
     return !state.active && !state.proxy ? true : undefined;
-  }, "Tapping a non-editable check control left the input proxy engaged", 40);
-  t.diagnostic("Interactive challenge-like content accepted projected touch input");
+  }, "Clicking a non-editable check control left the input proxy engaged", 40);
+  t.diagnostic("Interactive challenge-like content accepted projected input");
 
   await readSource(`(() => {
     const canvas = document.querySelector("#challenge-canvas");
@@ -625,8 +689,8 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await dom.getByRole("heading", { name: "Next page" }).waitFor({ timeout: 8000 });
   await projectionReadySince(viewer, nextPageMark,
     "Projection viewer did not report readiness after the source navigated to the next page");
-  await waitForResponsiveLayout();
-  t.diagnostic("Native responsive projection followed the viewer viewport without horizontal overflow");
+  await waitForFitLayout();
+  t.diagnostic("Native fit projection followed the viewer viewport without horizontal overflow");
 
   await click(dom.locator("#modal-open"));
   const modal = dom.locator("dialog[open]");
@@ -663,7 +727,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
     "Viewer refresh did not reacquire the original source controller");
   await projectionReadySince(viewer, 0,
     "Projection viewer did not report readiness after its refresh");
-  await waitForResponsiveLayout();
+  await waitForFitLayout();
   t.diagnostic("Viewer reconnect retained source DOM, form state and controller");
 
   const popupOpenMark = await projectionMessageCount(viewer);
@@ -724,55 +788,6 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await eventually(async () => (await projectedScroll()).page > 30,
     "Wheel did not scroll the projected document", 40);
   t.diagnostic("Native wheel input scrolled both the nested source container and the source page");
-  await source.evaluate(() => {
-    document.querySelector("#nested").scrollTop = 0;
-    window.scrollTo(0, 0);
-  });
-  await eventually(async () => {
-    const state = await readSource(
-      '({ nested: document.querySelector("#nested").scrollTop, page: window.scrollY })');
-    return state.nested === 0 && state.page === 0 ? true : undefined;
-  }, "Source scroll positions did not reset before the touch gesture", 40);
-  await eventually(async () => {
-    const state = await projectedScroll();
-    return state.nested === 0 && state.page === 0 ? state : undefined;
-  }, "Projected scroll positions did not reset before the touch gesture", 40);
-  await source.evaluate(() => {
-    window.__vitreumScrollEndCount = 0;
-    window.addEventListener("scrollend", () => { window.__vitreumScrollEndCount += 1; }, true);
-  });
-  await swipe(dom.locator("#nested"));
-  await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
-    "Touch swipe did not scroll the source nested container", 60);
-  await eventually(async () => (await projectedScroll()).nested > 30,
-    "Touch swipe did not scroll the projected nested container", 60);
-  await eventually(async () => (await readSource("window.__vitreumScrollEndCount")) > 0,
-    "Touch swipe did not finish native scrollend in the nested source container", 60);
-  await source.evaluate(() => window.scrollTo(0, 0));
-  await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
-    "Source page scroll position did not reset before the page swipe", 40);
-  await eventually(async () => (await projectedScroll()).page === 0,
-    "Projected page scroll position did not reset before the page swipe", 40);
-  const scrollEndBeforePageSwipe = await readSource("window.__vitreumScrollEndCount");
-  await swipe(dom.locator("#page-scroll-target"));
-  await eventually(async () => await readSource("scrollY") > 30,
-    "Touch swipe did not scroll the source document", 60);
-  await eventually(async () => (await projectedScroll()).page > 30,
-    "Touch swipe did not scroll the projected document", 60);
-  await eventually(async () =>
-    (await readSource("window.__vitreumScrollEndCount")) > scrollEndBeforePageSwipe,
-  "Touch swipe did not finish native scrollend on the source document", 60);
-  t.diagnostic("Native touch swipes scrolled both the nested source container and the source page");
-  await source.evaluate(() => window.scrollTo(0, 0));
-  await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
-    "Source page scroll position did not reset before the additional viewer connected", 40);
-  await eventually(async () => (await projectedScroll()).page === 0,
-    "Projected page scroll position did not reset before the additional viewer connected", 40);
-  const afterTouch = await sourceLayout();
-  assert.equal(afterTouch.coarse, false);
-  assert.equal(afterTouch.touchEvents, false);
-  assert.equal(afterTouch.touchPoints, 0);
-  assert.equal(afterTouch.userAgent, nativeIdentity.userAgent);
   assert.ok(resourceStatuses.length >= 2, `Expected projected resource requests, saw ${resourceStatuses.length}`);
   assert.deepEqual([...new Set(resourceStatuses)], [200]);
 
@@ -798,7 +813,14 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(viewerStates.every((entry, index) =>
     index === 0 || entry.body.revision >= viewerStates[index - 1].body.revision), true);
 
-  const secondViewer = await context.newPage();
+  const mobileViewerContext = await viewerBrowser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  await mobileViewerContext.addCookies([{ name: "fixture", value: "authorized", url: origin }]);
+  mobileViewerContext.setDefaultTimeout(10000);
+  const secondViewer = await mobileViewerContext.newPage();
   await secondViewer.addInitScript(installViewerProbe);
   const secondControllers = new Set();
   secondViewer.on("websocket", socket => {
@@ -827,12 +849,67 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   await activateSharedViewer(secondViewer, secondDom,
     async () => secondControllers.has(targetInfo.targetId) && !activeControllers.has(targetInfo.targetId),
     "Second tab");
+  const secondMobileFit = await waitForFitLayout(secondViewer, secondDom);
+  assert.ok(Math.abs(secondMobileFit.rect.width - 390) <= 1);
+  assert.ok(Math.abs(secondMobileFit.rect.height - 243.75) <= 1);
+  assert.ok(Math.abs((secondMobileFit.rect.y - secondMobileFit.containerTop) - 300.125) <= 1);
   await clickOn(secondViewer, secondDom.locator("#modal-open"), "second tab modal button");
   const secondModal = secondDom.locator("dialog[open]");
   await secondModal.waitFor({ timeout: 8000 });
   await clickOn(secondViewer, secondModal.getByRole("button", { name: "Close site modal" }),
     "second tab modal close button");
   await secondModal.waitFor({ state: "hidden", timeout: 8000 });
+  t.diagnostic("Mobile coarse viewer tapped controls through the native replay iframe");
+
+  await source.evaluate(() => {
+    document.querySelector("#nested").scrollTop = 0;
+    window.scrollTo(0, 0);
+  });
+  await eventually(async () => {
+    const state = await readSource(
+      '({ nested: document.querySelector("#nested").scrollTop, page: window.scrollY })');
+    return state.nested === 0 && state.page === 0 ? true : undefined;
+  }, "Source scroll positions did not reset before the touch gesture", 40);
+  await eventually(async () => {
+    const state = await projectedScroll(secondDom);
+    return state.nested === 0 && state.page === 0 ? state : undefined;
+  }, "Projected scroll positions did not reset before the touch gesture", 40);
+  await source.evaluate(() => {
+    window.__vitreumScrollEndCount = 0;
+    window.addEventListener("scrollend", () => { window.__vitreumScrollEndCount += 1; }, true);
+  });
+  await swipeOn(secondViewer, secondDom.locator("#nested"));
+  await eventually(async () => await readSource('document.querySelector("#nested").scrollTop') > 30,
+    "Touch swipe did not scroll the source nested container", 60);
+  await eventually(async () => (await projectedScroll(secondDom)).nested > 30,
+    "Touch swipe did not scroll the projected nested container", 60);
+  await eventually(async () => (await readSource("window.__vitreumScrollEndCount")) > 0,
+    "Touch swipe did not finish native scrollend in the nested source container", 60);
+  await source.evaluate(() => window.scrollTo(0, 0));
+  await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
+    "Source page scroll position did not reset before the page swipe", 40);
+  await eventually(async () => (await projectedScroll(secondDom)).page === 0,
+    "Projected page scroll position did not reset before the page swipe", 40);
+  const scrollEndBeforePageSwipe = await readSource("window.__vitreumScrollEndCount");
+  await swipeOn(secondViewer, secondDom.locator("#page-scroll-target"));
+  await eventually(async () => await readSource("scrollY") > 30,
+    "Touch swipe did not scroll the source document", 60);
+  await eventually(async () => (await projectedScroll(secondDom)).page > 30,
+    "Touch swipe did not scroll the projected document", 60);
+  await eventually(async () =>
+    (await readSource("window.__vitreumScrollEndCount")) > scrollEndBeforePageSwipe,
+  "Touch swipe did not finish native scrollend on the source document", 60);
+  t.diagnostic("Native touch swipes scrolled both the nested source container and the source page");
+  await source.evaluate(() => window.scrollTo(0, 0));
+  await eventually(async () => (await readSource("scrollY")) === 0 ? true : undefined,
+    "Source page scroll position did not reset before the first viewer returned", 40);
+  await eventually(async () => (await projectedScroll(secondDom)).page === 0,
+    "Projected page scroll position did not reset before the first viewer returned", 40);
+  const afterTouch = await sourceLayout();
+  assert.equal(afterTouch.coarse, false);
+  assert.equal(afterTouch.touchEvents, false);
+  assert.equal(afterTouch.touchPoints, 0);
+  assert.equal(afterTouch.userAgent, nativeIdentity.userAgent);
 
   await activateSharedViewer(viewer, dom,
     async () => activeControllers.has(targetInfo.targetId) && !secondControllers.has(targetInfo.targetId),
@@ -865,7 +942,7 @@ test("pristine FloeBrowser projects responsive DOM, native interaction, and keep
   assert.equal(viewerStates.length, statesBeforeStop);
   const restart = await fetch(`${origin}/internal/start`, { method: "POST",
     headers: { "X-Vitreum-Browser-Bridge-Secret": bridgeSecret },
-    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId, width: 390, height: 844 }) });
+    body: JSON.stringify({ debuggingPort, targetId: targetInfo.targetId, profileId }) });
   assert.equal(restart.status, 200);
   const restarted = await restart.json();
   const resumedViewer = await context.newPage();

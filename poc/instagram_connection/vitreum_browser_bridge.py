@@ -114,7 +114,6 @@ LOGIN_FORM_WAIT_SCRIPT = r"""
   }
 }))()
 """
-MAX_VIEWPORT_DIMENSION = 8192
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1811
 DEFAULT_PROJECTION_TIMEOUT_SECONDS = 12.0
@@ -207,16 +206,12 @@ class ProjectionGateway:
         target_id: str,
         *,
         profile_id: str,
-        viewport_width: int,
-        viewport_height: int,
         correlation_id: str = "",
     ) -> str:
         payload: dict[str, Any] = {
             "debuggingPort": int(debugging_port),
             "targetId": str(target_id),
             "profileId": str(profile_id),
-            "width": int(viewport_width),
-            "height": int(viewport_height),
         }
         if correlation_id:
             payload["correlationId"] = correlation_id
@@ -802,48 +797,95 @@ class VitreumBrowserViewerManager:
         except Exception:
             return False
 
-    def _auth_state_path(self, profile_id: str) -> Path:
-        return self.runtime.controller.profile_dir(profile_id) / ".vitreum-browser-auth.json"
+    def _controller_for(self, runtime: Any | None = None) -> Any | None:
+        target = runtime if runtime is not None else self.runtime
+        return getattr(target, "controller", None)
 
-    def _read_verified_platform_user_id(self, profile_id: str) -> str | None:
+    def _read_verified_platform_user_id(
+        self,
+        profile_id: str,
+        *,
+        runtime: Any | None = None,
+    ) -> str | None:
+        controller = self._controller_for(runtime)
+        reader = getattr(controller, "auth_platform_user_id", None)
+        if not callable(reader):
+            return None
         try:
-            payload = json.loads(self._auth_state_path(profile_id).read_text(encoding="utf-8"))
-        except (FileNotFoundError, OSError, json.JSONDecodeError):
+            platform_user_id = reader(profile_id)
+        except Exception:
             return None
-        if not isinstance(payload, dict) or payload.get("version") != 1:
+        if not isinstance(platform_user_id, str) or not platform_user_id.strip():
             return None
-        platform_user_id = str(payload.get("platformUserId") or "").strip()
-        return platform_user_id or None
+        return platform_user_id.strip()
 
-    def _persist_verified_auth(self, profile_id: str, platform_user_id: str) -> None:
-        path = self._auth_state_path(profile_id)
-        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        temporary = path.with_name(f"{path.name}.{secrets.token_hex(8)}.tmp")
-        payload = {
-            "version": 1,
-            "platformUserId": str(platform_user_id).strip(),
-            "verifiedAt": int(time.time()),
-        }
+    def _verified_auth_valid(
+        self,
+        profile_id: str,
+        expected_platform_user_id: str,
+        *,
+        runtime: Any | None = None,
+    ) -> bool:
+        controller = self._controller_for(runtime)
+        validator = getattr(controller, "verified_auth_valid", None)
+        if not callable(validator):
+            return False
         try:
-            temporary.write_text(
-                json.dumps(payload, separators=(",", ":")),
-                encoding="utf-8",
+            return bool(validator(profile_id, expected_platform_user_id))
+        except Exception:
+            return False
+
+    def _record_verified_auth(
+        self,
+        profile_id: str,
+        platform_user_id: str,
+        *,
+        runtime: Any | None = None,
+    ) -> None:
+        controller = self._controller_for(runtime)
+        recorder = getattr(controller, "record_verified_auth", None)
+        if not callable(recorder):
+            raise ViewerError(
+                "profile_state_unavailable",
+                "Verified Instagram session state could not be stored",
+                status=503,
             )
-            os.chmod(temporary, 0o600)
-            os.replace(temporary, path)
-        except OSError as exc:
-            temporary.unlink(missing_ok=True)
+        try:
+            recorder(profile_id, platform_user_id)
+        except Exception as exc:
             raise ViewerError(
                 "profile_state_unavailable",
                 "Verified Instagram session state could not be stored",
                 status=503,
             ) from exc
 
-    def _clear_verified_auth(self, profile_id: str) -> None:
+    def _clear_verified_auth(
+        self,
+        profile_id: str,
+        *,
+        runtime: Any | None = None,
+        strict: bool = False,
+        correlation_id: str = "",
+    ) -> None:
+        controller = self._controller_for(runtime)
+        clearer = getattr(controller, "clear_verified_auth", None)
+        if not callable(clearer):
+            return
         try:
-            self._auth_state_path(profile_id).unlink(missing_ok=True)
-        except OSError:
-            pass
+            clearer(profile_id)
+        except Exception as exc:
+            _log_event(
+                "browser.auth_marker.clear_failed",
+                correlation_id or _new_correlation_id(),
+                profileId=profile_id,
+                reason=_error_reason(exc),
+            )
+            if strict:
+                raise ViewerError(
+                    "profile_state_unavailable",
+                    "Instagram login state could not be cleared",
+                    status=503,
+                ) from exc
 
     def _status_payload(
         self,
@@ -893,7 +935,15 @@ class VitreumBrowserViewerManager:
                         active.correlation_id,
                         profileId=active.profile_id,
                     )
-                    self._finish(active, "closed")
+                    try:
+                        self._finish(active, "closed")
+                    except Exception as exc:
+                        _log_event(
+                            "browser.viewer.idle_timeout.failed",
+                            active.correlation_id,
+                            profileId=active.profile_id,
+                            reason=_error_reason(exc),
+                        )
 
             timer = threading.Timer(self.idle_timeout_seconds, expire)
             timer.daemon = True
@@ -914,58 +964,90 @@ class VitreumBrowserViewerManager:
             profileId=active.profile_id,
             state=state,
         )
-        try:
-            if self.projection_gateway is not None:
-                projection_started = time.monotonic()
-                try:
-                    self.projection_gateway.stop(active.projection_path)
-                    _log_event(
-                        "browser.projection.stopped",
-                        active.correlation_id,
-                        profileId=active.profile_id,
-                        durationMs=_elapsed_ms(projection_started),
-                    )
-                except Exception as exc:
-                    _log_event(
-                        "browser.projection.stop_failed",
-                        active.correlation_id,
-                        profileId=active.profile_id,
-                        reason=_error_reason(exc),
-                    )
-            runtime_started = time.monotonic()
+        if self.projection_gateway is not None:
+            projection_started = time.monotonic()
             try:
-                active.runtime.stop()
+                self.projection_gateway.stop(active.projection_path)
                 _log_event(
-                    "browser.runtime.stopped",
+                    "browser.projection.stopped",
                     active.correlation_id,
                     profileId=active.profile_id,
-                    durationMs=_elapsed_ms(runtime_started),
+                    durationMs=_elapsed_ms(projection_started),
                 )
             except Exception as exc:
                 _log_event(
-                    "browser.runtime.stop_failed",
+                    "browser.projection.stop_failed",
                     active.correlation_id,
                     profileId=active.profile_id,
                     reason=_error_reason(exc),
+                    durationMs=_elapsed_ms(projection_started),
                 )
-        finally:
-            payload = self._status_payload(
-                active.profile_id,
-                active.expected_username,
-                state,
-                viewer_active=False,
-            )
+        runtime_started = time.monotonic()
+        try:
+            active.runtime.stop()
+        except Exception as exc:
             _log_event(
-                "browser.session.closed",
+                "browser.runtime.stop_failed",
                 active.correlation_id,
                 profileId=active.profile_id,
-                state=state,
-                profileStored=payload["profileStored"],
-                durationMs=_elapsed_ms(finish_started),
-                totalDurationMs=_elapsed_ms(active.started_monotonic),
+                reason=_error_reason(exc),
+                durationMs=_elapsed_ms(runtime_started),
+                totalDurationMs=_elapsed_ms(finish_started),
             )
             with self._lock:
-                self._terminal[active.profile_id] = payload
+                self._terminal.pop(active.profile_id, None)
+            raise ViewerError(
+                "profile_state_unavailable",
+                "Browser profile state could not be stored. Please try again.",
+                status=503,
+            ) from exc
+        _log_event(
+            "browser.runtime.stopped",
+            active.correlation_id,
+            profileId=active.profile_id,
+            durationMs=_elapsed_ms(runtime_started),
+        )
+        if state == "authenticated":
+            _log_event(
+                "browser.checkpoint.completed",
+                active.correlation_id,
+                profileId=active.profile_id,
+                durationMs=_elapsed_ms(runtime_started),
+            )
+            try:
+                self._record_verified_auth(
+                    active.profile_id,
+                    active.expected_platform_user_id,
+                    runtime=active.runtime,
+                )
+            except ViewerError as exc:
+                _log_event(
+                    "browser.auth_marker.failed",
+                    active.correlation_id,
+                    profileId=active.profile_id,
+                    reason=exc.code,
+                    durationMs=_elapsed_ms(finish_started),
+                )
+                with self._lock:
+                    self._terminal.pop(active.profile_id, None)
+                raise
+        payload = self._status_payload(
+            active.profile_id,
+            active.expected_username,
+            state,
+            viewer_active=False,
+        )
+        _log_event(
+            "browser.session.closed",
+            active.correlation_id,
+            profileId=active.profile_id,
+            state=state,
+            profileStored=payload["profileStored"],
+            durationMs=_elapsed_ms(finish_started),
+            totalDurationMs=_elapsed_ms(active.started_monotonic),
+        )
+        with self._lock:
+            self._terminal[active.profile_id] = payload
         return payload
 
     def _inspect(self, active: ActiveViewer) -> dict[str, Any]:
@@ -999,7 +1081,11 @@ class VitreumBrowserViewerManager:
             )
 
         if active.verified_username and not has_session:
-            self._clear_verified_auth(active.profile_id)
+            self._clear_verified_auth(
+                active.profile_id,
+                runtime=active.runtime,
+                correlation_id=active.correlation_id,
+            )
             active.verified_username = None
         if active.verified_username and has_session:
             return self._finish(active, "authenticated")
@@ -1013,34 +1099,20 @@ class VitreumBrowserViewerManager:
             # by the authenticated current-user API matching the session cookie
             # and the exact Instagram username connected through Zernio.
             if _normalized_username(observed_username) != _normalized_username(active.expected_username):
-                self._clear_verified_auth(active.profile_id)
+                self._clear_verified_auth(
+                    active.profile_id,
+                    runtime=active.runtime,
+                    correlation_id=active.correlation_id,
+                )
                 active.verified_username = None
                 try:
                     active.cdp.clear_instagram_auth()
                 finally:
                     return self._finish(active, "wrong_account")
-            self._persist_verified_auth(active.profile_id, active.expected_platform_user_id)
-            checkpoint = getattr(active.runtime.controller, "checkpoint_active", None)
-            if callable(checkpoint):
-                checkpoint_started = time.monotonic()
-                try:
-                    checkpoint(active.profile_id)
-                except Exception as exc:
-                    raise ViewerError(
-                        "profile_state_unavailable",
-                        "Browser profile state could not be stored",
-                        status=503,
-                    ) from exc
-                _log_event(
-                    "browser.checkpoint.completed",
-                    active.correlation_id,
-                    profileId=active.profile_id,
-                    durationMs=_elapsed_ms(checkpoint_started),
-                )
             active.verified_username = observed_username
-            # The session is verified and checkpointed. Close the browser and
-            # projection immediately so inner Instagram pages are never left on
-            # screen and no runtime resources stay allocated for a finished login.
+            # The session is verified. _finish stops the projection first, then
+            # closes Chrome gracefully and checkpoints the stopped profile before
+            # writing the durable auth marker and closing the session.
             return self._finish(active, "authenticated")
 
         if active.cdp.visible_login_form() and not has_session:
@@ -1067,22 +1139,12 @@ class VitreumBrowserViewerManager:
         profile_id: str,
         expected_username: str,
         expected_platform_user_id: str,
-        *,
-        viewport_width: int,
-        viewport_height: int,
     ) -> dict[str, Any]:
         profile_id = str(profile_id).strip()
         expected_username = str(expected_username).strip()
         expected_platform_user_id = str(expected_platform_user_id).strip()
         if not profile_id or not expected_username or not expected_platform_user_id:
             raise ViewerError("start_invalid", "Profile, expected username and platform user ID are required", status=400)
-        try:
-            width = int(viewport_width)
-            height = int(viewport_height)
-        except (TypeError, ValueError):
-            raise ViewerError("viewport_invalid", "Customer viewport dimensions are invalid", status=400) from None
-        if not (1 <= width <= MAX_VIEWPORT_DIMENSION and 1 <= height <= MAX_VIEWPORT_DIMENSION):
-            raise ViewerError("viewport_invalid", "Customer viewport dimensions are invalid", status=400)
 
         started_monotonic = time.monotonic()
         correlation_id = _new_correlation_id()
@@ -1097,7 +1159,11 @@ class VitreumBrowserViewerManager:
                     profileId=profile_id,
                 )
                 if active.expected_platform_user_id != expected_platform_user_id:
-                    self._clear_verified_auth(profile_id)
+                    self._clear_verified_auth(
+                        profile_id,
+                        runtime=active.runtime,
+                        correlation_id=correlation_id,
+                    )
                     try:
                         active.cdp.clear_instagram_auth()
                     finally:
@@ -1110,29 +1176,25 @@ class VitreumBrowserViewerManager:
                 "browser.activation.start",
                 correlation_id,
                 profileId=profile_id,
-                viewportWidth=width,
-                viewportHeight=height,
             )
-            if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
-                if self._profile_stored(profile_id):
-                    payload = self._status_payload(
-                        profile_id,
-                        expected_username,
-                        "authenticated",
-                        viewer_active=False,
-                    )
-                    with self._lock:
-                        self._terminal[profile_id] = payload
-                    _log_event(
-                        "browser.activation.verified",
-                        correlation_id,
-                        profileId=profile_id,
-                        state="authenticated",
-                        viewerActive=False,
-                        durationMs=_elapsed_ms(started_monotonic),
-                    )
-                    return payload
-                self._clear_verified_auth(profile_id)
+            if self._verified_auth_valid(profile_id, expected_platform_user_id):
+                payload = self._status_payload(
+                    profile_id,
+                    expected_username,
+                    "authenticated",
+                    viewer_active=False,
+                )
+                with self._lock:
+                    self._terminal[profile_id] = payload
+                _log_event(
+                    "browser.activation.verified",
+                    correlation_id,
+                    profileId=profile_id,
+                    state="authenticated",
+                    viewerActive=False,
+                    durationMs=_elapsed_ms(started_monotonic),
+                )
+                return payload
 
             with self._lock:
                 self._terminal.pop(profile_id, None)
@@ -1186,8 +1248,6 @@ class VitreumBrowserViewerManager:
                     state.browser.debugging_port,
                     target_id,
                     profile_id=profile_id,
-                    viewport_width=width,
-                    viewport_height=height,
                     correlation_id=correlation_id,
                 )
                 _log_event(
@@ -1297,7 +1357,11 @@ class VitreumBrowserViewerManager:
             active = self._sessions.get(profile_id)
         if active is not None:
             if active.expected_platform_user_id != expected_platform_user_id:
-                self._clear_verified_auth(profile_id)
+                self._clear_verified_auth(
+                    profile_id,
+                    runtime=active.runtime,
+                    correlation_id=active.correlation_id,
+                )
                 try:
                     active.cdp.clear_instagram_auth()
                 finally:
@@ -1308,20 +1372,21 @@ class VitreumBrowserViewerManager:
 
         with self._lock:
             terminal = self._terminal.get(profile_id)
-        if terminal is not None and (
-            terminal.get("state") != "authenticated"
-            or self._read_verified_platform_user_id(profile_id) == expected_platform_user_id
-        ):
-            return terminal
-        if self._read_verified_platform_user_id(profile_id) == expected_platform_user_id:
-            if self._profile_stored(profile_id):
-                return self._status_payload(
-                    profile_id,
-                    "",
-                    "authenticated",
-                    viewer_active=False,
-                )
-            self._clear_verified_auth(profile_id)
+        if terminal is not None:
+            if terminal.get("state") != "authenticated":
+                return terminal
+            if self._verified_auth_valid(profile_id, expected_platform_user_id):
+                return terminal
+            with self._lock:
+                if self._terminal.get(profile_id) is terminal:
+                    self._terminal.pop(profile_id, None)
+        if self._verified_auth_valid(profile_id, expected_platform_user_id):
+            return self._status_payload(
+                profile_id,
+                "",
+                "authenticated",
+                viewer_active=False,
+            )
         return self._status_payload(
             profile_id,
             "",
@@ -1467,14 +1532,28 @@ class VitreumBrowserViewerManager:
                 with self._lock:
                     terminal = self._terminal.get(profile_id)
                 if terminal is not None:
-                    return terminal
+                    if terminal.get("state") != "authenticated":
+                        return terminal
+                    marker_platform_user_id = self._read_verified_platform_user_id(profile_id)
+                    if marker_platform_user_id and self._verified_auth_valid(
+                        profile_id,
+                        marker_platform_user_id,
+                    ):
+                        return terminal
+                    with self._lock:
+                        if self._terminal.get(profile_id) is terminal:
+                            self._terminal.pop(profile_id, None)
                 return self._status_payload(profile_id, "", "closed", viewer_active=False)
             correlation_id = active.correlation_id or correlation_id
             _log_event("browser.stop.start", correlation_id, profileId=profile_id)
             if active.verified_username:
                 if active.cdp.has_instagram_session_cookie():
                     return self._finish(active, "authenticated")
-                self._clear_verified_auth(profile_id)
+                self._clear_verified_auth(
+                    profile_id,
+                    runtime=active.runtime,
+                    correlation_id=correlation_id,
+                )
                 active.verified_username = None
             return self._finish(active, "closed")
 
@@ -1526,9 +1605,21 @@ class VitreumBrowserViewerManager:
                     profileId=profile_id,
                     durationMs=_elapsed_ms(clear_started),
                 )
-                self._clear_verified_auth(profile_id)
                 active.verified_username = None
-                return self._finish(active, "not_started")
+                self._clear_verified_auth(
+                    profile_id,
+                    runtime=active.runtime,
+                    strict=True,
+                    correlation_id=correlation_id,
+                )
+                payload = self._finish(active, "not_started")
+                _log_event(
+                    "browser.profile.preserved",
+                    correlation_id,
+                    profileId=profile_id,
+                    profileStored=self._profile_stored(profile_id),
+                )
+                return payload
 
             correlation_id = _new_correlation_id()
             if self._read_verified_platform_user_id(profile_id) != expected_platform_user_id:
@@ -1552,7 +1643,11 @@ class VitreumBrowserViewerManager:
                     profileId=profile_id,
                     reason="profile_missing",
                 )
-                self._clear_verified_auth(profile_id)
+                self._clear_verified_auth(
+                    profile_id,
+                    strict=True,
+                    correlation_id=correlation_id,
+                )
                 payload = self._status_payload(
                     profile_id,
                     "",
@@ -1601,18 +1696,25 @@ class VitreumBrowserViewerManager:
                 stage = "clear_auth"
                 stage_started = time.monotonic()
                 cdp.clear_instagram_auth(strict=True)
-                self._clear_verified_auth(profile_id)
                 _log_event(
                     "browser.auth.cleared",
                     correlation_id,
                     profileId=profile_id,
                     durationMs=_elapsed_ms(stage_started),
                 )
+                stage = "auth_marker"
+                self._clear_verified_auth(
+                    profile_id,
+                    runtime=runtime,
+                    strict=True,
+                    correlation_id=correlation_id,
+                )
                 stage = "runtime_stop"
                 stage_started = time.monotonic()
                 try:
                     runtime.stop()
                 except Exception as exc:
+                    runtime = None
                     raise ViewerError(
                         "profile_state_unavailable",
                         "Browser profile state could not be stored",
@@ -1695,15 +1797,30 @@ class VitreumBrowserViewerManager:
                         self._finish(active, "authenticated")
                     else:
                         self._finish(active, "closed")
-                except Exception:
-                    self._finish(active, "closed")
+                except Exception as exc:
+                    _log_event(
+                        "browser.shutdown.failed",
+                        active.correlation_id,
+                        profileId=active.profile_id,
+                        reason=_error_reason(exc),
+                    )
+                    with self._lock:
+                        self._terminal.pop(active.profile_id, None)
         live = False
         try:
             live = self.runtime.session.state() is not None
         except Exception:
             live = False
         if live:
-            self.runtime.stop()
+            try:
+                self.runtime.stop()
+            except Exception as exc:
+                _log_event(
+                    "browser.shutdown.runtime_stop_failed",
+                    _new_correlation_id(),
+                    reason=_error_reason(exc),
+                )
+                return
             _log_event("browser.shutdown.runtime_stopped", _new_correlation_id())
 
 
@@ -1711,8 +1828,6 @@ class StartRequest(BaseModel):
     profileId: str = Field(min_length=1, max_length=96)
     expectedUsername: str = Field(min_length=1, max_length=128)
     expectedPlatformUserId: str = Field(min_length=1, max_length=256)
-    width: int = Field(ge=1, le=MAX_VIEWPORT_DIMENSION)
-    height: int = Field(ge=1, le=MAX_VIEWPORT_DIMENSION)
 
 
 class DisconnectRequest(BaseModel):
@@ -1885,8 +2000,6 @@ def start_viewer(
             request.profileId,
             request.expectedUsername,
             request.expectedPlatformUserId,
-            viewport_width=request.width,
-            viewport_height=request.height,
         )
     )
 

@@ -207,7 +207,7 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.start).not.toHaveBeenCalled();
   });
 
-  it("starts from Activate, keeps the shell mounted, and loads inside the embedded preview until ready", async () => {
+  it("starts from Activate and shows the fullscreen loading preview without the product shell until ready", async () => {
     const pendingStart = deferred<BrowserStatus>();
     mocks.start.mockReset().mockReturnValueOnce(pendingStart.promise);
     renderPage();
@@ -222,9 +222,10 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.getStatus.mock.invocationCallOrder[1]).toBeLessThan(
       mocks.start.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY
     );
-    expect(screen.getByText("VITREUM")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: "Loading Instagram" })).toBeInTheDocument();
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByText("VITREUM")).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Loading").closest('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Activate Advanced Coaching" })).not.toBeInTheDocument();
 
@@ -233,23 +234,22 @@ describe("AdvancedCoachingPage", () => {
     });
     const frame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
     expect(frame).toHaveAttribute("src", testProjectionPath);
-    expect(frame).toHaveClass("h-full", "w-full", "border-0");
-    expect(screen.getByText("VITREUM")).toBeInTheDocument();
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(frame).toHaveClass("vitreum-projection-frame", "h-full", "w-full", "border-0", "bg-white", "invisible");
+    expect(screen.queryByText("VITREUM")).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     const container = frame.parentElement as HTMLElement;
-    expect(container).toHaveClass("relative", "w-full", "max-w-full", "overflow-hidden");
-    expect(container).not.toHaveClass("fixed");
+    expect(container).toHaveClass("fixed", "inset-0", "z-50", "overflow-hidden", "bg-white");
 
     sendProjectionMessage(frame, "ready");
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
-    expect(screen.queryByRole("progressbar", { name: "Loading Instagram" })).not.toBeInTheDocument();
-    expect(screen.getByText("Secured by Vitreum")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Activate Advanced Coaching" })).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading" })).not.toBeInTheDocument();
+    expect(frame).not.toHaveClass("invisible");
+    expect(screen.queryByText("Secured by Vitreum")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Activate Advanced Coaching" })).not.toBeInTheDocument();
   });
 
   it("accepts preview readiness only from the same-origin projection document", async () => {
     const frame = await activateToProjection();
-    const loadingIndicator = () => screen.queryByText("Loading…");
+    const loadingIndicator = () => screen.queryByRole("status", { name: "Loading" });
 
     expect(loadingIndicator()).toBeInTheDocument();
     sendProjectionMessage(frame, "ready", { origin: "https://untrusted.example" });
@@ -268,15 +268,16 @@ describe("AdvancedCoachingPage", () => {
   it("attaches to an active projection without stopping or relaunching it", async () => {
     const frame = await renderActiveProjection();
     expect(frame).toHaveAttribute("src", testProjectionPath);
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     expect(mocks.getStatus).toHaveBeenCalledTimes(1);
     expect(mocks.start).not.toHaveBeenCalled();
     expect(mocks.stop).not.toHaveBeenCalled();
 
     sendProjectionMessage(frame, "ready");
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Activate Advanced Coaching" })).toBeInTheDocument();
-    expect(screen.getByText("In progress")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading" })).not.toBeInTheDocument();
+    expect(frame).not.toHaveClass("invisible");
+    expect(screen.queryByRole("heading", { name: "Activate Advanced Coaching" })).not.toBeInTheDocument();
+    expect(screen.queryByText("In progress")).not.toBeInTheDocument();
   });
 
   it("attaches several open pages to one active projection without stopping each other", async () => {
@@ -316,7 +317,7 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.getStatus.mock.invocationCallOrder[2]).toBeLessThan(
       mocks.start.mock.invocationCallOrder[1] ?? Number.POSITIVE_INFINITY
     );
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
     expect(screen.queryByText("Off")).not.toBeInTheDocument();
     expect(screen.queryByText(/activation window is closed/i)).not.toBeInTheDocument();
@@ -326,9 +327,9 @@ describe("AdvancedCoachingPage", () => {
     });
     const resumedFrame = (await screen.findByTitle("Instagram sign-in")) as HTMLIFrameElement;
     expect(resumedFrame).toHaveAttribute("src", resumedProjectionPath);
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     sendProjectionMessage(resumedFrame, "ready");
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading" })).not.toBeInTheDocument();
   });
 
   it("does not notify or stop when the page is hidden, restored, or restored from cache", async () => {
@@ -365,12 +366,12 @@ describe("AdvancedCoachingPage", () => {
     await waitFor(() => {
       expect(mocks.start).toHaveBeenCalledTimes(1);
     });
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     await act(async () => {});
     expect(mocks.stop).not.toHaveBeenCalled();
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
 
     await act(async () => {
       pendingStart.resolve(activeStatus());
@@ -384,13 +385,12 @@ describe("AdvancedCoachingPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("keeps the shared projection alive when the route unmounts", async () => {
-    const frame = await activateToProjection();
+  it("keeps the shared projection alive when the page unmounts", async () => {
+    const { view, frame } = await activateViewToProjection();
     sendProjectionMessage(frame, "ready");
     const statusCalls = mocks.getStatus.mock.calls.length;
 
-    fireEvent.click(screen.getByRole("link", { name: "VITREUM" }));
-    await screen.findByText("Dashboard");
+    view.unmount();
     await act(async () => {});
 
     expect(mocks.stop).not.toHaveBeenCalled();
@@ -439,8 +439,9 @@ describe("AdvancedCoachingPage", () => {
     await waitFor(() => {
       expect(mocks.stop).toHaveBeenCalledTimes(1);
     });
-    expect(await screen.findByRole("progressbar", { name: "Finishing activation" })).toBeInTheDocument();
-    expect(frame).toHaveClass("vitreum-projection-frame", "is-closing");
+    expect(await screen.findByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(frame).toHaveClass("vitreum-projection-frame", "invisible");
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
 
     sendProjectionMessage(frame, "error");
     await act(async () => {});
@@ -503,8 +504,8 @@ describe("AdvancedCoachingPage", () => {
     await act(async () => {});
     await act(async () => {});
     expect(mocks.start).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("VITREUM")).toBeInTheDocument();
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(screen.queryByText("VITREUM")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => {
@@ -561,12 +562,12 @@ describe("AdvancedCoachingPage", () => {
       expect(mocks.getStatus).toHaveBeenCalledTimes(3);
     });
     expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(mocks.start).toHaveBeenCalledTimes(1);
 
     sendProjectionMessage(frame, "ready");
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading" })).not.toBeInTheDocument();
   });
 
   it("shows an inline retry inside the preview when status cannot confirm a projection error", async () => {
@@ -578,7 +579,7 @@ describe("AdvancedCoachingPage", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("We couldn’t check Advanced Coaching right now. Please try again.");
     expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
-    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading" })).not.toBeInTheDocument();
 
     mocks.getStatus.mockResolvedValueOnce(activeStatus("reauth_required"));
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -586,7 +587,7 @@ describe("AdvancedCoachingPage", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
     expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
-    expect(screen.getByText("Loading…").closest('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
   });
 
   it("returns to On when a probe confirms completed authentication", async () => {

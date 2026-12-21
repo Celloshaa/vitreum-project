@@ -1,5 +1,7 @@
-// Narrow presentation and touch fixes against the published 0.1.28 files. Run only on a fresh install.
+// Narrow, version-pinned fixes against the published @floegence/floebrowser 0.1.28 files.
+// Run only on a fresh install. Every patched source is verified fail-closed before editing.
 import { readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 
@@ -8,14 +10,42 @@ const require = createRequire(join(runtime, "package.json"));
 const { build } = require("esbuild");
 const upstream = join(runtime, "node_modules/@floegence/floebrowser");
 const manifest = JSON.parse(await readFile(join(upstream, "package.json"), "utf8"));
-if (manifest.version !== "0.1.28") throw new Error("Review the FloeBrowser integration patches before changing its version");
+if (manifest.version !== "0.1.28")
+  throw new Error("Review the FloeBrowser integration patches before changing its version");
+
+const PRISTINE = {
+  "host/recorder.js": {
+    sha256: "fb165e03341fc2bda9762d2b59fc9dd186560fb15452a7f8d2045d7d2a26a2d0",
+    lines: 484,
+  },
+  "viewer/replay.js": {
+    sha256: "ef254b7354bfe1f57f4fd614b8cca1ad77e4eda92958f3fb1b73e33c58c9ba36",
+    lines: 147,
+  },
+  "viewer/client.js": {
+    sha256: "20bb53a51199e414b8b71e003f4b5e9e4a7f57d91b4a09fba8a3c4f47fc6f027",
+    lines: 1746,
+  },
+};
 
 async function patch(relativePath, replacements) {
+  const expected = PRISTINE[relativePath];
+  if (!expected)
+    throw new Error(`Unlisted FloeBrowser patch target: ${relativePath}`);
   const path = join(upstream, "dist", relativePath);
-  let content = await readFile(path, "utf8");
-  for (const [before, after] of replacements) {
-    if (content.split(before).length !== 2) throw new Error(`Unexpected FloeBrowser source in ${relativePath}: ${before}`);
-    content = content.replace(before, () => after);
+  const original = await readFile(path, "utf8");
+  const digest = createHash("sha256").update(original).digest("hex");
+  const lineCount = original.split("\n").length - 1;
+  if (digest !== expected.sha256 || lineCount !== expected.lines)
+    throw new Error(`Pristine FloeBrowser 0.1.28 mismatch in ${relativePath}: ${digest} (${lineCount} lines)`);
+  let content = original;
+  for (const [before, after, options] of replacements) {
+    const occurrences = content.split(before).length - 1;
+    if (options?.all ? occurrences < 1 : occurrences !== 1)
+      throw new Error(`Unexpected FloeBrowser source in ${relativePath}: ${before.slice(0, 120)}`);
+    content = options?.all
+      ? content.split(before).join(after)
+      : content.replace(before, () => after);
   }
   await writeFile(path, content);
 }
@@ -78,137 +108,33 @@ await build({
   outfile: join(upstream, "dist/assets/recorder.js"),
 });
 
-// Size the source to the customer viewport before the first navigation while
-// leaving Chromium on its native desktop identity and viewport path.
-await patch("host/session.js", [
+// The viewer-only scroll/touch adapter is non-native behavior because upstream
+// 0.1.28 has no local optimistic scrolling or native coarse-pointer touch path.
+// It stays isolated in replay.js (remote scroll guard hook) and client.js.
+await patch("viewer/replay.js", [
   [
-    "new PlaywrightSourceBrowser();",
-    "new PlaywrightSourceBrowser({ initialViewport: options?.initialViewport });",
-  ],
-]);
-await patch("host/playwright-source.js", [
-  [
-    "            this.ownedSources.add(source);\n        }\n        catch (error) {",
-    `            this.ownedSources.add(source);
-            if (this.options.initialViewport)
-                await source.setViewportSize(this.options.initialViewport, 1);
-        }
-        catch (error) {`,
-  ],
-]);
-
-// Viewers on touch devices need a real touch gesture in the source. The
-// upstream protocol only forwarded compatibility mouse events, which turn
-// every tap into a click and cannot scroll the source natively. Chromium
-// dispatches these gestures without enabling touch capability emulation.
-await patch("shared/protocol.js", [
-  [
-    "kind: z.literal('pointer'),\n        phase:",
-    "kind: z.literal('pointer'),\n        touch: z.literal(true).optional(),\n        phase:",
-  ],
-]);
-// A recorder ViewportResize event can be delivered after a newer host viewport
-// action already updated engine state (for example during rapid resizes). Treat
-// the source page's current owned viewport as authoritative so a stale record
-// cannot resize the replay iframe back to an old dimension.
-await patch("host/engine.js", [
-  [
-    `        if (event.type === EventType.IncrementalSnapshot &&
-            event.data.source === IncrementalSource.ViewportResize) {
-            const { width, height } = event.data;
-            if (this.metadata?.type === EventType.Meta)`,
-    `        if (event.type === EventType.IncrementalSnapshot &&
-            event.data.source === IncrementalSource.ViewportResize) {
-            const { width, height } = event.data;
-            const viewport = this.page.viewportSize();
-            if (viewport && (viewport.width !== width || viewport.height !== height))
-                return;
-            if (this.metadata?.type === EventType.Meta)`,
+    "export const liveScroll = {",
+    "export const localScrollGuards = new WeakMap();\nexport const liveScroll = {",
   ],
   [
-    "            const captured = action.kind === 'pointer' && action.point.space === 'viewport';",
-    `            const touch = action.kind === 'pointer' && action.touch === true;
-            const captured = action.kind === 'pointer' && action.point.space === 'viewport';
-            if (touch && (action.button !== 'left' || (action.phase === 'down' ? this.heldButtons.size : !this.pointerOrigin?.touch)))
-                throw new CommandError('target_changed');`,
-  ],
-  [
-    "            const point = await this.resolvePoint(action.point, action.kind === 'wheel' ? action : undefined, captured);",
-    "            const point = touch && action.phase === 'up' ? {} : await this.resolvePoint(action.point, action.kind === 'wheel' ? action : undefined, captured);",
-  ],
-  [
-    "this.pointerOrigin = { node: action.point.node, epoch: command.epoch };",
-    "this.pointerOrigin = { node: action.point.node, epoch: command.epoch, touch };",
-  ],
-  [
-    "            await this.cdp.send('Input.dispatchMouseEvent', {\n                type: action.phase === 'down'",
-    `            if (touch) {
-                await this.cdp.send('Input.dispatchTouchEvent', {
-                    type: action.phase === 'down' ? 'touchStart' : action.phase === 'up' ? 'touchEnd' : 'touchMove',
-                    touchPoints: action.phase === 'up' ? [] : [point],
-                    modifiers: action.modifiers,
-                });
-            }
-            else await this.cdp.send('Input.dispatchMouseEvent', {
-                type: action.phase === 'down'`,
-  ],
-  [
-    `        if (this.heldButtons.size)
-            await release('Input.dispatchMouseEvent', {
-                type: 'mouseMoved',
-                x: -1,
-                y: -1,
-                button: 'none',
-            });
-        for (const button of this.heldButtons)
-            await release('Input.dispatchMouseEvent', {
-                type: 'mouseReleased',
-                button: button,
-                x: -1,
-                y: -1,
-            });`,
-    `        if (this.pointerOrigin?.touch) {
-            await release('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-        }
-        else {
-            if (this.heldButtons.size)
-                await release('Input.dispatchMouseEvent', {
-                    type: 'mouseMoved',
-                    x: -1,
-                    y: -1,
-                    button: 'none',
-                });
-            for (const button of this.heldButtons)
-                await release('Input.dispatchMouseEvent', {
-                    type: 'mouseReleased',
-                    button: button,
-                    x: -1,
-                    y: -1,
-                });
-        }`,
+    `        const target = node.nodeType === 9 ? node.defaultView : node;
+        // Source CSS can request smooth scrolling too. These are already-observed
+        // positions, so even that animation must only run at the source.
+        target?.scrollTo({ left: x, top: y, behavior: 'instant' });`,
+    `        const target = node.nodeType === 9 ? node.defaultView : node;
+        const guard = localScrollGuards.get(replayer);
+        const position = guard?.prepareRemoteScroll
+            ? guard.prepareRemoteScroll(target, x, y)
+            : { x, y };
+        if (!position)
+            return;
+        // Source CSS can request smooth scrolling too. These are already-observed
+        // positions, so even that animation must only run at the source.
+        target?.scrollTo({ left: position.x, top: position.y, behavior: 'instant' });`,
   ],
 ]);
 
-// Reusing the input proxy after a source type change must update the proxy's
-// own type before the next focus sync; otherwise a revealed source field stays
-// rendered as a password control over plaintext. Touch pointers use FloeBrowser's
-// existing DOM hit-testing and drag queue, and only editable targets engage the
-// hidden input sink so tapping a page or CAPTCHA tile never opens a keyboard.
-await patch("viewer/client.js", [
-  [
-    "    proxyFor(element) {\n        if (this.inputProxy?.node === element)\n            return this.inputProxy.control;\n        this.clearProxy();",
-    `    proxyFor(element) {
-        if (this.inputProxy?.node === element) {
-            const control = this.inputProxy.control;
-            if (control.tagName === 'INPUT' && control.type !== element.type)
-                control.type = element.type;
-            return control;
-        }
-        this.clearProxy();`,
-  ],
-  [
-    "    bindInput() {",
-    `    editableControl(target) {
+const scrollTouchAdapter = `    editableControl(target) {
         if (!target || typeof target.closest !== 'function')
             return false;
         let control = target.closest('select, input, textarea, [contenteditable], [data-floebrowser-editable]');
@@ -230,98 +156,671 @@ await patch("viewer/client.js", [
         const editable = control.getAttribute('contenteditable') ?? control.getAttribute('data-floebrowser-editable');
         return editable !== 'false';
     }
-    bindTouchInput() {
-        const action = (phase, point) => ({
+    isCoarsePointer() {
+        return typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+            window.matchMedia('(pointer: coarse)').matches;
+    }
+    canonicalScrollTarget(node) {
+        if (!node)
+            return { key: undefined, doc: undefined, element: undefined, root: false };
+        const doc = node.nodeType === 9
+            ? node
+            : node.document ?? node.ownerDocument;
+        if (!doc)
+            return { key: undefined, doc: undefined, element: undefined, root: false };
+        if (node === doc || node === doc.defaultView || node === doc.documentElement || node === doc.scrollingElement)
+            return { key: doc, doc, element: doc.scrollingElement || doc.documentElement, root: true };
+        return { key: node, doc, element: node, root: false };
+    }
+    isRootScrollNode(node) {
+        return this.canonicalScrollTarget(node).root;
+    }
+    readScrollPosition(entry) {
+        if (!entry?.element)
+            return { x: 0, y: 0 };
+        return { x: entry.element.scrollLeft ?? 0, y: entry.element.scrollTop ?? 0 };
+    }
+    applyScrollPosition(entry, x, y) {
+        if (!entry?.element)
+            return;
+        if (entry.root) {
+            const win = entry.doc?.defaultView;
+            if (win && typeof win.scrollTo === 'function')
+                win.scrollTo({ left: 0, top: y, behavior: 'instant' });
+            else
+                entry.element.scrollTo({ left: 0, top: y, behavior: 'instant' });
+            return;
+        }
+        entry.element.scrollTo({ left: x, top: y, behavior: 'instant' });
+    }
+    createScrollGuard() {
+        const view = this;
+        const states = new Map();
+        const getState = (entry) => {
+            let state = states.get(entry.key);
+            if (!state) {
+                state = {
+                    entry,
+                    touchActive: false,
+                    wheelPending: false,
+                    directTouch: false,
+                    remoteApplied: null,
+                    remoteDeferred: null,
+                    localApplied: null,
+                    touchLast: null,
+                    touchOrigin: null,
+                };
+                states.set(entry.key, state);
+            }
+            return state;
+        };
+        const stateForNode = (node) => {
+            const entry = view.canonicalScrollTarget(node);
+            return entry.key ? getState(entry) : undefined;
+        };
+        const settle = (state) => {
+            if (!state || state.touchActive || state.wheelPending || state.directTouch)
+                return;
+            const deferred = state.remoteDeferred;
+            state.remoteDeferred = null;
+            if (!deferred)
+                return;
+            const current = view.readScrollPosition(state.entry);
+            const targetX = state.entry.root ? 0 : deferred.x;
+            if (Math.abs(current.x - targetX) <= 1 && Math.abs(current.y - deferred.y) <= 1)
+                return;
+            state.remoteApplied = { x: targetX, y: deferred.y };
+            view.applyScrollPosition(state.entry, targetX, deferred.y);
+        };
+        return {
+            reset() {
+                states.clear();
+                view.touchGesture = undefined;
+                view.fineTouchGesture = undefined;
+                view.pendingPan = undefined;
+                view.lastTouchHit = undefined;
+            },
+            stateForNode,
+            settleNode(node) {
+                const state = stateForNode(node);
+                if (state)
+                    settle(state);
+            },
+            markWheelPending(node) {
+                const state = stateForNode(node);
+                if (state)
+                    state.wheelPending = true;
+                return state;
+            },
+            prepareRemoteScroll(target, x, y) {
+                const entry = view.canonicalScrollTarget(target);
+                if (!entry.key)
+                    return { x, y };
+                const state = getState(entry);
+                const position = { x: entry.root ? 0 : x, y };
+                const held = view.touchGesture && view.touchGesture.baseline?.has(entry.key);
+                if (state.touchActive || state.wheelPending || state.directTouch || held) {
+                    state.remoteDeferred = position;
+                    return null;
+                }
+                state.remoteDeferred = null;
+                state.remoteApplied = position;
+                return position;
+            },
+            settleWheels() {
+                for (const state of states.values()) {
+                    if (!state.wheelPending)
+                        continue;
+                    state.wheelPending = false;
+                    settle(state);
+                }
+            },
+            applyLocalScroll(node, dx, dy) {
+                const state = stateForNode(node);
+                if (!state)
+                    return;
+                const entry = state.entry;
+                const el = entry.element;
+                if (!el)
+                    return;
+                const current = view.readScrollPosition(entry);
+                const horizontal = entry.root ? 0 : dx;
+                const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
+                const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth);
+                const nextTop = Math.max(0, Math.min(maxTop, current.y + dy));
+                const nextLeft = entry.root ? 0 : Math.max(0, Math.min(maxLeft, current.x + horizontal));
+                state.localApplied = { x: nextLeft, y: nextTop };
+                view.applyScrollPosition(entry, nextLeft, nextTop);
+            },
+            releaseTouchGesture(gesture, directStates) {
+                if (directStates) {
+                    for (const state of directStates) {
+                        state.directTouch = false;
+                        settle(state);
+                    }
+                }
+                if (!gesture?.baseline)
+                    return;
+                for (const key of gesture.baseline.keys()) {
+                    const state = states.get(key);
+                    if (state)
+                        settle(state);
+                }
+            },
+        };
+    }
+    bindScrollAdapter() {
+        this.listen(this.inputSurface, 'pointerdown', (event) => this.handleFineTouchDown(event), { passive: false });
+        this.listen(this.inputSurface, 'pointermove', (event) => this.handleFineTouchMove(event), { passive: false });
+        this.listen(this.inputSurface, 'pointerup', (event) => this.handleFineTouchUp(event), { passive: false });
+        this.listen(this.inputSurface, 'pointercancel', (event) => this.handleFineTouchCancel(event), { passive: false });
+    }
+    bindReplayTouchDocument(doc) {
+        if (!doc || this.touchDocuments.has(doc))
+            return;
+        this.touchDocuments.add(doc);
+        doc.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, { capture: true, passive: false });
+        doc.addEventListener('pointerdown', (event) => this.handleReplayTouchDown(event), { capture: true, passive: true });
+        doc.addEventListener('pointerup', (event) => this.handleReplayTouchUp(event), { capture: true, passive: true });
+        doc.addEventListener('pointercancel', (event) => this.handleReplayTouchCancel(event), { capture: true, passive: true });
+        doc.addEventListener('focusin', (event) => this.handleReplayFocusIn(event), { capture: true });
+        doc.addEventListener('scroll', (event) => this.handleReplayScroll(event), { capture: true, passive: true });
+        doc.addEventListener('scrollend', (event) => this.handleReplayScrollEnd(event), { capture: true, passive: true });
+        const bindFrames = () => {
+            for (const frame of doc.querySelectorAll('iframe,frame')) {
+                try {
+                    this.bindReplayTouchDocument(frame.contentDocument);
+                }
+                catch {
+                    /* Cross-origin frames are not part of the controllable projection document. */
+                }
+                if (!this.touchFrames.has(frame)) {
+                    this.touchFrames.add(frame);
+                    frame.addEventListener('load', () => {
+                        try {
+                            this.bindReplayTouchDocument(frame.contentDocument);
+                        }
+                        catch {
+                            /* Cross-origin frames are not part of the controllable projection document. */
+                        }
+                    });
+                }
+            }
+        };
+        bindFrames();
+        const root = doc.documentElement;
+        if (root && typeof MutationObserver === 'function') {
+            const observer = new MutationObserver(bindFrames);
+            observer.observe(root, { childList: true, subtree: true });
+        }
+    }
+    replayPointerHostPoint(event) {
+        if (!this.replayer?.iframe)
+            return undefined;
+        let x = event.clientX;
+        let y = event.clientY;
+        let doc = event.target?.ownerDocument ?? event.view?.document;
+        if (!doc)
+            return undefined;
+        while (doc) {
+            const win = doc.defaultView;
+            const frame = win?.frameElement;
+            if (!frame)
+                break;
+            const rect = frame.getBoundingClientRect();
+            const width = frame.offsetWidth || 1;
+            const height = frame.offsetHeight || 1;
+            x = rect.left + (frame.clientLeft + x) * rect.width / width;
+            y = rect.top + (frame.clientTop + y) * rect.height / height;
+            if (frame === this.replayer.iframe)
+                return { x, y };
+            doc = frame.ownerDocument;
+        }
+        return { x, y };
+    }
+    hitFromReplayEvent(event) {
+        if (!this.replayer || !this.ready)
+            return undefined;
+        const host = this.replayPointerHostPoint(event);
+        return host ? replayHit(this.replayer.iframe, host.x, host.y) : undefined;
+    }
+    captureScrollBaseline(target) {
+        const baseline = new Map();
+        const add = (node) => {
+            const entry = this.canonicalScrollTarget(node);
+            if (entry.key && !baseline.has(entry.key))
+                baseline.set(entry.key, this.readScrollPosition(entry));
+        };
+        let current = target;
+        let doc = target?.ownerDocument;
+        while (current && doc) {
+            add(doc);
+            for (let el = current; el && el !== doc.documentElement; el = el.parentElement ?? el.getRootNode().host ?? null) {
+                const style = doc.defaultView?.getComputedStyle?.(el);
+                if (!style)
+                    continue;
+                if (/^(auto|scroll|overlay)$/.test(style.overflowY) || /^(auto|scroll|overlay)$/.test(style.overflowX))
+                    add(el);
+            }
+            const frame = doc.defaultView?.frameElement;
+            if (!frame || frame === this.replayer?.iframe)
+                break;
+            current = frame;
+            doc = frame.ownerDocument;
+        }
+        return baseline;
+    }
+    beginTouchGesture(event, hit) {
+        this.pendingPan = undefined;
+        const gesture = {
+            pointerId: event.pointerId,
+            hit,
+            baseline: this.captureScrollBaseline(hit.target),
+            cancelled: false,
+            scrolling: false,
+            directStates: new Set(),
+        };
+        this.touchGesture = gesture;
+        this.lastTouchHit = hit;
+        return gesture;
+    }
+    finishTouchGesture(gesture) {
+        if (this.touchGesture === gesture)
+            this.touchGesture = undefined;
+        this.scrollGuard.releaseTouchGesture(gesture, gesture.directStates);
+    }
+    queueReplayWheel(mapped, dx, dy, modifierMask, directState) {
+        if (!this.controlled || !this.connected || !this.ready || !mapped?.node || !this.replayer)
+            return false;
+        const node = this.replayer.getMirror().getId(mapped.node);
+        if (node < 1)
+            return false;
+        const root = this.isRootScrollNode(mapped.node);
+        const wheelDx = root ? 0 : Math.max(-4000, Math.min(4000, dx));
+        const wheelDy = Math.max(-4000, Math.min(4000, dy));
+        if (wheelDx === 0 && wheelDy === 0)
+            return false;
+        const state = this.scrollGuard.markWheelPending(mapped.node);
+        if (directState && state)
+            state.directTouch = true;
+        this.queueWheel({
+            kind: 'wheel',
+            point: { space: 'viewport', node, x: mapped.x, y: mapped.y },
+            dx: wheelDx,
+            dy: wheelDy,
+            modifiers: modifierMask,
+        });
+        return true;
+    }
+    focusTouchTarget(hit) {
+        this.sourceFocus = undefined;
+        this.clearProxy();
+        this.inputEngaged = this.editableControl(hit.target);
+        if (this.inputEngaged)
+            this.sink.focus({ preventScroll: true });
+        else
+            this.sink.blur();
+    }
+    touchTap(hit) {
+        if (!hit || !this.controlled || !this.ready)
+            return;
+        const select = hit.target.closest?.('select');
+        if (select) {
+            const proxy = this.proxyFor(select);
+            this.inputEngaged = true;
+            this.sourceFocus = undefined;
+            proxy.focus({ preventScroll: true });
+            if (typeof proxy.showPicker === 'function')
+                proxy.showPicker();
+            return;
+        }
+        const point = this.point(hit);
+        if (!point)
+            return;
+        this.focusTouchTarget(hit);
+        const base = {
             kind: 'pointer',
-            touch: true,
-            phase,
             point,
             button: 'left',
-            buttons: phase === 'up' ? 0 : 1,
-            modifiers: 0,
             clicks: 1,
-        });
-        this.listen(this.inputSurface, 'pointerdown', (event) => {
-            if (event.pointerType !== 'touch' || !event.isPrimary || !this.controlled || !this.ready)
-                return;
-            const hit = this.hit(event);
-            if (!hit)
-                return;
-            const select = hit.target.closest('select');
-            if (select) {
-                const proxy = this.proxyFor(select);
-                event.preventDefault();
-                this.inputEngaged = true;
-                this.sourceFocus = undefined;
-                if (event.target !== proxy) {
-                    proxy.focus({ preventScroll: true });
-                    if (typeof proxy.showPicker === 'function')
-                        proxy.showPicker();
-                }
-                return;
-            }
-            const point = this.point(hit);
-            if (!point)
-                return;
-            event.preventDefault();
-            this.inputSurface.setPointerCapture(event.pointerId);
-            this.media.interact(event);
-            this.heldInput = true;
+        };
+        void this.dispatch({ ...base, phase: 'down', buttons: 1, modifiers: 0 });
+        void this.dispatch({ ...base, phase: 'up', buttons: 0, modifiers: 0 });
+    }
+    handleReplayTouchDown(raw) {
+        if (raw.pointerType !== 'touch' || !raw.isPrimary)
+            return;
+        if (!this.controlled) {
+            this.container.dispatchEvent(new Event('vitreum-control-intent', { bubbles: true }));
+            return;
+        }
+        if (!this.ready)
+            return;
+        const hit = this.hitFromReplayEvent(raw);
+        if (!hit)
+            return;
+        this.beginTouchGesture(raw, hit);
+    }
+    handleReplayTouchUp(raw) {
+        const gesture = this.touchGesture;
+        if (!gesture || gesture.pointerId !== raw.pointerId || raw.pointerType !== 'touch')
+            return;
+        this.touchGesture = undefined;
+        if (gesture.cancelled || gesture.scrolling) {
+            this.finishTouchGesture(gesture);
+            return;
+        }
+        const hit = this.hitFromReplayEvent(raw) ?? gesture.hit;
+        this.finishTouchGesture(gesture);
+        this.touchTap(hit);
+    }
+    handleReplayTouchCancel(raw) {
+        const gesture = this.touchGesture;
+        if (!gesture || gesture.pointerId !== raw.pointerId)
+            return;
+        gesture.cancelled = true;
+        this.touchGesture = undefined;
+        this.pendingPan = gesture;
+    }
+    handleReplayFocusIn(raw) {
+        const target = raw.target;
+        if (!target || target.nodeType !== 1)
+            return;
+        if (this.editableControl(target)) {
+            if (typeof target.blur === 'function')
+                target.blur();
+            this.inputEngaged = true;
             this.sourceFocus = undefined;
             this.clearProxy();
-            this.inputEngaged = this.editableControl(hit.target);
-            if (this.inputEngaged)
-                this.sink.focus({ preventScroll: true });
-            else
-                this.sink.blur();
-            const drag = { target: hit.target, node: point.node, touchID: event.pointerId, active: true, inFlight: 0 };
-            this.drag = drag;
-            void this.sendDragAction(action('down', point), drag);
-        });
-        this.listen(this.inputSurface, 'pointermove', (event) => {
-            const drag = this.drag;
-            if (drag?.touchID !== event.pointerId || !drag.active)
-                return;
-            const point = this.dragPoint(event, drag);
-            if (!point)
-                return;
-            drag.queued = action('move', point);
-            if (!drag.inFlight)
-                this.flushDragMove();
-        });
-        this.listen(this.inputSurface, 'pointerup', (event) => {
-            const drag = this.drag;
-            if (drag?.touchID !== event.pointerId || !drag.active)
-                return;
-            event.preventDefault();
-            this.flushDragMove();
-            drag.active = false;
-            void this.sendDragAction(action('up', { node: drag.node, space: 'viewport', x: 0, y: 0 }), drag).then(() => {
-                if (this.drag === drag)
-                    this.drag = undefined;
-            });
-        });
-        this.listen(this.inputSurface, 'pointercancel', (event) => {
-            if (this.drag?.touchID !== event.pointerId)
-                return;
-            this.cancelInput();
-        });
+            this.sink.focus({ preventScroll: true });
+            return;
+        }
+        if (typeof target.blur === 'function')
+            target.blur();
+        this.inputEngaged = false;
+        this.clearProxy();
+        this.sink.blur();
     }
-    bindInput() {`,
+    handleReplayScroll(raw) {
+        const target = raw.target;
+        const entry = this.canonicalScrollTarget(target);
+        if (!entry.key)
+            return;
+        const state = this.scrollGuard.stateForNode(target);
+        if (!state)
+            return;
+        const pos = this.readScrollPosition(entry);
+        if (entry.root && (pos.x !== 0 || entry.element.scrollLeft !== 0)) {
+            entry.element.scrollLeft = 0;
+            pos.x = 0;
+        }
+        if (state.remoteApplied) {
+            if (Math.abs(pos.x - state.remoteApplied.x) <= 1 && Math.abs(pos.y - state.remoteApplied.y) <= 1) {
+                state.remoteApplied = null;
+                return;
+            }
+            state.remoteApplied = null;
+        }
+        if (state.directTouch) {
+            if (state.localApplied &&
+                Math.abs(pos.x - state.localApplied.x) <= 1 &&
+                Math.abs(pos.y - state.localApplied.y) <= 1)
+                state.localApplied = null;
+            return;
+        }
+        if (state.localApplied) {
+            if (Math.abs(pos.x - state.localApplied.x) <= 1 && Math.abs(pos.y - state.localApplied.y) <= 1)
+                state.localApplied = null;
+            else
+                state.localApplied = null;
+        }
+        const gesture = this.touchGesture;
+        const pending = this.pendingPan;
+        const baselineGesture = gesture && gesture.baseline.has(entry.key)
+            ? gesture
+            : pending && pending.baseline.has(entry.key)
+                ? pending
+                : undefined;
+        if (!state.touchActive) {
+            if (!baselineGesture?.hit)
+                return;
+            state.touchActive = true;
+            if (this.touchGesture === baselineGesture)
+                baselineGesture.scrolling = true;
+            if (this.pendingPan === baselineGesture)
+                this.pendingPan = undefined;
+            const base = baselineGesture.baseline.get(entry.key);
+            state.touchLast = base ? { x: base.x, y: base.y } : { x: pos.x, y: pos.y };
+            state.touchOrigin = baselineGesture.hit;
+            this.lastTouchHit = baselineGesture.hit;
+        }
+        else if (gesture && gesture.baseline.has(entry.key)) {
+            gesture.scrolling = true;
+        }
+        const last = state.touchLast;
+        if (!last) {
+            state.touchLast = { x: pos.x, y: pos.y };
+            return;
+        }
+        let dx = pos.x - last.x;
+        const dy = pos.y - last.y;
+        state.touchLast = { x: pos.x, y: pos.y };
+        if (entry.root)
+            dx = 0;
+        if (dx === 0 && dy === 0)
+            return;
+        const origin = state.touchOrigin ?? this.lastTouchHit;
+        if (!origin)
+            return;
+        const mapped = mapWheelPoint(origin.target, {
+            unsupported: UNSUPPORTED_REPLAY_SELECTOR,
+            space: 'client',
+            x: origin.x,
+            y: origin.y,
+            dx,
+            dy,
+        });
+        if (!mapped?.node)
+            return;
+        this.queueReplayWheel(mapped, dx, dy, 0);
+    }
+    handleReplayScrollEnd(raw) {
+        const entry = this.canonicalScrollTarget(raw.target);
+        if (!entry.key)
+            return;
+        const state = this.scrollGuard.stateForNode(raw.target);
+        if (!state)
+            return;
+        if (state.touchActive) {
+            state.touchActive = false;
+            state.touchLast = null;
+            state.touchOrigin = null;
+        }
+        this.pendingPan = undefined;
+        this.scrollGuard.settleNode(raw.target);
+    }
+    replayScale() {
+        const iframe = this.replayer?.iframe;
+        if (!iframe)
+            return 1;
+        const rect = iframe.getBoundingClientRect();
+        const width = iframe.offsetWidth || 0;
+        return width && rect.width ? rect.width / width : 1;
+    }
+    handleFineTouchDown(raw) {
+        if (raw.pointerType !== 'touch' || !raw.isPrimary || this.isCoarsePointer())
+            return;
+        if (!this.controlled || !this.ready)
+            return;
+        const hit = this.hit(raw);
+        if (!hit)
+            return;
+        raw.preventDefault();
+        this.fineTouchGesture = this.beginTouchGesture(raw, hit);
+        this.fineTouchGesture.pointerX = raw.clientX;
+        this.fineTouchGesture.pointerY = raw.clientY;
+    }
+    handleFineTouchMove(raw) {
+        const gesture = this.fineTouchGesture;
+        if (!gesture || raw.pointerId !== gesture.pointerId || raw.pointerType !== 'touch')
+            return;
+        if (!this.controlled || !this.ready) {
+            raw.preventDefault();
+            return;
+        }
+        raw.preventDefault();
+        const scale = this.replayScale() || 1;
+        const dxScreen = raw.clientX - gesture.pointerX;
+        const dyScreen = raw.clientY - gesture.pointerY;
+        gesture.pointerX = raw.clientX;
+        gesture.pointerY = raw.clientY;
+        const dx = -dxScreen / scale;
+        const dy = -dyScreen / scale;
+        if (dx === 0 && dy === 0)
+            return;
+        const origin = gesture.hit;
+        const mapped = mapWheelPoint(origin.target, {
+            unsupported: UNSUPPORTED_REPLAY_SELECTOR,
+            space: 'client',
+            x: origin.x,
+            y: origin.y,
+            dx,
+            dy,
+        });
+        if (!mapped?.node)
+            return;
+        const root = this.isRootScrollNode(mapped.node);
+        const wheelDx = root ? 0 : Math.max(-4000, Math.min(4000, dx));
+        const wheelDy = Math.max(-4000, Math.min(4000, dy));
+        if (wheelDx === 0 && wheelDy === 0)
+            return;
+        const state = this.scrollGuard.stateForNode(mapped.node);
+        if (!state)
+            return;
+        state.directTouch = true;
+        gesture.directStates.add(state);
+        state.localApplied = null;
+        this.scrollGuard.applyLocalScroll(mapped.node, wheelDx, wheelDy);
+        if (this.queueReplayWheel(mapped, wheelDx, wheelDy, 0, true))
+            gesture.scrolling = true;
+    }
+    handleFineTouchUp(raw) {
+        const gesture = this.fineTouchGesture;
+        if (!gesture || raw.pointerId !== gesture.pointerId || raw.pointerType !== 'touch')
+            return;
+        this.fineTouchGesture = undefined;
+        raw.preventDefault();
+        const hit = this.hit(raw) ?? gesture.hit;
+        this.finishTouchGesture(gesture);
+        if (!gesture.cancelled && !gesture.scrolling && hit)
+            this.touchTap(hit);
+    }
+    handleFineTouchCancel(raw) {
+        const gesture = this.fineTouchGesture;
+        if (!gesture || raw.pointerId !== gesture.pointerId)
+            return;
+        this.fineTouchGesture = undefined;
+        gesture.cancelled = true;
+        this.finishTouchGesture(gesture);
+    }
+    bindInput() {`;
+
+await patch("viewer/client.js", [
+  [
+    "import { liveEvents, liveFrameDocuments, liveScroll, liveSelection, svgStyles, mathElements, } from './replay.js';",
+    "import { liveEvents, liveFrameDocuments, liveScroll, liveSelection, svgStyles, mathElements, localScrollGuards, } from './replay.js';",
+  ],
+  [
+    "    queuedWheel;\n    wheelsInFlight = 0;",
+    `    queuedWheels = [];
+    wheelsInFlight = 0;
+    scrollGuard;
+    touchDocuments;
+    touchFrames;
+    touchGesture;
+    fineTouchGesture;
+    pendingPan;
+    lastTouchHit;`,
+  ],
+  [
+    "        this.bindInput();",
+    `        this.touchDocuments = new WeakSet();
+        this.touchFrames = new WeakSet();
+        this.scrollGuard = this.createScrollGuard();
+        this.bindInput();`,
+  ],
+  [
+    "    proxyFor(element) {\n        if (this.inputProxy?.node === element)\n            return this.inputProxy.control;\n        this.clearProxy();",
+    `    proxyFor(element) {
+        if (this.inputProxy?.node === element) {
+            const control = this.inputProxy.control;
+            if (control.tagName === 'INPUT' && control.type !== element.type)
+                control.type = element.type;
+            return control;
+        }
+        this.clearProxy();`,
+  ],
+  [
+    "                this.controlled = message.active;\n                if (!message.active) {",
+    `                this.controlled = message.active;
+                this.scrollGuard?.reset();
+                if (!message.active) {`,
+  ],
+  [
+    `                    'a,button,select,input[type=checkbox],input[type=radio]{cursor:pointer}',
+                ],
+            });
+            this.replayer.on(ReplayerEvents.FullsnapshotRebuilded, () => {
+                presentation.start();
+            });`,
+    `                    'a,button,select,input[type=checkbox],input[type=radio]{cursor:pointer}',
+                    'html,body{overflow-x:clip!important;overscroll-behavior-x:none!important;touch-action:pan-y!important}',
+                ],
+            });
+            localScrollGuards.set(this.replayer, this.scrollGuard);
+            this.replayer.on(ReplayerEvents.FullsnapshotRebuilded, () => {
+                presentation.start();
+                this.bindReplayTouchDocument(this.replayer?.iframe?.contentDocument);
+            });`,
+  ],
+  [
+    `    installInput() {
+        this.replayer.enableInteract();
+        this.replayer.iframe.setAttribute('scrolling', 'no');
+        this.replayer.iframe.setAttribute('tabindex', '-1');
+        // WebKit suppresses listeners even when installed by the host into an inert
+        // document. All engines use this trusted surface; the iframe stays scriptless.
+        this.replayer.iframe.style.pointerEvents = 'none';
+    }`,
+    `    installInput() {
+        this.replayer.enableInteract();
+        this.replayer.iframe.setAttribute('scrolling', 'no');
+        this.replayer.iframe.setAttribute('tabindex', '-1');
+        this.replayer.iframe.style.pointerEvents = 'none';
+        this.scrollGuard?.reset();
+        this.bindReplayTouchDocument(this.replayer.iframe.contentDocument);
+        if (this.isCoarsePointer()) {
+            this.replayer.iframe.setAttribute('scrolling', 'yes');
+            this.replayer.iframe.style.pointerEvents = 'auto';
+            this.replayer.iframe.style.touchAction = 'pan-y';
+            this.inputSurface.style.pointerEvents = 'none';
+        }
+        else {
+            this.replayer.iframe.style.touchAction = '';
+            this.inputSurface.style.pointerEvents = '';
+        }
+    }`,
+  ],
+  [
+    "    bindInput() {",
+    scrollTouchAdapter,
   ],
   [
     "    bindInput() {\n        for (const target of [this.inputSurface, this.sink]) {",
-    "    bindInput() {\n        this.bindTouchInput();\n        for (const target of [this.inputSurface, this.sink]) {",
-  ],
-  [
-    "        this.listen(this.inputSurface, 'mousedown', (raw) => {\n            this.media.interact(raw);\n            const event = raw;",
-    `        this.listen(this.inputSurface, 'mousedown', (raw) => {
-            this.media.interact(raw);
-            const event = raw;
-            if (this.drag?.touchID !== undefined || event.sourceCapabilities?.firesTouchEvents) {
-                event.preventDefault();
-                return;
-            }`,
+    "    bindInput() {\n        this.bindScrollAdapter();\n        for (const target of [this.inputSurface, this.sink]) {",
   ],
   [
     "            this.sourceFocus = undefined;\n            this.clearProxy();\n            this.sink.focus({ preventScroll: true });\n            this.heldInput = true;",
@@ -335,27 +834,82 @@ await patch("viewer/client.js", [
             this.heldInput = true;`,
   ],
   [
-    "            if (!drag?.active)\n                return;\n            const event = raw;",
-    "            if (!drag?.active || drag.touchID !== undefined || raw.sourceCapabilities?.firesTouchEvents)\n                return;\n            const event = raw;",
+    "    queueWheel(action) {\n        if (!this.controlled || !this.connected || !this.ready)\n            return;\n        this.flushDragMove();\n        const prior = this.queuedWheel;\n        if (prior &&\n            prior.point.node === action.point.node &&\n            prior.point.x === action.point.x &&\n            prior.point.y === action.point.y &&\n            prior.modifiers === action.modifiers &&\n            Math.sign(prior.dx) === Math.sign(action.dx) &&\n            Math.sign(prior.dy) === Math.sign(action.dy) &&\n            Math.abs(prior.dx + action.dx) <= 4000 &&\n            Math.abs(prior.dy + action.dy) <= 4000) {\n            prior.dx += action.dx;\n            prior.dy += action.dy;\n        }\n        else {\n            this.flushWheel();\n            this.queuedWheel = action;\n        }\n        if (!this.wheelsInFlight)\n            this.flushWheel();\n    }\n    flushWheel() {\n        const action = this.queuedWheel;\n        if (!action)\n            return;\n        this.queuedWheel = undefined;\n        const epoch = this.epoch;\n        const tab = this.tab;\n        this.wheelsInFlight++;\n        void this.sendAction(action).then((ok) => {\n            this.wheelsInFlight--;\n            // Merge only unsent input. An uncertain/rejected gesture is never retried.\n            if (!ok && epoch === this.epoch && tab === this.tab)\n                this.queuedWheel = undefined;\n            if (!this.wheelsInFlight)\n                this.flushWheel();\n        });\n    }",
+    `    queueWheel(action) {
+        if (!this.controlled || !this.connected || !this.ready)
+            return;
+        this.flushDragMove();
+        const queued = this.queuedWheels;
+        const prior = queued[queued.length - 1];
+        if (prior &&
+            prior.point.node === action.point.node &&
+            prior.point.x === action.point.x &&
+            prior.point.y === action.point.y &&
+            prior.modifiers === action.modifiers &&
+            Math.sign(prior.dx) === Math.sign(action.dx) &&
+            Math.sign(prior.dy) === Math.sign(action.dy) &&
+            Math.abs(prior.dx + action.dx) <= 4000 &&
+            Math.abs(prior.dy + action.dy) <= 4000) {
+            prior.dx += action.dx;
+            prior.dy += action.dy;
+        }
+        else {
+            queued.push(action);
+        }
+        if (!this.wheelsInFlight)
+            this.flushWheel();
+    }
+    flushWheel() {
+        if (this.wheelsInFlight)
+            return;
+        const action = this.queuedWheels.shift();
+        if (!action) {
+            this.scrollGuard?.settleWheels();
+            return;
+        }
+        const epoch = this.epoch;
+        const tab = this.tab;
+        this.wheelsInFlight++;
+        void this.sendAction(action).then((ok) => {
+            this.wheelsInFlight--;
+            // Merge only unsent input. An uncertain/rejected gesture is never retried.
+            if (!ok && epoch === this.epoch && tab === this.tab)
+                this.queuedWheels.length = 0;
+            if (!this.wheelsInFlight)
+                this.flushWheel();
+        });
+    }`,
   ],
   [
-    "            const drag = this.drag;\n            if (drag?.active) {\n                if (!event.buttons) {",
-    `            const drag = this.drag;
-            if (event.sourceCapabilities?.firesTouchEvents)
+    `            const node = this.replayer.getMirror().getId(mapped.node);
+            if (node < 1)
                 return;
-            if (drag?.active) {
-                if (drag.touchID !== undefined)
-                    return;
-                if (!event.buttons) {`,
-  ],
-  [
-    "                this.controlled = message.active;\n                if (!message.active) {",
-    `                this.controlled = message.active;
-                // The source viewport belongs to the active controller. Invalidate
-                // the last requested viewport across handoffs so a returning
-                // controller resizes the source instead of skipping its size.
-                this.requestedViewport = '';
-                if (!message.active) {`,
+            const unit = event.deltaMode === 1
+                ? 16
+                : event.deltaMode === 2
+                    ? this.viewport.height
+                    : 1;
+            this.queueWheel({
+                kind: 'wheel',
+                point: { space: 'viewport', node, x: mapped.x, y: mapped.y },
+                dx: Math.max(-4000, Math.min(4000, event.deltaX * unit)),
+                dy: Math.max(-4000, Math.min(4000, event.deltaY * unit)),
+                modifiers: modifiers(event),
+            });`,
+    `            const node = this.replayer.getMirror().getId(mapped.node);
+            if (node < 1)
+                return;
+            const unit = event.deltaMode === 1
+                ? 16
+                : event.deltaMode === 2
+                    ? this.viewport.height
+                    : 1;
+            let dx = Math.max(-4000, Math.min(4000, event.deltaX * unit));
+            const dy = Math.max(-4000, Math.min(4000, event.deltaY * unit));
+            if (this.isRootScrollNode(mapped.node))
+                dx = 0;
+            this.scrollGuard.applyLocalScroll(mapped.node, dx, dy);
+            this.queueReplayWheel(mapped, dx, dy, modifiers(event));`,
   ],
   [
     "        if (!this.inputEngaged ||\n            this.composing ||\n            !this.sourceFocus ||\n            !this.replayer ||\n            !this.ready)\n            return;",
@@ -394,4 +948,23 @@ await patch("viewer/client.js", [
             return;
         }`,
   ],
+  [
+    "    prepareFrame() {\n        const replayer = this.replayer, resources = this.resources;",
+    `    prepareFrame() {
+        if (this.replayer)
+            localScrollGuards.delete(this.replayer);
+        this.scrollGuard?.reset();
+        const replayer = this.replayer, resources = this.resources;`,
+  ],
+  [
+    "    clearFrame() {\n        this.resources?.dispose();",
+    `    clearFrame() {
+        if (this.replayer)
+            localScrollGuards.delete(this.replayer);
+        this.scrollGuard?.reset();
+        this.resources?.dispose();`,
+  ],
+  // Preserve strict at-most-one-in-flight wheel sync and clear queued motion on every
+  // lifecycle reset without host viewport resize or source touch emulation patches.
+  ["this.queuedWheel = undefined;", "this.scrollGuard?.reset(); this.queuedWheels.length = 0;", { all: true }],
 ]);

@@ -242,6 +242,9 @@ def test_controller_restores_portable_profile_on_clean_target_and_checkpoints_on
     key = Fernet.generate_key()
     first_store = PortableProfileStore(tmp_path / "server-a-artifacts", key=key)
     source = tmp_path / "server-a-profile"
+    cookies = source / "Default" / "Cookies"
+    cookies.parent.mkdir(parents=True)
+    cookies.write_text("session-marker", encoding="utf-8")
     marker = source / "Default" / "Local Storage" / "leveldb" / "marker.log"
     marker.parent.mkdir(parents=True)
     marker.write_text("before-migration", encoding="utf-8")
@@ -299,26 +302,6 @@ def test_workers_exclude_other_writers_and_restore_the_latest_checkpoint(tmp_pat
     second.activate("tenant-a")
     assert second_marker.read_text(encoding="utf-8") == "second checkpoint"
     second.stop()
-
-
-def test_checkpoint_active_snapshots_live_profile_without_stopping_runtime(tmp_path: Path) -> None:
-    key = Fernet.generate_key()
-    store = PortableProfileStore(tmp_path / "artifacts", key=key)
-    backend = FakeBackend()
-    controller = ChromeController(tmp_path / "profiles", backend, profile_store=store)
-
-    state = controller.activate("tenant-a")
-    marker = state.user_data_dir / "Default" / "Cookies"
-    marker.parent.mkdir()
-    marker.write_text("live-session", encoding="utf-8")
-
-    assert controller.checkpoint_active("tenant-a") is True
-    assert controller.checkpoint_active("other-profile") is False
-    assert controller.state() is not None
-
-    restored = tmp_path / "clean-target" / "profile"
-    assert store.restore("tenant-a", restored) is True
-    assert (restored / "Default" / "Cookies").read_text(encoding="utf-8") == "live-session"
 
 
 def test_profile_id_cannot_escape_profile_root(tmp_path: Path) -> None:

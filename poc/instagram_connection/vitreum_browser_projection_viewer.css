@@ -4,6 +4,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #fff;
   -webkit-tap-highlight-color: transparent;
 }
@@ -11,11 +12,11 @@ body {
 body {
   display: flex;
   flex-direction: column;
-  overscroll-behavior: none;
 }
 
 #projection {
   flex: 1;
+  width: 100%;
   min-height: 0;
   position: relative;
   overflow: hidden;

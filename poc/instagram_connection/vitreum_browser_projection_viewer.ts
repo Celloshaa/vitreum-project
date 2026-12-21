@@ -237,13 +237,14 @@ function mountView() {
     },
   });
   view = nextView;
-  // FloeBrowser owns viewport sizing. Responsive mode makes the source follow
-  // the viewer container; observers automatically fit the authoritative viewport.
-  nextView.setViewportMode("responsive");
+  // The source keeps its fixed desktop viewport. Native fit scales and
+  // letterboxes the projection for every viewer without resizing the source.
+  nextView.setViewportMode("fit");
 }
 
 window.addEventListener("focus", () => requestControl());
 window.addEventListener("pointerdown", () => requestControl(), true);
+window.addEventListener("vitreum-control-intent", () => requestControl());
 window.addEventListener("keydown", () => requestControl(), true);
 window.addEventListener("keydown", (event: KeyboardEvent) => {
   if (event.key !== "Escape" || event.defaultPrevented) return;

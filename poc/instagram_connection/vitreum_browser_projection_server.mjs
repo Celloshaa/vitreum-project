@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import http from "node:http";
 import { URL } from "node:url";
 
-import { BrowserSession, MediaSender, NativeMediaBridge } from "@floegence/floebrowser";
+import { BrowserSession, MediaSender, NativeMediaBridge, PlaywrightSourceBrowser, StandaloneSourceDirectory } from "@floegence/floebrowser";
 import { MAX_COMMAND_BYTES } from "@floegence/floebrowser/protocol";
 import { chromium } from "playwright";
 import { WebSocket, WebSocketServer } from "ws";
@@ -569,6 +569,18 @@ async function closeViewer(session, viewer, code = 1000, reason = "projection_cl
   return cleanup;
 }
 
+async function disposeProjectionResources(resources) {
+  const target = resources?.cleanup ?? resources;
+  if (!target || target.resourcesDisposed) return;
+  target.resourcesDisposed = true;
+  await Promise.resolve().then(() => target.projection?.close?.()).catch(() => {});
+  await Promise.resolve().then(() => target.directory?.dispose?.()).catch(() => {});
+  await Promise.resolve().then(() => target.owner?.dispose?.()).catch(() => {});
+  await Promise.resolve().then(() => target.mediaBridge?.close?.()).catch(() => {});
+  // Closing this attached Playwright connection leaves the runtime-owned Chrome alive.
+  await Promise.resolve().then(() => target.browser?.close?.()).catch(() => {});
+}
+
 async function closeSession(session, reason = "stop") {
   if (!session || session.closing) return;
   session.closing = true;
@@ -584,10 +596,7 @@ async function closeSession(session, reason = "stop") {
   const viewers = [...session.viewers.values()];
   await Promise.all(viewers.map(viewer => closeViewer(session, viewer, 1000, "projection_closed")));
   session.mediaTokens.clear();
-  await session.projection.close().catch(() => {});
-  await session.mediaBridge?.close().catch(() => {});
-  // Closing this attached Playwright connection leaves the runtime-owned Chrome alive.
-  await session.browser.close().catch(() => {});
+  await disposeProjectionResources(session);
   logEvent("projection.session.closed", {
     correlationId: session.correlationId,
     reason,
@@ -600,16 +609,17 @@ async function closeAllSessions() {
   await Promise.all([...sessions.values()].map((session) => closeSession(session, "shutdown")));
 }
 
-async function startSession(debuggingPort, targetId, profileId, correlationId, viewportWidth, viewportHeight) {
+async function startSession(debuggingPort, targetId, profileId, correlationId) {
   const startedAt = Date.now();
   let stage = "validate";
-  let browser;
-  let mediaBridge;
-  logEvent("projection.session.start", {
-    correlationId,
-    viewportWidth,
-    viewportHeight,
-  });
+  const cleanup = {
+    browser: undefined,
+    mediaBridge: undefined,
+    projection: undefined,
+    directory: undefined,
+    owner: undefined,
+  };
+  logEvent("projection.session.start", { correlationId });
   try {
     if (!Number.isInteger(debuggingPort) || debuggingPort < 1 || debuggingPort > 65535) {
       throw new Error("debugging_port_invalid");
@@ -621,18 +631,16 @@ async function startSession(debuggingPort, targetId, profileId, correlationId, v
     if (!normalizedProfileId) {
       throw new Error("profile_id_invalid");
     }
-    if (!Number.isInteger(viewportWidth) || viewportWidth < 1 || viewportWidth > 8192 ||
-        !Number.isInteger(viewportHeight) || viewportHeight < 1 || viewportHeight > 8192) {
-      throw new Error("viewport_invalid");
-    }
 
     stage = "cdp_connect";
     const connectStartedAt = Date.now();
-    browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${debuggingPort}`);
+    cleanup.browser = browser;
     logEvent("projection.cdp.connected", { correlationId, durationMs: elapsedMs(connectStartedAt) });
 
     const token = crypto.randomBytes(32).toString("base64url");
-    mediaBridge = new NativeMediaBridge();
+    const mediaBridge = new NativeMediaBridge();
+    cleanup.mediaBridge = mediaBridge;
     const session = {
       token,
       correlationId,
@@ -643,6 +651,7 @@ async function startSession(debuggingPort, targetId, profileId, correlationId, v
       projectionPath: `/vitreum-browser-projection/${token}`,
       browser,
       mediaBridge,
+      cleanup,
       closing: false,
       viewers: new Map(),
       mediaTokens: new Map(),
@@ -666,19 +675,27 @@ async function startSession(debuggingPort, targetId, profileId, correlationId, v
 
     stage = "projection_attach";
     const attachStartedAt = Date.now();
-    session.projection = await BrowserSession.attach(page, {
-      initialViewport: { width: viewportWidth, height: viewportHeight },
+    const owner = new PlaywrightSourceBrowser();
+    cleanup.owner = owner;
+    session.owner = owner;
+    const source = await owner.adopt(page);
+    await source.setViewportSize({ width: 1280, height: 800 }, 1);
+    const directory = new StandaloneSourceDirectory(source);
+    cleanup.directory = directory;
+    session.directory = directory;
+    const projection = await BrowserSession.open(directory, {
       authorize: () => !session.closing,
       mediaBridge: session.mediaBridge,
       resourceURL: (id, tab) => `${session.projectionPath}/resource/${encodeURIComponent(tab)}/${encodeURIComponent(id)}`,
     });
+    cleanup.projection = projection;
+    session.projection = projection;
     logEvent("projection.session.attached", { correlationId, durationMs: elapsedMs(attachStartedAt) });
     sessions.set(token, session);
     logEvent("projection.session.ready", { correlationId, durationMs: elapsedMs(startedAt) });
     return session;
   } catch (error) {
-    await mediaBridge?.close().catch(() => {});
-    await browser?.close().catch(() => {});
+    await disposeProjectionResources(cleanup);
     logEvent("projection.session.failed", {
       correlationId,
       stage,
@@ -737,9 +754,7 @@ async function requestHandler(req, res) {
         Number(body.debuggingPort),
         String(body.targetId ?? ""),
         body.profileId,
-        safeCorrelationId(body.correlationId),
-        Number(body.width),
-        Number(body.height)
+        safeCorrelationId(body.correlationId)
       );
       sendJson(res, 200, { projectionPath: session.projectionPath });
     } catch {

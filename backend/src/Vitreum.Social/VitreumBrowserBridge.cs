@@ -92,8 +92,6 @@ internal interface IVitreumBrowserBridge
         string profileId,
         string expectedUsername,
         string expectedPlatformUserId,
-        int width,
-        int height,
         CancellationToken cancellationToken = default);
 
     Task<VitreumBrowserBridgeStatus> GetStatusAsync(
@@ -131,13 +129,11 @@ internal sealed class HttpVitreumBrowserBridge : IVitreumBrowserBridge
         string profileId,
         string expectedUsername,
         string expectedPlatformUserId,
-        int width,
-        int height,
         CancellationToken cancellationToken = default)
     {
         var request = CreateRequest(HttpMethod.Post, "v1/browser/start");
         request.Content = JsonContent.Create(
-            new VitreumBrowserBridgeStart(profileId, expectedUsername, expectedPlatformUserId, width, height),
+            new VitreumBrowserBridgeStart(profileId, expectedUsername, expectedPlatformUserId),
             options: JsonOptions);
         return SendStatusAsync(request, cancellationToken);
     }

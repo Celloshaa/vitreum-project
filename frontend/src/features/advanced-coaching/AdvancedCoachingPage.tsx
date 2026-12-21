@@ -1,8 +1,8 @@
-import { Chip } from "@heroui/react";
+import { Chip, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
-import { getErrorMessage } from "@/api/errors";
+import { AppError, getErrorMessage, messageForErrorCode } from "@/api/errors";
 import { signedInInstagramGate } from "@/features/session/routeState";
 import { ActionButton } from "@/shared/ActionButton";
 import {
@@ -53,22 +53,17 @@ function viewerChip(state: string | null | undefined) {
 }
 
 function failureMessage(failure: AdvancedCoachingFailure) {
+  if (failure.error instanceof AppError) {
+    const catalog = messageForErrorCode(failure.error.code);
+    if (catalog) return catalog;
+  }
   if (failure.kind === "status") {
-    return getErrorMessage(
-      failure.error,
-      "We couldn’t check Advanced Coaching right now. Please try again."
-    );
+    return "We couldn’t check Advanced Coaching right now. Please try again.";
   }
   if (failure.kind === "start") {
-    return getErrorMessage(
-      failure.error,
-      "We couldn’t open Instagram right now. Please try again."
-    );
+    return "We couldn’t open Instagram right now. Please try again.";
   }
-  return getErrorMessage(
-    failure.error,
-    "We couldn’t finish closing Instagram right now. Please try again."
-  );
+  return "We couldn’t finish closing Instagram right now. Please try again.";
 }
 
 export default function AdvancedCoachingPage() {
@@ -178,90 +173,46 @@ export default function AdvancedCoachingPage() {
   }
 
   if (showPreview) {
-    const loadingVisible = showingLoading && !closingViewer && !failure;
+    const projectionReady = Boolean(projectionPath) && !showingLoading;
+    const spinnerVisible = !failure && (!projectionReady || closingViewer);
+    const iframeVisible = projectionReady && !closingViewer && !failure;
     return (
-      <ProductShell instagramConnected>
-        <div className="mx-auto max-w-4xl space-y-6">
-          <div>
-            <p className="text-sm font-medium text-accent">Advanced Coaching</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-              Activate Advanced Coaching
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/60">
-              Sign in on Instagram once to activate Advanced Coaching for your connected account.
-            </p>
+      <div className="fixed inset-0 z-50 overflow-hidden bg-white">
+        {projectionPath ? (
+          <iframe
+            ref={iframeRef}
+            aria-hidden={!iframeVisible}
+            className={`vitreum-projection-frame block h-full w-full border-0 bg-white${iframeVisible ? "" : " invisible"}`}
+            referrerPolicy="no-referrer"
+            src={projectionPath}
+            title="Instagram sign-in"
+          />
+        ) : null}
+        {spinnerVisible ? (
+          <div
+            aria-busy="true"
+            className="absolute inset-0 z-10 flex items-center justify-center bg-white"
+          >
+            <Spinner color="accent" size="lg" />
           </div>
-
-          <SurfaceCard>
-            <SurfaceCard.Header>
-              <div className="flex w-full items-start justify-between gap-4">
-                <div>
-                  <SurfaceCard.Title>Instagram login</SurfaceCard.Title>
-                  <SurfaceCard.Description>
-                    Vitreum does not save your Instagram password or verification codes.
-                  </SurfaceCard.Description>
-                </div>
-                <Chip color="warning" variant="soft">In progress</Chip>
-              </div>
-            </SurfaceCard.Header>
-            <SurfaceCard.Content className="space-y-4">
-              <div className="relative h-[min(76dvh,760px)] min-h-[360px] w-full max-w-full overflow-hidden rounded-xl border border-white/10 bg-white">
-                {closingViewer ? (
-                  <TopProgressBar
-                    className="absolute inset-x-0 top-0 z-30"
-                    label="Finishing activation"
-                  />
-                ) : loadingVisible ? (
-                  <TopProgressBar
-                    className="absolute inset-x-0 top-0 z-30"
-                    label="Loading Instagram"
-                  />
-                ) : null}
-                {projectionPath ? (
-                  <iframe
-                    ref={iframeRef}
-                    className={`vitreum-projection-frame block h-full w-full max-w-full border-0 bg-white${closingViewer ? " is-closing" : ""}`}
-                    referrerPolicy="no-referrer"
-                    src={projectionPath}
-                    title="Instagram sign-in"
-                  />
-                ) : null}
-                {loadingVisible ? (
-                  <div
-                    aria-busy="true"
-                    aria-live="polite"
-                    className="absolute inset-0 z-20 flex items-center justify-center bg-white"
-                    role="status"
-                  >
-                    <LoadingIndicator message="Loading…" />
-                  </div>
-                ) : null}
-                {failure ? (
-                  <div
-                    className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-white px-6 text-center"
-                    role="alert"
-                  >
-                    <p className="max-w-sm text-sm leading-6 text-foreground/75">
-                      {failureMessage(failure)}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-center gap-3">
-                      <ActionButton onClick={retry}>Try again</ActionButton>
-                      <ActionButton quiet onClick={() => navigate("/dashboard")}>
-                        Instagram account
-                      </ActionButton>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-              <footer className="flex w-full shrink-0 justify-center px-4 py-1">
-                <span className="select-none text-[11px] font-medium tracking-[0.08em] text-neutral-500/70">
-                  Secured by Vitreum
-                </span>
-              </footer>
-            </SurfaceCard.Content>
-          </SurfaceCard>
-        </div>
-      </ProductShell>
+        ) : null}
+        {failure ? (
+          <div
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-white px-6 text-center"
+            role="alert"
+          >
+            <p className="max-w-sm text-sm leading-6 text-foreground/75">
+              {failureMessage(failure)}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <ActionButton onClick={retry}>Try again</ActionButton>
+              <ActionButton quiet onClick={() => navigate("/dashboard")}>
+                Instagram account
+              </ActionButton>
+            </div>
+          </div>
+        ) : null}
+      </div>
     );
   }
 

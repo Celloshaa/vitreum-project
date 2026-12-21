@@ -33,8 +33,10 @@ def test_profile_artifact_cannot_be_restored_under_another_identity(tmp_path: Pa
 
     store = PortableProfileStore(tmp_path / "artifacts", key=Fernet.generate_key())
     source = tmp_path / "profile"
-    source.mkdir()
-    (source / "Preferences").write_text("{}", encoding="utf-8")
+    cookies = source / "Default" / "Cookies"
+    cookies.parent.mkdir(parents=True)
+    cookies.write_text("session-marker", encoding="utf-8")
+    (source / "Default" / "Preferences").write_text("{}", encoding="utf-8")
     artifact = store.checkpoint("tenant-a", source)
     store.artifact_path("scout-a").write_bytes(artifact.read_bytes())
 

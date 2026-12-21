@@ -7,20 +7,34 @@ import re
 import signal
 import socket
 import subprocess
+import tempfile
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import BinaryIO, Protocol, Sequence
 
+import websocket
+
 from .profile_store import PortableProfileStore, ProfileArtifactError
 
 
 _PROFILE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_ARTIFACT_DIGEST = re.compile(r"^[0-9a-f]{64}$")
+_PROFILE_STATE_SUFFIX = ".profile-state.json"
+_LEGACY_AUTH_MARKER = ".vitreum-browser-auth.json"
 _DEFAULT_BYPASS = ("localhost", "127.0.0.1", "[::1]")
 _WEBRTC_IP_HANDLING_VALUE = "disable_non_proxied_udp"
 _PROXIED_WEBRTC_POLICY = (
     f"--force-webrtc-ip-handling-policy={_WEBRTC_IP_HANDLING_VALUE}"
 )
+# Bounded resource-safety limits for native browser shutdown. These bound
+# transport/process cleanup only; product lifecycle is driven by CDP
+# ``Browser.close`` and the Chrome process exiting.
+_CDP_VERSION_TIMEOUT_SECONDS = 2.0
+_CDP_CLOSE_TIMEOUT_SECONDS = 2.0
+_GRACEFUL_CLOSE_TIMEOUT_SECONDS = 10.0
 
 
 class BrowserControlError(RuntimeError):
@@ -220,6 +234,49 @@ class NativeChromeBackend:
     def is_alive(self, handle: object) -> bool:
         return _as_process(handle).poll() is None
 
+    def graceful_close(self, handle: object, debugging_port: int) -> bool:
+        """Ask Chrome to close through CDP ``Browser.close`` and await exit."""
+        process = _as_process(handle)
+        if process.poll() is not None:
+            return True
+        port = int(debugging_port)
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/json/version",
+                timeout=_CDP_VERSION_TIMEOUT_SECONDS,
+            ) as response:
+                version = json.loads(response.read().decode("utf-8"))
+            ws_url = str(version.get("webSocketDebuggerUrl") or "").strip()
+            parsed = urllib.parse.urlsplit(ws_url)
+            if (
+                parsed.scheme != "ws"
+                or parsed.hostname not in ("127.0.0.1", "localhost", "::1")
+                or parsed.port != port
+            ):
+                return False
+            connection = websocket.create_connection(
+                ws_url,
+                timeout=_CDP_CLOSE_TIMEOUT_SECONDS,
+            )
+            try:
+                connection.send(json.dumps({"id": 1, "method": "Browser.close"}))
+                try:
+                    connection.recv()
+                except Exception:
+                    pass
+            finally:
+                try:
+                    connection.close()
+                except Exception:
+                    pass
+        except Exception:
+            return False
+        try:
+            process.wait(timeout=_GRACEFUL_CLOSE_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            return False
+        return process.poll() is not None
+
 
 def _as_process(handle: object) -> subprocess.Popen[bytes]:
     if not isinstance(handle, subprocess.Popen):
@@ -233,6 +290,12 @@ class _ActiveRuntime:
     handle: object
     started_at: str
     profile_lock: BinaryIO | None
+
+
+@dataclass(frozen=True)
+class _ProfileCheckpointState:
+    state: str
+    artifact_digest: str | None
 
 
 class ChromeController:
@@ -280,13 +343,135 @@ class ChromeController:
             sock.bind(("127.0.0.1", 0))
             return int(sock.getsockname()[1])
 
+    def _state_path(self, profile_id: str) -> Path:
+        safe = self._validate_profile_id(profile_id)
+        return self.profiles_root / f".{safe}{_PROFILE_STATE_SUFFIX}"
+
+    def _read_checkpoint_state(self, profile_id: str) -> _ProfileCheckpointState | None:
+        path = self._state_path(profile_id)
+        if not path.exists():
+            return None
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise BrowserControlError("Chrome profile checkpoint metadata is invalid") from exc
+        safe = self._validate_profile_id(profile_id)
+        if not isinstance(payload, dict) or payload.get("version") != 1 or payload.get("profileId") != safe:
+            raise BrowserControlError("Chrome profile checkpoint metadata is invalid")
+        state = payload.get("state")
+        digest = payload.get("artifactDigest")
+        if state == "clean":
+            if not isinstance(digest, str) or not _ARTIFACT_DIGEST.fullmatch(digest):
+                raise BrowserControlError("Chrome profile checkpoint metadata is invalid")
+            return _ProfileCheckpointState("clean", digest)
+        if state == "dirty":
+            if digest is not None and (not isinstance(digest, str) or not _ARTIFACT_DIGEST.fullmatch(digest)):
+                raise BrowserControlError("Chrome profile checkpoint metadata is invalid")
+            return _ProfileCheckpointState("dirty", digest)
+        raise BrowserControlError("Chrome profile checkpoint metadata is invalid")
+
+    def _write_checkpoint_state(
+        self,
+        profile_id: str,
+        state: str,
+        artifact_digest: str | None,
+    ) -> None:
+        safe = self._validate_profile_id(profile_id)
+        payload = {
+            "version": 1,
+            "profileId": safe,
+            "state": state,
+            "artifactDigest": artifact_digest,
+        }
+        path = self._state_path(safe)
+        temporary: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=self.profiles_root, delete=False) as output:
+                temporary = Path(output.name)
+                output.write(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
+                output.flush()
+                os.fsync(output.fileno())
+            os.chmod(temporary, 0o600)
+            temporary.replace(path)
+            directory = os.open(self.profiles_root, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+        except OSError as exc:
+            raise BrowserControlError("Chrome profile checkpoint metadata could not be stored") from exc
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+
+    def _remove_legacy_auth_marker(self, profile_id: str) -> None:
+        try:
+            (self.profile_dir(profile_id) / _LEGACY_AUTH_MARKER).unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    @staticmethod
+    def _local_profile_usable(profile_dir: Path) -> bool:
+        if profile_dir.is_symlink() or not profile_dir.is_dir():
+            return False
+        try:
+            return any(True for _ in profile_dir.iterdir())
+        except OSError:
+            return False
+
+    def _close_process(self, active: _ActiveRuntime) -> None:
+        handle = active.handle
+        profile_id = active.request.profile_id
+        try:
+            if not self.backend.is_alive(handle):
+                return
+            closed = False
+            graceful = getattr(self.backend, "graceful_close", None)
+            if callable(graceful):
+                try:
+                    closed = bool(graceful(handle, active.request.debugging_port))
+                except Exception:
+                    closed = False
+            if not closed or self.backend.is_alive(handle):
+                self.backend.stop(handle)
+            if self.backend.is_alive(handle):
+                raise BrowserControlError(
+                    f"Chrome profile {profile_id!r} did not stop before checkpoint"
+                )
+        except BrowserControlError:
+            raise
+        except Exception as exc:
+            raise BrowserControlError(f"failed to stop Chrome profile {profile_id!r}") from exc
+
+    def _checkpoint_stopped_profile(self, profile_id: str, user_data_dir: Path) -> str | None:
+        store = self.profile_store
+        if store is None:
+            return None
+        try:
+            store.checkpoint(profile_id, user_data_dir)
+            digest = store.verify_artifact(profile_id)
+        except ProfileArtifactError as exc:
+            raise BrowserControlError(
+                f"failed to checkpoint Chrome profile {profile_id!r}"
+            ) from exc
+        self._write_checkpoint_state(profile_id, "clean", digest)
+        return digest
+
     def _reap(self) -> None:
         active = self._active
         if active is not None and not self.backend.is_alive(active.handle):
             try:
-                self.backend.stop(active.handle)
+                try:
+                    self.backend.stop(active.handle)
+                except Exception as exc:
+                    raise BrowserControlError("Interrupted Chrome profile could not be recovered") from exc
                 if self.profile_store is not None and not self.profile_store.exists(active.request.profile_id):
-                    self.profile_store.checkpoint(active.request.profile_id, active.request.user_data_dir)
+                    self._checkpoint_stopped_profile(
+                        active.request.profile_id,
+                        active.request.user_data_dir,
+                    )
+            except BrowserControlError:
+                raise
             except (OSError, ProfileArtifactError) as exc:
                 raise BrowserControlError("Interrupted Chrome profile could not be recovered") from exc
             finally:
@@ -334,8 +519,50 @@ class ChromeController:
                 descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
                 profile_lock = os.fdopen(descriptor, "r+b")
                 fcntl.flock(profile_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                self.profile_store.restore(safe, profile_dir, replace_existing=True)
-            profile_dir.mkdir(parents=True, exist_ok=True)
+                store = self.profile_store
+                self._remove_legacy_auth_marker(safe)
+                artifact_exists = store.exists(safe)
+                artifact_digest: str | None = None
+                if artifact_exists:
+                    artifact_digest = store.verify_artifact(safe)
+                local_usable = self._local_profile_usable(profile_dir)
+                checkpoint_state = self._read_checkpoint_state(safe)
+                if not local_usable:
+                    if artifact_exists:
+                        store.restore(safe, profile_dir, replace_existing=False)
+                        selected_base = artifact_digest
+                    else:
+                        profile_dir.mkdir(parents=True, exist_ok=True)
+                        selected_base = None
+                    self._write_checkpoint_state(safe, "dirty", selected_base)
+                elif checkpoint_state is not None and checkpoint_state.state == "clean":
+                    if not artifact_exists:
+                        selected_base = None
+                    elif artifact_digest == checkpoint_state.artifact_digest:
+                        selected_base = artifact_digest
+                    else:
+                        store.restore(safe, profile_dir, replace_existing=True)
+                        selected_base = artifact_digest
+                    self._write_checkpoint_state(safe, "dirty", selected_base)
+                elif checkpoint_state is not None and checkpoint_state.state == "dirty":
+                    if not artifact_exists:
+                        selected_base = None
+                    elif checkpoint_state.artifact_digest == artifact_digest:
+                        selected_base = artifact_digest
+                    else:
+                        raise BrowserControlError(
+                            "local Chrome profile differs from the durable checkpoint"
+                        )
+                    self._write_checkpoint_state(safe, "dirty", selected_base)
+                else:
+                    # Legacy local profiles predate checkpoint metadata. Preserve
+                    # the local raw profile instead of clobbering it with an
+                    # artifact, and fail closed if a later checkpoint diverges.
+                    selected_base = artifact_digest if artifact_exists else None
+                    self._write_checkpoint_state(safe, "dirty", selected_base)
+            else:
+                self._remove_legacy_auth_marker(safe)
+                profile_dir.mkdir(parents=True, exist_ok=True)
             request = ChromeLaunchRequest(
                 profile_id=safe,
                 user_data_dir=profile_dir,
@@ -360,21 +587,6 @@ class ChromeController:
             raise BrowserControlError("browser runtime exited during startup")
         return state
 
-    def checkpoint_active(self, profile_id: str) -> bool:
-        """Seal the live profile into the encrypted checkpoint without stopping Chrome."""
-        safe = self._validate_profile_id(profile_id)
-        self._reap()
-        active = self._active
-        if active is None or active.request.profile_id != safe or self.profile_store is None:
-            return False
-        try:
-            self.profile_store.checkpoint(safe, active.request.user_data_dir)
-        except ProfileArtifactError as exc:
-            raise BrowserControlError(
-                f"failed to checkpoint Chrome profile {safe!r}"
-            ) from exc
-        return True
-
     def set_proxy(self, proxy: ProxyBinding | None) -> BrowserState:
         """Rebind the active profile and restart Chrome only when required."""
 
@@ -394,18 +606,68 @@ class ChromeController:
         if active is None:
             return
         try:
-            self.backend.stop(active.handle)
+            self._close_process(active)
             if self.profile_store is not None:
-                try:
-                    self.profile_store.checkpoint(
-                        active.request.profile_id,
-                        active.request.user_data_dir,
-                    )
-                except ProfileArtifactError as exc:
-                    raise BrowserControlError(
-                        f"failed to checkpoint Chrome profile {active.request.profile_id!r}"
-                    ) from exc
+                self._checkpoint_stopped_profile(
+                    active.request.profile_id,
+                    active.request.user_data_dir,
+                )
         finally:
             self._active = None
             if active.profile_lock is not None:
                 active.profile_lock.close()
+
+    def verified_auth_valid(self, profile_id: str, expected_platform_user_id: str) -> bool:
+        safe = self._validate_profile_id(profile_id)
+        self._remove_legacy_auth_marker(safe)
+        store = self.profile_store
+        if store is None:
+            return False
+        try:
+            check = store.check_auth_marker(safe, expected_platform_user_id)
+        except Exception:
+            return False
+        if check.status != "valid" or check.artifact_digest is None:
+            return False
+        try:
+            checkpoint_state = self._read_checkpoint_state(safe)
+        except BrowserControlError:
+            return False
+        profile_dir = self.profile_dir(safe)
+        if not self._local_profile_usable(profile_dir):
+            return True
+        if checkpoint_state is None or checkpoint_state.state != "clean":
+            return False
+        return checkpoint_state.artifact_digest == check.artifact_digest
+
+    def record_verified_auth(self, profile_id: str, platform_user_id: str) -> str:
+        safe = self._validate_profile_id(profile_id)
+        store = self.profile_store
+        if store is None:
+            raise BrowserControlError("durable browser profile store is unavailable")
+        try:
+            return store.write_auth_marker(safe, platform_user_id)
+        except ProfileArtifactError as exc:
+            raise BrowserControlError("verified browser profile auth state could not be stored") from exc
+
+    def clear_verified_auth(self, profile_id: str) -> None:
+        safe = self._validate_profile_id(profile_id)
+        self._remove_legacy_auth_marker(safe)
+        store = self.profile_store
+        if store is None:
+            return
+        try:
+            store.clear_auth_marker(safe)
+        except ProfileArtifactError as exc:
+            raise BrowserControlError("browser profile auth state could not be cleared") from exc
+
+    def auth_platform_user_id(self, profile_id: str) -> str | None:
+        safe = self._validate_profile_id(profile_id)
+        self._remove_legacy_auth_marker(safe)
+        store = self.profile_store
+        if store is None:
+            return None
+        try:
+            return store.auth_platform_user_id(safe)
+        except Exception:
+            return None
