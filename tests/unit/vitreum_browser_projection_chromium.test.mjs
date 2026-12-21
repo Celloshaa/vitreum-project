@@ -357,17 +357,38 @@ test("FloeBrowser projects a fixed desktop DOM with native fit and keeps the sou
 
   async function projectedPoint(page, locator, label = "projected target") {
     await locator.waitFor({ state: "visible", timeout: 8000 });
-    const box = await locator.boundingBox();
-    assert.ok(box && box.width > 0 && box.height > 0, `${label} has no visible bounding box`);
+    const localBox = await locator.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    });
+    assert.ok(localBox && localBox.width > 0 && localBox.height > 0, `${label} has no visible bounding box`);
     const viewport = page.viewportSize();
     assert.ok(viewport, `${label} requires a sized viewer viewport`);
+    const frame = await page.evaluate(() => {
+      const activeFrame = document.querySelector(".floe-viewport .floe-projection:not([aria-hidden]) iframe");
+      if (!activeFrame) return undefined;
+      const rect = activeFrame.getBoundingClientRect();
+      return {
+        x: rect.x,
+        y: rect.y,
+        scaleX: rect.width / activeFrame.clientWidth,
+        scaleY: rect.height / activeFrame.clientHeight,
+      };
+    });
+    assert.ok(frame, `${label} requires an active projection frame`);
+    // Native fit scales the fixed source surface with a CSS transform. Map the
+    // replay-local target into the viewer viewport through that transform.
+    const localPoint = {
+      x: localBox.x + localBox.width / 2,
+      y: localBox.y + Math.min(localBox.height / 2, 24),
+    };
     const point = {
-      x: box.x + box.width / 2,
-      y: box.y + Math.min(box.height / 2, 24),
+      x: frame.x + localPoint.x * frame.scaleX,
+      y: frame.y + localPoint.y * frame.scaleY,
     };
     assert.ok(
       point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height,
-      `${label} is outside the viewer viewport bounds: point=(${point.x}, ${point.y}) viewport=${viewport.width}x${viewport.height} box=${JSON.stringify(box)}`,
+      `${label} is outside the viewer viewport bounds: point=(${point.x}, ${point.y}) viewport=${viewport.width}x${viewport.height} box=${JSON.stringify(localBox)} frame=${JSON.stringify(frame)}`,
     );
     const hit = await page.evaluate(({ x, y }) => {
       const element = document.elementFromPoint(x, y);
