@@ -1184,7 +1184,20 @@ await patch("host/cdp-source.js", [
     `        this.size = options.viewport ?? null;
         this.deviceProfile = options.deviceProfile ?? null;
         this.mobile = options.deviceProfile?.mobile === true;
+        this.deviceProfileApplied = false;
     }`,
+  ],
+  [
+    `        listen('Page.frameNavigated', ({ frame }) => navigate(frame));`,
+    `        listen('Page.frameNavigated', ({ frame }) => {
+            navigate(frame);
+            if (transport === this.transport && frame.id === this.mainID)
+                void this.restoreDeviceProfilePlatform().catch(() => { });
+        });
+        listen('Page.frameStartedLoading', ({ frameId }) => {
+            if (transport === this.transport && frameId === this.mainID)
+                void this.restoreDeviceProfilePlatform().catch(() => { });
+        });`,
   ],
   [
     `            await page.addSession(options.transport, options.contexts);
@@ -1243,6 +1256,7 @@ await patch("host/cdp-source.js", [
                 enabled: true,
                 maxTouchPoints: profile.touchPoints,
             });
+            this.deviceProfileApplied = true;
         }
         else {
             await this.transport.send('Emulation.setDeviceMetricsOverride', {
@@ -1254,6 +1268,19 @@ await patch("host/cdp-source.js", [
             await this.transport.send('Emulation.setTouchEmulationEnabled', { enabled: false });
         }
         this.size = { ...profile.viewport };
+    }
+    // Chromium 158 can drop the emulated navigator.platform on a new main-frame document
+    // navigation; reaffirm the same fixed in-memory profile without changing identity.
+    async restoreDeviceProfilePlatform() {
+        const profile = this.deviceProfile;
+        if (!this.deviceProfileApplied || !profile?.mobile || this.closed || this.disposed)
+            return;
+        await this.transport.send('Emulation.setUserAgentOverride', {
+            userAgent: profile.userAgent,
+            acceptLanguage: profile.acceptLanguage,
+            platform: profile.platform,
+            userAgentMetadata: profile.userAgentMetadata,
+        });
     }
     async setViewportSize(size, deviceScaleFactor = 1) {
         if (this.deviceProfile)
