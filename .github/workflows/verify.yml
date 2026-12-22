@@ -7,12 +7,14 @@ on:
       - main
     paths-ignore:
       - "**/*.md"
+      - ".claude/**"
       - ".developer/**"
   pull_request:
     branches:
       - main
     paths-ignore:
       - "**/*.md"
+      - ".claude/**"
       - ".developer/**"
   workflow_dispatch:
     inputs:
@@ -112,7 +114,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout exact ref
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Set up Python 3.11
         uses: actions/setup-python@v7
         with:
@@ -215,8 +217,8 @@ jobs:
           test -f contracts/openapi.json
           diff -u contracts/openapi.json .ci/openapi.json
 
-      - name: Upload generated OpenAPI
-        if: ${{ always() }}
+      - name: Upload generated OpenAPI on failure
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: backend-openapi-${{ github.sha }}
@@ -236,20 +238,7 @@ jobs:
           test -f backend/tests/Vitreum.Social.Tests/packages.lock.json
 
   frontend-verify:
-    needs: backend-verify
-    if: >-
-      ${{
-        always() &&
-        (
-          github.event_name != 'workflow_dispatch' ||
-          inputs.scope == 'full' ||
-          inputs.scope == 'frontend'
-        ) &&
-        (
-          (github.event_name == 'workflow_dispatch' && inputs.scope == 'frontend') ||
-          needs.backend-verify.result == 'success'
-        )
-      }}
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'frontend' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -257,32 +246,21 @@ jobs:
       - name: Checkout exact ref
         uses: actions/checkout@v7
 
-      - name: Set up Node 24
+      - name: Set up Node 26
         uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: "26"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Download exact backend contract
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: backend-openapi-${{ github.sha }}
-          path: .ci
-
+      # backend-verify proves the generated contract equals this committed file,
+      # so frontend verification can run in parallel without downloading an artifact.
       - name: Select API contract
         shell: bash
-        env:
-          USE_GENERATED_CONTRACT: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' }}
         run: |
           set -euo pipefail
-          if [[ "$USE_GENERATED_CONTRACT" == "true" ]]; then
-            cp .ci/openapi.json frontend/openapi.json
-          else
-            test -f contracts/openapi.json
-            cp contracts/openapi.json frontend/openapi.json
-          fi
+          test -f contracts/openapi.json
+          cp contracts/openapi.json frontend/openapi.json
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -316,13 +294,47 @@ jobs:
         working-directory: frontend
         run: npm run lint
 
+      - name: Reject duplicated frontend implementations
+        working-directory: frontend
+        run: npm run duplicates
+
       - name: Test frontend
         working-directory: frontend
         run: npm test
 
-      - name: Reject duplicated frontend implementations
+      - name: Build frontend
         working-directory: frontend
-        run: npm run duplicates
+        run: npm run build
+
+      - name: Archive verified frontend build
+        if: >-
+          ${{
+            success() &&
+            (
+              (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
+              (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+              (github.event_name == 'workflow_dispatch' && inputs.scope == 'full' && inputs.build_artifacts)
+            )
+          }}
+        working-directory: frontend
+        run: tar -cf ../frontend-dist.tar -C dist .
+
+      - name: Upload verified frontend build
+        if: >-
+          ${{
+            success() &&
+            (
+              (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')) ||
+              (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+              (github.event_name == 'workflow_dispatch' && inputs.scope == 'full' && inputs.build_artifacts)
+            )
+          }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: frontend-dist.tar
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Verify npm lock is committed
         run: test -f frontend/package-lock.json
@@ -343,6 +355,16 @@ jobs:
       - name: Checkout exact ref
         uses: actions/checkout@v7
 
+      - name: Check shell script syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t scripts < <(git ls-files '*.sh')
+          test "${#scripts[@]}" -gt 0
+          for script in "${scripts[@]}"; do
+            bash -n "$script"
+          done
+
       - name: Set up Python 3.11
         uses: actions/setup-python@v7
         with:
@@ -356,11 +378,31 @@ jobs:
       - name: Sync root environment
         run: uv sync --frozen
 
+      - name: Check Python syntax and critical static errors
+        run: uv run ruff check --select E9,F63,F7,F82 src tests ops poc research .claude/hooks
+
       - name: Install Vitreum PoC dependencies
         run: |
           uv pip install --python .venv/bin/python \
             -r poc/instagram_connection/requirements.txt \
             -r poc/zernio_connection/requirements.txt
+
+      - name: Set up Node 26 for Vitreum Browser projection
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: poc/instagram_connection/projection/package.json
+
+      - name: Check Node module syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(git ls-files 'poc/**/*.mjs' 'tests/**/*.mjs')
+          test "${#files[@]}" -gt 0
+          for file in "${files[@]}"; do
+            node --check "$file"
+          done
 
       - name: Product verification
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
@@ -372,12 +414,6 @@ jobs:
             tests/unit/test_vitreum_*.py \
             tests/unit/test_zernio_connection_hardening.py \
             tests/unit/test_community_browser.py
-
-      - name: Set up Node 26 for Vitreum Browser projection
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: "26"
 
       - name: Verify Vitreum Browser FloeBrowser DOM projection
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.scope == 'full' || inputs.scope == 'product' }}
@@ -463,18 +499,26 @@ jobs:
           cache: true
           cache-dependency-path: backend/**/packages.lock.json
 
-      - name: Set up Node 26 for canonical artifact
+      - name: Set up Node 26 for canonical projection runtime
         uses: actions/setup-node@v7
         with:
           node-version: "26"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: poc/instagram_connection/projection/package.json
 
-      - name: Download exact backend contract
+      - name: Download verified frontend build
         uses: actions/download-artifact@v8
         with:
-          name: backend-openapi-${{ github.sha }}
-          path: .ci
+          name: frontend-dist-${{ github.sha }}
+          path: .ci/frontend-dist
+
+      - name: Stage verified frontend artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .ci/frontend-dist/frontend-dist.tar
+          mkdir -p artifacts/frontend
+          tar -xf .ci/frontend-dist/frontend-dist.tar -C artifacts/frontend
 
       - name: Restore self-contained backend runtime
         run: dotnet restore backend/src/Vitreum.Host/Vitreum.Host.csproj --locked-mode -r linux-x64
@@ -487,27 +531,6 @@ jobs:
             --self-contained true \
             --no-restore \
             -o artifacts/backend
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-
-      - name: Generate exact frontend API types
-        shell: bash
-        run: |
-          cp .ci/openapi.json frontend/openapi.json
-          cd frontend
-          npm run generate:api
-
-      - name: Build frontend once
-        working-directory: frontend
-        run: npm run build
-
-      - name: Stage frontend artifact
-        run: |
-          mkdir -p artifacts/frontend
-          cp -R frontend/dist/. artifacts/frontend/
-
 
       - name: Stage Vitreum Browser runtime
         shell: bash
