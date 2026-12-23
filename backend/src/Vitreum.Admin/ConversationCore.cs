@@ -42,6 +42,16 @@ public sealed partial class ConversationCore(
     IServiceProvider services)
 {
     private static readonly JsonSerializerOptions PromptJson = new(JsonSerializerDefaults.Web);
+    private static readonly Action<ILogger, string, Exception?> LogOwnerInvocationFailed =
+        LoggerMessage.Define<string>(
+            LogLevel.Warning,
+            new EventId(1, nameof(LogOwnerInvocationFailed)),
+            "Owner conversation AI invocation failed with {ExceptionType}.");
+    private static readonly Action<ILogger, Exception?> LogOwnerDecisionInvalid =
+        LoggerMessage.Define(
+            LogLevel.Warning,
+            new EventId(2, nameof(LogOwnerDecisionInvalid)),
+            "Owner decision JSON failed validation.");
 
     public async Task<OwnerConversationOutcome> RunOwnerAsync(
         OwnerConversationRequest request,
@@ -227,10 +237,10 @@ public sealed partial class ConversationCore(
         catch (Exception exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            loggerFactory.CreateLogger("Vitreum.Admin.ConversationCore").LogWarning(
-                exception,
-                "Owner conversation AI invocation failed with {ExceptionType}.",
-                exception.GetType().FullName);
+            LogOwnerInvocationFailed(
+                loggerFactory.CreateLogger("Vitreum.Admin.ConversationCore"),
+                exception.GetType().FullName ?? exception.GetType().Name,
+                exception);
             var failure = ClassifyFailure(exception);
             var committed = await store.CommitTurnAsync(
                 new BusinessMemoryCommitRequest(
@@ -334,9 +344,9 @@ public sealed partial class ConversationCore(
         }
         catch (JsonException exception)
         {
-            loggerFactory.CreateLogger("Vitreum.Admin.ConversationCore").LogWarning(
-                exception,
-                "Owner decision JSON failed validation.");
+            LogOwnerDecisionInvalid(
+                loggerFactory.CreateLogger("Vitreum.Admin.ConversationCore"),
+                exception);
             throw new ConversationModelException(
                 "business.invalid_model_response",
                 "The model returned an invalid owner decision.");

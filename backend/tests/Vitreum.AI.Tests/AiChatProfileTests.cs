@@ -12,6 +12,8 @@ namespace Vitreum.AI.Tests;
 
 public sealed class AiChatProfileTests
 {
+    private static readonly float[] DiagnosticVector = [1f, 2f];
+
     [Fact]
     public void ConfigurationBuildsDefaultProfileAndValidatedRoutes()
     {
@@ -175,7 +177,7 @@ public sealed class AiChatProfileTests
         {
             Interlocked.Increment(ref calls);
             return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
-                [new Embedding<float>(new[] { 1f, 2f }.AsMemory())]));
+                [new Embedding<float>(DiagnosticVector.AsMemory())]));
         });
         using var metered = new MeteredEmbeddingGenerator(
             provider,
