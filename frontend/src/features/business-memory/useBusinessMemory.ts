@@ -262,7 +262,6 @@ export function useVoiceCapture(
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
-  const startedAtRef = useRef(0);
   const discardRef = useRef(false);
   const startingRef = useRef(false);
   const mountedRef = useRef(true);
@@ -312,11 +311,10 @@ export function useVoiceCapture(
       recorder.onstop = () => {
         void finish(recorder.mimeType);
       };
-      startedAtRef.current = Date.now();
       setElapsedSeconds(0);
       timerRef.current = window.setInterval(() => {
-        setElapsedSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
-      }, 250);
+        setElapsedSeconds((seconds) => seconds + 1);
+      }, 1000);
       recorder.start();
       setState("recording");
     } catch {

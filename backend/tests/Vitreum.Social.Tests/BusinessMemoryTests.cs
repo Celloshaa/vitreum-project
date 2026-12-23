@@ -1620,6 +1620,7 @@ internal sealed class TestAiState
 
 internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChatClientFactory
     {
+        private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
         private readonly ConcurrentDictionary<string, ConcurrentQueue<Func<IReadOnlyList<ChatMessage>, ChatOptions?, ChatResponse>>> _responses = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentQueue<RecordedChatCall> _calls = new();
 
@@ -1641,7 +1642,7 @@ internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChat
 
         public void EnqueueJson<T>(string action, T value)
         {
-            var json = JsonSerializer.Serialize(value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            var json = JsonSerializer.Serialize(value, JsonOptions);
             EnqueueText(action, json);
         }
 
