@@ -79,7 +79,7 @@ public sealed class BusinessMemoryHistoryProvider(
             return turn.Text!;
         }
 
-        var media = string.Join(", ", turn.Images.Select(image => image.MediaId.ToString("N")));
+        var media = string.Join(", ", turn.Images.Select(image => image.MediaId.ToString("D")));
         return $"{turn.Text}\n[attached image mediaIds: {media}]";
     }
 

@@ -100,15 +100,25 @@ public sealed class BusinessMemoryStore(
     public static string EmbeddingProfile(AiRuntimeOptions options) =>
         $"{options.EmbeddingModel}:{options.EmbeddingDimensions}";
 
+    private async Task<T> ReadAsync<T>(
+        Func<VitreumKnowledgeDbContext, CancellationToken, Task<T>> read,
+        CancellationToken cancellationToken)
+    {
+        using var uow = units.Begin(isTransactional: false);
+        var db = await contexts.GetDbContextAsync();
+        var result = await read(db, cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
+        return result;
+    }
+
     public async Task<BusinessMemoryStoredTurn?> FindTurnAsync(
         Guid tenantId,
         Guid ownerId,
         Guid clientMessageId,
-        CancellationToken cancellationToken = default)
-    {
-        var db = await contexts.GetDbContextAsync();
-        return await LoadStoredTurnAsync(db, tenantId, ownerId, clientMessageId, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        await ReadAsync(
+            (db, ct) => LoadStoredTurnAsync(db, tenantId, ownerId, clientMessageId, ct),
+            cancellationToken);
 
     public async Task<BusinessMemoryCommitResult?> ReplayTurnAsync(
         BusinessMemoryCommitRequest request,
@@ -177,36 +187,34 @@ public sealed class BusinessMemoryStore(
     public async Task<IReadOnlyList<BusinessMemoryTurnRecord>> ReadConversationAsync(
         Guid tenantId,
         Guid ownerId,
-        CancellationToken cancellationToken = default)
-    {
-        var db = await contexts.GetDbContextAsync();
-        return await ReadTurnsAsync(db, tenantId, ownerId, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        await ReadAsync(
+            (db, ct) => ReadTurnsAsync(db, tenantId, ownerId, ct),
+            cancellationToken);
 
     public async Task<IReadOnlyList<BusinessMemoryActiveItem>> ReadActiveItemsAsync(
         Guid tenantId,
-        CancellationToken cancellationToken = default)
-    {
-        var db = await contexts.GetDbContextAsync();
-        return await ReadActiveItemsAsync(db, tenantId, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        await ReadAsync(
+            (db, ct) => ReadActiveItemsAsync(db, tenantId, ct),
+            cancellationToken);
 
     public async Task<BusinessMemoryMediaContent?> ReadMediaAsync(
         Guid tenantId,
         Guid ownerId,
         Guid mediaId,
-        CancellationToken cancellationToken = default)
-    {
-        var db = await contexts.GetDbContextAsync();
-        var media = await db.MemoryMedia.AsNoTracking()
-            .Where(item =>
-                item.TenantId == tenantId &&
-                item.OwnerId == ownerId &&
-                item.MediaId == mediaId)
-            .Select(item => new { item.ContentType, item.Bytes })
-            .SingleOrDefaultAsync(cancellationToken);
-        return media is null ? null : new BusinessMemoryMediaContent(media.Bytes, media.ContentType);
-    }
+        CancellationToken cancellationToken = default) =>
+        await ReadAsync<BusinessMemoryMediaContent?>(async (db, ct) =>
+        {
+            var media = await db.MemoryMedia.AsNoTracking()
+                .Where(item =>
+                    item.TenantId == tenantId &&
+                    item.OwnerId == ownerId &&
+                    item.MediaId == mediaId)
+                .Select(item => new { item.ContentType, item.Bytes })
+                .SingleOrDefaultAsync(ct);
+            return media is null ? null : new BusinessMemoryMediaContent(media.Bytes, media.ContentType);
+        }, cancellationToken);
 
     public async Task<IReadOnlyDictionary<Guid, BusinessMemoryMediaContent>> ReadMediaBatchAsync(
         Guid tenantId,
@@ -219,17 +227,19 @@ public sealed class BusinessMemoryStore(
             return new Dictionary<Guid, BusinessMemoryMediaContent>();
         }
 
-        var db = await contexts.GetDbContextAsync();
-        var rows = await db.MemoryMedia.AsNoTracking()
-            .Where(item =>
-                item.TenantId == tenantId &&
-                item.OwnerId == ownerId &&
-                mediaIds.Contains(item.MediaId))
-            .Select(item => new { item.MediaId, item.ContentType, item.Bytes })
-            .ToListAsync(cancellationToken);
-        return rows.ToDictionary(
-            item => item.MediaId,
-            item => new BusinessMemoryMediaContent(item.Bytes, item.ContentType));
+        return await ReadAsync<IReadOnlyDictionary<Guid, BusinessMemoryMediaContent>>(async (db, ct) =>
+        {
+            var rows = await db.MemoryMedia.AsNoTracking()
+                .Where(item =>
+                    item.TenantId == tenantId &&
+                    item.OwnerId == ownerId &&
+                    mediaIds.Contains(item.MediaId))
+                .Select(item => new { item.MediaId, item.ContentType, item.Bytes })
+                .ToListAsync(ct);
+            return rows.ToDictionary(
+                item => item.MediaId,
+                item => new BusinessMemoryMediaContent(item.Bytes, item.ContentType));
+        }, cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<Guid, BusinessMemoryMediaContent>> ReadActiveReferenceMediaBatchAsync(
@@ -242,8 +252,9 @@ public sealed class BusinessMemoryStore(
             return new Dictionary<Guid, BusinessMemoryMediaContent>();
         }
 
-        var db = await contexts.GetDbContextAsync();
-        var rows = await (
+        return await ReadAsync<IReadOnlyDictionary<Guid, BusinessMemoryMediaContent>>(async (db, ct) =>
+        {
+            var rows = await (
                 from link in db.MemoryVersionImages.AsNoTracking()
                 join item in db.MemoryItems.AsNoTracking()
                     on new { link.TenantId, link.ItemId } equals new { item.TenantId, item.ItemId }
@@ -253,14 +264,15 @@ public sealed class BusinessMemoryStore(
                       mediaIds.Contains(link.MediaId) &&
                       item.CurrentVersionId == link.VersionId
                 select new { media.MediaId, media.ContentType, media.Bytes })
-            .ToListAsync(cancellationToken);
-        return rows
-            .GroupBy(row => row.MediaId)
-            .ToDictionary(
-                group => group.Key,
-                group => new BusinessMemoryMediaContent(
-                    group.First().Bytes,
-                    group.First().ContentType));
+                .ToListAsync(ct);
+            return rows
+                .GroupBy(row => row.MediaId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => new BusinessMemoryMediaContent(
+                        group.First().Bytes,
+                        group.First().ContentType));
+        }, cancellationToken);
     }
 
     public async Task<IReadOnlyList<BusinessMemoryActiveItem>> SearchActiveItemsAsync(
@@ -271,8 +283,9 @@ public sealed class BusinessMemoryStore(
     {
         ValidateVector(embedding);
         var vectorLiteral = VectorLiteral(embedding);
-        var db = await contexts.GetDbContextAsync();
-        var rows = await db.Database.SqlQuery<SearchRow>($"""
+        return await ReadAsync<IReadOnlyList<BusinessMemoryActiveItem>>(async (db, ct) =>
+        {
+            var rows = await db.Database.SqlQuery<SearchRow>($"""
             SELECT
                 v."ItemId" AS "ItemId",
                 v."VersionId" AS "VersionId",
@@ -296,40 +309,40 @@ public sealed class BusinessMemoryStore(
               AND tv."Profile" = {embeddingProfile}
             ORDER BY tv."Embedding" <=> CAST({vectorLiteral} AS vector), v."VersionId"
             """)
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
+                .AsNoTracking()
+                .ToListAsync(ct);
 
-        var images = await ReadVersionImagesAsync(
-            db,
-            tenantId,
-            rows.Select(row => row.VersionId).ToArray(),
-            cancellationToken);
-        return rows.Select(row => new BusinessMemoryActiveItem(
-                row.ItemId,
-                row.VersionId,
-                row.VersionNo,
-                row.Statement,
-                row.UpdatedAt,
-                images.GetValueOrDefault(row.VersionId, []),
-                row.LegacyKind,
-                row.LegacyKey,
-                row.LegacySourceName,
-                row.LegacySourceUri,
-                row.Score))
-            .ToArray();
+            var images = await ReadVersionImagesAsync(
+                db,
+                tenantId,
+                rows.Select(row => row.VersionId).ToArray(),
+                ct);
+            return rows.Select(row => new BusinessMemoryActiveItem(
+                    row.ItemId,
+                    row.VersionId,
+                    row.VersionNo,
+                    row.Statement,
+                    row.UpdatedAt,
+                    images.GetValueOrDefault(row.VersionId, []),
+                    row.LegacyKind,
+                    row.LegacyKey,
+                    row.LegacySourceName,
+                    row.LegacySourceUri,
+                    row.Score))
+                .ToArray();
+        }, cancellationToken);
     }
 
     public async Task<string> GetStyleAsync(
         Guid tenantId,
-        CancellationToken cancellationToken = default)
-    {
-        var db = await contexts.GetDbContextAsync();
-        return await db.MemoryStates.AsNoTracking()
-                   .Where(item => item.TenantId == tenantId)
-                   .Select(item => item.Style)
-                   .SingleOrDefaultAsync(cancellationToken)
-               ?? BusinessMemoryStyles.Match;
-    }
+        CancellationToken cancellationToken = default) =>
+        await ReadAsync(
+            async (db, ct) => await db.MemoryStates.AsNoTracking()
+                                  .Where(item => item.TenantId == tenantId)
+                                  .Select(item => item.Style)
+                                  .SingleOrDefaultAsync(ct)
+                              ?? BusinessMemoryStyles.Match,
+            cancellationToken);
 
     public async Task<string> SetStyleAsync(
         Guid tenantId,
@@ -341,6 +354,7 @@ public sealed class BusinessMemoryStore(
             throw new BusinessMemoryValidationException("Unsupported assistant style.");
         }
 
+        using var uow = units.Begin(isTransactional: true);
         var db = await contexts.GetDbContextAsync();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO "MemoryState" ("TenantId", "Revision", "Style")
@@ -348,6 +362,7 @@ public sealed class BusinessMemoryStore(
             ON CONFLICT ("TenantId") DO UPDATE
             SET "Style" = EXCLUDED."Style"
             """, cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
         return style;
     }
 

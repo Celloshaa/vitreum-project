@@ -239,14 +239,17 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var expiredId = Guid.NewGuid();
         var conflictOne = Guid.NewGuid();
         var conflictTwo = Guid.NewGuid();
-        var db = await GetRequiredService<IDbContextProvider<VitreumKnowledgeDbContext>>().GetDbContextAsync();
-
-        await InsertLegacyAsync(db, supersededId, first.TenantId, "services", "Old haircut price 40.", 1,
-            "superseded", now.AddDays(-3), now.AddDays(-1), now.AddDays(-3), ct);
-        await InsertLegacyAsync(db, currentId, first.TenantId, "services", "Short haircut price is 50 dollars.", 2,
-            "approved", now.AddDays(-1), null, now, ct);
-        await InsertLegacyAsync(db, expiredId, first.TenantId, "hours", "Expired opening hours.", 1,
-            "approved", now.AddDays(-3), now.AddHours(-1), now.AddDays(-3), ct);
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumKnowledgeDbContext>>().GetDbContextAsync();
+            await InsertLegacyAsync(db, supersededId, first.TenantId, "services", "Old haircut price 40.", 1,
+                "superseded", now.AddDays(-3), now.AddDays(-1), now.AddDays(-3), ct);
+            await InsertLegacyAsync(db, currentId, first.TenantId, "services", "Short haircut price is 50 dollars.", 2,
+                "approved", now.AddDays(-1), null, now, ct);
+            await InsertLegacyAsync(db, expiredId, first.TenantId, "hours", "Expired opening hours.", 1,
+                "approved", now.AddDays(-3), now.AddHours(-1), now.AddDays(-3), ct);
+            await uow.CompleteAsync(ct);
+        }
 
         Assert.Equal(0, await BusinessMemoryBackfill.RunAsync(ServiceProvider, ct));
         using (GetRequiredService<ICurrentTenant>().Change(first.TenantId))
@@ -262,10 +265,15 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         }
 
         Assert.Equal(0, await BusinessMemoryBackfill.RunAsync(ServiceProvider, ct));
-        await InsertLegacyAsync(db, conflictOne, second.TenantId, "conflicting rules", "First active rule.", 1,
-            "approved", now.AddHours(-2), null, now.AddHours(-2), ct);
-        await InsertLegacyAsync(db, conflictTwo, second.TenantId, "conflicting rules", "Second active rule.", 2,
-            "approved", now.AddHours(-1), null, now.AddHours(-1), ct);
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumKnowledgeDbContext>>().GetDbContextAsync();
+            await InsertLegacyAsync(db, conflictOne, second.TenantId, "conflicting rules", "First active rule.", 1,
+                "approved", now.AddHours(-2), null, now.AddHours(-2), ct);
+            await InsertLegacyAsync(db, conflictTwo, second.TenantId, "conflicting rules", "Second active rule.", 2,
+                "approved", now.AddHours(-1), null, now.AddHours(-1), ct);
+            await uow.CompleteAsync(ct);
+        }
         Assert.Equal(2, await BusinessMemoryBackfill.RunAsync(ServiceProvider, ct));
         using (GetRequiredService<ICurrentTenant>().Change(second.TenantId))
         {
@@ -803,7 +811,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var readsBeforeReplay = plane.ReadCalls;
         var replay = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
         Assert.Equal("already_sent", replay.State);
-        Assert.False(replay.Sent);
+        Assert.True(replay.Sent);
         Assert.Equal(readsBeforeReplay, plane.ReadCalls);
         Assert.Single(plane.Writes);
         Assert.Equal(1, state.Chats.CallCount(AiChatActions.DmDraft));

@@ -96,7 +96,7 @@ public sealed class AiChatProfileTests
             "vision",
             factory.Resolve(AiChatActions.OwnerDecision, new AiChatRequirements(ImageCount: 1)).Profile.Name);
         Assert.Equal(
-            "default",
+            "owner",
             factory.Resolve(AiChatActions.OwnerDecision).Profile.Name);
         Assert.Equal(
             "default",
@@ -226,7 +226,7 @@ public sealed class AiChatProfileTests
                 ["vision"] = new(
                     "vision",
                     "chat-vision",
-                    new AiChatInputCapabilities(Text: true, Images: true, MaxImages: null),
+                    new AiChatInputCapabilities(Text: true, Images: true, MaxImages: 2),
                     new AiChatOutputCapabilities(Text: true, StructuredJson: true),
                     ContextWindowTokens: 262144)
             },

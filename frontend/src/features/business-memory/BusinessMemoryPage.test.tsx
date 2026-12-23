@@ -80,6 +80,13 @@ function messageResult(input: SendInput, options: MessageOptions = {}): MemoryMe
   return { head: turn.sequence, turn, memoryChanged: turn.memoryChanged };
 }
 
+function failSendOnce(onCapture: (input: SendInput) => void): void {
+  mocks.send.mockImplementationOnce((...args) => {
+    onCapture(args[0] as SendInput);
+    return Promise.reject(new AppError("network.unreachable", "network unavailable", 0));
+  });
+}
+
 let activeQueryClient: QueryClient | undefined;
 
 function renderPage() {
@@ -233,9 +240,8 @@ describe("BusinessMemoryPage", () => {
 
   it("reloads a committed result by client id after a lost response and clears the composer", async () => {
     let captured: SendInput | undefined;
-    mocks.send.mockImplementationOnce(async (...args) => {
-      captured = args[0] as SendInput;
-      throw new AppError("network.unreachable", "network unavailable", 0);
+    failSendOnce((input) => {
+      captured = input;
     });
     mocks.getConversation
       .mockResolvedValueOnce(emptyConversation)
@@ -257,9 +263,8 @@ describe("BusinessMemoryPage", () => {
 
   it("clears the composer when reconciliation finds a persisted terminal failure", async () => {
     let captured: SendInput | undefined;
-    mocks.send.mockImplementationOnce(async (...args) => {
-      captured = args[0] as SendInput;
-      throw new AppError("network.unreachable", "network unavailable", 0);
+    failSendOnce((input) => {
+      captured = input;
     });
     mocks.getConversation
       .mockResolvedValueOnce(emptyConversation)
