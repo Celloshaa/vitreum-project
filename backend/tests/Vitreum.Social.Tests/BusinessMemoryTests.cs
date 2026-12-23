@@ -148,6 +148,13 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal("A short haircut costs 55 dollars.", active.Statement);
         Assert.Equal(mediaId, Assert.Single(active.Images).MediaId);
         Assert.Equal(2, state.Chats.CallCount(AiChatActions.OwnerDecision));
+        var followUpImage = Assert.Single(state.Chats.Calls
+            .Last(call => call.Action == AiChatActions.OwnerDecision)
+            .Messages
+            .SelectMany(message => message.Contents)
+            .OfType<DataContent>());
+        Assert.Equal("image/png", followUpImage.MediaType);
+        Assert.Equal(mediaBytes, followUpImage.Data.ToArray());
     }
 
     [Fact]

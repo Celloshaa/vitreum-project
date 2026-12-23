@@ -451,6 +451,38 @@ public sealed partial class ConversationCore(
             .ToList();
         if (request.Images.Count == 0)
         {
+            var previousTurn = snapshot.Turns
+                .LastOrDefault(turn =>
+                    turn.Sequence <= snapshot.Head &&
+                    string.IsNullOrWhiteSpace(turn.ErrorCode) &&
+                    turn.Images.Count > 0);
+            if (previousTurn is not null)
+            {
+                var previousMedia = await store.ReadMediaBatchAsync(
+                    request.TenantId,
+                    request.OwnerId,
+                    previousTurn.Images.Select(image => image.MediaId).Distinct().ToArray(),
+                    cancellationToken);
+                foreach (var image in previousTurn.Images)
+                {
+                    if (!previousMedia.TryGetValue(image.MediaId, out var content))
+                    {
+                        continue;
+                    }
+
+                    images.Add(new PromptImage(
+                        image.MediaId,
+                        NormalizeContentType(content.ContentType),
+                        content.Bytes,
+                        $"history:{previousTurn.Sequence:D}:{image.MediaId:D}"));
+                }
+            }
+
+            if (profile.Input.MaxImages is int historyMax && images.Count > historyMax)
+            {
+                return new ResolvedPromptImages(images.Take(historyMax).ToList(), true);
+            }
+
             return new ResolvedPromptImages(images, false);
         }
 
@@ -963,7 +995,7 @@ public sealed partial class ConversationCore(
             }
             if (referenceOverflow)
             {
-                builder.AppendLine("More active reference images exist than fit in this request. Ask the owner which service or example they mean; do not silently compare the first image.");
+                builder.AppendLine("More reference images exist than fit in this request. Ask the owner which service or example they mean; do not silently compare the first image.");
             }
             builder.AppendLine("</images>");
         }
