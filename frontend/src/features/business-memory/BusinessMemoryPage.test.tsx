@@ -62,7 +62,7 @@ vi.mock("@/api/businessMemory", () => ({
   getBusinessAssistantStyle: mocks.getStyle,
   sendBusinessMemoryMessage: mocks.send,
   transcribeBusinessMemoryAudio: mocks.transcribe,
-  updateBusinessAssistantStyle: mocks.updateStyle,
+  updateBusinessAssistantStyle: (style: string) => mocks.updateStyle(style),
   privateMediaContentUrl: (mediaId: string) => `/api/media/${mediaId}/content`
 }));
 
@@ -316,7 +316,12 @@ describe("BusinessMemoryPage", () => {
     chooseFiles(fileInput, [third]);
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    expect(await screen.findByAltText("Attached image 1")).toHaveAttribute("src", "/api/media/media-0/content");
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
+    await waitFor(() => {
+      const images = screen.getAllByAltText("Attached image 1");
+      expect(images).toHaveLength(1);
+      expect(images[0]).toHaveAttribute("src", "/api/media/media-0/content");
+    });
     const input = mocks.send.mock.calls[0]?.[0] as SendInput;
     expect(input.images).toEqual([second, third]);
     expect(objectUrls.revoke).toHaveBeenCalledWith("blob:preview-2");

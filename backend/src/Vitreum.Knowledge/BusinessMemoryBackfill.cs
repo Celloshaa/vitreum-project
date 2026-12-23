@@ -43,7 +43,7 @@ public static partial class BusinessMemoryBackfill
         var aiContext = scope.ServiceProvider
             .GetRequiredService<VitreumAiExecutionContextAccessor>();
 
-        IReadOnlyList<BusinessKnowledgeItem> sourceRows;
+        List<BusinessKnowledgeItem> sourceRows;
         using (var uow = units.Begin(requiresNew: true, isTransactional: false))
         {
             var db = await contexts.GetDbContextAsync();
