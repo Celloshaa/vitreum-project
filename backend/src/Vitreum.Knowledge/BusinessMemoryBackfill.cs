@@ -130,6 +130,7 @@ public static partial class BusinessMemoryBackfill
                 .Select(version => version.VersionId)
                 .ToHashSetAsync(cancellationToken);
 
+            var planItems = new Dictionary<Guid, BusinessMemoryItem>();
             foreach (var plan in tenantPlans)
             {
                 if (!existingItems.TryGetValue(plan.ItemId, out var item))
@@ -141,6 +142,13 @@ public static partial class BusinessMemoryBackfill
                     context.MemoryItems.Add(item);
                 }
 
+                planItems[plan.ItemId] = item;
+            }
+            await context.SaveChangesAsync(cancellationToken);
+
+            foreach (var plan in tenantPlans)
+            {
+                var item = planItems[plan.ItemId];
                 foreach (var source in plan.Versions)
                 {
                     if (existingVersions.Contains(source.Id))
