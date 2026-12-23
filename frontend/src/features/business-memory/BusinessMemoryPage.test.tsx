@@ -399,10 +399,10 @@ describe("BusinessMemoryPage", () => {
     mocks.updateStyle.mockRejectedValueOnce(
       new AppError("business.provider_unavailable", "unavailable", 503)
     );
-    fireEvent.click(screen.getByRole("radio", { name: "Concise" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Short and direct" }));
     expect(await screen.findByText("The AI service is unavailable right now. Please try again.")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Formal" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Concise" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("radio", { name: "Short and direct" })).toHaveAttribute("aria-checked", "false");
   });
 
   it("renders Persian RTL labels from the browser locale", async () => {

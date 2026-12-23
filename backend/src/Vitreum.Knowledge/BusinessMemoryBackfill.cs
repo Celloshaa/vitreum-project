@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.MultiTenancy;
 using Volo.Abp.Uow;
 using Vitreum.AI;
 
@@ -31,6 +32,9 @@ public static partial class BusinessMemoryBackfill
         CancellationToken cancellationToken = default)
     {
         using var scope = services.CreateScope();
+        using var tenantFilter = scope.ServiceProvider
+            .GetRequiredService<IDataFilter<IMultiTenant>>()
+            .Disable();
         var logger = scope.ServiceProvider
             .GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(BusinessMemoryBackfill));
