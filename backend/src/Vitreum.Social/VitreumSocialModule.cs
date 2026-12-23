@@ -28,6 +28,7 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddSingleton<IInstagramProviderOperatingPort, ZernioOperatingPort>();
         services.AddTransient<SocialCommandExecutor>();
         services.AddTransient<IInstagramOperatingPlane, InstagramOperatingPlane>();
+        services.AddTransient<IInstagramBindingReader, InstagramBindingReader>();
         services.AddHostedService<SocialInboundWorker>();
         services.AddTransient<SocialInboundProcessor>();
         services.AddAbpDbContext<VitreumSocialDbContext>();

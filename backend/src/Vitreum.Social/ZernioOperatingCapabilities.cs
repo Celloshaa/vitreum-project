@@ -1154,5 +1154,19 @@ internal sealed partial class ZernioOperatingPort
         return new { action = request.Action.ToString().ToLowerInvariant(), targetAppId = request.TargetAppId, metadata = request.Metadata };
     }
 
-    private static SocialProviderException Neutral(ZernioGatewayException e) => new(e.Code, new(e.Code, e.ProviderRequestId, e.RetryAfter));
+    private static SocialProviderException Neutral(ZernioGatewayException e) => new(
+        e.Code,
+        new ProviderErrorDetails(
+            e.Code,
+            e.ProviderRequestId,
+            e.RetryAfter,
+            RefusedBeforeExecution: false,
+            HttpStatusCode: e.StatusCode is { } status ? (int)status : null,
+            ProviderCode: e.ProviderCode,
+            ProviderSubcode: e.ProviderSubcode,
+            ProviderType: e.ProviderType,
+            ProviderMessage: e.ProviderMessage,
+            Retryable: e.Retryable,
+            OperationId: e.OperationId,
+            ProviderError: e.ProviderError));
 }

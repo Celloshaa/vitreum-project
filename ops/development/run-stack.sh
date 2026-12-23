@@ -280,6 +280,11 @@ export AI__Models__Chat='@cf/qwen/qwen3.8-27b'
 export AI__Models__Embedding='@cf/qwen/qwen3-embedding-0.6b'
 export AI__Models__EmbeddingDimensions=1024
 export AI__Models__Transcription='@cf/openai/whisper-large-v3-turbo'
+export AI__ChatProfiles__default__Input__Text=true
+export AI__ChatProfiles__default__Input__Images=true
+export AI__ChatProfiles__default__Output__Text=true
+export AI__ChatProfiles__default__Output__StructuredJson=true
+export AI__ChatProfiles__default__ContextWindowTokens=262144
 unset workers_ai_values
 
 export ConnectionStrings__Default="Host=127.0.0.1;Port=55432;Database=vitreum_development;Username=developer;Maximum Pool Size=$BACKEND_POOL_MAX;Minimum Pool Size=0;Connection Idle Lifetime=60;Connection Pruning Interval=10"

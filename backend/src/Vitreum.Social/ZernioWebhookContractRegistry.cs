@@ -34,7 +34,9 @@ internal static class ZernioWebhookContractRegistry
                 new(c.TenantId, c.AccountBindingId, r.Provider, c.DeliveryId,
                     Required(d.Message.ConversationId), Required(d.Message.PlatformMessageId),
                     Required(d.Message.Sender.Id), d.Message.Text, d.Message.SentAt.ToUniversalTime(),
-                    r.Historical, !r.Historical && d.Message.Direction == "incoming" && d.Metadata?.Standby != true)),
+                    r.Historical, !r.Historical && d.Message.Direction == "incoming" && d.Metadata?.Standby != true,
+                    Transcript: d.Metadata?.Transcript,
+                    QuotedMessageId: d.Metadata?.QuotedMessage?.PlatformMessageId ?? d.Metadata?.QuotedMessageId)),
             ["message.sent"] = Map<MessageSentDelivery, SocialMessageLifecycleEto>((d, c, _) =>
                 Message(c, d.Message.ConversationId, d.Message.PlatformMessageId, SocialMessageChange.Sent, d.Message.SentAt)),
             ["message.edited"] = Map<MessageEditedDelivery, SocialMessageLifecycleEto>((d, c, _) =>

@@ -16,6 +16,7 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
     internal DbSet<AdminCustomer> Customers => Set<AdminCustomer>();
     internal DbSet<AdminConversation> Conversations => Set<AdminConversation>();
     internal DbSet<AdminMessage> Messages => Set<AdminMessage>();
+    internal DbSet<AdminMessageMedia> MessageMedia => Set<AdminMessageMedia>();
     internal DbSet<RelationshipFact> RelationshipFacts => Set<RelationshipFact>();
     internal DbSet<AdminFollowUp> FollowUps => Set<AdminFollowUp>();
 
@@ -58,12 +59,21 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
             entity.HasKey(x => x.Id);
             entity.Property(x => x.TenantId).IsRequired();
             entity.Property(x => x.ProviderConversationId).HasMaxLength(256).IsRequired();
+            entity.Property(x => x.Channel).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.PlatformPostId).HasMaxLength(256);
+            entity.Property(x => x.PlatformCommentId).HasMaxLength(512);
             entity.Property(x => x.Ownership).HasMaxLength(32).IsRequired();
-            entity.HasIndex(x => new { x.TenantId, x.ProviderConversationId })
+            entity.HasIndex(x => new { x.TenantId, x.Channel, x.ProviderConversationId })
                 .IsUnique()
                 .HasDatabaseName("IX_AdminConversation_ProviderIdentity");
+            entity.HasIndex(x => new { x.TenantId, x.PlatformPostId, x.PlatformCommentId })
+                .IsUnique()
+                .HasFilter("\"Channel\" = 'public_comment'")
+                .HasDatabaseName("IX_AdminConversation_CommentWork");
             entity.HasIndex(x => new { x.PendingAiRevision, x.NextAiAttemptAt, x.AiLeaseUntil })
                 .HasDatabaseName("IX_AdminConversation_AiQueue");
+            entity.HasIndex(x => new { x.TenantId, x.AccountBindingId })
+                .HasDatabaseName("IX_AdminConversation_AccountBinding");
             entity.HasIndex(x => new { x.TenantId, x.CustomerId, x.UpdatedAt });
         });
 
@@ -79,6 +89,7 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
             entity.Property(x => x.Direction).HasMaxLength(16).IsRequired();
             entity.Property(x => x.Actor).HasMaxLength(32).IsRequired();
             entity.Property(x => x.Text).IsRequired();
+            entity.Property(x => x.ReplyToProviderMessageId).HasMaxLength(256);
             entity.Property(x => x.Source).HasMaxLength(32).IsRequired();
             entity.HasIndex(x => new { x.TenantId, x.ProviderMessageId })
                 .IsUnique()
@@ -89,6 +100,23 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
             entity.HasIndex(x => new { x.TenantId, x.ConversationId, x.ConversationRevision });
             entity.HasIndex(x => new { x.TenantId, x.ConversationId, x.OccurredAt });
             entity.HasIndex(x => new { x.TenantId, x.CustomerId, x.OccurredAt });
+        });
+
+        modelBuilder.Entity<AdminMessageMedia>(entity =>
+        {
+            entity.ToTable("VitreumAdminMessageMedia");
+            entity.ConfigureByConvention();
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.TenantId).IsRequired();
+            entity.Property(x => x.ProviderMessageId).HasMaxLength(256).IsRequired();
+            entity.Property(x => x.ProviderAttachmentId).HasMaxLength(256);
+            entity.Property(x => x.Kind).HasMaxLength(16).IsRequired();
+            entity.Property(x => x.ContentType).HasMaxLength(128);
+            entity.Property(x => x.Bytes).HasColumnType("bytea");
+            entity.Property(x => x.UnavailableReason).HasMaxLength(128);
+            entity.HasIndex(x => new { x.TenantId, x.ConversationId, x.ProviderMessageId, x.Ordinal })
+                .IsUnique()
+                .HasDatabaseName("IX_AdminMessageMedia_Identity");
         });
 
         modelBuilder.Entity<RelationshipFact>(entity =>

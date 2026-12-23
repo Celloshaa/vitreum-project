@@ -667,15 +667,24 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         var tenant = Guid.NewGuid();
         var otherTenant = Guid.NewGuid();
         var binding = Guid.NewGuid();
+        var otherBinding = Guid.NewGuid();
         var delivery = Guid.NewGuid().ToString("N");
         var message = Guid.NewGuid().ToString("N");
         var time = DateTimeOffset.UtcNow;
         var context = new SocialEventContext(tenant, binding, delivery, time);
 
+        await SeedConnectedBindingAsync(tenant, binding, binding.ToString("N"), ct);
+        await SeedConnectedBindingAsync(otherTenant, otherBinding, otherBinding.ToString("N"), ct);
+
         await Dispatch(tenant, new SocialMessageReceivedEto(tenant, binding, "zernio", delivery,
-            "thread", message, "person", "original", time, Historical: true, Actionable: false));
-        await Dispatch(otherTenant, new SocialMessageReceivedEto(otherTenant, Guid.NewGuid(), "zernio", Guid.NewGuid().ToString("N"),
+            "thread", message, "person", "original", time, Historical: true, Actionable: false,
+            Transcript: "customer voice transcript", QuotedMessageId: "quoted-provider-message"));
+        await Dispatch(otherTenant, new SocialMessageReceivedEto(otherTenant, otherBinding, "zernio", Guid.NewGuid().ToString("N"),
             "thread", message, "person", "other tenant", time, Historical: true, Actionable: false));
+        var original = await ReadMessage(tenant);
+        Assert.Equal("original", original.Text);
+        Assert.Equal("customer voice transcript", original.Transcript);
+        Assert.Equal("quoted-provider-message", original.ReplyToProviderMessageId);
 
         await Dispatch(tenant, new SocialMessageLifecycleEto(context, "thread", message, SocialMessageChange.Edited, time.AddMinutes(1), "edited"));
         Assert.Equal("edited", await ReadText(tenant));
@@ -704,6 +713,37 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
             await uow.CompleteAsync(ct);
             return text;
         }
+
+        async Task<AdminMessage> ReadMessage(Guid tenantId)
+        {
+            using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
+            using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
+            var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
+            var stored = await db.Messages.AsNoTracking().SingleAsync(
+                item => item.TenantId == tenantId && item.ProviderMessageId == message,
+                ct);
+            await uow.CompleteAsync(ct);
+            return stored;
+        }
+    }
+
+    private async Task SeedConnectedBindingAsync(
+        Guid tenantId,
+        Guid bindingId,
+        string suffix,
+        CancellationToken cancellationToken)
+    {
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
+        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+        var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+        db.InstagramAccounts.Add(new InstagramAccountBinding(
+            bindingId,
+            tenantId,
+            $"profile-{suffix}",
+            $"account-{suffix}",
+            $"platform-{suffix}"));
+        await db.SaveChangesAsync(cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
     }
 
     private sealed class OperatingPlaneProbe(ICurrentTenant currentTenant, Guid tenant, CancellationToken cancellation)

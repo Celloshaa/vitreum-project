@@ -5,6 +5,7 @@
   <Project Path="src/Vitreum.Identity/Vitreum.Identity.csproj" />
   <Project Path="src/Vitreum.Knowledge/Vitreum.Knowledge.csproj" />
   <Project Path="src/Vitreum.Social/Vitreum.Social.csproj" />
+  <Project Path="tests/Vitreum.AI.Tests/Vitreum.AI.Tests.csproj" />
   <Project Path="tests/Vitreum.Identity.Tests/Vitreum.Identity.Tests.csproj" />
   <Project Path="tests/Vitreum.Social.Tests/Vitreum.Social.Tests.csproj" />
 </Solution>

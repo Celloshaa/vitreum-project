@@ -9,12 +9,21 @@ namespace Vitreum.Admin;
 
 internal sealed class AdminSocialInboundConsumer(
     IDbContextProvider<VitreumAdminDbContext> contexts,
-    ICancellationTokenProvider cancellationTokens)
+    ICancellationTokenProvider cancellationTokens,
+    IInstagramBindingReader bindings)
     : IDistributedEventHandler<SocialMessageReceivedEto>, IDistributedEventHandler<SocialMessageLifecycleEto>, ITransientDependency
 {
     public async Task HandleEventAsync(SocialMessageReceivedEto item)
     {
         var cancellationToken = cancellationTokens.Token;
+        if (item.TenantId == Guid.Empty ||
+            item.AccountBindingId is not Guid bindingId ||
+            bindingId == Guid.Empty ||
+            !await bindings.IsConnectedAsync(item.TenantId, bindingId, cancellationToken))
+        {
+            return;
+        }
+
         var db = await contexts.GetDbContextAsync();
 
         var customer = await db.Customers.SingleOrDefaultAsync(
@@ -36,6 +45,7 @@ internal sealed class AdminSocialInboundConsumer(
 
         var conversation = await db.Conversations.SingleOrDefaultAsync(
             x => x.TenantId == item.TenantId &&
+                 x.Channel == "dm" &&
                  x.ProviderConversationId == item.ConversationId,
             cancellationToken);
 
@@ -46,8 +56,14 @@ internal sealed class AdminSocialInboundConsumer(
                 item.TenantId,
                 customer.Id,
                 item.ConversationId,
-                item.ObservedAt);
+                item.ObservedAt,
+                accountBindingId: bindingId,
+                channel: "dm");
             db.Conversations.Add(conversation);
+        }
+        else if (!conversation.TryBindIdentity(bindingId))
+        {
+            return;
         }
 
         var messageExists = item.ProviderMessageId is not null
@@ -71,6 +87,7 @@ internal sealed class AdminSocialInboundConsumer(
         if (item.Actionable &&
             !item.Historical &&
             !conversation.ProviderStandby &&
+            conversation.AutomationBlockedAt is null &&
             string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
         {
             conversation.ScheduleAi(revision, DateTimeOffset.UtcNow);
@@ -89,7 +106,9 @@ internal sealed class AdminSocialInboundConsumer(
             "customer",
             item.Text ?? string.Empty,
             item.ObservedAt,
-            item.Historical ? "provider-history" : "provider-live"));
+            item.Historical ? "provider-history" : "provider-live",
+            string.IsNullOrWhiteSpace(item.Transcript) ? null : item.Transcript.Trim(),
+            string.IsNullOrWhiteSpace(item.QuotedMessageId) ? null : item.QuotedMessageId.Trim()));
 
         await db.SaveChangesAsync(cancellationToken);
     }

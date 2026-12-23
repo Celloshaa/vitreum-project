@@ -70,6 +70,7 @@ internal sealed class AdminAiWorker(
                 WHERE "PendingAiRevision" IS NOT NULL
                   AND "Ownership" = 'ai'
                   AND NOT "ProviderStandby"
+                  AND "AutomationBlockedAt" IS NULL
                   AND ("NextAiAttemptAt" IS NULL OR "NextAiAttemptAt" <= {now})
                   AND ("AiLeaseUntil" IS NULL OR "AiLeaseUntil" <= {now})
                 ORDER BY COALESCE("NextAiAttemptAt", "UpdatedAt"), "UpdatedAt"

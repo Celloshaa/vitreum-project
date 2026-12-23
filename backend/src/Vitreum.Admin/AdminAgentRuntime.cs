@@ -92,6 +92,7 @@ public sealed class AdminAgentRuntime(
     BusinessKnowledgeService knowledge,
     RelationshipMemoryService relationshipMemory,
     AdminChatHistoryProvider exactHistory,
+    VitreumAiExecutionContextAccessor aiContext,
     ILoggerFactory loggerFactory,
     IServiceProvider services)
 {
@@ -103,6 +104,13 @@ public sealed class AdminAgentRuntime(
         {
             throw new ArgumentException("User message is required.", nameof(request));
         }
+
+        using var aiExecution = aiContext.Begin(VitreumAiExecutionContext.System(
+            request.TenantId,
+            "admin.instagram.draft",
+            AiLogicalModels.ChatPrimary,
+            resourceId: request.ConversationId.ToString("N"),
+            correlationId: request.ConversationId.ToString("N")));
 
         var activeFacts = await relationshipMemory.GetActiveFactsAsync(
             request.TenantId,
@@ -208,7 +216,6 @@ public sealed class AdminAgentRuntime(
                 var evidence = await knowledge.SearchAsync(
                     request.TenantId,
                     query,
-                    maxResults: 6,
                     cancellationToken: ct);
 
                 return evidence.Select(item => new TextSearchProvider.TextSearchResult

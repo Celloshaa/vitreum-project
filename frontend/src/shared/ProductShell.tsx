@@ -5,10 +5,12 @@ import { useLogout } from "@/api/queries";
 
 export function ProductShell({
   children,
-  instagramConnected = false
+  instagramConnected = false,
+  onAssistantTone
 }: {
   children: ReactNode;
   instagramConnected?: boolean;
+  onAssistantTone?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const logout = useLogout();
@@ -47,6 +49,13 @@ export function ProductShell({
             >
               Instagram account
             </Link>
+            <Link
+              className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
+              onClick={() => setOpen(false)}
+              to="/business-memory"
+            >
+              Business Memory
+            </Link>
             {instagramConnected ? (
               <>
                 <Link
@@ -71,6 +80,18 @@ export function ProductShell({
                   Advanced Coaching
                 </Link>
               </>
+            ) : null}
+            {onAssistantTone ? (
+              <button
+                className="block w-full rounded-xl px-3 py-3 text-left text-sm font-medium text-foreground hover:bg-white/[0.06]"
+                onClick={() => {
+                  setOpen(false);
+                  onAssistantTone();
+                }}
+                type="button"
+              >
+                Assistant tone
+              </button>
             ) : null}
             <button
               className="block w-full rounded-xl px-3 py-3 text-left text-sm text-foreground/65 hover:bg-white/[0.06] hover:text-foreground"

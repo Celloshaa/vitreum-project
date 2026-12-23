@@ -3,10 +3,17 @@ import createClient, { type Middleware } from "openapi-fetch";
 import type { paths } from "./generated/schema";
 import { normalizeApiError, normalizeNetworkError } from "./errors";
 
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "/";
+
 export const api = createClient<paths>({
-  baseUrl: import.meta.env.VITE_API_BASE_URL ?? "/",
+  baseUrl: apiBaseUrl,
   credentials: "include"
 });
+
+export function apiUrl(path: string) {
+  const base = apiBaseUrl.endsWith("/") ? apiBaseUrl : `${apiBaseUrl}/`;
+  return `${base}${path.replace(/^\//, "")}`;
+}
 
 const errorMiddleware: Middleware = {
   async onResponse({ response }) {

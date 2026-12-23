@@ -25,6 +25,19 @@ const errorMessages: Readonly<Record<string, string>> = {
   "identity.google_invalid_token": "We couldn’t sign you in with Google. Please try again.",
   "identity.google_invalid_nonce": "We couldn’t sign you in with Google. Please try again.",
 
+  "business.invalid_media": "That file could not be used. Please choose a supported image or audio file.",
+  "business.unsupported_media": "That file format isn’t supported here.",
+  "business.validation_error": "Check the message and try again.",
+  "business.conversation_conflict": "The conversation changed before this message was saved. Review the latest messages and send again.",
+  "business.invalid_style": "Choose one of the available assistant tones.",
+  "business.rate_limited": "The AI service is busy right now. Please try again shortly.",
+  "business.quota_exhausted": "The AI service limit has been reached. Please try again later.",
+  "business.capability_unavailable": "The configured AI model cannot complete this request.",
+  "business.invalid_model_response": "The AI service returned an unusable response. Please try again.",
+  "business.embedding_failed": "The knowledge service could not prepare this change. Please try again.",
+  "business.transcription_failed": "Voice transcription failed. Your recording is still available to retry or enter as text.",
+  "business.provider_unavailable": "The AI service is unavailable right now. Please try again.",
+
   "social.connection_account_invalid": "That Instagram account isn’t available for connection. Please try again from your dashboard.",
   "social.connect_attempt_missing": "Your Instagram connection expired. Please start connecting again from your dashboard.",
   "social.account_mismatch": "That Instagram account doesn’t match this connection. Please try again from your dashboard.",
@@ -70,6 +83,9 @@ export function messageForErrorCode(code: string): string | undefined {
   }
   if (code.startsWith("identity.")) {
     return "We couldn’t complete your sign-in. Please try again.";
+  }
+  if (code.startsWith("business.")) {
+    return "The assistant could not complete that request. Please try again.";
   }
   return undefined;
 }

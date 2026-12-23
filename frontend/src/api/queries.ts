@@ -6,6 +6,7 @@ import {
   getInstagramStatus,
   prepareInstagramConnect
 } from "./instagram";
+import { businessMemoryQueryKey } from "./businessMemory";
 import { instagramPublishingKey } from "./instagramPublishing";
 import { getSession, logout, startSession } from "./session";
 
@@ -26,6 +27,7 @@ export function useStartSession() {
   return useMutation({
     mutationFn: startSession,
     onSuccess: async (session) => {
+      queryClient.removeQueries({ queryKey: businessMemoryQueryKey });
       queryClient.setQueryData(sessionQueryKey, session);
       await queryClient.invalidateQueries({ queryKey: instagramStatusQueryKey });
     }
@@ -41,6 +43,7 @@ export function useLogout() {
       queryClient.removeQueries({ queryKey: instagramStatusQueryKey });
       queryClient.removeQueries({ queryKey: vitreumBrowserStatusQueryKey });
       queryClient.removeQueries({ queryKey: instagramPublishingKey });
+      queryClient.removeQueries({ queryKey: businessMemoryQueryKey });
     }
   });
 }

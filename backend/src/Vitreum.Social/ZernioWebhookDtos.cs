@@ -348,9 +348,9 @@ internal sealed record MessageDeliveryMetadata
 {
     [WebhookField(WebhookFieldPurpose.Canonical)]
     public bool? Standby { get; init; }
-    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    [WebhookField(WebhookFieldPurpose.Canonical, "Quoted message identity is preserved for grounded replies.")]
     public string? QuotedMessageId { get; init; }
-    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    [WebhookField(WebhookFieldPurpose.Canonical, "Quoted message identity is preserved for grounded replies.")]
     public MessageDeliveryMetadataQuotedMessage? QuotedMessage { get; init; }
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public string? QuickReplyPayload { get; init; }
@@ -408,7 +408,7 @@ internal sealed record MessageDeliveryMetadata
     public string? ThreadId { get; init; }
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public string? LanguageCode { get; init; }
-    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    [WebhookField(WebhookFieldPurpose.Canonical, "Voice transcripts ground the automated reply.")]
     public string? Transcript { get; init; }
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public string? MarkdownText { get; init; }
@@ -418,7 +418,7 @@ internal sealed record MessageDeliveryMetadataQuotedMessage
 {
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public string? MessageId { get; init; }
-    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    [WebhookField(WebhookFieldPurpose.Canonical, "Quoted platform message identity is preserved for grounded replies.")]
     public string? PlatformMessageId { get; init; }
 }
 

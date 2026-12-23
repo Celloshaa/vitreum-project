@@ -1,10 +1,13 @@
 using Vitreum.Host;
+using Vitreum.Knowledge;
 using Vitreum.Social;
 using Volo.Abp;
 
 var reportMode = args.Length > 0 && args[0] == "--social-provider-report";
 var operatorMode = args.Length > 0 && args[0] == "--social-provider-operator";
-var builder = WebApplication.CreateBuilder(reportMode || operatorMode ? Array.Empty<string>() : args);
+var backfillBusinessMemoryMode = args.Length > 0 && args[0] == "--backfill-business-memory";
+var builder = WebApplication.CreateBuilder(
+    reportMode || operatorMode || backfillBusinessMemoryMode ? Array.Empty<string>() : args);
 
 builder.Host.UseAutofac();
 await builder.AddApplicationAsync<VitreumHostModule>();
@@ -23,6 +26,14 @@ if (operatorMode)
 {
     // Explicit host-operator administration only; writes require --confirm-write and never touch tenant HTTP.
     Environment.ExitCode = await SocialProviderOperatorCommand.RunAsync(app.Services, args[1..]);
+    await app.DisposeAsync();
+    return;
+}
+
+if (backfillBusinessMemoryMode)
+{
+    await app.InitializeApplicationAsync();
+    Environment.ExitCode = await BusinessMemoryBackfill.RunAsync(app.Services);
     await app.DisposeAsync();
     return;
 }

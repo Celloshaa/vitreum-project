@@ -48,12 +48,25 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
 {
     private AdminConversation() { }
 
-    internal AdminConversation(Guid id, Guid tenantId, Guid customerId, string providerConversationId, DateTimeOffset observedAt)
+    internal AdminConversation(
+        Guid id,
+        Guid tenantId,
+        Guid customerId,
+        string providerConversationId,
+        DateTimeOffset observedAt,
+        Guid? accountBindingId = null,
+        string channel = "dm",
+        string? platformPostId = null,
+        string? platformCommentId = null)
         : base(id)
     {
         TenantId = tenantId;
         CustomerId = customerId;
         ProviderConversationId = providerConversationId;
+        AccountBindingId = accountBindingId;
+        Channel = channel;
+        PlatformPostId = platformPostId;
+        PlatformCommentId = platformCommentId;
         Ownership = "ai";
         CreatedAt = observedAt;
         UpdatedAt = observedAt;
@@ -61,7 +74,11 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
 
     public Guid? TenantId { get; private set; }
     public Guid CustomerId { get; private set; }
+    public Guid? AccountBindingId { get; private set; }
+    public string Channel { get; private set; } = "dm";
     public string ProviderConversationId { get; private set; } = string.Empty;
+    public string? PlatformPostId { get; private set; }
+    public string? PlatformCommentId { get; private set; }
     public long Revision { get; private set; }
     public string Ownership { get; private set; } = "ai";
     public DateTimeOffset CreatedAt { get; private set; }
@@ -157,6 +174,8 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
 
     public DateTimeOffset? ProviderControlChangedAt { get; private set; }
     public bool ProviderStandby { get; private set; }
+    public DateTimeOffset? AutomationBlockedAt { get; private set; }
+    public DateTimeOffset? AutomationControlChangedAt { get; private set; }
 
     internal void SetProviderControl(bool standby, DateTimeOffset changedAt)
     {
@@ -169,6 +188,41 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
             PendingAiRevision = null;
             NextAiAttemptAt = null;
         }
+    }
+
+    internal bool TryBindIdentity(Guid accountBindingId)
+    {
+        if (accountBindingId == Guid.Empty)
+        {
+            return false;
+        }
+
+        if (AccountBindingId is null)
+        {
+            AccountBindingId = accountBindingId;
+            UpdatedAt = DateTimeOffset.UtcNow;
+            return true;
+        }
+
+        return AccountBindingId == accountBindingId;
+    }
+
+    internal void SetAutomationBlocked(bool blocked, DateTimeOffset changedAt)
+    {
+        if (AutomationControlChangedAt >= changedAt)
+        {
+            return;
+        }
+
+        AutomationControlChangedAt = changedAt;
+        AutomationBlockedAt = blocked ? changedAt : null;
+        if (blocked)
+        {
+            PendingAiRevision = null;
+            NextAiAttemptAt = null;
+        }
+
+        UpdatedAt = DateTimeOffset.UtcNow;
     }
 
     internal void SetOwnership(string ownership)
@@ -195,7 +249,9 @@ internal sealed class AdminMessage : Entity<Guid>, IMultiTenant
         string actor,
         string text,
         DateTimeOffset occurredAt,
-        string source)
+        string source,
+        string? transcript = null,
+        string? replyToProviderMessageId = null)
         : base(id)
     {
         TenantId = tenantId;
@@ -208,6 +264,8 @@ internal sealed class AdminMessage : Entity<Guid>, IMultiTenant
         Direction = direction;
         Actor = actor;
         Text = text;
+        Transcript = transcript;
+        ReplyToProviderMessageId = replyToProviderMessageId;
         OccurredAt = occurredAt;
         Source = source;
     }
@@ -222,6 +280,8 @@ internal sealed class AdminMessage : Entity<Guid>, IMultiTenant
     public string Direction { get; private set; } = string.Empty;
     public string Actor { get; private set; } = string.Empty;
     public string Text { get; private set; } = string.Empty;
+    public string? Transcript { get; private set; }
+    public string? ReplyToProviderMessageId { get; private set; }
     public DateTimeOffset OccurredAt { get; private set; }
     public string Source { get; private set; } = string.Empty;
     public DateTimeOffset? ProviderContentChangedAt { get; private set; }
@@ -242,6 +302,66 @@ internal sealed class AdminMessage : Entity<Guid>, IMultiTenant
     {
         if (Direction == "outbound" && at >= OccurredAt && (ProviderReadAt is null || ProviderReadAt < at))
             ProviderReadAt = at;
+    }
+}
+
+internal sealed class AdminMessageMedia : Entity<Guid>, IMultiTenant
+{
+    private AdminMessageMedia() { }
+
+    internal AdminMessageMedia(
+        Guid id,
+        Guid tenantId,
+        Guid conversationId,
+        string providerMessageId,
+        int ordinal,
+        string? providerAttachmentId,
+        string kind,
+        string? contentType,
+        byte[]? bytes,
+        string? transcription,
+        string? unavailableReason)
+        : base(id)
+    {
+        TenantId = tenantId;
+        ConversationId = conversationId;
+        ProviderMessageId = providerMessageId;
+        Ordinal = ordinal;
+        ProviderAttachmentId = providerAttachmentId;
+        Kind = kind;
+        ContentType = contentType;
+        Bytes = bytes;
+        Transcription = transcription;
+        UnavailableReason = unavailableReason;
+    }
+
+    public Guid? TenantId { get; private set; }
+    public Guid ConversationId { get; private set; }
+    public string ProviderMessageId { get; private set; } = string.Empty;
+    public int Ordinal { get; private set; }
+    public string? ProviderAttachmentId { get; private set; }
+    public string Kind { get; private set; } = string.Empty;
+    public string? ContentType { get; private set; }
+    public byte[]? Bytes { get; private set; }
+    public string? Transcription { get; private set; }
+    public string? UnavailableReason { get; private set; }
+
+    internal void SetContent(string? contentType, byte[] bytes)
+    {
+        ContentType = contentType;
+        Bytes = bytes;
+        UnavailableReason = null;
+    }
+
+    internal void SetTranscription(string transcription)
+    {
+        Transcription = transcription;
+        UnavailableReason = null;
+    }
+
+    internal void SetUnavailable(string reason)
+    {
+        UnavailableReason = reason;
     }
 }
 

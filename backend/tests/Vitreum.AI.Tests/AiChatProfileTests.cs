@@ -1,0 +1,336 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using OpenAI;
+using System.ClientModel;
+using Xunit;
+
+namespace Vitreum.AI.Tests;
+
+public sealed class AiChatProfileTests
+{
+    [Fact]
+    public void ConfigurationBuildsDefaultProfileAndValidatedRoutes()
+    {
+        var options = AiRuntimeOptions.From(BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["AI:Provider"] = AiRuntimeOptions.RequiredProvider,
+            ["AI:Cloudflare:AccountId"] = "account",
+            ["AI:Cloudflare:ApiToken"] = "token",
+            ["AI:Models:Chat"] = "chat-default",
+            ["AI:Models:Embedding"] = "embedding-default",
+            ["AI:Models:EmbeddingDimensions"] = "1024",
+            ["AI:Models:Transcription"] = "speech-default",
+            ["AI:ChatProfiles:default:Input:Text"] = "true",
+            ["AI:ChatProfiles:default:Input:Images"] = "true",
+            ["AI:ChatProfiles:default:Output:StructuredJson"] = "true",
+            ["AI:ChatProfiles:default:ContextWindowTokens"] = "262144",
+            ["AI:ChatProfiles:strong:Model"] = "chat-strong",
+            ["AI:ChatProfiles:strong:Input:Text"] = "true",
+            ["AI:ChatProfiles:strong:Input:Images"] = "true",
+            ["AI:ChatProfiles:strong:Output:StructuredJson"] = "true",
+            ["AI:ChatRoutes:ownerDecision"] = "default",
+            ["AI:ChatRoutes:ownerDecision.image"] = "strong"
+        }));
+
+        var defaultProfile = Assert.Single(options.ChatProfiles.Values, item => item.Name == "default");
+        Assert.Equal("chat-default", defaultProfile.Model);
+        Assert.True(defaultProfile.Input.Text);
+        Assert.True(defaultProfile.Input.Images);
+        Assert.Null(defaultProfile.Input.MaxImages);
+        Assert.True(defaultProfile.Output.StructuredJson);
+        Assert.Equal(262144L, defaultProfile.ContextWindowTokens);
+        Assert.Equal("strong", options.ChatRoutes["ownerDecision.image"]);
+    }
+
+    [Fact]
+    public void DefaultProfileCannotDisagreeWithConfiguredChatModel()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => AiRuntimeOptions.From(
+            BuildConfiguration(new Dictionary<string, string?>
+            {
+                ["AI:Provider"] = AiRuntimeOptions.RequiredProvider,
+                ["AI:Cloudflare:AccountId"] = "account",
+                ["AI:Cloudflare:ApiToken"] = "token",
+                ["AI:Models:Chat"] = "chat-default",
+                ["AI:Models:Embedding"] = "embedding-default",
+                ["AI:Models:EmbeddingDimensions"] = "1024",
+                ["AI:Models:Transcription"] = "speech-default",
+                ["AI:ChatProfiles:default:Model"] = "chat-other"
+            })));
+
+        Assert.Contains("AI:ChatProfiles:default:Model", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RouteToUnknownProfileFailsConfiguration()
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() => AiRuntimeOptions.From(
+            BuildConfiguration(new Dictionary<string, string?>
+            {
+                ["AI:Provider"] = AiRuntimeOptions.RequiredProvider,
+                ["AI:Cloudflare:AccountId"] = "account",
+                ["AI:Cloudflare:ApiToken"] = "token",
+                ["AI:Models:Chat"] = "chat-default",
+                ["AI:Models:Embedding"] = "embedding-default",
+                ["AI:Models:EmbeddingDimensions"] = "1024",
+                ["AI:Models:Transcription"] = "speech-default",
+                ["AI:ChatRoutes:dmDraft"] = "missing"
+            })));
+
+        Assert.Contains("unknown chat profile", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FactoryResolvesImageRouteThenBaseRouteThenDefault()
+    {
+        var options = CreateOptions();
+        var factory = CreateFactory(options);
+
+        Assert.Equal(
+            "vision",
+            factory.Resolve(AiChatActions.OwnerDecision, new AiChatRequirements(ImageCount: 1)).Profile.Name);
+        Assert.Equal(
+            "default",
+            factory.Resolve(AiChatActions.OwnerDecision).Profile.Name);
+        Assert.Equal(
+            "default",
+            factory.Resolve("unmappedAction").Profile.Name);
+    }
+
+    [Fact]
+    public void FactoryRejectsMissingImageStructuredAndConfiguredAllowanceCapabilities()
+    {
+        var options = CreateOptions();
+        var factory = CreateFactory(options);
+
+        var imageFailure = Assert.Throws<AiChatCapabilityException>(() =>
+            factory.Resolve(AiChatActions.DmDraft, new AiChatRequirements(ImageCount: 1)));
+        Assert.Contains("image input", imageFailure.Message, StringComparison.Ordinal);
+
+        var structuredFailure = Assert.Throws<AiChatCapabilityException>(() =>
+            factory.Resolve(AiChatActions.DmDraft, new AiChatRequirements(RequiresStructuredJson: true)));
+        Assert.Contains("structured JSON", structuredFailure.Message, StringComparison.Ordinal);
+
+        var allowanceFailure = Assert.Throws<AiChatCapabilityException>(() =>
+            factory.Resolve(AiChatActions.OwnerDecision, new AiChatRequirements(ImageCount: 3)));
+        Assert.Contains("at most 2 images", allowanceFailure.Message, StringComparison.Ordinal);
+
+        var contextFailure = Assert.Throws<AiChatCapabilityException>(() =>
+            factory.Resolve(AiChatActions.OwnerDecision, new AiChatRequirements(InputTokens: 262144)));
+        Assert.Contains("context window", contextFailure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MeteredChatFallsBackToConfiguredProviderModelWhenResponseOmitsIt()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var flow = $"test.chat.configured-model.{Guid.NewGuid():N}";
+        var accessor = new VitreumAiExecutionContextAccessor();
+        var trace = new AiCacheTraceAccessor();
+        var meter = new VstV1Meter();
+        var store = new RecordingLedgerStore();
+        var recorder = new AiUsageRecorder(store, NullLogger<AiUsageRecorder>.Instance);
+        using var provider = new CallbackChatClient((_, _, _) => Task.FromResult(
+            new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok"))
+            {
+                ResponseId = "request-shaped"
+            }));
+        using var metered = new MeteredChatClient(
+            provider,
+            accessor,
+            trace,
+            meter,
+            recorder,
+            "configured-model");
+        using var execution = accessor.Begin(VitreumAiExecutionContext.System(
+            Guid.NewGuid(),
+            flow,
+            AiLogicalModels.ChatPrimary));
+
+        await metered.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "hello")],
+            cancellationToken: cancellationToken);
+
+        var ledger = Assert.Single(store.Ledgers.Values);
+        Assert.Equal("cloudflare-workers-ai", ledger.Provider);
+        Assert.Equal("configured-model", ledger.ProviderModel);
+    }
+
+    [Fact]
+    public async Task RawEmbeddingServiceNeverPersistsExactCacheHits()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var flow = $"test.embedding.transient.{Guid.NewGuid():N}";
+        var accessor = new VitreumAiExecutionContextAccessor();
+        var trace = new AiCacheTraceAccessor();
+        var meter = new VstV1Meter();
+        var store = new RecordingLedgerStore();
+        var recorder = new AiUsageRecorder(store, NullLogger<AiUsageRecorder>.Instance);
+        var calls = 0;
+        using var provider = new CallbackEmbeddingGenerator((_, _, _) =>
+        {
+            Interlocked.Increment(ref calls);
+            return Task.FromResult(new GeneratedEmbeddings<Embedding<float>>(
+                [new Embedding<float>(new[] { 1f, 2f }.AsMemory())]));
+        });
+        using var metered = new MeteredEmbeddingGenerator(
+            provider,
+            "embedding-model",
+            accessor,
+            trace,
+            meter,
+            recorder);
+        using var execution = accessor.Begin(VitreumAiExecutionContext.System(
+            Guid.NewGuid(),
+            flow,
+            AiLogicalModels.EmbeddingPrimary,
+            cachePolicy: AiCachePolicy.Exact));
+
+        await metered.GenerateAsync(["query"], cancellationToken: cancellationToken);
+        await metered.GenerateAsync(["query"], cancellationToken: cancellationToken);
+
+        Assert.Equal(2, calls);
+        Assert.All(store.Ledgers.Values, ledger =>
+        {
+            Assert.True(ledger.ProviderInvoked);
+            Assert.Equal(0, ledger.CacheHitCount);
+            Assert.Equal(0, ledger.CacheMissCount);
+        });
+    }
+
+    private static AiRuntimeOptions CreateOptions() =>
+        new(
+            AiRuntimeOptions.RequiredProvider,
+            "account",
+            "token",
+            "chat-default",
+            "embedding-default",
+            1024,
+            "speech-default")
+        {
+            ChatProfiles = new Dictionary<string, AiChatProfile>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["default"] = AiChatProfile.Default("chat-default"),
+                ["owner"] = new(
+                    "owner",
+                    "chat-owner",
+                    new AiChatInputCapabilities(Text: true, Images: true, MaxImages: 2),
+                    new AiChatOutputCapabilities(Text: true, StructuredJson: true),
+                    ContextWindowTokens: 262144),
+                ["vision"] = new(
+                    "vision",
+                    "chat-vision",
+                    new AiChatInputCapabilities(Text: true, Images: true, MaxImages: null),
+                    new AiChatOutputCapabilities(Text: true, StructuredJson: true),
+                    ContextWindowTokens: 262144)
+            },
+            ChatRoutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [AiChatActions.OwnerDecision] = "owner",
+                [AiChatActions.OwnerDecision + AiChatActions.ImageSuffix] = "vision"
+            }
+        };
+
+    private static AiChatClientFactory CreateFactory(AiRuntimeOptions options) =>
+        new(
+            options,
+            new OpenAIClient(
+                new ApiKeyCredential("test-only"),
+                new OpenAIClientOptions { Endpoint = new Uri("https://example.invalid/v1") }),
+            new NullDistributedCache(),
+            new VitreumAiExecutionContextAccessor(),
+            new AiCacheTraceAccessor(),
+            new VstV1Meter(),
+            new AiUsageRecorder(new RecordingLedgerStore(), NullLogger<AiUsageRecorder>.Instance));
+
+    private static IConfiguration BuildConfiguration(Dictionary<string, string?> values) =>
+        new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+
+    private sealed class CallbackChatClient(
+        Func<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken, Task<ChatResponse>> callback)
+        : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default) => callback(messages, options, cancellationToken);
+
+        public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await Task.CompletedTask;
+            yield break;
+        }
+
+        public object? GetService(Type serviceType, object? serviceKey = null) =>
+            serviceType.IsInstanceOfType(this) ? this : null;
+
+        public void Dispose() { }
+    }
+
+    private sealed class CallbackEmbeddingGenerator(
+        Func<IEnumerable<string>, EmbeddingGenerationOptions?, CancellationToken, Task<GeneratedEmbeddings<Embedding<float>>>> callback)
+        : IEmbeddingGenerator<string, Embedding<float>>
+    {
+        public Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+            IEnumerable<string> values,
+            EmbeddingGenerationOptions? options = null,
+            CancellationToken cancellationToken = default) => callback(values, options, cancellationToken);
+
+        public object? GetService(Type serviceType, object? serviceKey = null) =>
+            serviceType.IsInstanceOfType(this) ? this : null;
+
+        public void Dispose() { }
+    }
+
+    private sealed class NullDistributedCache : IDistributedCache
+    {
+        public byte[]? Get(string key) => null;
+        public Task<byte[]?> GetAsync(string key, CancellationToken token = default) => Task.FromResult<byte[]?>(null);
+        public void Refresh(string key) { }
+        public Task RefreshAsync(string key, CancellationToken token = default) => Task.CompletedTask;
+        public void Remove(string key) { }
+        public Task RemoveAsync(string key, CancellationToken token = default) => Task.CompletedTask;
+        public void Set(string key, byte[] value, DistributedCacheEntryOptions options) { }
+        public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default) => Task.CompletedTask;
+    }
+
+    private sealed class RecordingLedgerStore : IAiUsageLedgerStore
+    {
+        public ConcurrentDictionary<Guid, AiUsageLedger> Ledgers { get; } = new();
+
+        public Task<Guid> BeginAsync(
+            VitreumAiExecutionContext context,
+            AiModality modality,
+            long? vstInputUnits,
+            long? audioInputMilliseconds,
+            CancellationToken cancellationToken)
+        {
+            context.Validate();
+            var id = Guid.NewGuid();
+            Ledgers[id] = new AiUsageLedger(
+                id,
+                context,
+                modality,
+                vstInputUnits,
+                audioInputMilliseconds,
+                DateTimeOffset.UtcNow);
+            return Task.FromResult(id);
+        }
+
+        public Task UpdateAsync(
+            Guid invocationId,
+            Action<AiUsageLedger> update,
+            CancellationToken cancellationToken)
+        {
+            update(Ledgers[invocationId]);
+            return Task.CompletedTask;
+        }
+    }
+}

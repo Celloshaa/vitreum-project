@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
@@ -8,7 +10,9 @@ using Vitreum.Social;
 namespace Vitreum.Admin;
 
 internal sealed class AdminSocialActivityHandler(
-    IDbContextProvider<VitreumAdminDbContext> contexts, ICancellationTokenProvider cancellation)
+    IDbContextProvider<VitreumAdminDbContext> contexts,
+    ICancellationTokenProvider cancellation,
+    IInstagramBindingReader bindings)
     : IDistributedEventHandler<SocialCommentReceivedEto>,
       IDistributedEventHandler<SocialMentionReceivedEto>,
       IDistributedEventHandler<SocialReactionReceivedEto>,
@@ -16,13 +20,23 @@ internal sealed class AdminSocialActivityHandler(
       IDistributedEventHandler<SocialConversationEventEto>,
       ITransientDependency
 {
-    public Task HandleEventAsync(SocialCommentReceivedEto item) =>
-        item.IsOwnAccount ? Task.CompletedTask :
-        RecordAsync(item.Context, item.ActorId, item.CreatedAt, customer => new AdminSocialActivity(Guid.NewGuid())
+    public async Task HandleEventAsync(SocialCommentReceivedEto item)
+    {
+        if (item.IsOwnAccount)
+        {
+            return;
+        }
+
+        var ct = cancellation.Token;
+        var db = await contexts.GetDbContextAsync();
+        var customer = string.IsNullOrWhiteSpace(item.ActorId)
+            ? null
+            : await TouchCustomerAsync(db, item.Context.TenantId, item.ActorId, item.CreatedAt, ct);
+        db.SocialActivities.Add(new AdminSocialActivity(Guid.NewGuid())
         {
             TenantId = item.Context.TenantId,
             AccountBindingId = item.Context.AccountBindingId,
-            CustomerId = customer,
+            CustomerId = customer?.Id,
             DeliveryId = item.Context.DeliveryId,
             Kind = SocialActivityKind.Comment,
             ResourceId = item.CommentId,
@@ -30,6 +44,47 @@ internal sealed class AdminSocialActivityHandler(
             Text = item.Text,
             OccurredAt = item.CreatedAt
         });
+
+        if (customer is null ||
+            item.Context.TenantId == Guid.Empty ||
+            item.Context.AccountBindingId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(item.PlatformPostId) ||
+            string.IsNullOrWhiteSpace(item.CommentId) ||
+            !InstagramChannelEvidenceReader.HasTextContent(item.Text) ||
+            !await bindings.IsConnectedAsync(
+                item.Context.TenantId,
+                item.Context.AccountBindingId,
+                ct))
+        {
+            return;
+        }
+
+        var existing = await db.Conversations.SingleOrDefaultAsync(
+            conversation => conversation.TenantId == item.Context.TenantId &&
+                            conversation.Channel == "public_comment" &&
+                            conversation.PlatformPostId == item.PlatformPostId &&
+                            conversation.PlatformCommentId == item.CommentId,
+            ct);
+        if (existing is not null)
+        {
+            existing.TryBindIdentity(item.Context.AccountBindingId);
+            return;
+        }
+
+        var conversation = new AdminConversation(
+            Guid.NewGuid(),
+            item.Context.TenantId,
+            customer.Id,
+            CommentConversationKey(item.PlatformPostId, item.CommentId),
+            item.CreatedAt,
+            accountBindingId: item.Context.AccountBindingId,
+            channel: "public_comment",
+            platformPostId: item.PlatformPostId,
+            platformCommentId: item.CommentId);
+        var revision = conversation.RecordInbound(item.CreatedAt);
+        conversation.ScheduleAi(revision, DateTimeOffset.UtcNow);
+        db.Conversations.Add(conversation);
+    }
 
     public Task HandleEventAsync(SocialMentionReceivedEto item) =>
         RecordAsync(item.Context, item.ActorId, item.PublishedAt, customer => new AdminSocialActivity(Guid.NewGuid())
@@ -125,4 +180,8 @@ internal sealed class AdminSocialActivityHandler(
         }
         return customer;
     }
+
+    private static string CommentConversationKey(string postId, string commentId) =>
+        "comment:" + Convert.ToHexStringLower(
+            SHA256.HashData(Encoding.UTF8.GetBytes(postId + "\0" + commentId)));
 }

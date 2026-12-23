@@ -534,6 +534,49 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         Assert.Equal(payload, item.PayloadBody);
         await uow.CompleteAsync(ct);
     }
+
+    [Fact]
+    public async Task VoiceTranscriptAndQuotedMessageSurviveCanonicalDispatch()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var account = await CreateConnectedAccountAsync(ct);
+        var eventId = Guid.NewGuid().ToString();
+        var body = BuildMessageEvent(
+            eventId,
+            account.AccountId,
+            string.Empty,
+            metadata: new
+            {
+                transcript = "I would like the short haircut.",
+                quotedMessage = new { platformMessageId = "provider-message-prior" }
+            });
+        var observed = new TaskCompletionSource<SocialMessageReceivedEto>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = GetRequiredService<IDistributedEventBus>()
+            .Subscribe<SocialMessageReceivedEto>(message =>
+            {
+                if (message.ProviderEventId == eventId)
+                {
+                    observed.TrySetResult(message);
+                }
+
+                return Task.CompletedTask;
+            });
+
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+        var result = await ingress.AcceptAsync(body, Sign(body), ct);
+        Assert.Equal(SocialWebhookDisposition.Accepted, result.Disposition);
+        using (var scope = ServiceProvider.CreateScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<SocialInboundProcessor>();
+            while (await processor.ProcessOneAsync(ct)) { }
+        }
+
+        var message = await observed.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.Equal("I would like the short haircut.", message.Transcript);
+        Assert.Equal("provider-message-prior", message.QuotedMessageId);
+    }
+
     private async Task<ConnectedAccount> CreateConnectedAccountAsync(CancellationToken cancellationToken)
     {
         var identity = GetRequiredService<VitreumIdentityService>();
@@ -557,7 +600,8 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         string eventId,
         string accountId,
         string text,
-        string eventName = "message.received")
+        string eventName = "message.received",
+        object? metadata = null)
     {
         return JsonSerializer.SerializeToUtf8Bytes(new
         {
@@ -584,7 +628,8 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
                 isRead = false,
                 sender = new { id = "sender-1" },
                 sentAt = "2026-11-20T18:00:00+00:00"
-            }
+            },
+            metadata
         });
     }
 

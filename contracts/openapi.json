@@ -5,6 +5,250 @@
     "version": "v1"
   },
   "paths": {
+    "/api/business/assistant-style": {
+      "get": {
+        "tags": [
+          "BusinessAssistantStyle"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "BusinessAssistantStyle"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.UpdateBusinessAssistantStyleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/business-memory/conversation": {
+      "get": {
+        "tags": [
+          "BusinessMemory"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryConversationDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryConversationDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryConversationDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/business-memory/conversation/messages": {
+      "post": {
+        "tags": [
+          "BusinessMemory"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientMessageId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "observedHead": {
+                    "type": "integer",
+                    "format": "int64"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              },
+              "encoding": {
+                "clientMessageId": {
+                  "style": "form"
+                },
+                "observedHead": {
+                  "style": "form"
+                },
+                "text": {
+                  "style": "form"
+                },
+                "images": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryMessageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryMessageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryMessageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/business-memory/transcriptions": {
+      "post": {
+        "tags": [
+          "BusinessMemory"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "audio": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              },
+              "encoding": {
+                "audio": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryTranscriptionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryTranscriptionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryTranscriptionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/business-memory/items": {
+      "get": {
+        "tags": [
+          "BusinessMemory"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryItemsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryItemsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryItemsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/google/start": {
       "get": {
         "tags": [
@@ -4130,6 +4374,29 @@
         }
       }
     },
+    "/api/media/{mediaId}/content": {
+      "get": {
+        "tags": [
+          "PrivateMemoryMedia"
+        ],
+        "parameters": [
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/system/status": {
       "get": {
         "tags": [
@@ -4413,6 +4680,144 @@
   },
   "components": {
     "schemas": {
+      "Vitreum.Admin.BusinessAssistantStyleDto": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.BusinessMemoryConversationDto": {
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryTurnDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.BusinessMemoryItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.BusinessMemoryItemsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.BusinessMemoryMediaDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contentType": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.BusinessMemoryMessageDto": {
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "turn": {
+            "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryTurnDto"
+          },
+          "memoryChanged": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.BusinessMemoryTranscriptionDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.BusinessMemoryTurnDto": {
+        "type": "object",
+        "properties": {
+          "clientMessageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.BusinessMemoryMediaDto"
+            },
+            "nullable": true
+          },
+          "reply": {
+            "type": "string",
+            "nullable": true
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "memoryChanged": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Admin.InstagramAccountCapabilityReport": {
         "type": "object",
         "properties": {
@@ -7904,6 +8309,16 @@
         },
         "additionalProperties": false
       },
+      "Vitreum.Admin.UpdateBusinessAssistantStyleRequest": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Vitreum.Host.SystemStatusResponse": {
         "type": "object",
         "properties": {
@@ -9517,6 +9932,12 @@
   },
   "tags": [
     {
+      "name": "BusinessAssistantStyle"
+    },
+    {
+      "name": "BusinessMemory"
+    },
+    {
       "name": "GoogleAuth"
     },
     {
@@ -9563,6 +9984,9 @@
     },
     {
       "name": "InstagramTracking"
+    },
+    {
+      "name": "PrivateMemoryMedia"
     },
     {
       "name": "SystemStatus"

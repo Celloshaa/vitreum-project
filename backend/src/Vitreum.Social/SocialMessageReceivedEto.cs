@@ -11,4 +11,6 @@ public sealed record SocialMessageReceivedEto(
     string? Text,
     DateTimeOffset ObservedAt,
     bool Historical,
-    bool Actionable);
+    bool Actionable,
+    string? Transcript = null,
+    string? QuotedMessageId = null);

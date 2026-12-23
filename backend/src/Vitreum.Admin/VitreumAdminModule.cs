@@ -23,9 +23,16 @@ public sealed class VitreumAdminModule : AbpModule
 
         services.AddAbpDbContext<VitreumAdminDbContext>();
         services.AddTransient<AdminInstagramOperations>();
+        services.AddTransient<InstagramChannelEvidenceReader>();
+        services.AddTransient<AdminInstagramMediaResolver>();
         services.AddTransient<AdminAgentRuntime>();
         services.AddTransient<RelationshipMemoryService>();
         services.AddTransient<AdminConversationCoordinator>();
+        services.AddTransient<BusinessMemoryHistoryProvider>();
+        services.AddTransient<ConversationCore>();
+        services.AddSingleton<InstagramDryRunEvidenceStore>();
+        services.AddTransient<InstagramDmDryRun>();
+        services.AddTransient<InstagramCommentDryRun>();
         services.AddHostedService<AdminAiWorker>();
 
         Configure<AbpDbContextOptions>(options => options.UseNpgsql());
