@@ -43,10 +43,16 @@ public static partial class BusinessMemoryBackfill
         var aiContext = scope.ServiceProvider
             .GetRequiredService<VitreumAiExecutionContextAccessor>();
 
-        var db = await contexts.GetDbContextAsync();
-        var sourceRows = await db.Set<BusinessKnowledgeItem>()
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
+        IReadOnlyList<BusinessKnowledgeItem> sourceRows;
+        using (var uow = units.Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await contexts.GetDbContextAsync();
+            sourceRows = await db.Set<BusinessKnowledgeItem>()
+                .AsNoTracking()
+                .ToListAsync(cancellationToken);
+            await uow.CompleteAsync(cancellationToken);
+        }
+
         if (sourceRows.Count == 0)
         {
             LogNoLegacyRows(logger);
@@ -74,14 +80,20 @@ public static partial class BusinessMemoryBackfill
         }
 
         var profile = BusinessMemoryStore.EmbeddingProfile(options);
-        var vectors = await GenerateMissingVectorsAsync(
-            db,
-            plans,
-            profile,
-            options.EmbeddingDimensions,
-            embeddings,
-            aiContext,
-            cancellationToken);
+        IReadOnlyList<BackfillVector> vectors;
+        using (var uow = units.Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await contexts.GetDbContextAsync();
+            vectors = await GenerateMissingVectorsAsync(
+                db,
+                plans,
+                profile,
+                options.EmbeddingDimensions,
+                embeddings,
+                aiContext,
+                cancellationToken);
+            await uow.CompleteAsync(cancellationToken);
+        }
 
         foreach (var tenantPlans in plans.GroupBy(plan => plan.TenantId))
         {

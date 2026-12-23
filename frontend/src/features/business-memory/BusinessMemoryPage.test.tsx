@@ -87,6 +87,21 @@ function failSendOnce(onCapture: (input: SendInput) => void): void {
   });
 }
 
+function failSendAndReconcileOnce(
+  reconcile: (captured: SendInput) => MemoryConversation
+): void {
+  let captured: SendInput | undefined;
+  failSendOnce((input) => {
+    captured = input;
+  });
+  mocks.getConversation
+    .mockResolvedValueOnce(emptyConversation)
+    .mockImplementationOnce(async () => {
+      if (!captured) throw new Error("The send input was not captured.");
+      return reconcile(captured);
+    });
+}
+
 let activeQueryClient: QueryClient | undefined;
 
 function renderPage() {
@@ -239,16 +254,10 @@ describe("BusinessMemoryPage", () => {
   });
 
   it("reloads a committed result by client id after a lost response and clears the composer", async () => {
-    let captured: SendInput | undefined;
-    failSendOnce((input) => {
-      captured = input;
-    });
-    mocks.getConversation
-      .mockResolvedValueOnce(emptyConversation)
-      .mockImplementationOnce(async () => {
-        if (!captured) throw new Error("The send input was not captured.");
-        return { head: 1, turns: [messageResult(captured, { memoryChanged: true }).turn] };
-      });
+    failSendAndReconcileOnce((captured) => ({
+      head: 1,
+      turns: [messageResult(captured, { memoryChanged: true }).turn]
+    }));
 
     renderPage();
     const composer = await screen.findByRole("textbox", { name: "Message the assistant" });
@@ -262,22 +271,13 @@ describe("BusinessMemoryPage", () => {
   });
 
   it("clears the composer when reconciliation finds a persisted terminal failure", async () => {
-    let captured: SendInput | undefined;
-    failSendOnce((input) => {
-      captured = input;
-    });
-    mocks.getConversation
-      .mockResolvedValueOnce(emptyConversation)
-      .mockImplementationOnce(async () => {
-        if (!captured) throw new Error("The send input was not captured.");
-        return {
-          head: 1,
-          turns: [messageResult(captured, {
-            reply: null,
-            errorCode: "business.provider_unavailable"
-          }).turn]
-        };
-      });
+    failSendAndReconcileOnce((captured) => ({
+      head: 1,
+      turns: [messageResult(captured, {
+        reply: null,
+        errorCode: "business.provider_unavailable"
+      }).turn]
+    }));
 
     renderPage();
     const composer = await screen.findByRole("textbox", { name: "Message the assistant" });
