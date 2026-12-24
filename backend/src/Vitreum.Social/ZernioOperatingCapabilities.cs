@@ -96,11 +96,11 @@ internal sealed partial class ZernioOperatingPort
 
     private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
-        if (command is ReplyComment reply &&
-            !reply.CommentId.Contains(':') &&
-            !string.IsNullOrWhiteSpace(reply.PostId))
+        if (command is ReplyComment commentReply &&
+            !commentReply.CommentId.Contains(':') &&
+            !string.IsNullOrWhiteSpace(commentReply.PostId))
         {
-            command = reply with { CommentId = $"{accountId}:{reply.PostId}:{reply.CommentId}" };
+            command = commentReply with { CommentId = $"{accountId}:{commentReply.PostId}:{commentReply.CommentId}" };
         }
 
         if (command is CreateConnectionInvitation createInvite && (string.IsNullOrWhiteSpace(profileId) ||
