@@ -1093,7 +1093,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.OK)
             {
-                Content = new StringContent("""{"id":"mine:post-1:comment-1"}""")
+                Content = new StringContent("""{"id":"mine:post-1:comment-1","platformCommentId":"comment-1","platform":"instagram","isReply":true}""")
             }
         };
         var adapter = new ZernioOperatingPort(Client(handler, new(new())));
