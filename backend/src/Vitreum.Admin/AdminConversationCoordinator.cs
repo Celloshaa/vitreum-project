@@ -515,7 +515,7 @@ internal sealed class AdminConversationCoordinator(
             commandIdentity,
             outcome.Decision.Reply,
             "ai-comment",
-            new ReplyComment(request.CommentId, outcome.Decision.Reply, conversation.PlatformPostId),
+            new ReplyComment(request.MessageId, outcome.Decision.Reply, conversation.PlatformPostId),
             cancellationToken);
     }
 
