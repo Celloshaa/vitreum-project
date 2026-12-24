@@ -268,6 +268,9 @@ internal sealed record MessageDeliveryMessageAttachmentsItemPayload
 {
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public bool? Voice { get; init; }
+
+    [WebhookField(WebhookFieldPurpose.Drop, "Media is fetched through the provider attachment endpoint.")]
+    public string? Url { get; init; }
 }
 
 internal sealed record MessageDeliveryMessageSender

@@ -577,6 +577,67 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         Assert.Equal("provider-message-prior", message.QuotedMessageId);
     }
 
+    [Fact]
+    public async Task ImageAttachmentPayloadWithUrlSurvivesCanonicalDispatch()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var account = await CreateConnectedAccountAsync(ct);
+        var eventId = Guid.NewGuid().ToString();
+        var body = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            id = eventId,
+            @event = "message.received",
+            account = new { id = account.AccountId, platform = "instagram", username = "connected-account" },
+            timestamp = "2026-12-24T01:34:00+00:00",
+            conversation = new { id = "conv-image", platformConversationId = "customer-1", status = "active" },
+            message = new
+            {
+                id = "provider-message-image",
+                conversationId = "conv-image",
+                platform = "instagram",
+                platformMessageId = "ig-message-image",
+                direction = "incoming",
+                text = (string?)null,
+                attachments = new[]
+                {
+                    new
+                    {
+                        type = "image",
+                        url = "https://example.test/attachment",
+                        payload = new { url = "https://example.test/attachment" }
+                    }
+                },
+                isRead = false,
+                sender = new { id = "customer-1" },
+                sentAt = "2026-12-24T01:34:00+00:00"
+            }
+        });
+        var observed = new TaskCompletionSource<SocialMessageReceivedEto>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = GetRequiredService<IDistributedEventBus>()
+            .Subscribe<SocialMessageReceivedEto>(message =>
+            {
+                if (message.ProviderEventId == eventId)
+                {
+                    observed.TrySetResult(message);
+                }
+
+                return Task.CompletedTask;
+            });
+
+        var result = await GetRequiredService<IZernioWebhookIngress>().AcceptAsync(body, Sign(body), ct);
+        Assert.Equal(SocialWebhookDisposition.Accepted, result.Disposition);
+        using (var scope = ServiceProvider.CreateScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<SocialInboundProcessor>();
+            while (await processor.ProcessOneAsync(ct)) { }
+        }
+
+        var message = await observed.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.Equal("ig-message-image", message.ProviderMessageId);
+        Assert.Null(message.Text);
+    }
+
     private async Task<ConnectedAccount> CreateConnectedAccountAsync(CancellationToken cancellationToken)
     {
         var identity = GetRequiredService<VitreumIdentityService>();
