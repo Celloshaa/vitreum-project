@@ -713,7 +713,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var imageBytes = new byte[] { 10, 11, 12 };
         var plane = new LiveChannelPlane(tenant, owner.TenantId)
         {
-            ReadHandler = (request, page, _) => request switch
+            ReadHandler = (request, _, _) => request switch
             {
                 Messages => new InstagramProviderResult(
                     "listConversationMessages",
@@ -1233,7 +1233,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var postImageBytes = new byte[] { 31, 32, 33 };
         var plane = new LiveChannelPlane(tenant, owner.TenantId)
         {
-            ReadHandler = (request, _, _) => request switch
+            ReadHandler = (request, page, _) => request switch
             {
                 Vitreum.Social.Comments => new InstagramProviderResult(
                     "listPostComments",
