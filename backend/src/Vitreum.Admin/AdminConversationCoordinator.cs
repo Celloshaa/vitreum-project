@@ -302,38 +302,42 @@ internal sealed class AdminConversationCoordinator(
         string commandIdentity,
         CancellationToken cancellationToken)
     {
-        var latestInbound = await db.Messages
-            .AsNoTracking()
-            .Where(x => x.TenantId == conversation.TenantId &&
-                        x.ConversationId == conversation.Id &&
-                        x.ProviderDeletedAt == null &&
-                        x.Direction == "inbound")
-            .OrderByDescending(x => x.ConversationRevision)
-            .ThenByDescending(x => x.OccurredAt)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (latestInbound?.ProviderMessageId is not { Length: > 0 } targetProviderMessageId)
-        {
-            return DmFailed(Terminal(commandIdentity, "no_message", revision));
-        }
-
         var messages = await evidence.ReadMessagesAsync(
             conversation.TenantId!.Value,
             conversation.ProviderConversationId,
             cancellationToken);
+        var inboundMessages = await db.Messages
+            .AsNoTracking()
+            .Where(x => x.TenantId == conversation.TenantId &&
+                        x.ConversationId == conversation.Id &&
+                        x.ProviderDeletedAt == null &&
+                        x.Direction == "inbound" &&
+                        x.ConversationRevision <= revision)
+            .ToListAsync(cancellationToken);
+        var inboundIds = inboundMessages
+            .Where(x => !string.IsNullOrWhiteSpace(x.ProviderMessageId))
+            .Select(x => x.ProviderMessageId!)
+            .ToHashSet(StringComparer.Ordinal);
         var targetMatches = messages
             .Select((row, index) => new { Row = row, Index = index })
-            .Where(item => string.Equals(item.Row.Id, targetProviderMessageId, StringComparison.Ordinal))
+            .Where(item => !string.IsNullOrWhiteSpace(item.Row.Id) && inboundIds.Contains(item.Row.Id))
             .ToArray();
-        if (targetMatches.Length != 1)
+        if (targetMatches.Length == 0)
+        {
+            return DmFailed(Terminal(commandIdentity, "no_message", revision));
+        }
+
+        var target = targetMatches[^1];
+        if (messages.Count(item => string.Equals(item.Id, target.Row.Id, StringComparison.Ordinal)) != 1)
         {
             return DmFailed(Terminal(
                 commandIdentity,
-                targetMatches.Length == 0 ? "no_message" : "failed",
+                "failed",
                 revision));
         }
 
-        var target = targetMatches[0];
+        var targetProviderMessageId = target.Row.Id;
+        var observedAt = conversation.LastInboundAt ?? inboundMessages.Max(x => x.OccurredAt);
         if (!string.Equals(target.Row.Direction.Value, "incoming", StringComparison.OrdinalIgnoreCase))
         {
             return DmFailed(Terminal(commandIdentity, "skipped", revision));
@@ -408,7 +412,7 @@ internal sealed class AdminConversationCoordinator(
                 resolved.Text,
                 InstagramChannelEvidenceReader.ParseTimestamp(
                     providerMessage.CreatedAt ?? providerMessage.SentAt,
-                    latestInbound.OccurredAt.AddMilliseconds(index - target.Index)),
+                    observedAt.AddMilliseconds(index - target.Index)),
                 resolved.Media));
         }
 

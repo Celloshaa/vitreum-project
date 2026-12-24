@@ -94,7 +94,10 @@ internal sealed class AdminConversation : Entity<Guid>, IMultiTenant
     internal long RecordInbound(DateTimeOffset observedAt)
     {
         Revision++;
-        LastInboundAt = observedAt;
+        if (LastInboundAt is null || observedAt > LastInboundAt)
+        {
+            LastInboundAt = observedAt;
+        }
         UpdatedAt = DateTimeOffset.UtcNow;
         return Revision;
     }

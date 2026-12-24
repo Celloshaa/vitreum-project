@@ -109,9 +109,16 @@ internal sealed class AdminInstagramMediaResolver(
                             }
                             else
                             {
-                                row.SetContent(
-                                    NormalizeContentType(downloaded.Value.ContentType) ?? row.ContentType,
-                                    downloaded.Value.Bytes);
+                                var contentType = NormalizeContentType(downloaded.Value.ContentType) ?? row.ContentType;
+                                if (row.Kind == "image" &&
+                                    contentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true)
+                                {
+                                    row.SetUnavailable("attachment_download_failed");
+                                }
+                                else
+                                {
+                                    row.SetContent(contentType, downloaded.Value.Bytes);
+                                }
                             }
                         }
                     }
@@ -299,8 +306,10 @@ internal sealed class AdminInstagramMediaResolver(
         CancellationToken cancellationToken)
     {
         using var client = httpClients.CreateClient();
-        using var response = await client.GetAsync(
-            address,
+        using var request = new HttpRequestMessage(HttpMethod.Get, address);
+        request.Headers.TryAddWithoutValidation("User-Agent", "Vitreum-Instagram-Media/1.0");
+        using var response = await client.SendAsync(
+            request,
             HttpCompletionOption.ResponseHeadersRead,
             cancellationToken);
         if (!response.IsSuccessStatusCode)
@@ -311,7 +320,7 @@ internal sealed class AdminInstagramMediaResolver(
         var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
         return bytes.Length == 0
             ? null
-            : (bytes, NormalizeContentType(response.Content.Headers.ContentType?.MediaType));
+            : (bytes, SniffImageContentType(bytes) ?? NormalizeContentType(response.Content.Headers.ContentType?.MediaType));
     }
 
     private static bool IsMissingAttachment(string code) => code is
@@ -354,6 +363,21 @@ internal sealed class AdminInstagramMediaResolver(
 
         var value = contentType.Split(';', 2)[0].Trim().ToLowerInvariant();
         return value.Length == 0 ? null : value;
+    }
+
+    private static string? SniffImageContentType(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47 &&
+            bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A)
+            return "image/png";
+        if (bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF)
+            return "image/jpeg";
+        if (bytes.Length >= 6 &&
+            (bytes[..6].SequenceEqual("GIF87a"u8) || bytes[..6].SequenceEqual("GIF89a"u8)))
+            return "image/gif";
+        if (bytes.Length >= 12 && bytes[..4].SequenceEqual("RIFF"u8) && bytes[8..12].SequenceEqual("WEBP"u8))
+            return "image/webp";
+        return null;
     }
 
     private static string AppendTranscript(string text, string? transcript)

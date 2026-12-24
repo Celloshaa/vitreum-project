@@ -832,6 +832,142 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
     }
 
     [Fact]
+    public async Task LiveDmUsesProviderOrderForSplitPhotoAndCaption()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+
+        var providerConversationId = $"split-{Guid.NewGuid():N}";
+        var imageAt = new DateTimeOffset(2026, 12, 24, 2, 10, 32, 804, TimeSpan.Zero);
+        var captionAt = imageAt.AddMilliseconds(-554);
+        var (conversationId, _) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-split",
+            providerConversationId,
+            "image-message",
+            string.Empty,
+            imageAt,
+            transcript: null,
+            replyToProviderMessageId: null,
+            cancellationToken: ct);
+        long revision;
+        using (tenant.Change(owner.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
+            var conversation = await db.Conversations.SingleAsync(item => item.Id == conversationId, ct);
+            revision = conversation.RecordInbound(captionAt);
+            db.Messages.Add(new AdminMessage(
+                Guid.NewGuid(),
+                owner.TenantId,
+                conversation.Id,
+                conversation.CustomerId,
+                "caption-message",
+                providerEventId: null,
+                commandIdentity: null,
+                conversationRevision: revision,
+                "inbound",
+                "customer",
+                "Please check this photo.",
+                captionAt,
+                "provider-live",
+                transcript: null,
+                replyToProviderMessageId: null));
+            await db.SaveChangesAsync(ct);
+            await uow.CompleteAsync(ct);
+        }
+
+        var imageBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01 };
+        var plane = new LiveChannelPlane(tenant, owner.TenantId)
+        {
+            ReadHandler = (request, _, _) => request switch
+            {
+                Messages => new InstagramProviderResult(
+                    "listConversationMessages",
+                    new InstagramProviderListConversationMessagesResponse
+                    {
+                        Data =
+                        [
+                            new InstagramProviderMessageOutput
+                            {
+                                Id = "caption-message",
+                                ConversationId = providerConversationId,
+                                AccountId = "account-live",
+                                Platform = "instagram",
+                                Direction = InstagramProviderMessageOutputDirectionValue.Incoming,
+                                Message = "Please check this photo.",
+                                SenderId = "customer-split",
+                                CreatedAt = "2026-12-24T02:10:32.250Z"
+                            },
+                            new InstagramProviderMessageOutput
+                            {
+                                Id = "image-message",
+                                ConversationId = providerConversationId,
+                                AccountId = "account-live",
+                                Platform = "instagram",
+                                Direction = InstagramProviderMessageOutputDirectionValue.Incoming,
+                                Message = string.Empty,
+                                SenderId = "customer-split",
+                                CreatedAt = "2026-12-24T02:10:32.804Z",
+                                Attachments =
+                                [
+                                    new InstagramProviderMessageOutputAttachmentsItem
+                                    {
+                                        Type = "image"
+                                    }
+                                ]
+                            }
+                        ],
+                        Pagination = new() { HasMore = false }
+                    }),
+                Attachment => new InstagramProviderResult(
+                    "getMessageAttachment",
+                    new InstagramProviderMessageAttachment
+                    {
+                        Url = "https://media.test/photo.png",
+                        Refreshed = true
+                    }),
+                _ => throw new InvalidOperationException("Unexpected read.")
+            }
+        };
+        state.Chats.EnqueueText(AiChatActions.DmDraft, "I can see the photo.");
+        var userAgents = new List<string>();
+        var coordinator = CreateCoordinator(
+            plane,
+            new RecordingHttpClientFactory(imageBytes, "image/jpeg", userAgents));
+        var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
+
+        Assert.True(result.Sent);
+        Assert.Single(plane.Writes);
+        Assert.Contains("Vitreum-Instagram-Media/1.0", Assert.Single(userAgents));
+        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.DmDraft);
+        var prompt = PromptText(call);
+        Assert.Contains("Please check this photo.", prompt);
+        var image = Assert.Single(call.Messages.SelectMany(item => item.Contents).OfType<DataContent>());
+        Assert.Equal("image/png", image.MediaType);
+        Assert.Equal(imageBytes, image.Data.ToArray());
+
+        var stored = await ReadAdminAsync(
+            owner.TenantId,
+            async (db, token) => new
+            {
+                LastInboundAt = (await db.Conversations.AsNoTracking()
+                    .SingleAsync(item => item.Id == conversationId, token)).LastInboundAt,
+                Media = await db.MessageMedia.AsNoTracking()
+                    .SingleAsync(item => item.TenantId == owner.TenantId && item.ConversationId == conversationId, token)
+            },
+            ct);
+        Assert.Equal(imageAt, stored.LastInboundAt.GetValueOrDefault());
+        Assert.Equal("image/png", stored.Media.ContentType);
+        Assert.Equal(imageBytes, stored.Media.Bytes);
+    }
+
+    [Fact]
     public async Task AdminAiWorkerRunsDraftInsideUnitOfWork()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -2242,4 +2378,30 @@ internal sealed class ThrowingHttpClientFactory : IHttpClientFactory
 {
     public HttpClient CreateClient(string name) =>
         throw new InvalidOperationException("Unexpected media download.");
+}
+
+internal sealed class RecordingHttpClientFactory(
+    byte[] bytes,
+    string contentType,
+    ICollection<string> userAgents) : IHttpClientFactory
+{
+    public HttpClient CreateClient(string name) =>
+        new(new RecordingResponseHandler(bytes, contentType, userAgents), disposeHandler: true);
+}
+
+internal sealed class RecordingResponseHandler(
+    byte[] bytes,
+    string contentType,
+    ICollection<string> userAgents) : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        userAgents.Add(request.Headers.UserAgent.ToString());
+        var content = new ByteArrayContent(bytes);
+        content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+    }
 }
