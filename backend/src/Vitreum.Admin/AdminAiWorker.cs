@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Volo.Abp.Uow;
 
 namespace Vitreum.Admin;
 
@@ -55,7 +56,7 @@ internal sealed class AdminAiWorker(
         }
     }
 
-    private async Task<AdminAiClaim?> TryClaimAsync(CancellationToken cancellationToken)
+    internal async Task<AdminAiClaim?> TryClaimAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<VitreumAdminDbContext>();
@@ -100,13 +101,16 @@ internal sealed class AdminAiWorker(
         return new(tenantId, conversation.Id, revision, attempt);
     }
 
-    private async Task ProcessAsync(
+    internal async Task ProcessAsync(
         AdminAiClaim claim,
         CancellationToken cancellationToken)
     {
         try
         {
             await using var scope = scopes.CreateAsyncScope();
+            using var unitOfWork = scope.ServiceProvider
+                .GetRequiredService<IUnitOfWorkManager>()
+                .Begin(requiresNew: true, isTransactional: false);
             var coordinator = scope.ServiceProvider.GetRequiredService<AdminConversationCoordinator>();
 
             _ = await coordinator.DraftAndSendAsync(
@@ -114,6 +118,7 @@ internal sealed class AdminAiWorker(
                 claim.ConversationId,
                 claim.Revision,
                 cancellationToken);
+            await unitOfWork.CompleteAsync(cancellationToken);
 
             await CompleteClaimAsync(claim, cancellationToken);
         }

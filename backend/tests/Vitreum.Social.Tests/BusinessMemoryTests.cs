@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.Autofac;
@@ -45,6 +46,12 @@ public sealed class BusinessMemoryTestModule : AbpModule
             AiEmbeddingServices.TransientQuery,
             state.QueryEmbeddings);
         context.Services.AddSingleton<IAiTranscriptionService, StubTranscriptionService>();
+        var workerPlane = new WorkerOperatingPlaneState();
+        context.Services.AddSingleton(workerPlane);
+        context.Services.Replace(ServiceDescriptor.Transient<IInstagramOperatingPlane>(services =>
+            new WorkerOperatingPlane(
+                services.GetRequiredService<ICurrentTenant>(),
+                workerPlane)));
     }
 }
 
@@ -822,6 +829,105 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(readsBeforeReplay, plane.ReadCalls);
         Assert.Single(plane.Writes);
         Assert.Equal(1, state.Chats.CallCount(AiChatActions.DmDraft));
+    }
+
+    [Fact]
+    public async Task AdminAiWorkerRunsDraftInsideUnitOfWork()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var workerPlane = GetRequiredService<WorkerOperatingPlaneState>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await TeachMemoryAsync(owner, "Short haircut costs 50 dollars.", ct);
+
+        var providerConversationId = $"worker-{Guid.NewGuid():N}";
+        var observedAt = DateTimeOffset.UtcNow;
+        var (conversationId, revision) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-worker",
+            providerConversationId,
+            "worker-message",
+            "How much is a short haircut?",
+            observedAt,
+            transcript: null,
+            replyToProviderMessageId: null,
+            ct);
+
+        using (var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
+            var conversation = await db.Conversations.SingleAsync(
+                item => item.Id == conversationId && item.TenantId == owner.TenantId,
+                ct);
+            conversation.SetOwnership("ai");
+            conversation.ScheduleAi(revision, observedAt);
+            await db.SaveChangesAsync(ct);
+            await uow.CompleteAsync(ct);
+        }
+
+        workerPlane.ReadAsync = (request, _, _) => request switch
+        {
+            Messages => Task.FromResult(new InstagramProviderResult(
+                "listConversationMessages",
+                new InstagramProviderListConversationMessagesResponse
+                {
+                    Data =
+                    [
+                        new InstagramProviderMessageOutput
+                        {
+                            Id = "worker-message",
+                            ConversationId = providerConversationId,
+                            AccountId = "account-worker",
+                            Platform = "instagram",
+                            Direction = InstagramProviderMessageOutputDirectionValue.Incoming,
+                            Message = "How much is a short haircut?",
+                            SenderId = "customer-worker",
+                            CreatedAt = observedAt.ToString("O")
+                        }
+                    ],
+                    Pagination = new() { HasMore = false }
+                })),
+            _ => throw new InvalidOperationException("Unexpected worker read.")
+        };
+        state.Chats.EnqueueText(
+            AiChatActions.DmDraft,
+            "A short haircut costs 50 dollars.");
+
+        var worker = new AdminAiWorker(
+            GetRequiredService<IServiceScopeFactory>(),
+            GetRequiredService<ILogger<AdminAiWorker>>());
+        var claim = await worker.TryClaimAsync(ct);
+
+        Assert.NotNull(claim);
+        Assert.Equal(conversationId, claim.ConversationId);
+        await worker.ProcessAsync(claim, ct);
+
+        var write = Assert.Single(workerPlane.Writes);
+        var send = Assert.IsType<SendMessage>(write.Command);
+        Assert.Equal(providerConversationId, send.ConversationId);
+        Assert.Equal("A short haircut costs 50 dollars.", send.Text);
+
+        var stored = await ReadAdminAsync(
+            owner.TenantId,
+            async (db, token) => new
+            {
+                Outbound = await db.Messages.AsNoTracking().SingleAsync(
+                    item => item.TenantId == owner.TenantId &&
+                            item.ConversationId == conversationId &&
+                            item.Direction == "outbound",
+                    token),
+                Conversation = await db.Conversations.AsNoTracking().SingleAsync(
+                    item => item.Id == conversationId && item.TenantId == owner.TenantId,
+                    token)
+            },
+            ct);
+        Assert.Equal("A short haircut costs 50 dollars.", stored.Outbound.Text);
+        Assert.Null(stored.Conversation.PendingAiRevision);
+        Assert.Null(stored.Conversation.ProcessingAiRevision);
     }
 
     [Fact]
@@ -1766,6 +1872,55 @@ internal sealed class DeterministicEmbeddingGenerator(int dimensions)
             return vector;
         }
     }
+
+internal sealed class WorkerOperatingPlaneState
+{
+    public Func<InstagramRead, SocialPageRequest?, CancellationToken, Task<InstagramProviderResult>> ReadAsync
+    { get; set; } = (_, _, _) => throw new InvalidOperationException("Unexpected worker read.");
+
+    public List<(string CommandIdentity, InstagramCommand Command)> Writes { get; } = [];
+}
+
+internal sealed class WorkerOperatingPlane(
+    ICurrentTenant currentTenant,
+    WorkerOperatingPlaneState state) : IInstagramOperatingPlane
+{
+    public Task<InstagramProviderResult> ReadAsync(
+        InstagramRead request,
+        SocialPageRequest? page = null,
+        CancellationToken cancellationToken = default) =>
+        state.ReadAsync(request, page, cancellationToken);
+
+    public Task<InstagramWriteResult> ExecuteAsync(
+        string commandIdentity,
+        InstagramCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        Assert.True(currentTenant.Id.HasValue && currentTenant.Id.Value != Guid.Empty);
+        state.Writes.Add((commandIdentity, command));
+        return Task.FromResult(new InstagramWriteResult(
+            $"provider-worker-{state.Writes.Count}",
+            "confirmed"));
+    }
+
+    public Task<InstagramWriteResult> ResolveCommandAsync(
+        string commandIdentity,
+        string resourceId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(new InstagramWriteResult(resourceId, "confirmed"));
+
+    public Task<SocialPage<InstagramResource>> ListPostsAsync(
+        Posts request,
+        SocialPageRequest page,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<InstagramWriteResult> PublishAsync(
+        string commandIdentity,
+        InstagramPost post,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+}
 
 internal sealed class StubTranscriptionService : IAiTranscriptionService
     {
