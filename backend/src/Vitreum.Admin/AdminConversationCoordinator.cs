@@ -493,8 +493,9 @@ internal sealed class AdminConversationCoordinator(
             return prepared.Terminal;
         }
 
+        var request = prepared.Request!;
         var outcome = await conversations.RunCommentDecisionAsync(
-            prepared.Request!,
+            request,
             cancellationToken);
         if (outcome.ErrorCode is not null || outcome.Decision is null)
         {
@@ -514,7 +515,7 @@ internal sealed class AdminConversationCoordinator(
             commandIdentity,
             outcome.Decision.Reply,
             "ai-comment",
-            new ReplyComment(conversation.PlatformCommentId!, outcome.Decision.Reply),
+            new ReplyComment(request.CommentId, outcome.Decision.Reply, conversation.PlatformPostId),
             cancellationToken);
     }
 
@@ -533,36 +534,72 @@ internal sealed class AdminConversationCoordinator(
             return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
         }
 
+        var customer = await db.Customers.AsNoTracking().SingleOrDefaultAsync(
+            item => item.TenantId == conversation.TenantId && item.Id == conversation.CustomerId,
+            cancellationToken);
+        if (customer is null || string.IsNullOrWhiteSpace(customer.ProviderCustomerId))
+        {
+            return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
+        }
+
         var threadRead = await evidence.ReadCommentThreadAsync(
             conversation.TenantId!.Value,
             postId,
             commentId,
             conversation.LastInboundAt ?? conversation.CreatedAt,
             cancellationToken);
-        if (threadRead.Thread is null)
+        string replyTargetId;
+        string? parentId;
+        string message;
+        string? parentMessage;
+        IReadOnlyList<ChannelConversationMessage> history;
+        if (threadRead.Thread is { } thread)
         {
-            return CommentFailed(Terminal(commandIdentity, "skipped", revision));
-        }
+            var comment = thread.Current.Comment;
+            if (!string.Equals(comment.FromValue?.Id, customer.ProviderCustomerId, StringComparison.Ordinal))
+            {
+                return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
+            }
 
-        var thread = threadRead.Thread;
-        var comment = thread.Current.Comment;
-        var actorId = comment.FromValue?.Id;
-        var customer = await db.Customers.AsNoTracking().SingleOrDefaultAsync(
-            item => item.TenantId == conversation.TenantId && item.Id == conversation.CustomerId,
-            cancellationToken);
-        if (customer is null ||
-            string.IsNullOrWhiteSpace(actorId) ||
-            !string.Equals(actorId, customer.ProviderCustomerId, StringComparison.Ordinal))
+            if (comment.FromValue?.IsOwner == true || comment.IsHidden == true || comment.CanReply == false)
+            {
+                return CommentFailed(Terminal(commandIdentity, "skipped", revision));
+            }
+
+            replyTargetId = comment.Id;
+            parentId = thread.Current.ParentId;
+            message = comment.Message.Trim();
+            var parent = parentId is not null &&
+                         thread.Nodes.TryGetValue(parentId, out var parentNode) &&
+                         parentNode.Comment.IsHidden != true
+                ? parentNode
+                : null;
+            parentMessage = parent?.Comment.Message.Trim();
+            history = thread.History;
+        }
+        else if (threadRead.SkipReason == "comment_not_found")
         {
-            return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
-        }
+            var activity = await db.SocialActivities.AsNoTracking()
+                .Where(item => item.TenantId == conversation.TenantId &&
+                               item.AccountBindingId == bindingId &&
+                               item.CustomerId == conversation.CustomerId &&
+                               item.Kind == SocialActivityKind.Comment &&
+                               item.ResourceId == commentId &&
+                               item.PlatformPostId == postId)
+                .OrderByDescending(item => item.OccurredAt)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (activity is null || !InstagramChannelEvidenceReader.HasTextContent(activity.Text))
+            {
+                return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
+            }
 
-        if (comment.FromValue?.IsOwner == true || comment.IsHidden == true)
-        {
-            return CommentFailed(Terminal(commandIdentity, "skipped", revision));
+            replyTargetId = commentId;
+            parentId = null;
+            message = activity.Text!.Trim();
+            parentMessage = null;
+            history = [];
         }
-
-        if (comment.CanReply == false)
+        else
         {
             return CommentFailed(Terminal(commandIdentity, "skipped", revision));
         }
@@ -574,12 +611,6 @@ internal sealed class AdminConversationCoordinator(
         IReadOnlyList<ChannelConversationMedia> sourceMedia = post is null
             ? []
             : await media.ResolvePostMediaAsync(postId, post.MediaItems, cancellationToken);
-        var parentId = thread.Current.ParentId;
-        var parent = parentId is not null &&
-                     thread.Nodes.TryGetValue(parentId, out var parentNode) &&
-                     parentNode.Comment.IsHidden != true
-            ? parentNode
-            : null;
 
         return new CommentPreparation(
             new ChannelConversationRequest(
@@ -588,12 +619,12 @@ internal sealed class AdminConversationCoordinator(
                 ConversationChannel.PublicComment,
                 postId,
                 customer.ProviderCustomerId,
-                comment.Id,
+                replyTargetId,
                 parentId,
-                comment.Message.Trim(),
-                parent?.Comment.Message.Trim(),
+                message,
+                parentMessage,
                 SourcePostText: post?.Content?.Trim(),
-                thread.History,
+                history,
                 CurrentMedia: [],
                 SourceMedia: sourceMedia),
             null);

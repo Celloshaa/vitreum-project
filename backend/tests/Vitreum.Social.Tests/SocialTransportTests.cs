@@ -1087,6 +1087,23 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
+    public void ReplyCommentNormalizesBareIdAgainstBoundPost()
+    {
+        var handler = new Handler
+        {
+            Response = new(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"id":"mine:post-1:comment-1"}""")
+            }
+        };
+        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var result = adapter.Execute("mine", "profile", new ReplyComment("comment-1", "Reply", "post-1"), "stable");
+        Assert.Equal("mine:post-1:comment-1", result.ResourceId);
+        Assert.Equal(1, handler.Calls);
+        Assert.EndsWith("/comments/mine%3Apost-1%3Acomment-1/replies", handler.Path);
+    }
+
+    [Fact]
     public void JobReadUsesCuratedPathWithoutUnsupportedPagination()
     {
         var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"job/x\"}") } };

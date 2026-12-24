@@ -96,6 +96,13 @@ internal sealed partial class ZernioOperatingPort
 
     private InstagramWriteResult ExecuteMapped(string accountId, string profileId, InstagramCommand command, string idempotencyKey)
     {
+        if (command is ReplyComment reply &&
+            !reply.CommentId.Contains(':') &&
+            !string.IsNullOrWhiteSpace(reply.PostId))
+        {
+            command = reply with { CommentId = $"{accountId}:{reply.PostId}:{reply.CommentId}" };
+        }
+
         if (command is CreateConnectionInvitation createInvite && (string.IsNullOrWhiteSpace(profileId) ||
             !Enum.IsDefined(createInvite.Login) || createInvite.ExpiresInDays is < 1 or > 30))
             throw Refused("instagram_invitation_invalid");

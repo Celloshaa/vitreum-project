@@ -137,7 +137,7 @@ public sealed record ReplyToMessageRequest(string PlatformConversationId, string
 public sealed record React(string ConversationId, string MessageId, string Emoji) : InstagramCommand;
 public sealed record RemoveReaction(string ConversationId, string MessageId) : InstagramCommand;
 public sealed record Comment(string PostId, string Text) : InstagramCommand;
-public sealed record ReplyComment(string CommentId, string Text) : InstagramCommand;
+public sealed record ReplyComment(string CommentId, string Text, string? PostId = null) : InstagramCommand;
 public sealed record PrivateReply(string CommentId, string Text,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InstagramInteractiveMessage? Interactive = null) : InstagramCommand;
 public sealed record ModerateComment(string CommentId, bool? Hidden = null, bool? Liked = null, bool? Pinned = null, bool? BanAuthor = null) : InstagramCommand;

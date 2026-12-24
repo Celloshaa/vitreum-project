@@ -1201,14 +1201,16 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             ct);
 
         var observedAt = DateTimeOffset.UtcNow;
-        var postId = "post-comment-live";
+        const string postId = "post-comment-live";
+        const string platformCommentId = "current-comment";
+        const string providerCommentId = "account-fixture:post-comment-live:current-comment";
         var customerId = await SeedCustomerAsync(owner.TenantId, "customer-fixture", observedAt, ct);
         var (conversationId, revision) = await SeedCommentConversationAsync(
             owner.TenantId,
             bindingId,
             customerId,
             postId,
-            "current-comment",
+            platformCommentId,
             observedAt,
             ct);
         var (noReplyConversationId, noReplyRevision) = await SeedCommentConversationAsync(
@@ -1231,6 +1233,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             replyToProviderMessageId: null,
             cancellationToken: ct);
         var postImageBytes = new byte[] { 31, 32, 33 };
+        var hideProviderComment = false;
         var plane = new LiveChannelPlane(tenant, owner.TenantId)
         {
             ReadHandler = (request, page, _) => request switch
@@ -1239,11 +1242,16 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                     "listPostComments",
                     new InstagramProviderListPostCommentsResponse
                     {
-                        Data =
-                        [
-                            CreateCommentThreadFixture("root-comment", "current-comment"),
-                            CreateCommentThreadFixture("no-reply-root", "no-reply-current")
-                        ],
+                        Data = hideProviderComment
+                            ? [CreateCommentThreadFixture("root-comment")]
+                            : [
+                                CreateCommentThreadFixture(
+                                    "root-comment",
+                                    providerCommentId,
+                                    "root-comment",
+                                    platformCommentId),
+                                CreateCommentThreadFixture("no-reply-root", "no-reply-current")
+                            ],
                         Pagination = new() { HasMore = false },
                         Meta = new() { Platform = "instagram" }
                     }),
@@ -1301,7 +1309,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.True(result.Sent);
         var write = Assert.Single(plane.Writes);
         var reply = Assert.IsType<ReplyComment>(write.Command);
-        Assert.Equal("current-comment", reply.CommentId);
+        Assert.Equal(providerCommentId, reply.CommentId);
+        Assert.Equal(postId, reply.PostId);
         Assert.Equal("Please send a clear photo by DM so we can help.", reply.Text);
         var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.CommentDecision);
         var prompt = PromptText(call);
@@ -1338,7 +1347,41 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal("no_reply", noReply.State);
         Assert.False(noReply.Sent);
         Assert.Single(plane.Writes);
-        Assert.Equal(2, state.Chats.CallCount(AiChatActions.CommentDecision));
+
+        const string lateCommentId = "late-comment";
+        var (lateConversationId, lateRevision) = await SeedCommentConversationAsync(
+            owner.TenantId,
+            bindingId,
+            customerId,
+            postId,
+            lateCommentId,
+            observedAt,
+            ct);
+        await SeedCommentActivityAsync(
+            owner.TenantId,
+            bindingId,
+            customerId,
+            postId,
+            lateCommentId,
+            "What is the keratin treatment timeline?",
+            observedAt,
+            ct);
+        hideProviderComment = true;
+        state.Chats.EnqueueJson(AiChatActions.CommentDecision, new PublicCommentDecision
+        {
+            Kind = PublicCommentDecisionKinds.Draft,
+            Reply = "Please send a photo by DM and we will confirm the timeline."
+        });
+        var fallback = await RunCoordinatorAsync(coordinator, owner.TenantId, lateConversationId, lateRevision, ct);
+        Assert.True(fallback.Sent);
+        Assert.Equal(2, plane.Writes.Count);
+        var fallbackReply = Assert.IsType<ReplyComment>(plane.Writes[1].Command);
+        Assert.Equal(lateCommentId, fallbackReply.CommentId);
+        Assert.Equal(postId, fallbackReply.PostId);
+        var fallbackPrompt = PromptText(state.Chats.Calls.Last(item => item.Action == AiChatActions.CommentDecision));
+        Assert.Contains("What is the keratin treatment timeline?", fallbackPrompt);
+        Assert.Contains("Winter haircut examples.", fallbackPrompt);
+        Assert.Equal(3, state.Chats.CallCount(AiChatActions.CommentDecision));
     }
 
     [Fact]
@@ -1591,6 +1634,35 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         return (conversation.Id, revision);
     }
 
+    private async Task SeedCommentActivityAsync(
+        Guid tenantId,
+        Guid bindingId,
+        Guid customerId,
+        string postId,
+        string commentId,
+        string text,
+        DateTimeOffset observedAt,
+        CancellationToken cancellationToken)
+    {
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
+        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+        var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
+        db.SocialActivities.Add(new AdminSocialActivity(Guid.NewGuid())
+        {
+            TenantId = tenantId,
+            AccountBindingId = bindingId,
+            CustomerId = customerId,
+            DeliveryId = $"delivery-{Guid.NewGuid():N}",
+            Kind = SocialActivityKind.Comment,
+            ResourceId = commentId,
+            PlatformPostId = postId,
+            Text = text,
+            OccurredAt = observedAt
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
+    }
+
     private async Task<(Guid ConversationId, long Revision)> SeedCommentConversationAsync(
         Guid tenantId,
         Guid bindingId,
@@ -1658,7 +1730,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
 
     private static InstagramProviderComment CreateCommentThreadFixture(
         string rootId,
-        string? currentId = null)
+        string? currentId = null,
+        string? rootPlatformId = null,
+        string? currentPlatformId = null)
     {
         var replies = new List<InstagramProviderComment>();
         if (currentId is not null)
@@ -1681,6 +1755,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             replies.Add(new InstagramProviderComment
             {
                 Id = currentId,
+                PlatformCommentId = currentPlatformId,
                 Message = "Can you confirm here?",
                 CreatedTime = "2026-12-23T10:02:00Z",
                 FromValue = new InstagramProviderCommentFromValue { Id = "customer-fixture" },
@@ -1694,6 +1769,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         return new InstagramProviderComment
         {
             Id = rootId,
+            PlatformCommentId = rootPlatformId,
             Message = "What is the public price for this?",
             CreatedTime = "2026-12-23T10:00:00Z",
             FromValue = new InstagramProviderCommentFromValue { Id = "customer-fixture" },
