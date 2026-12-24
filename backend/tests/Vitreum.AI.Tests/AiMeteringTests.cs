@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
@@ -246,11 +247,15 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
             "embedding-model",
             2,
             "transcription-model");
-        using var httpClient = new HttpClient(new CallbackHttpHandler(async (_, ct) =>
+        string? requestBody = null;
+        string? requestContentType = null;
+        using var httpClient = new HttpClient(new CallbackHttpHandler(async (request, ct) =>
         {
             var pending = await GetSingleLedgerAsync(flow, ct);
             Assert.Equal(AiLedgerStatus.Pending, pending.Status);
             Assert.Equal(1235L, pending.AudioInputMilliseconds);
+            requestContentType = request.Content?.Headers.ContentType?.MediaType;
+            requestBody = request.Content is null ? null : await request.Content.ReadAsStringAsync(ct);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("{\"result\":{\"text\":\"hello transcript\"}}", Encoding.UTF8, "application/json")
@@ -265,6 +270,14 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
             cancellationToken);
 
         Assert.Equal("hello transcript", transcript);
+        Assert.Equal("application/json", requestContentType);
+        Assert.NotNull(requestBody);
+        using (var requestDocument = JsonDocument.Parse(requestBody))
+        {
+            Assert.Equal(
+                Convert.ToBase64String(new byte[] { 1, 2, 3 }),
+                requestDocument.RootElement.GetProperty("audio").GetString());
+        }
         var ledger = await GetSingleLedgerAsync(flow, cancellationToken);
         Assert.Equal(AiLedgerStatus.Succeeded, ledger.Status);
         Assert.Equal(AiExecutionSource.Provider, ledger.ExecutionSource);

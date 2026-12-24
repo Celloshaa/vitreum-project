@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 
 namespace Vitreum.AI;
@@ -83,9 +84,11 @@ internal sealed class CloudflareWorkersTranscriptionService : IAiTranscriptionSe
                 _options.RunEndpoint(_options.TranscriptionModel));
 
             httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiToken);
-            httpRequest.Content = new ByteArrayContent(request.Audio.ToArray());
-            httpRequest.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(
-                string.IsNullOrWhiteSpace(request.ContentType) ? "application/octet-stream" : request.ContentType);
+            var body = JsonSerializer.Serialize(new
+            {
+                audio = Convert.ToBase64String(request.Audio.Span)
+            });
+            httpRequest.Content = new StringContent(body, Encoding.UTF8, "application/json");
 
             using var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
             var payload = await response.Content.ReadAsStringAsync(cancellationToken);
