@@ -713,7 +713,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var imageBytes = new byte[] { 10, 11, 12 };
         var plane = new LiveChannelPlane(tenant, owner.TenantId)
         {
-            ReadHandler = (request, _, _) => request switch
+            ReadHandler = (request, page, _) => request switch
             {
                 Messages => new InstagramProviderResult(
                     "listConversationMessages",
@@ -1247,9 +1247,46 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                         Pagination = new() { HasMore = false },
                         Meta = new() { Platform = "instagram" }
                     }),
-                Vitreum.Social.Post => new InstagramProviderResult(
-                    "getPost",
-                    CreatePostFixture(postId, "Winter haircut examples.")),
+                Vitreum.Social.CommentedPosts => new InstagramProviderResult(
+                    "listCommentedPosts",
+                    new InstagramProviderListCommentedPostsResponse
+                    {
+                        Data = page?.Cursor switch
+                        {
+                            null => [new InstagramProviderCommentedPost
+                            {
+                                Id = "other-post",
+                                AccountId = "account-fixture",
+                                AccountUsername = "page-fixture",
+                                Platform = "instagram",
+                                Content = "Other post.",
+                                CreatedTime = "2026-12-23T10:00:00Z",
+                                Permalink = "https://example.invalid/other",
+                                CommentCount = 1,
+                                LikeCount = 0
+                            }],
+                            "next-commented-post" => [new InstagramProviderCommentedPost
+                            {
+                                Id = postId,
+                                AccountId = "account-fixture",
+                                AccountUsername = "page-fixture",
+                                Platform = "instagram",
+                                Content = "Winter haircut examples.",
+                                CreatedTime = "2026-12-23T09:00:00Z",
+                                Permalink = "https://example.invalid/post",
+                                Picture = "https://example.invalid/post.png",
+                                CommentCount = 2,
+                                LikeCount = 0
+                            }],
+                            _ => throw new InvalidOperationException("Unexpected commented-post cursor.")
+                        },
+                        Pagination = new()
+                        {
+                            HasMore = page?.Cursor is null,
+                            NextCursor = page?.Cursor is null ? "next-commented-post" : null
+                        },
+                        Meta = new() { AccountsFailed = 0 }
+                    }),
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };

@@ -23,6 +23,10 @@ internal sealed record InstagramCommentThreadRead(
     InstagramCommentThread? Thread,
     string? SkipReason);
 
+internal sealed record InstagramSourcePost(
+    string? Content,
+    IReadOnlyList<InstagramProviderPostMediaItem> MediaItems);
+
 internal sealed class InstagramChannelEvidenceReader(AdminInstagramOperations operations)
 {
     public async Task<IReadOnlyList<InstagramProviderMessageOutput>> ReadMessagesAsync(
@@ -211,28 +215,67 @@ internal sealed class InstagramChannelEvidenceReader(AdminInstagramOperations op
             null);
     }
 
-    public async Task<InstagramProviderPost?> ReadSourcePostAsync(
+    public async Task<InstagramSourcePost?> ReadSourcePostAsync(
         Guid tenantId,
         string postId,
         CancellationToken cancellationToken = default)
     {
-        try
+        string? cursor = null;
+        var seenCursors = new HashSet<string>(StringComparer.Ordinal);
+        while (true)
         {
-            var result = await operations.ReadAsync(
-                tenantId,
-                new Post(postId),
-                cancellationToken: cancellationToken);
-            if (result.Payload is not InstagramProviderPost post)
+            InstagramProviderResult result;
+            try
+            {
+                result = await operations.ReadAsync(
+                    tenantId,
+                    new CommentedPosts(Sort: InstagramCommentedPostSort.Newest),
+                    new SocialPageRequest(Cursor: cursor),
+                    cancellationToken);
+            }
+            catch (SocialProviderException exception) when (
+                exception.Code is "resource_not_found" or "instagram_post_not_found")
+            {
+                return null;
+            }
+
+            if (result.Payload is not InstagramProviderListCommentedPostsResponse page)
             {
                 throw new InstagramChannelReadException("instagram_post_read_invalid");
             }
 
-            return post;
-        }
-        catch (SocialProviderException exception) when (
-            exception.Code is "resource_not_found" or "instagram_post_not_found")
-        {
-            return null;
+            if (page.Meta.AccountsFailed > 0)
+            {
+                throw new InstagramChannelReadException("instagram_post_read_failed");
+            }
+
+            var post = page.Data.FirstOrDefault(item =>
+                string.Equals(item.Id, postId, StringComparison.Ordinal));
+            if (post is not null)
+            {
+                InstagramProviderPostMediaItem[] media = string.IsNullOrWhiteSpace(post.Picture)
+                    ? []
+                    : [new InstagramProviderPostMediaItem
+                    {
+                        Id = $"{post.Id}:picture",
+                        Type = "image",
+                        Url = post.Picture
+                    }];
+                return new InstagramSourcePost(post.Content?.Trim(), media);
+            }
+
+            if (!page.Pagination.HasMore)
+            {
+                return null;
+            }
+
+            var next = page.Pagination.NextCursor;
+            if (string.IsNullOrWhiteSpace(next) || !seenCursors.Add(next))
+            {
+                throw new InstagramChannelReadException("instagram_post_pagination_invalid");
+            }
+
+            cursor = next;
         }
     }
 

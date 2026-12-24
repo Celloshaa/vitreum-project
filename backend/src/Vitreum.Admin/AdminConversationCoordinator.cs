@@ -592,9 +592,7 @@ internal sealed class AdminConversationCoordinator(
                 parentId,
                 comment.Message.Trim(),
                 parent?.Comment.Message.Trim(),
-                SourcePostText: post is null || post.ContentNotRetained
-                    ? null
-                    : post.Content?.Trim(),
+                SourcePostText: post?.Content?.Trim(),
                 thread.History,
                 CurrentMedia: [],
                 SourceMedia: sourceMedia),
