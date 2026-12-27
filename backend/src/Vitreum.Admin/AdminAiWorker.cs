@@ -1,36 +1,41 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Npgsql;
+using Volo.Abp.Data;
 using Volo.Abp.Uow;
 
 namespace Vitreum.Admin;
-
-internal sealed record AdminAiClaim(
-    Guid TenantId,
-    Guid ConversationId,
-    long Revision,
-    int Attempt);
 
 internal sealed class AdminAiWorker(
     IServiceScopeFactory scopes,
     ILogger<AdminAiWorker> logger) : BackgroundService
 {
-    private static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(2);
-    private static readonly TimeSpan EmptyQueueDelay = TimeSpan.FromMilliseconds(250);
+    private const string Channel = "vitreum_conversation_work";
+
     private static readonly Action<ILogger, Exception?> LogWorkerLoopFailed =
         LoggerMessage.Define(
             LogLevel.Error,
             new EventId(1, nameof(LogWorkerLoopFailed)),
             "Admin AI worker loop failed.");
-    private static readonly Action<ILogger, long, Guid, Exception?> LogRevisionFailed =
-        LoggerMessage.Define<long, Guid>(
+
+    private static readonly Action<ILogger, Guid, Exception?> LogWorkFailed =
+        LoggerMessage.Define<Guid>(
             LogLevel.Warning,
-            new EventId(2, nameof(LogRevisionFailed)),
-            "Admin AI revision {Revision} failed for conversation {ConversationId}; retrying the same route.");
+            new EventId(2, nameof(LogWorkFailed)),
+            "Admin AI work failed for conversation {ConversationId}.");
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        await using var scope = scopes.CreateAsyncScope();
+        var resolver = scope.ServiceProvider.GetRequiredService<IConnectionStringResolver>();
+        await using var listener = new NpgsqlConnection(await resolver.ResolveAsync());
+        await listener.OpenAsync(stoppingToken);
+        await using (var subscribe = new NpgsqlCommand("LISTEN " + Channel, listener))
+        {
+            await subscribe.ExecuteNonQueryAsync(stoppingToken);
+        }
+
         while (!stoppingToken.IsCancellationRequested)
         {
             try
@@ -38,11 +43,15 @@ internal sealed class AdminAiWorker(
                 var claim = await TryClaimAsync(stoppingToken);
                 if (claim is null)
                 {
-                    await Task.Delay(EmptyQueueDelay, stoppingToken);
+                    await listener.WaitAsync(stoppingToken);
                     continue;
                 }
 
-                await ProcessAsync(claim, stoppingToken);
+                var completed = await ProcessAsync(claim, stoppingToken);
+                if (!completed)
+                {
+                    await listener.WaitAsync(stoppingToken);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -51,7 +60,7 @@ internal sealed class AdminAiWorker(
             catch (Exception exception)
             {
                 LogWorkerLoopFailed(logger, exception);
-                await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                await listener.WaitAsync(stoppingToken);
             }
         }
     }
@@ -59,52 +68,15 @@ internal sealed class AdminAiWorker(
     internal async Task<AdminAiClaim?> TryClaimAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<VitreumAdminDbContext>();
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-
-        var now = DateTimeOffset.UtcNow;
-
-        var rows = await db.Conversations
-            .FromSqlInterpolated($"""
-                SELECT *
-                FROM "VitreumAdminConversations"
-                WHERE "PendingAiRevision" IS NOT NULL
-                  AND "Ownership" = 'ai'
-                  AND NOT "ProviderStandby"
-                  AND "AutomationBlockedAt" IS NULL
-                  AND ("NextAiAttemptAt" IS NULL OR "NextAiAttemptAt" <= {now})
-                  AND ("AiLeaseUntil" IS NULL OR "AiLeaseUntil" <= {now})
-                ORDER BY COALESCE("NextAiAttemptAt", "UpdatedAt"), "UpdatedAt"
-                FOR UPDATE SKIP LOCKED
-                LIMIT 1
-                """)
-            .IgnoreQueryFilters()
-            .AsTracking()
-            .ToListAsync(cancellationToken);
-
-        var conversation = rows.SingleOrDefault();
-        if (conversation is null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-            return null;
-        }
-
-        var tenantId = conversation.TenantId
-            ?? throw new InvalidOperationException("Admin conversation tenant is required.");
-
-        var revision = conversation.ClaimPendingAi(now, LeaseDuration);
-        var attempt = conversation.AiAttemptCount;
-
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-
-        return new(tenantId, conversation.Id, revision, attempt);
+        var store = scope.ServiceProvider.GetRequiredService<ConversationStore>();
+        return await store.TryClaimWorkAsync(cancellationToken);
     }
 
-    internal async Task ProcessAsync(
+    internal async Task<bool> ProcessAsync(
         AdminAiClaim claim,
         CancellationToken cancellationToken)
     {
+        var completed = false;
         try
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -113,14 +85,22 @@ internal sealed class AdminAiWorker(
                 .Begin(requiresNew: true, isTransactional: false);
             var coordinator = scope.ServiceProvider.GetRequiredService<AdminConversationCoordinator>();
 
-            _ = await coordinator.DraftAndSendAsync(
+            var result = await coordinator.DraftAndSendAsync(
                 claim.TenantId,
                 claim.ConversationId,
                 claim.Revision,
+                claim.SourceTurnId,
                 cancellationToken);
             await unitOfWork.CompleteAsync(cancellationToken);
 
-            await CompleteClaimAsync(claim, cancellationToken);
+            completed = result.Sent || result.State is
+                "sent" or
+                "already_sent" or
+                "no_reply" or
+                "skipped" or
+                "no_message" or
+                "identity_unresolved" or
+                "unsupported_channel";
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -128,65 +108,20 @@ internal sealed class AdminAiWorker(
         }
         catch (Exception exception)
         {
-            LogRevisionFailed(
-                logger,
-                claim.Revision,
-                claim.ConversationId,
-                exception);
-
-            await RetryClaimAsync(claim, cancellationToken);
+            LogWorkFailed(logger, claim.ConversationId, exception);
         }
+
+        await CompleteAsync(claim, completed, CancellationToken.None);
+        return completed;
     }
 
-    private async Task CompleteClaimAsync(
+    private async Task CompleteAsync(
         AdminAiClaim claim,
+        bool completed,
         CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<VitreumAdminDbContext>();
-
-        var conversation = await db.Conversations
-            .IgnoreQueryFilters()
-            .SingleOrDefaultAsync(
-                x => x.Id == claim.ConversationId &&
-                     x.TenantId == claim.TenantId,
-                cancellationToken);
-
-        if (conversation is null)
-        {
-            return;
-        }
-
-        conversation.CompleteAi(claim.Revision, DateTimeOffset.UtcNow);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
-    private async Task RetryClaimAsync(
-        AdminAiClaim claim,
-        CancellationToken cancellationToken)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<VitreumAdminDbContext>();
-
-        var conversation = await db.Conversations
-            .IgnoreQueryFilters()
-            .SingleOrDefaultAsync(
-                x => x.Id == claim.ConversationId &&
-                     x.TenantId == claim.TenantId,
-                cancellationToken);
-
-        if (conversation is null)
-        {
-            return;
-        }
-
-        var exponent = Math.Min(claim.Attempt, 8);
-        var delaySeconds = Math.Min(300, 1 << exponent);
-        conversation.RetryAi(
-            claim.Revision,
-            DateTimeOffset.UtcNow,
-            TimeSpan.FromSeconds(delaySeconds));
-
-        await db.SaveChangesAsync(cancellationToken);
+        var store = scope.ServiceProvider.GetRequiredService<ConversationStore>();
+        await store.CompleteWorkAsync(claim, completed, cancellationToken);
     }
 }

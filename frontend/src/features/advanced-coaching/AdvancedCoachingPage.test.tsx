@@ -10,24 +10,80 @@ import AdvancedCoachingPage from "./AdvancedCoachingPage";
 
 const testProjectionPath = "/vitreum-browser-projection/test-lease";
 const resumedProjectionPath = "/vitreum-browser-projection/resumed-lease";
+const uncheckedMessage = "وضعیت حساب Advanced هنوز بررسی نشده است؛ لطفاً بررسی کنید یا وارد شوید.";
+const inactiveMessage = "Advanced غیرفعال است؛ برای استفاده دوباره آن را فعال کنید.";
+const mismatchMessage = "حساب Advanced با حساب متصل به Vitreum یکسان نیست. برای فعال شدن Advanced با همان حساب متصل وارد شوید، یا در بخش اتصال حساب، حساب فعلی را غیرفعال و همین حساب را وصل کنید.";
 
 type BrowserStatus = {
   state: string;
   viewerActive: boolean;
   profileStored: boolean;
   projectionPath: string | null;
+  advancedState: string;
+  message: string | null;
+  active: boolean;
+  hasProfile: boolean;
+  displayName: string | null;
 };
 
 function offStatus(state = "not_started"): BrowserStatus {
-  return { state, viewerActive: false, profileStored: true, projectionPath: null };
+  return {
+    state,
+    viewerActive: false,
+    profileStored: true,
+    projectionPath: null,
+    advancedState: "unchecked",
+    message: uncheckedMessage,
+    active: false,
+    hasProfile: false,
+    displayName: null
+  };
 }
 
 function activeStatus(state = "reauth_required", projectionPath = testProjectionPath): BrowserStatus {
-  return { state, viewerActive: true, profileStored: true, projectionPath };
+  return {
+    state,
+    viewerActive: true,
+    profileStored: true,
+    projectionPath,
+    advancedState: "unchecked",
+    message: uncheckedMessage,
+    active: false,
+    hasProfile: false,
+    displayName: null
+  };
 }
 
 function authenticatedIdle(): BrowserStatus {
-  return { state: "authenticated", viewerActive: false, profileStored: true, projectionPath: null };
+  return {
+    state: "authenticated",
+    viewerActive: false,
+    profileStored: true,
+    projectionPath: null,
+    advancedState: "active",
+    message: null,
+    active: true,
+    hasProfile: true,
+    displayName: "vitreum_test"
+  };
+}
+
+function authenticatedClosing(): BrowserStatus {
+  return {
+    ...authenticatedIdle(),
+    state: "authenticated",
+    viewerActive: true,
+    projectionPath: testProjectionPath
+  };
+}
+
+function inactiveProfileStatus(): BrowserStatus {
+  return {
+    ...authenticatedIdle(),
+    advancedState: "inactive",
+    message: inactiveMessage,
+    active: false
+  };
 }
 
 function deferred<T>() {
@@ -67,6 +123,7 @@ vi.mock("@/api/queries", () => ({
 
 vi.mock("@/api/vitreumBrowser", () => ({
   getVitreumBrowserStatus: mocks.getStatus,
+  checkVitreumBrowserStatus: mocks.getStatus,
   startVitreumBrowser: mocks.start,
   stopVitreumBrowser: mocks.stop,
   disconnectVitreumBrowser: mocks.disconnect
@@ -398,33 +455,23 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.getStatus).toHaveBeenCalledTimes(statusCalls);
   });
 
-  it("stops immediately on identity change and session loss", async () => {
+  it("ignores Instagram connection changes and stops immediately on session loss", async () => {
     const { view, frame } = await activateViewToProjection();
     sendProjectionMessage(frame, "ready");
     mocks.instagram = {
       isPending: false,
       isError: false,
-      data: { state: "connected", username: "other_account" }
+      data: { state: "disconnected", message: "حساب متصل اینستاگرام غیرفعال شده است. برای مدیریت دایرکت و پیام‌ها دوباره وصل کنید." }
     };
     view.rerender(<PageTree />);
-    await waitFor(() => {
-      expect(mocks.stop).toHaveBeenCalledTimes(1);
-    });
-    await waitForActivate();
-    expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
+    await act(async () => {});
+    expect(mocks.stop).not.toHaveBeenCalled();
+    expect(screen.getByTitle("Instagram sign-in")).toBe(frame);
 
-    mocks.instagram = {
-      isPending: false,
-      isError: false,
-      data: { state: "connected", username: "vitreum_test" }
-    };
-    view.rerender(<PageTree />);
-    fireEvent.click(await waitForActivate());
-    await screen.findByTitle("Instagram sign-in");
     mocks.session = { isPending: false, data: { authenticated: false } };
     view.rerender(<PageTree />);
     await screen.findByText("Entry");
-    expect(mocks.stop.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(mocks.stop).toHaveBeenCalledTimes(1);
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
   });
 
@@ -433,7 +480,7 @@ describe("AdvancedCoachingPage", () => {
     sendProjectionMessage(frame, "ready");
     const stop = deferred<BrowserStatus>();
     mocks.stop.mockReset().mockReturnValueOnce(stop.promise);
-    mocks.getStatus.mockResolvedValue(activeStatus("authenticated", testProjectionPath));
+    mocks.getStatus.mockResolvedValue(authenticatedClosing());
 
     sendProjectionMessage(frame, "probe");
     await waitFor(() => {
@@ -460,17 +507,22 @@ describe("AdvancedCoachingPage", () => {
 
   it("shows the wrong-account state without exposing a projection", async () => {
     mocks.getStatus.mockResolvedValue({
-      state: "wrong_account",
+      state: "not_started",
       viewerActive: false,
       profileStored: true,
-      projectionPath: null
+      projectionPath: null,
+      advancedState: "mismatch",
+      message: mismatchMessage,
+      active: false,
+      hasProfile: true,
+      displayName: "browser_account"
     });
     renderPage();
 
     expect(await screen.findByText("Needs attention")).toBeInTheDocument();
-    expect(screen.getByText(/isn’t the Instagram account connected to Vitreum/i)).toBeInTheDocument();
+    expect(screen.getByText(mismatchMessage)).toBeInTheDocument();
     expect(screen.queryByTitle("Instagram sign-in")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Activate Advanced Coaching" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sign in with matching account" })).toBeEnabled();
     expect(mocks.start).not.toHaveBeenCalled();
   });
 
@@ -624,7 +676,7 @@ describe("AdvancedCoachingPage", () => {
     expect(mocks.stop).not.toHaveBeenCalled();
   });
 
-  it("shows deactivation progress inside the product shell and confirms sign-out", async () => {
+  it("shows deactivation progress inside the product shell without claiming Instagram sign-out", async () => {
     mocks.getStatus.mockResolvedValue(authenticatedIdle());
     const pendingDisconnect = deferred<BrowserStatus>();
     mocks.disconnect.mockReset().mockReturnValueOnce(pendingDisconnect.promise);
@@ -637,13 +689,14 @@ describe("AdvancedCoachingPage", () => {
     });
     expect(screen.getByText("VITREUM")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "Deactivating Advanced Coaching" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Signing you out of Instagram…" })).toBeInTheDocument();
-    expect(screen.getByText(/Deactivating Advanced Coaching for @vitreum_test/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Deactivating Advanced Coaching…" })).toBeInTheDocument();
+    expect(screen.getByText(/Turning off Advanced Coaching for @vitreum_test/i)).toBeInTheDocument();
 
     await act(async () => {
-      pendingDisconnect.resolve(offStatus());
+      pendingDisconnect.resolve(inactiveProfileStatus());
     });
-    expect(await screen.findByText(/You’re signed out of Instagram on this device/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Advanced Coaching is off/i)).toBeInTheDocument();
+    expect(screen.getByText(inactiveMessage)).toBeInTheDocument();
     await waitForActivate();
     expect(screen.queryByRole("button", { name: "Deactivate Advanced Coaching" })).not.toBeInTheDocument();
   });
@@ -658,11 +711,11 @@ describe("AdvancedCoachingPage", () => {
     await screen.findByRole("heading", { name: "Advanced Coaching is on" });
 
     fireEvent.click(screen.getByRole("button", { name: "Deactivate Advanced Coaching" }));
-    expect(await screen.findByText("We couldn’t sign you out of Instagram. Please try again.")).toBeInTheDocument();
+    expect(await screen.findByText("We couldn’t turn off Advanced Coaching. Please try again.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => {
       expect(mocks.disconnect).toHaveBeenCalledTimes(2);
     });
-    expect(await screen.findByText(/You’re signed out of Instagram on this device/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Advanced Coaching is off/i)).toBeInTheDocument();
   });
 });

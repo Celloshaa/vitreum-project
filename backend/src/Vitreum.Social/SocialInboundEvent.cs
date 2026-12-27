@@ -10,6 +10,7 @@ internal sealed class SocialInboundEvent : Entity<Guid>, IMultiTenant
     }
 
     public Guid? AccountBindingId { get; private set; }
+    public Guid? ApiKeyId { get; private set; }
     public string? CorrelationId { get; private set; }
     public DateTimeOffset? LastAttemptAt { get; set; }
     public DateTimeOffset? NextAttemptAt { get; set; }
@@ -28,6 +29,14 @@ internal sealed class SocialInboundEvent : Entity<Guid>, IMultiTenant
         ProcessingErrorStage = null;
         NextAttemptAt = null;
         PayloadBody = null;
+    }
+
+    internal void AwaitMatch()
+    {
+        ProcessingState = "awaiting_match";
+        ProcessingErrorCode = null;
+        ProcessingErrorStage = null;
+        NextAttemptAt = null;
     }
 
     internal void Fail(string stage, string code)

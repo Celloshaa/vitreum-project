@@ -30,8 +30,10 @@ public sealed record InstagramDmDryRunResult(
 
 public sealed record InstagramCommentDryRunResult(
     InstagramDryRunOutcome Outcome,
-    PublicCommentDecision? Decision,
+    InstagramCommentDecision? Decision,
     string? ReasonCode);
+
+public sealed record InstagramCommentDecision(bool NoReply, string? Reply);
 
 public sealed record InstagramDmFixtureMediaKey(
     Guid TenantId,
@@ -58,7 +60,7 @@ public sealed record InstagramDmDryRunRecord(
 public sealed record InstagramCommentDryRunRecord(
     InstagramCommentDryRunKey Key,
     string CommentId,
-    PublicCommentDecision Decision,
+    InstagramCommentDecision Decision,
     DateTimeOffset RecordedAt);
 
 public sealed class InstagramDryRunEvidenceStore
@@ -122,17 +124,13 @@ public sealed class InstagramDryRunEvidenceStore
     public bool TryStoreCommentDecision(
         InstagramCommentDryRunKey key,
         string commentId,
-        PublicCommentDecision decision) =>
+        InstagramCommentDecision decision) =>
         _commentDecisions.TryAdd(
             (key.TenantId, key.AccountBindingId, key.PostId, commentId),
             new InstagramCommentDryRunRecord(
                 key,
                 commentId,
-                new PublicCommentDecision
-                {
-                    Kind = decision.Kind,
-                    Reply = decision.Reply
-                },
+                new InstagramCommentDecision(decision.NoReply, decision.Reply),
                 DateTimeOffset.UtcNow));
 
     public IReadOnlyList<InstagramDmDryRunRecord> DmDrafts =>

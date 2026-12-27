@@ -1,5 +1,7 @@
 # Vitreum Development deployment contract
 
+For isolated working-tree iteration without deploying or touching this environment, see [LOCAL-LOOP.md](LOCAL-LOOP.md). That loop supplies development observations, not canonical verification or deployment evidence.
+
 This directory defines the target-side activation contract for the isolated Development environment.
 
 ## Environment
@@ -23,7 +25,7 @@ The GitHub-hosted canonical artifact contains:
 
 - `backend/`: self-contained Linux x64 Vitreum.Host publish;
 - `frontend/`: exact static React build;
-- `runtime/`: packaged Vitreum Browser bridge, projection runtime and product-owned browser runtime source;
+- `runtime/`: packaged Vitreum Browser projection runtime and Node runtime (the browser bridge is the `Vitreum.Host --browser-bridge` mode of `backend/Vitreum.Host`);
 - `postgres/root/`: portable PostgreSQL 15 Debian 12 runtime;
 - `deployment/`: this target runtime configuration;
 - `manifest.json`: exact Git SHA and runtime-contract metadata.

@@ -67,7 +67,7 @@ public sealed class VitreumSessionController : AbpControllerBase
         Response.Cookies.Append(
             VitreumSessionCookie.Name,
             sessionId.ToString("N"),
-            CreateSessionCookieOptions(Request.IsHttps));
+            VitreumSessionCookie.CreateOptions(Request.IsHttps));
         Response.Headers.CacheControl = "no-store";
 
         return new SessionResponse(true);
@@ -102,19 +102,7 @@ public sealed class VitreumSessionController : AbpControllerBase
 
         Response.Cookies.Delete(
             VitreumSessionCookie.Name,
-            CreateSessionCookieOptions(Request.IsHttps));
-    }
-
-    private static CookieOptions CreateSessionCookieOptions(bool secure)
-    {
-        return new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = secure,
-            SameSite = SameSiteMode.Lax,
-            IsEssential = true,
-            Path = "/"
-        };
+            VitreumSessionCookie.CreateOptions(Request.IsHttps));
     }
 }
 

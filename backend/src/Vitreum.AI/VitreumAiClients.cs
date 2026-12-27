@@ -19,16 +19,6 @@ internal sealed class AiCacheTraceAccessor
     }
 }
 
-internal sealed class VitreumDistributedCachingChatClient : DistributedCachingChatClient
-{
-    private readonly VitreumAiExecutionContextAccessor _context; private readonly AiCacheTraceAccessor _trace;
-    public VitreumDistributedCachingChatClient(IChatClient innerClient, IDistributedCache cache, VitreumAiExecutionContextAccessor context, AiCacheTraceAccessor trace, string? providerModel = null) : base(innerClient, cache)
-    { _context = context; _trace = trace; CacheKeyAdditionalValues = ["vitreum-chat-cache-v1", providerModel ?? string.Empty, VstV1Meter.Version]; }
-    protected override bool EnableCaching(IEnumerable<ChatMessage> messages, ChatOptions? options) => _context.Current?.CachePolicy == AiCachePolicy.Exact && base.EnableCaching(messages, options);
-    protected override async Task<ChatResponse?> ReadCacheAsync(string key, CancellationToken cancellationToken) { var value = await base.ReadCacheAsync(key, cancellationToken).ConfigureAwait(false); _trace.Record(key, value is not null); return value; }
-    protected override async Task<IReadOnlyList<ChatResponseUpdate>?> ReadCacheStreamingAsync(string key, CancellationToken cancellationToken) { var value = await base.ReadCacheStreamingAsync(key, cancellationToken).ConfigureAwait(false); _trace.Record(key, value is not null); return value; }
-}
-
 internal sealed class VitreumDistributedCachingEmbeddingGenerator : DistributedCachingEmbeddingGenerator<string, Embedding<float>>
 {
     private readonly AiCacheTraceAccessor _trace;
@@ -39,16 +29,34 @@ internal sealed class VitreumDistributedCachingEmbeddingGenerator : DistributedC
 
 internal sealed class MeteredChatClient : DelegatingChatClient
 {
-    private const string ProviderName = "cloudflare-workers-ai";
-    private readonly VitreumAiExecutionContextAccessor _context; private readonly AiCacheTraceAccessor _cacheTrace; private readonly VstV1Meter _meter; private readonly AiUsageRecorder _recorder; private readonly string? _configuredProviderModel;
-    public MeteredChatClient(IChatClient innerClient, VitreumAiExecutionContextAccessor context, AiCacheTraceAccessor cacheTrace, VstV1Meter meter, AiUsageRecorder recorder, string? configuredProviderModel = null) : base(innerClient)
-    { _context = context; _cacheTrace = cacheTrace; _meter = meter; _recorder = recorder; _configuredProviderModel = configuredProviderModel; }
+    private readonly VitreumAiExecutionContextAccessor _context;
+    private readonly VstV1Meter _meter;
+    private readonly AiUsageRecorder _recorder;
+    private readonly string _provider;
+    private readonly string? _configuredProviderModel;
+    private readonly IOpenRouterGenerationUsageClient? _generationUsage;
+
+    public MeteredChatClient(
+        IChatClient innerClient,
+        VitreumAiExecutionContextAccessor context,
+        VstV1Meter meter,
+        AiUsageRecorder recorder,
+        string provider,
+        string? configuredProviderModel = null,
+        IOpenRouterGenerationUsageClient? generationUsage = null) : base(innerClient)
+    {
+        _context = context;
+        _meter = meter;
+        _recorder = recorder;
+        _provider = provider;
+        _configuredProviderModel = configuredProviderModel;
+        _generationUsage = generationUsage;
+    }
 
     public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
         var materialized = messages.ToArray(); var context = _context.RequireCurrent();
         var invocationId = await _recorder.BeginAsync(context, AiModality.Chat, _meter.CountChatInput(materialized, options), null, cancellationToken).ConfigureAwait(false);
-        using var cacheScope = _cacheTrace.Begin();
         ChatResponse response;
         try
         {
@@ -56,13 +64,13 @@ internal sealed class MeteredChatClient : DelegatingChatClient
         }
         catch (Exception exception)
         {
-            var cache = _cacheTrace.Snapshot(); var providerInvoked = !(cache.HitCount > 0 && cache.MissCount == 0);
-            await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false);
+            var failure = AiFailureClassifier.Classify(exception, _provider);
+            await _recorder.FailAsync(invocationId, true, failure.Category.ToString(), null, AiCacheObservation.None, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
 
-        var completedCache = _cacheTrace.Snapshot(); var cacheOnly = completedCache.HitCount > 0 && completedCache.MissCount == 0;
-        await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, _meter.CountChatOutput(response), cacheOnly ? null : AiProviderUsageEvidence.FromChat(ProviderName, response, _configuredProviderModel), completedCache, cancellationToken).ConfigureAwait(false);
+        response = await ResolveNativeUsageAsync(response, cancellationToken).ConfigureAwait(false);
+        await _recorder.CompleteAsync(invocationId, AiExecutionSource.Provider, true, _meter.CountChatOutput(response), AiProviderUsageEvidence.FromChat(_provider, response, _configuredProviderModel), AiCacheObservation.None, cancellationToken).ConfigureAwait(false);
         return response;
     }
 
@@ -70,7 +78,7 @@ internal sealed class MeteredChatClient : DelegatingChatClient
     {
         var materialized = messages.ToArray(); var context = _context.RequireCurrent();
         var invocationId = await _recorder.BeginAsync(context, AiModality.Chat, _meter.CountChatInput(materialized, options), null, cancellationToken).ConfigureAwait(false);
-        using var cacheScope = _cacheTrace.Begin(); var updates = new List<ChatResponseUpdate>();
+        var updates = new List<ChatResponseUpdate>();
         await using var enumerator = base.GetStreamingResponseAsync(materialized, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
 
         while (true)
@@ -83,8 +91,8 @@ internal sealed class MeteredChatClient : DelegatingChatClient
             }
             catch (Exception exception)
             {
-                var cache = _cacheTrace.Snapshot(); var providerInvoked = !(cache.HitCount > 0 && cache.MissCount == 0);
-                await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false);
+                var failure = AiFailureClassifier.Classify(exception, _provider);
+                await _recorder.FailAsync(invocationId, true, failure.Category.ToString(), null, AiCacheObservation.None, CancellationToken.None).ConfigureAwait(false);
                 throw;
             }
 
@@ -92,14 +100,48 @@ internal sealed class MeteredChatClient : DelegatingChatClient
             yield return update;
         }
 
-        var completedCache = _cacheTrace.Snapshot(); var cacheOnly = completedCache.HitCount > 0 && completedCache.MissCount == 0; var response = updates.ToChatResponse();
-        await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, _meter.CountChatOutput(response), cacheOnly ? null : AiProviderUsageEvidence.FromChat(ProviderName, response, _configuredProviderModel), completedCache, cancellationToken).ConfigureAwait(false);
+        var response = await ResolveNativeUsageAsync(updates.ToChatResponse(), cancellationToken).ConfigureAwait(false);
+        await _recorder.CompleteAsync(invocationId, AiExecutionSource.Provider, true, _meter.CountChatOutput(response), AiProviderUsageEvidence.FromChat(_provider, response, _configuredProviderModel), AiCacheObservation.None, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ChatResponse> ResolveNativeUsageAsync(
+        ChatResponse response,
+        CancellationToken cancellationToken)
+    {
+        if (!string.Equals(_provider, AiRuntimeOptions.OpenRouterProvider, StringComparison.Ordinal) ||
+            response.Usage?.InputTokenCount is not null ||
+            string.IsNullOrWhiteSpace(response.ResponseId) ||
+            _generationUsage is null)
+        {
+            return response;
+        }
+
+        var nativePromptTokens = await _generationUsage
+            .ReadNativePromptTokensAsync(response.ResponseId, cancellationToken)
+            .ConfigureAwait(false);
+        if (nativePromptTokens is not long promptTokens)
+        {
+            return response;
+        }
+
+        var usage = response.Usage;
+        response.Usage = new UsageDetails
+        {
+            InputTokenCount = promptTokens,
+            OutputTokenCount = usage?.OutputTokenCount,
+            TotalTokenCount = usage?.TotalTokenCount is long total && total >= promptTokens
+                ? total
+                : promptTokens + (usage?.OutputTokenCount ?? 0),
+            CachedInputTokenCount = usage?.CachedInputTokenCount,
+            ReasoningTokenCount = usage?.ReasoningTokenCount
+        };
+        return response;
     }
 }
 
 internal sealed class MeteredEmbeddingGenerator : DelegatingEmbeddingGenerator<string, Embedding<float>>
 {
-    private const string ProviderName = "cloudflare-workers-ai";
+    private const string ProviderName = AiRuntimeOptions.CloudflareProvider;
     private readonly string _providerModel; private readonly VitreumAiExecutionContextAccessor _context; private readonly AiCacheTraceAccessor _cacheTrace; private readonly VstV1Meter _meter; private readonly AiUsageRecorder _recorder;
     public MeteredEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> innerGenerator, string providerModel, VitreumAiExecutionContextAccessor context, AiCacheTraceAccessor cacheTrace, VstV1Meter meter, AiUsageRecorder recorder) : base(innerGenerator)
     { _providerModel = providerModel; _context = context; _cacheTrace = cacheTrace; _meter = meter; _recorder = recorder; }

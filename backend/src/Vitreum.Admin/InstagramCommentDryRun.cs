@@ -7,7 +7,8 @@ namespace Vitreum.Admin;
 public sealed class InstagramCommentDryRun(
     AdminInstagramOperations operations,
     ConversationCore conversations,
-    InstagramDryRunEvidenceStore evidence)
+    InstagramDryRunEvidenceStore evidence,
+    IAccountBindingReader bindings)
 {
     public async Task<InstagramCommentDryRunResult> RunAsync(
         SocialCommentReceivedEto comment,
@@ -27,9 +28,28 @@ public sealed class InstagramCommentDryRun(
             return Skipped("own_page");
         }
 
+        if (comment.Historical)
+        {
+            return Skipped("historical");
+        }
+
+        if (!comment.Actionable)
+        {
+            return Skipped("not_actionable");
+        }
+
         if (!HasTextContent(comment.Text))
         {
             return Skipped("non_textual");
+        }
+
+        var binding = await bindings.GetByBindingAsync(
+            comment.Context.TenantId,
+            comment.Context.AccountBindingId,
+            cancellationToken);
+        if (binding is null)
+        {
+            return Skipped("identity_unresolved");
         }
 
         if (evidence.HasCommentRecord(
@@ -99,6 +119,7 @@ public sealed class InstagramCommentDryRun(
         var outcome = await conversations.RunCommentDecisionAsync(
             new ChannelConversationRequest(
                 comment.Context.TenantId,
+                binding.OwnerUserId,
                 comment.Context.AccountBindingId,
                 ConversationChannel.PublicComment,
                 comment.PlatformPostId,
@@ -110,31 +131,35 @@ public sealed class InstagramCommentDryRun(
                 SourcePostText: readPost.Context?.Text,
                 matched.History,
                 CurrentMedia: [],
-                SourceMedia: readPost.Context?.Media ?? []),
+                SourceMedia: readPost.Context?.Media ?? [],
+                SourcePostObservedAt: null,
+                DryRun: true),
             cancellationToken);
-        if (outcome.ErrorCode is not null || outcome.Decision is null)
+        if (outcome.ErrorCode is not null ||
+            (!outcome.NoReply && string.IsNullOrWhiteSpace(outcome.Text)))
         {
             return Failed(outcome.ErrorCode ?? "business.invalid_model_response");
         }
 
+        var decision = new InstagramCommentDecision(outcome.NoReply, outcome.Text);
         var key = new InstagramCommentDryRunKey(
             comment.Context.TenantId,
             comment.Context.AccountBindingId,
             comment.PlatformPostId,
             matched.RootId);
-        if (!evidence.TryStoreCommentDecision(key, currentId, outcome.Decision))
+        if (!evidence.TryStoreCommentDecision(key, currentId, decision))
         {
             return Skipped("duplicate");
         }
 
-        return outcome.Decision.Kind == PublicCommentDecisionKinds.Draft
+        return outcome.NoReply
             ? new InstagramCommentDryRunResult(
-                InstagramDryRunOutcome.Draft,
-                outcome.Decision,
+                InstagramDryRunOutcome.NoReply,
+                decision,
                 null)
             : new InstagramCommentDryRunResult(
-                InstagramDryRunOutcome.NoReply,
-                outcome.Decision,
+                InstagramDryRunOutcome.Draft,
+                decision,
                 null);
     }
 

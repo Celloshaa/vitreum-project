@@ -1,46 +1,100 @@
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import zipfile
 from pathlib import Path
 
-from vitreum.browser.profile_store import PortableProfileStore
+import pytest
+from cryptography.fernet import Fernet
+
+from vitreum.browser.profile_store import PortableProfileStore, ProfileArtifactError
 
 
-def test_portable_profile_excludes_chromium_runtime_caches_but_keeps_session_data() -> None:
-    excluded = [
-        Path("component_crx_cache/item"),
-        Path("optimization_guide_model_store/model.tflite"),
-        Path("Safe Browsing/store"),
-        Path("WasmTtsEngine/bindings_main.wasm"),
-        Path("Default/Cache/Cache_Data/file"),
-        Path("Default/Code Cache/js/file"),
-    ]
-    preserved = [
-        Path("Default/Cookies"),
-        Path("Default/Local Storage/leveldb/000003.log"),
-        Path("Default/IndexedDB/https_www.instagram.com_0.indexeddb.leveldb/000003.log"),
-        Path("Default/Preferences"),
-    ]
+def _write_artifact(
+    artifacts_root: Path,
+    key: bytes,
+    *,
+    profile_id: str = "tenant-a",
+    metadata_profile_id: str | None = None,
+    files: dict[str, str] | None = None,
+) -> tuple[Path, str]:
+    payload = dict(files or {"Default/Cookies": "session-marker"})
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            ".vitreum-profile-artifact.json",
+            json.dumps(
+                {"version": 1, "profileId": metadata_profile_id or profile_id}
+            ),
+        )
+        for name, content in payload.items():
+            archive.writestr(name, content)
+    sealed = Fernet(key).encrypt(buffer.getvalue())
+    artifacts_root.mkdir(parents=True, exist_ok=True)
+    artifact = artifacts_root / f"{profile_id}.profile.enc"
+    artifact.write_bytes(sealed)
+    return artifact, hashlib.sha256(sealed).hexdigest()
 
-    for path in excluded:
-        assert not PortableProfileStore._should_archive(path), path
-    for path in preserved:
-        assert PortableProfileStore._should_archive(path), path
+
+def test_legacy_artifact_reader_verifies_and_restores_current_profile_data(
+    tmp_path: Path,
+) -> None:
+    key = Fernet.generate_key()
+    artifacts_root = tmp_path / "artifacts"
+    artifact, digest = _write_artifact(
+        artifacts_root,
+        key,
+        files={
+            "Default/Cookies": "session-marker",
+            "Default/Local Storage/leveldb/000001.log": "local-state-marker",
+        },
+    )
+    original_artifact = artifact.read_bytes()
+    store = PortableProfileStore(artifacts_root, key=key)
+
+    assert store.verify_artifact("tenant-a") == digest
+    assert store.exists("tenant-a") is True
+
+    destination = tmp_path / "restored"
+    assert store.restore("tenant-a", destination) is True
+    assert (destination / "Default" / "Cookies").read_text(encoding="utf-8") == "session-marker"
+    assert (
+        destination / "Default" / "Local Storage" / "leveldb" / "000001.log"
+    ).read_text(encoding="utf-8") == "local-state-marker"
+    assert artifact.read_bytes() == original_artifact
 
 
-def test_profile_artifact_cannot_be_restored_under_another_identity(tmp_path: Path) -> None:
-    import pytest
-    from cryptography.fernet import Fernet
-
-    from vitreum.browser.profile_store import ProfileArtifactError
-
-    store = PortableProfileStore(tmp_path / "artifacts", key=Fernet.generate_key())
-    source = tmp_path / "profile"
-    cookies = source / "Default" / "Cookies"
-    cookies.parent.mkdir(parents=True)
-    cookies.write_text("session-marker", encoding="utf-8")
-    (source / "Default" / "Preferences").write_text("{}", encoding="utf-8")
-    artifact = store.checkpoint("tenant-a", source)
+def test_legacy_artifact_cannot_be_restored_under_another_identity(
+    tmp_path: Path,
+) -> None:
+    key = Fernet.generate_key()
+    artifacts_root = tmp_path / "artifacts"
+    artifact, _ = _write_artifact(artifacts_root, key, profile_id="tenant-a")
+    store = PortableProfileStore(artifacts_root, key=key)
     store.artifact_path("scout-a").write_bytes(artifact.read_bytes())
 
-    restore = tmp_path / "restored-scout"
+    destination = tmp_path / "restored-scout"
     with pytest.raises(ProfileArtifactError, match="identity"):
-        store.restore("scout-a", restore)
-    assert not restore.exists()
+        store.restore("scout-a", destination)
+    assert not destination.exists()
+
+
+def test_legacy_artifact_verification_requires_chrome_storage(tmp_path: Path) -> None:
+    key = Fernet.generate_key()
+    artifacts_root = tmp_path / "artifacts"
+    _write_artifact(
+        artifacts_root,
+        key,
+        files={"Default/Preferences": "{}"},
+    )
+    store = PortableProfileStore(artifacts_root, key=key)
+
+    with pytest.raises(ProfileArtifactError, match="required profile storage"):
+        store.verify_artifact("tenant-a")
+
+
+def test_legacy_artifact_reader_requires_an_explicit_key(tmp_path: Path) -> None:
+    with pytest.raises(ProfileArtifactError, match="explicitly supplied"):
+        PortableProfileStore(tmp_path / "artifacts")

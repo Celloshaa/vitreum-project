@@ -1,5 +1,7 @@
 # Engineering execution, state ownership, and evidence
 
+The owner simplicity and performance policy in CLAUDE.md is binding. Add only requested behavior and direct correctness essentials, with a named consumer for each field/state/stage. Prefer direct current-row edits; no speculative instruction lifecycle, archive/crypto/security layer or duplicate validation/verification. New mechanisms need a demonstrated failure/invariant and owner authorization. No arbitrary caps/limits/thresholds/timeouts/retry numbers: use native/provider/API facts or actual user/owner inputs. Existing owner-frozen Advanced behavior, including its approved 300-second grace timer, stays unchanged. Documentation-only work does not authorize executable verification.
+
 Apply this workflow to every non-trivial change:
 
 1. **Understand** the user-visible contract, acceptance criteria, and existing evidence before proposing code.
@@ -7,9 +9,11 @@ Apply this workflow to every non-trivial change:
 3. **Root cause** the failure and classify it (product architecture, test harness, tooling, or environment); state the causal mechanism and a counterfactual check. Audit earlier fixes for case-specific patches versus systemic corrections.
 4. **Define invariants** before implementation: one authoritative owner per fact; no duplicated writable state; explicit legal transitions; atomic/idempotent/ordered cross-boundary updates; native lifecycle ownership; recovery paths. Derive tests from them.
 5. **Smallest correct fix** at the owning abstraction level; reuse native/framework capability first; remove superseded flags, patches, competing sources, and temporary diagnostics. Do not introduce abstractions or refactors without demonstrated necessity.
-6. **Verify** with allowed syntax/static checks and the smallest hosted CI gate that proves the invalidated invariant, including contract/state-machine tests and failure injection at the cheapest capable layer.
+6. **Verify** with allowed syntax/static checks and the smallest hosted CI gate that proves the invalidated invariant, including contract/state-machine tests and failure injection at the cheapest capable layer. For behavior-changing work, the warm local loop is the default development feedback path: its lifecycle hooks auto-start it on the first behavior-changing source edit, keep it warm across coherent batches, and stop it at true session end; do not start/stop it per edit. Observe each coherent batch of related changes in shared Chrome/API; it never replaces these gates (see `ops/development/LOCAL-LOOP.md`).
 7. **Test integration and real user flows** including failure/interruption/recovery and related scenarios, using native actionability and asserting intended targets/outcomes.
 8. **Release** only from an exact frozen SHA through hosted verification, canonical artifact, and live acceptance.
+
+For shared harness changes, record client → event/payload → guard/parser → feedback delivery under the global claim-closure policy. Use `.claude/references/verification-review.md` only when review is warranted. Synthetic harness fixtures do not authorize local product tests.
 
 State-ownership rules:
 

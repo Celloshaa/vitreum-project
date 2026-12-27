@@ -13,7 +13,6 @@ internal sealed class AdminSocialActivity : Entity<Guid>, IMultiTenant
 
     public Guid? TenantId { get; init; }
     public Guid AccountBindingId { get; init; }
-    public Guid? CustomerId { get; init; }
     public required string DeliveryId { get; init; }
     public SocialActivityKind Kind { get; init; }
     public string? ResourceId { get; init; }

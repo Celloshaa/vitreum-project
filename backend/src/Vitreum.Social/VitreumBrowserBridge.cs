@@ -1,56 +1,20 @@
-using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 
 namespace Vitreum.Social;
 
-internal static class HttpTimeoutConfiguration
-{
-    internal static TimeSpan ReadPositiveSeconds(
-        IConfiguration configuration,
-        string key,
-        int fallbackSeconds)
-    {
-        var raw = (configuration[key] ?? string.Empty).Trim();
-        if (raw.Length == 0)
-        {
-            return TimeSpan.FromSeconds(fallbackSeconds);
-        }
-
-        if (!long.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ||
-            seconds <= 0 ||
-            seconds > (long)TimeSpan.MaxValue.TotalSeconds)
-        {
-            throw new InvalidOperationException(
-                $"{key} must be a positive integer number of seconds.");
-        }
-
-        return TimeSpan.FromSeconds(seconds);
-    }
-}
-
 internal sealed record VitreumBrowserBridgeContract(Uri? BaseUri, string? Secret)
 {
-    internal TimeSpan HttpTimeout { get; init; } = TimeSpan.FromSeconds(45);
-
     internal bool IsConfigured => BaseUri is not null && !string.IsNullOrWhiteSpace(Secret);
 
     internal static VitreumBrowserBridgeContract FromConfiguration(IConfiguration configuration)
     {
         var baseUrl = (configuration["VITREUM_BROWSER_BRIDGE_BASE_URL"] ?? string.Empty).Trim();
         var secret = (configuration["VITREUM_BROWSER_BRIDGE_SECRET"] ?? string.Empty).Trim();
-        var httpTimeout = HttpTimeoutConfiguration.ReadPositiveSeconds(
-            configuration,
-            "VITREUM_BROWSER_BRIDGE_TIMEOUT_SECONDS",
-            45);
-
         if (baseUrl.Length == 0 && secret.Length == 0)
         {
-            return new VitreumBrowserBridgeContract(null, null)
-            {
-                HttpTimeout = httpTimeout
-            };
+            return new VitreumBrowserBridgeContract(null, null);
         }
 
         if (baseUrl.Length == 0 || secret.Length == 0)
@@ -68,10 +32,7 @@ internal sealed record VitreumBrowserBridgeContract(Uri? BaseUri, string? Secret
                 "VITREUM_BROWSER_BRIDGE_BASE_URL must be an absolute loopback HTTP(S) URL without credentials.");
         }
 
-        return new VitreumBrowserBridgeContract(uri, secret)
-        {
-            HttpTimeout = httpTimeout
-        };
+        return new VitreumBrowserBridgeContract(uri, secret);
     }
 }
 
@@ -90,15 +51,17 @@ internal interface IVitreumBrowserBridge
 {
     Task<VitreumBrowserBridgeStatus> StartAsync(
         string profileId,
-        string expectedUsername,
-        string expectedPlatformUserId,
+        string? expectedUsername,
+        string? expectedPlatformUserId,
         string mode,
         VitreumBrowserDeviceDescriptor? deviceDescriptor = null,
+        string? sourceId = null,
         CancellationToken cancellationToken = default);
 
     Task<VitreumBrowserBridgeStatus> GetStatusAsync(
         string profileId,
-        string expectedPlatformUserId,
+        string? expectedPlatformUserId = null,
+        string? sourceId = null,
         CancellationToken cancellationToken = default);
 
     Task<VitreumBrowserBridgeStatus> StopAsync(
@@ -129,10 +92,11 @@ internal sealed class HttpVitreumBrowserBridge : IVitreumBrowserBridge
 
     public Task<VitreumBrowserBridgeStatus> StartAsync(
         string profileId,
-        string expectedUsername,
-        string expectedPlatformUserId,
+        string? expectedUsername,
+        string? expectedPlatformUserId,
         string mode,
         VitreumBrowserDeviceDescriptor? deviceDescriptor = null,
+        string? sourceId = null,
         CancellationToken cancellationToken = default)
     {
         var request = CreateRequest(HttpMethod.Post, "v1/browser/start");
@@ -142,21 +106,33 @@ internal sealed class HttpVitreumBrowserBridge : IVitreumBrowserBridge
                 expectedUsername,
                 expectedPlatformUserId,
                 mode,
-                deviceDescriptor),
+                deviceDescriptor,
+                sourceId),
             options: JsonOptions);
         return SendStatusAsync(request, cancellationToken);
     }
 
     public Task<VitreumBrowserBridgeStatus> GetStatusAsync(
         string profileId,
-        string expectedPlatformUserId,
+        string? expectedPlatformUserId = null,
+        string? sourceId = null,
         CancellationToken cancellationToken = default)
     {
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(expectedPlatformUserId))
+        {
+            query.Add($"expectedPlatformUserId={Uri.EscapeDataString(expectedPlatformUserId)}");
+        }
+        if (!string.IsNullOrWhiteSpace(sourceId))
+        {
+            query.Add($"sourceId={Uri.EscapeDataString(sourceId)}");
+        }
+
+        var suffix = query.Count == 0 ? string.Empty : $"?{string.Join('&', query)}";
         return SendStatusAsync(
             CreateRequest(
                 HttpMethod.Get,
-                $"v1/browser/{Uri.EscapeDataString(profileId)}/status" +
-                $"?expectedPlatformUserId={Uri.EscapeDataString(expectedPlatformUserId)}"),
+                $"v1/browser/{Uri.EscapeDataString(profileId)}/status{suffix}"),
             cancellationToken);
     }
 

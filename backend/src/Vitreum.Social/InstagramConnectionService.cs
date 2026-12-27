@@ -15,14 +15,6 @@ public interface IInstagramConnectionService
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default);
 
-    Task<InstagramConnectionIdentity?> GetIdentityAsync(
-        VitreumPrincipal principal,
-        CancellationToken cancellationToken = default);
-
-    Task<string?> GetBoundPlatformUserIdAsync(
-        VitreumPrincipal principal,
-        CancellationToken cancellationToken = default);
-
     Task<InstagramConnectPreparation> PrepareAsync(
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default);
@@ -53,6 +45,8 @@ public interface IInstagramConnectionService
 
 internal sealed partial class InstagramConnectionService : IInstagramConnectionService
 {
+    private sealed record ProviderKeyScope(Guid Id, string SecretReference);
+
     private readonly IDbContextProvider<VitreumSocialDbContext> _dbContextProvider;
     private readonly IDataFilter<IMultiTenant> _tenantFilter;
     private readonly ICurrentTenant _currentTenant;
@@ -60,6 +54,8 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
     private readonly IUnitOfWorkManager _unitOfWorkManager;
     private readonly IInstagramProviderConnectionPort _provider;
     private readonly InstagramConnectionEnvironment _environment;
+    private readonly IProductOwnerIdentity _productOwnerIdentity;
+    private readonly IAdvancedProfileService _advancedProfiles;
 
     public InstagramConnectionService(
         IDbContextProvider<VitreumSocialDbContext> dbContextProvider,
@@ -68,7 +64,9 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         IGuidGenerator guidGenerator,
         IUnitOfWorkManager unitOfWorkManager,
         IInstagramProviderConnectionPort provider,
-        InstagramConnectionEnvironment environment)
+        InstagramConnectionEnvironment environment,
+        IProductOwnerIdentity productOwnerIdentity,
+        IAdvancedProfileService advancedProfiles)
     {
         _dbContextProvider = dbContextProvider;
         _tenantFilter = tenantFilter;
@@ -77,97 +75,47 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         _unitOfWorkManager = unitOfWorkManager;
         _provider = provider;
         _environment = environment;
+        _productOwnerIdentity = productOwnerIdentity;
+        _advancedProfiles = advancedProfiles;
     }
 
     public async Task<InstagramConnectionStatus> GetStatusAsync(
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default)
     {
-        InstagramAccountBinding? binding;
+        AccountBinding? binding;
 
         using (_currentTenant.Change(principal.TenantId))
         using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
         {
             var db = await _dbContextProvider.GetDbContextAsync();
-            binding = await db.InstagramAccounts
+            binding = await db.AccountBindings
                 .AsNoTracking()
-                .SingleOrDefaultAsync(cancellationToken);
+                .Where(account => account.TenantId == principal.TenantId &&
+                                  account.OwnerUserId == principal.UserId)
+                .OrderByDescending(account => account.Connected)
+                .ThenByDescending(account => account.AuthorizationGeneration)
+                .FirstOrDefaultAsync(cancellationToken);
             await uow.CompleteAsync(cancellationToken);
         }
 
         if (binding is null || !binding.Connected)
         {
-            return new InstagramConnectionStatus("disconnected", null);
+            return new InstagramConnectionStatus(
+                "disconnected",
+                null,
+                AdvancedStatusMessages.AccountInactive);
         }
 
-        var account = CallProvider(principal.TenantId, () =>
-            _provider.GetInstagramAccount(binding.ProviderProfileId, binding.ProviderAccountId));
-
-        return account is { Healthy: true }
-            ? new InstagramConnectionStatus("connected", account.Username)
-            : new InstagramConnectionStatus("needs_reconnect", null);
-    }
-
-    public async Task<InstagramConnectionIdentity?> GetIdentityAsync(
-        VitreumPrincipal principal,
-        CancellationToken cancellationToken = default)
-    {
-        InstagramAccountBinding? binding;
-
-        using (_currentTenant.Change(principal.TenantId))
-        using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
+        if (binding.NeedsReconnectEvidence)
         {
-            var db = await _dbContextProvider.GetDbContextAsync();
-            binding = await db.InstagramAccounts
-                .AsNoTracking()
-                .SingleOrDefaultAsync(cancellationToken);
-            await uow.CompleteAsync(cancellationToken);
+            return new InstagramConnectionStatus(
+                "needs_reconnect",
+                null,
+                AdvancedStatusMessages.AccountNeedsReconnect);
         }
 
-        if (binding is null || !binding.Connected)
-        {
-            return null;
-        }
-
-        var account = CallProvider(principal.TenantId, () =>
-            _provider.GetInstagramAccount(binding.ProviderProfileId, binding.ProviderAccountId));
-
-        if (account is not { Healthy: true })
-        {
-            return null;
-        }
-
-        if (!string.Equals(
-                binding.PlatformUserId,
-                account.PlatformUserId,
-                StringComparison.Ordinal))
-        {
-            throw new BusinessException("social.account_mismatch");
-        }
-
-        return new InstagramConnectionIdentity(account.Username, account.PlatformUserId);
-    }
-
-    public async Task<string?> GetBoundPlatformUserIdAsync(
-        VitreumPrincipal principal,
-        CancellationToken cancellationToken = default)
-    {
-        InstagramAccountBinding? binding;
-
-        using (_currentTenant.Change(principal.TenantId))
-        using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
-        {
-            var db = await _dbContextProvider.GetDbContextAsync();
-            binding = await db.InstagramAccounts
-                .AsNoTracking()
-                .SingleOrDefaultAsync(cancellationToken);
-            await uow.CompleteAsync(cancellationToken);
-        }
-
-        return binding is { Connected: true } &&
-               !string.IsNullOrWhiteSpace(binding.PlatformUserId)
-            ? binding.PlatformUserId
-            : null;
+        return new InstagramConnectionStatus("connected", binding.Username);
     }
 
     public Task<InstagramConnectPreparation> PrepareAsync(VitreumPrincipal principal, CancellationToken cancellationToken = default) =>
@@ -178,7 +126,10 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         CancellationToken cancellationToken = default)
     {
         InstagramConnectAttempt? attempt;
-        InstagramAccountBinding? binding;
+        AccountBinding? binding;
+        ProviderKeyScope? attemptKey;
+        ProviderKeyScope? bindingKey;
+        var createdProfile = false;
 
         using (_currentTenant.Change(principal.TenantId))
         using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
@@ -186,10 +137,24 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
             var db = await _dbContextProvider.GetDbContextAsync();
             attempt = await db.ConnectAttempts
                 .AsNoTracking()
-                .SingleOrDefaultAsync(cancellationToken);
-            binding = await db.InstagramAccounts
+                .Where(candidate => candidate.TenantId == principal.TenantId &&
+                                    candidate.OwnerUserId == principal.UserId)
+                .FirstOrDefaultAsync(cancellationToken);
+            binding = await db.AccountBindings
                 .AsNoTracking()
-                .SingleOrDefaultAsync(cancellationToken);
+                .Where(account => account.TenantId == principal.TenantId &&
+                                  account.OwnerUserId == principal.UserId)
+                .OrderByDescending(account => account.Connected)
+                .ThenByDescending(account => account.AuthorizationGeneration)
+                .FirstOrDefaultAsync(cancellationToken);
+            var bindingApiKeyId = binding?.UserProviderConnectionId is Guid connectionId
+                ? await db.UserProviderConnections
+                    .Where(connection => connection.Id == connectionId)
+                    .Select(connection => (Guid?)connection.ApiKeyId)
+                    .FirstOrDefaultAsync(cancellationToken)
+                : null;
+            bindingKey = await FindProviderKeyAsync(db, bindingApiKeyId, cancellationToken);
+            attemptKey = await FindProviderKeyAsync(db, attempt?.ApiKeyId, cancellationToken);
             await uow.CompleteAsync(cancellationToken);
         }
 
@@ -202,7 +167,10 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
             using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
             {
                 var db = await _dbContextProvider.GetDbContextAsync();
-                var currentAttempt = await db.ConnectAttempts.SingleOrDefaultAsync(cancellationToken);
+                var currentAttempt = await db.ConnectAttempts
+                    .Where(candidate => candidate.TenantId == principal.TenantId &&
+                                        candidate.OwnerUserId == principal.UserId)
+                    .FirstOrDefaultAsync(cancellationToken);
                 if (currentAttempt is not null)
                 {
                     currentAttempt.ClearExpectedIdentity();
@@ -216,13 +184,86 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
 
         if (attempt is null)
         {
+            UserProviderConnection? existingProviderConnection = null;
+            ProviderKeyScope? existingProviderKey = null;
+            ProviderKeyScope? firstProviderKey = null;
+            ProviderKeyScope? secondProviderKey = null;
+            using (_currentTenant.Change(principal.TenantId))
+            using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+            {
+                var db = await _dbContextProvider.GetDbContextAsync();
+                await EnsureProviderApiKeysAsync(db, cancellationToken);
+                existingProviderConnection = await db.UserProviderConnections.AsNoTracking()
+                    .FirstOrDefaultAsync(
+                        connection => connection.TenantId == principal.TenantId &&
+                                      connection.UserId == principal.UserId &&
+                                      connection.Provider == ProviderApiKeyDefaults.Provider &&
+                                      connection.Platform == ProviderApiKeyDefaults.Platform,
+                        cancellationToken);
+                if (existingProviderConnection is not null)
+                {
+                    existingProviderKey = RequireProviderKey(
+                        await FindProviderKeyAsync(db, existingProviderConnection.ApiKeyId, cancellationToken));
+                }
+                else
+                {
+                    firstProviderKey = RequireProviderKey(
+                        await FindProviderKeyAsync(db, ProviderApiKeyDefaults.FirstId, cancellationToken));
+                    secondProviderKey = RequireProviderKey(
+                        await FindProviderKeyAsync(db, ProviderApiKeyDefaults.SecondId, cancellationToken));
+                }
+
+                await uow.CompleteAsync(cancellationToken);
+            }
+
+            var selectedProviderKey = existingProviderKey;
+            if (selectedProviderKey is null)
+            {
+                foreach (var candidateKey in new[] { firstProviderKey!, secondProviderKey! })
+                {
+                    if (CallProvider(principal.TenantId, candidateKey, () => _provider.HasConnectCapacity()))
+                    {
+                        selectedProviderKey = candidateKey;
+                        break;
+                    }
+                }
+            }
+            else if (!CallProvider(principal.TenantId, selectedProviderKey, () => _provider.HasConnectCapacity()))
+            {
+                selectedProviderKey = null;
+            }
+
+            if (selectedProviderKey is null)
+            {
+                throw new BusinessException("social.provider_capacity_exhausted");
+            }
+
+            UserProviderConnection providerConnection;
+            ProviderKeyScope connectionKey;
+            using (_currentTenant.Change(principal.TenantId))
+            using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+            {
+                var db = await _dbContextProvider.GetDbContextAsync();
+                providerConnection = await EnsureProviderConnectionAsync(
+                    db, principal, selectedProviderKey.Id, cancellationToken);
+                connectionKey = RequireProviderKey(
+                    await FindProviderKeyAsync(db, providerConnection.ApiKeyId, cancellationToken));
+                await uow.CompleteAsync(cancellationToken);
+            }
+
+            if (connectionKey.Id != selectedProviderKey.Id &&
+                !CallProvider(principal.TenantId, connectionKey, () => _provider.HasConnectCapacity()))
+            {
+                throw new BusinessException("social.provider_capacity_exhausted");
+            }
+
             var providerProfileId = binding?.ProviderProfileId;
             var expectedProviderAccountId = connectedBinding?.ProviderAccountId;
             var expectedPlatformUserId = connectedBinding?.PlatformUserId;
 
             if (connectedBinding is not null)
             {
-                var existingProviderAccount = CallProvider(principal.TenantId, () =>
+                var existingProviderAccount = CallProvider(principal.TenantId, RequireProviderKey(bindingKey), () =>
                     _provider.GetInstagramAccount(
                         connectedBinding.ProviderProfileId,
                         connectedBinding.ProviderAccountId));
@@ -235,15 +276,18 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
 
             if (string.IsNullOrWhiteSpace(providerProfileId))
             {
-                providerProfileId = CallProvider(principal.TenantId, () =>
+                providerProfileId = CallProvider(principal.TenantId, connectionKey, () =>
                     _provider.CreateProfile(
                         $"Vitreum {principal.TenantId:N}",
                         $"vitreum-profile:{principal.TenantId:N}"));
+                createdProfile = true;
             }
 
             var candidate = new InstagramConnectAttempt(
                 _guidGenerator.Create(),
                 principal.TenantId,
+                principal.UserId,
+                providerConnection.ApiKeyId,
                 providerProfileId,
                 expectedProviderAccountId,
                 expectedPlatformUserId);
@@ -252,24 +296,83 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
             using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
             {
                 var db = await _dbContextProvider.GetDbContextAsync();
-                attempt = await db.ConnectAttempts.SingleOrDefaultAsync(cancellationToken);
+                attempt = await db.ConnectAttempts
+                    .Where(candidateAttempt => candidateAttempt.TenantId == principal.TenantId &&
+                                               candidateAttempt.OwnerUserId == principal.UserId)
+                    .FirstOrDefaultAsync(cancellationToken);
                 if (attempt is null)
                 {
                     db.ConnectAttempts.Add(candidate);
                     await db.SaveChangesAsync(cancellationToken);
                     attempt = candidate;
                 }
+                attemptKey = RequireProviderKey(
+                    await FindProviderKeyAsync(db, attempt.ApiKeyId, cancellationToken));
 
                 await uow.CompleteAsync(cancellationToken);
             }
         }
 
-        var connection = CallProvider(principal.TenantId, () =>
-            _provider.StartInstagramConnection(
-                attempt.ProviderProfileId,
-                _environment.CallbackUrl,
-                attempt.ExpectedProviderAccountId,
-                attempt.ExpectedPlatformUserId, options));
+        var resolvedAttemptKey = RequireProviderKey(attemptKey);
+
+        InstagramConnectionSession connection;
+        try
+        {
+            connection = CallProvider(principal.TenantId, resolvedAttemptKey, () =>
+                _provider.StartInstagramConnection(
+                    attempt.ProviderProfileId,
+                    _environment.CallbackUrl,
+                    attempt.ExpectedProviderAccountId,
+                    attempt.ExpectedPlatformUserId, options));
+        }
+        catch (BusinessException) when (createdProfile)
+        {
+            try
+            {
+                CallProvider(principal.TenantId, resolvedAttemptKey, () =>
+                {
+                    _provider.DeleteProfile(attempt.ProviderProfileId);
+                    return true;
+                });
+            }
+            catch (BusinessException)
+            {
+                throw new BusinessException("social.profile_cleanup_failed");
+            }
+
+            using (_currentTenant.Change(principal.TenantId))
+            using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+            {
+                var db = await _dbContextProvider.GetDbContextAsync();
+                var failedAttempt = await db.ConnectAttempts
+                    .SingleOrDefaultAsync(candidate => candidate.Id == attempt.Id, cancellationToken);
+                if (failedAttempt is not null)
+                {
+                    db.ConnectAttempts.Remove(failedAttempt);
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                await uow.CompleteAsync(cancellationToken);
+            }
+
+            throw;
+        }
+
+        if (!string.IsNullOrWhiteSpace(connection.Id) && attempt.ConnectionId != connection.Id)
+        {
+            using (_currentTenant.Change(principal.TenantId))
+            using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+            {
+                var db = await _dbContextProvider.GetDbContextAsync();
+                var currentAttempt = await db.ConnectAttempts
+                    .SingleOrDefaultAsync(candidate => candidate.Id == attempt.Id, cancellationToken);
+                if (currentAttempt is not null)
+                {
+                    currentAttempt.SetConnectionId(connection.Id);
+                    await db.SaveChangesAsync(cancellationToken);
+                }
+                await uow.CompleteAsync(cancellationToken);
+            }
+        }
 
         return new InstagramConnectPreparation(connection.AuthUrl!, connection.Id);
     }
@@ -287,6 +390,7 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         }
 
         InstagramConnectAttempt attempt;
+        ProviderKeyScope attemptKey;
 
         using (_currentTenant.Change(principal.TenantId))
         using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
@@ -294,14 +398,18 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
             var db = await _dbContextProvider.GetDbContextAsync();
             attempt = await db.ConnectAttempts
                 .AsNoTracking()
-                .SingleOrDefaultAsync(cancellationToken)
+                .Where(candidate => candidate.TenantId == principal.TenantId &&
+                                    candidate.OwnerUserId == principal.UserId)
+                .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new BusinessException("social.connect_attempt_missing");
+            attemptKey = RequireProviderKey(
+                await FindProviderKeyAsync(db, attempt.ApiKeyId, cancellationToken));
             await uow.CompleteAsync(cancellationToken);
         }
 
         ValidateCallback(attempt, providerProfileId, providerAccountId);
 
-        var providerAccount = CallProvider(principal.TenantId, () =>
+        var providerAccount = CallProvider(principal.TenantId, attemptKey, () =>
             _provider.GetInstagramAccount(providerProfileId, providerAccountId));
 
         if (providerAccount is null)
@@ -327,10 +435,19 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
         {
             var db = await _dbContextProvider.GetDbContextAsync();
-            var currentAttempt = await db.ConnectAttempts.SingleOrDefaultAsync(cancellationToken)
+            var currentAttempt = await db.ConnectAttempts
+                .Where(candidate => candidate.TenantId == principal.TenantId &&
+                                    candidate.OwnerUserId == principal.UserId)
+                .FirstOrDefaultAsync(cancellationToken)
                 ?? throw new BusinessException("social.connect_attempt_missing");
 
             ValidateCallback(currentAttempt, providerProfileId, providerAccountId);
+            if (currentAttempt.ApiKeyId != attempt.ApiKeyId)
+            {
+                throw new BusinessException("social.provider_key_mismatch");
+            }
+
+            await LockProviderKeyAsync(db, currentAttempt.ApiKeyId, cancellationToken);
 
             if (currentAttempt.ExpectedPlatformUserId is not null &&
                 !string.Equals(
@@ -341,45 +458,66 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
                 throw new BusinessException("social.account_mismatch");
             }
 
-            using (_tenantFilter.Disable())
+            await EnsureProviderBindingConflictAsync(
+                db,
+                principal,
+                currentAttempt.ApiKeyId,
+                providerAccount,
+                cancellationToken);
+
+            var connection = await EnsureProviderConnectionAsync(
+                db, principal, currentAttempt.ApiKeyId, cancellationToken);
+            if (connection.ApiKeyId != currentAttempt.ApiKeyId)
             {
-                var conflicts = await db.InstagramAccounts.AnyAsync(
-                    account =>
-                        account.TenantId != principal.TenantId &&
-                        (account.ProviderAccountId == providerAccount.AccountId ||
-                         account.PlatformUserId == providerAccount.PlatformUserId),
-                    cancellationToken);
-
-                if (conflicts)
-                {
-                    throw new BusinessException("social.account_already_bound");
-                }
+                throw new BusinessException("social.provider_key_mismatch");
             }
+            var binding = await FindPrincipalAccountBindingAsync(
+                db, principal, connection.Id, providerAccount, cancellationToken);
 
-            var binding = await db.InstagramAccounts.SingleOrDefaultAsync(cancellationToken);
             if (binding is null)
             {
-                binding = new InstagramAccountBinding(
+                await EnsureCanAddAccountBindingAsync(db, principal, cancellationToken);
+                binding = new AccountBinding(
                     _guidGenerator.Create(),
                     principal.TenantId,
+                    principal.UserId,
+                    connection.Id,
                     providerProfileId,
                     providerAccount.AccountId,
-                    providerAccount.PlatformUserId);
-                db.InstagramAccounts.Add(binding);
+                    providerAccount.PlatformUserId,
+                    providerAccount.Username);
+                db.AccountBindings.Add(binding);
             }
             else
             {
+                if (!string.Equals(
+                        binding.PlatformUserId,
+                        providerAccount.PlatformUserId,
+                        StringComparison.Ordinal))
+                {
+                    throw new BusinessException("social.account_mismatch");
+                }
+
                 binding.Reconnect(
                     providerProfileId,
                     providerAccount.AccountId,
                     providerAccount.PlatformUserId);
             }
 
+            binding.RecordProviderEvidence(
+                providerAccount.Health?.Status,
+                providerAccount.Health?.NeedsReconnect,
+                null,
+                DateTimeOffset.UtcNow,
+                null,
+                providerAccount.Username);
+
             db.ConnectAttempts.Remove(currentAttempt);
             await db.SaveChangesAsync(cancellationToken);
             await uow.CompleteAsync(cancellationToken);
         }
 
+        await _advancedProfiles.ReconcileConnectedAccountAsync(principal, cancellationToken);
         return new InstagramConnectionStatus("connected", providerAccount.Username);
     }
 
@@ -397,7 +535,31 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
             throw new BusinessException("social.recovery_invalid");
         }
 
-        var providerAccount = CallProvider(principal.TenantId, () =>
+        InstagramConnectAttempt? attempt;
+        ProviderKeyScope apiKey;
+        using (_currentTenant.Change(principal.TenantId))
+        using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await _dbContextProvider.GetDbContextAsync();
+            attempt = await db.ConnectAttempts
+                .Where(candidate => candidate.TenantId == principal.TenantId &&
+                                    candidate.OwnerUserId == principal.UserId)
+                .FirstOrDefaultAsync(cancellationToken);
+            var connection = await EnsureProviderConnectionAsync(
+                db,
+                principal,
+                attempt?.ApiKeyId,
+                cancellationToken);
+            if (attempt is not null && connection.ApiKeyId != attempt.ApiKeyId)
+            {
+                throw new BusinessException("social.provider_key_mismatch");
+            }
+            apiKey = RequireProviderKey(
+                await FindProviderKeyAsync(db, connection.ApiKeyId, cancellationToken));
+            await uow.CompleteAsync(cancellationToken);
+        }
+
+        var providerAccount = CallProvider(principal.TenantId, apiKey, () =>
             _provider.GetInstagramAccount(providerProfileId, providerAccountId));
 
         if (providerAccount is null)
@@ -423,50 +585,74 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         {
             var db = await _dbContextProvider.GetDbContextAsync();
 
-            using (_tenantFilter.Disable())
+            attempt = await db.ConnectAttempts
+                .Where(candidate => candidate.TenantId == principal.TenantId &&
+                                    candidate.OwnerUserId == principal.UserId)
+                .FirstOrDefaultAsync(cancellationToken);
+            var connection = await EnsureProviderConnectionAsync(
+                db,
+                principal,
+                attempt?.ApiKeyId,
+                cancellationToken);
+            if (attempt is not null && connection.ApiKeyId != attempt.ApiKeyId)
             {
-                var conflicts = await db.InstagramAccounts.AnyAsync(
-                    account =>
-                        account.TenantId != principal.TenantId &&
-                        (account.ProviderAccountId == providerAccount.AccountId ||
-                         account.PlatformUserId == providerAccount.PlatformUserId),
-                    cancellationToken);
-
-                if (conflicts)
-                {
-                    throw new BusinessException("social.account_already_bound");
-                }
+                throw new BusinessException("social.provider_key_mismatch");
+            }
+            if (connection.ApiKeyId != apiKey.Id)
+            {
+                throw new BusinessException("social.provider_key_mismatch");
             }
 
-            var binding = await db.InstagramAccounts.SingleOrDefaultAsync(cancellationToken);
-            if (binding is not null &&
-                !string.Equals(
-                    binding.PlatformUserId,
-                    providerAccount.PlatformUserId,
-                    StringComparison.Ordinal))
-            {
-                throw new BusinessException("social.account_mismatch");
-            }
+            await LockProviderKeyAsync(db, connection.ApiKeyId, cancellationToken);
+
+            await EnsureProviderBindingConflictAsync(
+                db,
+                principal,
+                connection.ApiKeyId,
+                providerAccount,
+                cancellationToken);
+
+            var binding = await FindPrincipalAccountBindingAsync(
+                db, principal, connection.Id, providerAccount, cancellationToken);
 
             if (binding is null)
             {
-                binding = new InstagramAccountBinding(
+                await EnsureCanAddAccountBindingAsync(db, principal, cancellationToken);
+                binding = new AccountBinding(
                     _guidGenerator.Create(),
                     principal.TenantId,
+                    principal.UserId,
+                    connection.Id,
                     providerProfileId,
                     providerAccount.AccountId,
-                    providerAccount.PlatformUserId);
-                db.InstagramAccounts.Add(binding);
+                    providerAccount.PlatformUserId,
+                    providerAccount.Username);
+                db.AccountBindings.Add(binding);
             }
             else
             {
+                if (!string.Equals(
+                        binding.PlatformUserId,
+                        providerAccount.PlatformUserId,
+                        StringComparison.Ordinal))
+                {
+                    throw new BusinessException("social.account_mismatch");
+                }
+
                 binding.Reconnect(
                     providerProfileId,
                     providerAccount.AccountId,
                     providerAccount.PlatformUserId);
             }
 
-            var attempt = await db.ConnectAttempts.SingleOrDefaultAsync(cancellationToken);
+            binding.RecordProviderEvidence(
+                providerAccount.Health?.Status,
+                providerAccount.Health?.NeedsReconnect,
+                null,
+                DateTimeOffset.UtcNow,
+                null,
+                providerAccount.Username);
+
             if (attempt is not null)
             {
                 db.ConnectAttempts.Remove(attempt);
@@ -476,6 +662,7 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
             await uow.CompleteAsync(cancellationToken);
         }
 
+        await _advancedProfiles.ReconcileConnectedAccountAsync(principal, cancellationToken);
         return new InstagramConnectionStatus("connected", providerAccount.Username);
     }
 
@@ -483,15 +670,27 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         VitreumPrincipal principal,
         CancellationToken cancellationToken = default)
     {
-        InstagramAccountBinding? binding;
+        AccountBinding? binding;
+        ProviderKeyScope? apiKey = null;
 
         using (_currentTenant.Change(principal.TenantId))
         using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
         {
             var db = await _dbContextProvider.GetDbContextAsync();
-            binding = await db.InstagramAccounts
+            binding = await db.AccountBindings
                 .AsNoTracking()
-                .SingleOrDefaultAsync(cancellationToken);
+                .Where(account => account.TenantId == principal.TenantId &&
+                                  account.OwnerUserId == principal.UserId &&
+                                  account.Connected)
+                .OrderByDescending(account => account.AuthorizationGeneration)
+                .FirstOrDefaultAsync(cancellationToken);
+            var apiKeyId = binding?.UserProviderConnectionId is Guid connectionId
+                ? await db.UserProviderConnections
+                    .Where(connection => connection.Id == connectionId)
+                    .Select(connection => (Guid?)connection.ApiKeyId)
+                    .FirstOrDefaultAsync(cancellationToken)
+                : null;
+            apiKey = await FindProviderKeyAsync(db, apiKeyId, cancellationToken);
             await uow.CompleteAsync(cancellationToken);
         }
 
@@ -500,7 +699,7 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
             return;
         }
 
-        CallProvider(principal.TenantId, () =>
+        CallProvider(principal.TenantId, RequireProviderKey(apiKey), () =>
         {
             _provider.DisconnectAccount(binding.ProviderAccountId);
             return true;
@@ -510,7 +709,12 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         using (var uow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
         {
             var db = await _dbContextProvider.GetDbContextAsync();
-            var current = await db.InstagramAccounts.SingleOrDefaultAsync(cancellationToken);
+            var current = await db.AccountBindings
+                .SingleOrDefaultAsync(
+                    account => account.TenantId == principal.TenantId &&
+                               account.OwnerUserId == principal.UserId &&
+                               account.Id == binding.Id,
+                    cancellationToken);
             if (current is not null &&
                 current.Connected &&
                 string.Equals(
@@ -519,6 +723,12 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
                     StringComparison.Ordinal))
             {
                 current.MarkDisconnected();
+                current.RecordProviderEvidence(
+                    "disconnected",
+                    false,
+                    null,
+                    DateTimeOffset.UtcNow,
+                    null);
                 await db.SaveChangesAsync(cancellationToken);
             }
 
@@ -545,9 +755,155 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
         }
     }
 
-    private static T CallProvider<T>(Guid tenantId, Func<T> action)
+    private async Task<UserProviderConnection> EnsureProviderConnectionAsync(
+        VitreumSocialDbContext db,
+        VitreumPrincipal principal,
+        Guid? assignedApiKeyId,
+        CancellationToken cancellationToken)
     {
-        using var providerScope = SocialProviderCallContext.Enter(tenantId);
+        await EnsureProviderApiKeysAsync(db, cancellationToken);
+
+        var existing = await db.UserProviderConnections.FirstOrDefaultAsync(
+            connection => connection.TenantId == principal.TenantId &&
+                          connection.UserId == principal.UserId &&
+                          connection.Provider == ProviderApiKeyDefaults.Provider &&
+                          connection.Platform == ProviderApiKeyDefaults.Platform,
+            cancellationToken);
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        var connectionId = _guidGenerator.Create();
+        var apiKeyId = assignedApiKeyId ?? ProviderApiKeyDefaults.FirstId;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "VitreumUserProviderConnections"
+                ("Id", "TenantId", "UserId", "ApiKeyId", "Provider", "Platform")
+            VALUES
+                ({connectionId}, {principal.TenantId}, {principal.UserId}, {apiKeyId},
+                 {ProviderApiKeyDefaults.Provider}, {ProviderApiKeyDefaults.Platform})
+            ON CONFLICT ("TenantId", "UserId", "Provider", "Platform") DO NOTHING
+            """, cancellationToken);
+
+        return await db.UserProviderConnections.SingleAsync(
+            connection => connection.TenantId == principal.TenantId &&
+                          connection.UserId == principal.UserId &&
+                          connection.Provider == ProviderApiKeyDefaults.Provider &&
+                          connection.Platform == ProviderApiKeyDefaults.Platform,
+            cancellationToken);
+    }
+
+    private static Task<int> EnsureProviderApiKeysAsync(
+        VitreumSocialDbContext db,
+        CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "VitreumProviderApiKeys"
+                ("Id", "Provider", "Alias", "SecretReference", "WebhookSecretReference")
+            VALUES
+                ('0193a420-0001-7000-8000-000000000001', 'zernio', 'instagramProvider_1',
+                 'private/credentials/zernio.api_key', 'private/credentials/zernio.webhook_secret_1'),
+                ('0193a420-0002-7000-8000-000000000002', 'zernio', 'instagramProvider_2',
+                 'private/credentials/instagramProvider_2', 'private/credentials/zernio.webhook_secret_2')
+            ON CONFLICT ("Provider", "Alias") DO NOTHING
+            """, cancellationToken);
+
+    private static async Task<AccountBinding?> FindPrincipalAccountBindingAsync(
+        VitreumSocialDbContext db,
+        VitreumPrincipal principal,
+        Guid connectionId,
+        InstagramConnectedAccount providerAccount,
+        CancellationToken cancellationToken)
+    {
+        return await db.AccountBindings
+            .Where(account => account.TenantId == principal.TenantId &&
+                              account.OwnerUserId == principal.UserId &&
+                              account.UserProviderConnectionId == connectionId &&
+                              (account.ProviderAccountId == providerAccount.AccountId ||
+                               account.PlatformUserId == providerAccount.PlatformUserId))
+            .OrderByDescending(account => account.Connected)
+            .ThenByDescending(account => account.AuthorizationGeneration)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task EnsureCanAddAccountBindingAsync(
+        VitreumSocialDbContext db,
+        VitreumPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        var hasBinding = await db.AccountBindings.AnyAsync(
+            account => account.TenantId == principal.TenantId &&
+                       account.OwnerUserId == principal.UserId,
+            cancellationToken);
+        if (hasBinding && !await _productOwnerIdentity.IsProductOwnerAsync(principal, cancellationToken))
+        {
+            throw new BusinessException("social.account_mismatch");
+        }
+    }
+
+    private async Task EnsureProviderBindingConflictAsync(
+        VitreumSocialDbContext db,
+        VitreumPrincipal principal,
+        Guid apiKeyId,
+        InstagramConnectedAccount providerAccount,
+        CancellationToken cancellationToken)
+    {
+        using (_tenantFilter.Disable())
+        {
+            var conflicts = await (
+                from account in db.AccountBindings
+                join connection in db.UserProviderConnections
+                    on account.UserProviderConnectionId equals (Guid?)connection.Id
+                where connection.ApiKeyId == apiKeyId &&
+                      (account.TenantId != principal.TenantId ||
+                       account.OwnerUserId == null ||
+                       account.OwnerUserId != principal.UserId) &&
+                      (account.ProviderAccountId == providerAccount.AccountId ||
+                       account.PlatformUserId == providerAccount.PlatformUserId)
+                select account.Id).AnyAsync(cancellationToken);
+            if (conflicts)
+            {
+                throw new BusinessException("social.account_already_bound");
+            }
+        }
+    }
+
+    private static async Task<ProviderKeyScope?> FindProviderKeyAsync(
+        VitreumSocialDbContext db,
+        Guid? apiKeyId,
+        CancellationToken cancellationToken)
+    {
+        if (apiKeyId is null)
+        {
+            return null;
+        }
+
+        return await db.ProviderApiKeys
+            .Where(key => key.Id == apiKeyId)
+            .Select(key => new ProviderKeyScope(key.Id, key.SecretReference))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private static async Task<ProviderKeyScope> LockProviderKeyAsync(
+        VitreumSocialDbContext db,
+        Guid apiKeyId,
+        CancellationToken cancellationToken)
+    {
+        var lockedId = await db.Database.SqlQuery<Guid>($"""
+            SELECT "Id" AS "Value" FROM "VitreumProviderApiKeys" WHERE "Id" = {apiKeyId} FOR UPDATE
+            """).FirstOrDefaultAsync(cancellationToken);
+        if (lockedId != apiKeyId)
+        {
+            throw new BusinessException("social.provider_key_unconfigured");
+        }
+        return RequireProviderKey(await FindProviderKeyAsync(db, apiKeyId, cancellationToken));
+    }
+
+    private static ProviderKeyScope RequireProviderKey(ProviderKeyScope? key) =>
+        key ?? throw new BusinessException("social.provider_key_unconfigured");
+
+    private static T CallProvider<T>(Guid tenantId, ProviderKeyScope key, Func<T> action)
+    {
+        using var providerScope = SocialProviderCallContext.Enter(tenantId, key.Id, key.SecretReference);
         try
         {
             return action();

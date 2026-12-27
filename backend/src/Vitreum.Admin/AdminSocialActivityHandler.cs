@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
-using Microsoft.EntityFrameworkCore;
 using Volo.Abp.DependencyInjection;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EventBus.Distributed;
@@ -12,86 +9,25 @@ namespace Vitreum.Admin;
 internal sealed class AdminSocialActivityHandler(
     IDbContextProvider<VitreumAdminDbContext> contexts,
     ICancellationTokenProvider cancellation,
-    IInstagramBindingReader bindings)
+    IAccountBindingReader bindings,
+    ConversationStore conversations,
+    InstagramPostObservationStore? postObservations = null)
     : IDistributedEventHandler<SocialCommentReceivedEto>,
       IDistributedEventHandler<SocialMentionReceivedEto>,
       IDistributedEventHandler<SocialReactionReceivedEto>,
       IDistributedEventHandler<SocialReferralReceivedEto>,
       IDistributedEventHandler<SocialConversationEventEto>,
+      IDistributedEventHandler<SocialPublishingEventEto>,
       ITransientDependency
 {
-    public async Task HandleEventAsync(SocialCommentReceivedEto item)
-    {
-        if (item.IsOwnAccount)
-        {
-            return;
-        }
-
-        var ct = cancellation.Token;
-        var db = await contexts.GetDbContextAsync();
-        var customer = string.IsNullOrWhiteSpace(item.ActorId)
-            ? null
-            : await TouchCustomerAsync(db, item.Context.TenantId, item.ActorId, item.CreatedAt, ct);
-        db.SocialActivities.Add(new AdminSocialActivity(Guid.NewGuid())
-        {
-            TenantId = item.Context.TenantId,
-            AccountBindingId = item.Context.AccountBindingId,
-            CustomerId = customer?.Id,
-            DeliveryId = item.Context.DeliveryId,
-            Kind = SocialActivityKind.Comment,
-            ResourceId = item.CommentId,
-            PlatformPostId = item.PlatformPostId,
-            Text = item.Text,
-            OccurredAt = item.CreatedAt
-        });
-
-        if (customer is null ||
-            item.Context.TenantId == Guid.Empty ||
-            item.Context.AccountBindingId == Guid.Empty ||
-            string.IsNullOrWhiteSpace(item.PlatformPostId) ||
-            string.IsNullOrWhiteSpace(item.CommentId) ||
-            !InstagramChannelEvidenceReader.HasTextContent(item.Text) ||
-            !await bindings.IsConnectedAsync(
-                item.Context.TenantId,
-                item.Context.AccountBindingId,
-                ct))
-        {
-            return;
-        }
-
-        var existing = await db.Conversations.SingleOrDefaultAsync(
-            conversation => conversation.TenantId == item.Context.TenantId &&
-                            conversation.Channel == "public_comment" &&
-                            conversation.PlatformPostId == item.PlatformPostId &&
-                            conversation.PlatformCommentId == item.CommentId,
-            ct);
-        if (existing is not null)
-        {
-            existing.TryBindIdentity(item.Context.AccountBindingId);
-            return;
-        }
-
-        var conversation = new AdminConversation(
-            Guid.NewGuid(),
-            item.Context.TenantId,
-            customer.Id,
-            CommentConversationKey(item.PlatformPostId, item.CommentId),
-            item.CreatedAt,
-            accountBindingId: item.Context.AccountBindingId,
-            channel: "public_comment",
-            platformPostId: item.PlatformPostId,
-            platformCommentId: item.CommentId);
-        var revision = conversation.RecordInbound(item.CreatedAt);
-        conversation.ScheduleAi(revision, DateTimeOffset.UtcNow);
-        db.Conversations.Add(conversation);
-    }
+    public Task HandleEventAsync(SocialCommentReceivedEto item) =>
+        HandleCommentAsync(item, cancellation.Token);
 
     public Task HandleEventAsync(SocialMentionReceivedEto item) =>
-        RecordAsync(item.Context, item.ActorId, item.PublishedAt, customer => new AdminSocialActivity(Guid.NewGuid())
+        RecordAsync(item.Context, () => new AdminSocialActivity(Guid.NewGuid())
         {
             TenantId = item.Context.TenantId,
             AccountBindingId = item.Context.AccountBindingId,
-            CustomerId = customer,
             DeliveryId = item.Context.DeliveryId,
             Kind = SocialActivityKind.Mention,
             ResourceId = item.CommentId ?? item.MentionId,
@@ -101,11 +37,10 @@ internal sealed class AdminSocialActivityHandler(
         });
 
     public Task HandleEventAsync(SocialReactionReceivedEto item) =>
-        RecordAsync(item.Context, item.ActorId, item.ReactedAt, customer => new AdminSocialActivity(Guid.NewGuid())
+        RecordAsync(item.Context, () => new AdminSocialActivity(Guid.NewGuid())
         {
             TenantId = item.Context.TenantId,
             AccountBindingId = item.Context.AccountBindingId,
-            CustomerId = customer,
             DeliveryId = item.Context.DeliveryId,
             Kind = item.Removed ? SocialActivityKind.ReactionRemoved : SocialActivityKind.ReactionAdded,
             ResourceId = item.PlatformMessageId,
@@ -115,11 +50,10 @@ internal sealed class AdminSocialActivityHandler(
         });
 
     public Task HandleEventAsync(SocialReferralReceivedEto item) =>
-        RecordAsync(item.Context, item.ActorId, item.ReceivedAt, customer => new AdminSocialActivity(Guid.NewGuid())
+        RecordAsync(item.Context, () => new AdminSocialActivity(Guid.NewGuid())
         {
             TenantId = item.Context.TenantId,
             AccountBindingId = item.Context.AccountBindingId,
-            CustomerId = customer,
             DeliveryId = item.Context.DeliveryId,
             Kind = SocialActivityKind.Referral,
             ConversationId = item.ConversationId,
@@ -128,60 +62,237 @@ internal sealed class AdminSocialActivityHandler(
             OccurredAt = item.ReceivedAt
         });
 
+    public Task HandleEventAsync(SocialPublishingEventEto item) =>
+        HandlePublishingAsync(item, cancellation.Token);
+
     public async Task HandleEventAsync(SocialConversationEventEto item)
     {
-        var actorId = item.ActorId ?? item.PlatformConversationId;
-        var db = await contexts.GetDbContextAsync();
-        var ct = cancellation.Token;
-        if (item.Change == SocialConversationChange.Started)
+        if (item.Change != SocialConversationChange.ControlChanged ||
+            item.Context.TenantId == Guid.Empty ||
+            item.Context.AccountBindingId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(item.PlatformConversationId))
         {
-            await TouchCustomerAsync(db, item.Context.TenantId, actorId, item.ChangedAt, ct);
             return;
         }
 
-        var conversations = await (
-            from conversation in db.Conversations
-            join customer in db.Customers on conversation.CustomerId equals customer.Id
-            where conversation.TenantId == item.Context.TenantId &&
-                customer.TenantId == item.Context.TenantId &&
-                customer.Provider == "zernio" && customer.ProviderCustomerId == actorId
-            select conversation).ToListAsync(ct);
-        foreach (var conversation in conversations)
+        var binding = await bindings.GetByBindingAsync(
+            item.Context.TenantId,
+            item.Context.AccountBindingId,
+            cancellation.Token);
+        if (binding is null)
         {
-            conversation.SetProviderControl(item.ControlOwner != "app", item.ChangedAt);
+            return;
         }
+
+        await conversations.SetProviderControlForThreadAsync(
+            item.Context.TenantId,
+            binding.Id,
+            binding.AuthorizationGeneration,
+            item.PlatformConversationId,
+            item.ControlOwner != "app",
+            item.ChangedAt,
+            cancellation.Token);
+    }
+
+    private async Task HandleCommentAsync(
+        SocialCommentReceivedEto item,
+        CancellationToken cancellationToken)
+    {
+        var ctx = item.Context;
+        if (item.IsOwnAccount)
+        {
+            if (ctx.TenantId == Guid.Empty ||
+                ctx.AccountBindingId == Guid.Empty ||
+                string.IsNullOrWhiteSpace(item.ActorId) ||
+                string.IsNullOrWhiteSpace(item.PlatformPostId) ||
+                string.IsNullOrWhiteSpace(item.CommentId) ||
+                string.IsNullOrWhiteSpace(item.ParentCommentId) ||
+                !InstagramChannelEvidenceReader.HasTextContent(item.Text))
+            {
+                return;
+            }
+
+            var ownBinding = await bindings.GetByBindingAsync(
+                ctx.TenantId,
+                ctx.AccountBindingId,
+                cancellationToken);
+            if (ownBinding is null || !ownBinding.Connected)
+            {
+                return;
+            }
+
+            var parent = await conversations.FindProviderMessageAsync(
+                ctx.TenantId,
+                ownBinding.Id,
+                ownBinding.AuthorizationGeneration,
+                providerThreadId: null,
+                item.ParentCommentId.Trim(),
+                cancellationToken);
+            if (parent is null ||
+                !string.Equals(parent.Projection.PostId, item.PlatformPostId, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            var ownNamespace = AdminSocialInboundConsumer.CounterpartyNamespace(ownBinding);
+            await conversations.AppendNativeMessageAsync(
+                new ConversationAppendRequest(
+                    ctx.TenantId,
+                    ownBinding.OwnerUserId,
+                    ownBinding.Id,
+                    ownBinding.AuthorizationGeneration,
+                    ownBinding.Platform,
+                    parent.Conversation.CounterpartyNamespace,
+                    parent.Conversation.CounterpartyNativeId,
+                    ConversationInteractionTypes.Comment,
+                    Guid.NewGuid(),
+                    $"comment:{item.CommentId}",
+                    ConversationActors.Page,
+                    ownNamespace,
+                    item.ActorId.Trim(),
+                    item.Text,
+                    Transcript: null,
+                    item.CreatedAt,
+                    DateTimeOffset.UtcNow,
+                    ProviderThreadId: null,
+                    item.CommentId,
+                    item.PlatformPostId,
+                    ParentProviderMessageId: item.ParentCommentId.Trim(),
+                    ReplyToMessageId: null,
+                    ContentState: ConversationContentStates.Observed,
+                    Visibility: ConversationVisibilities.Visible,
+                    SourceUpdatedAt: null,
+                    ResultReferences: null,
+                    Media: null,
+                    ScheduleWork: false,
+                    CompareMedia: false),
+                cancellationToken);
+            return;
+        }
+
+        var db = await contexts.GetDbContextAsync();
+        db.SocialActivities.Add(new AdminSocialActivity(Guid.NewGuid())
+        {
+            TenantId = ctx.TenantId,
+            AccountBindingId = ctx.AccountBindingId,
+            DeliveryId = ctx.DeliveryId,
+            Kind = SocialActivityKind.Comment,
+            ResourceId = item.CommentId,
+            PlatformPostId = item.PlatformPostId,
+            Text = item.Text,
+            OccurredAt = item.CreatedAt
+        });
+        await db.SaveChangesAsync(cancellationToken);
+
+        if (ctx.TenantId == Guid.Empty ||
+            ctx.AccountBindingId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(item.ActorId) ||
+            string.IsNullOrWhiteSpace(item.PlatformPostId) ||
+            string.IsNullOrWhiteSpace(item.CommentId) ||
+            !InstagramChannelEvidenceReader.HasTextContent(item.Text))
+        {
+            return;
+        }
+
+        var binding = await bindings.GetByBindingAsync(
+            ctx.TenantId,
+            ctx.AccountBindingId,
+            cancellationToken);
+        if (binding is null ||
+            !binding.Connected)
+        {
+            return;
+        }
+
+        var namespaceId = AdminSocialInboundConsumer.CounterpartyNamespace(binding);
+        var actorId = item.ActorId.Trim();
+        await conversations.AppendNativeMessageAsync(
+            new ConversationAppendRequest(
+                ctx.TenantId,
+                binding.OwnerUserId,
+                binding.Id,
+                binding.AuthorizationGeneration,
+                binding.Platform,
+                namespaceId,
+                actorId,
+                ConversationInteractionTypes.Comment,
+                Guid.NewGuid(),
+                $"comment:{item.CommentId}",
+                ConversationActors.Customer,
+                namespaceId,
+                actorId,
+                item.Text,
+                Transcript: null,
+                item.CreatedAt,
+                DateTimeOffset.UtcNow,
+                ProviderThreadId: null,
+                item.CommentId,
+                item.PlatformPostId,
+                ParentProviderMessageId: string.IsNullOrWhiteSpace(item.ParentCommentId)
+                    ? null
+                    : item.ParentCommentId.Trim(),
+                ReplyToMessageId: null,
+                ContentState: ConversationContentStates.Observed,
+                Visibility: ConversationVisibilities.Visible,
+                SourceUpdatedAt: null,
+                ResultReferences: null,
+                Media: null,
+                ScheduleWork: item.Actionable && !item.Historical,
+                CompareMedia: false),
+            cancellationToken);
     }
 
     private async Task RecordAsync(
-        SocialEventContext context, string? actor, DateTimeOffset occurredAt, Func<Guid?, AdminSocialActivity> build)
+        SocialEventContext context,
+        Func<AdminSocialActivity> build)
     {
-        var ct = cancellation.Token;
         var db = await contexts.GetDbContextAsync();
-        var customer = string.IsNullOrWhiteSpace(actor)
-            ? null
-            : await TouchCustomerAsync(db, context.TenantId, actor, occurredAt, ct);
-        db.SocialActivities.Add(build(customer?.Id));
+        db.SocialActivities.Add(build());
+        await db.SaveChangesAsync(cancellation.Token);
     }
 
-    private static async Task<AdminCustomer> TouchCustomerAsync(
-        VitreumAdminDbContext db, Guid tenantId, string actor, DateTimeOffset occurredAt, CancellationToken ct)
+    private async Task HandlePublishingAsync(
+        SocialPublishingEventEto item,
+        CancellationToken cancellationToken)
     {
-        const string provider = "zernio";
-        var customer = await db.Customers.SingleOrDefaultAsync(
-            entry => entry.TenantId == tenantId && entry.Provider == provider && entry.ProviderCustomerId == actor, ct);
-        if (customer is null)
+        if (postObservations is null ||
+            item.Context.TenantId == Guid.Empty ||
+            item.Context.AccountBindingId == Guid.Empty ||
+            item.Change is not (SocialPublishingChange.ExternalCreated
+                or SocialPublishingChange.ExternalUpdated
+                or SocialPublishingChange.ExternalDeleted
+                or SocialPublishingChange.PlatformDeleted))
         {
-            customer = new AdminCustomer(Guid.NewGuid(), tenantId, provider, actor, occurredAt);
-            db.Customers.Add(customer);
+            return;
         }
-        else
-        {
-            customer.Touch(occurredAt);
-        }
-        return customer;
-    }
 
-    private static string CommentConversationKey(string postId, string commentId) =>
-        "comment:" + Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(postId + "\0" + commentId)));
+        var postId = item.PlatformPostId ?? item.PostId;
+        if (string.IsNullOrWhiteSpace(postId))
+        {
+            return;
+        }
+
+        var binding = await bindings.GetByBindingAsync(
+            item.Context.TenantId,
+            item.Context.AccountBindingId,
+            cancellationToken);
+        if (binding is null)
+        {
+            return;
+        }
+
+        var unavailable = item.Change is SocialPublishingChange.ExternalDeleted
+            or SocialPublishingChange.PlatformDeleted;
+        await postObservations.InvalidateAsync(
+            binding.TenantId,
+            binding.OwnerUserId,
+            binding.Id,
+            binding.AuthorizationGeneration,
+            binding.Platform,
+            postId,
+            unavailable,
+            item.Change.ToString(),
+            item.Context.GeneratedAt,
+            cancellationToken);
+    }
 }

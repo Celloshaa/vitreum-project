@@ -1,34 +1,11 @@
-from .controller import (
-    BrowserControlError,
-    BrowserState,
-    ChromeController,
-    ChromeLaunchRequest,
-    NativeChromeBackend,
-    ProxyBinding,
-    RuntimeBackend,
+from .legacy_profile_migration import (
+    LegacyProfileMigrationError,
+    LegacyProfileMigrationResult,
+    migrate_legacy_profile,
 )
-from .profile_store import PortableProfileStore, ProfileArtifactError
-from .runtime import (
-    VitreumBrowserRuntime,
-    VitreumBrowserRuntimeError,
-    resolve_chromium_executable,
-)
-from .session import VitreumBrowserSession, VitreumBrowserState, RouteAdapter
 
 __all__ = [
-    "VitreumBrowserSession",
-    "VitreumBrowserState",
-    "BrowserControlError",
-    "BrowserState",
-    "ChromeController",
-    "ChromeLaunchRequest",
-    "NativeChromeBackend",
-    "ProxyBinding",
-    "PortableProfileStore",
-    "ProfileArtifactError",
-    "RouteAdapter",
-    "RuntimeBackend",
-    "VitreumBrowserRuntime",
-    "VitreumBrowserRuntimeError",
-    "resolve_chromium_executable",
+    "LegacyProfileMigrationError",
+    "LegacyProfileMigrationResult",
+    "migrate_legacy_profile",
 ]

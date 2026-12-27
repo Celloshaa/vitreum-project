@@ -495,6 +495,121 @@ public sealed class ZernioRestV2GatewayTests
         Assert.Empty(fixture.Handler.Requests);
     }
 
+    [Fact]
+    public void AttemptBoundSecondKeyIsInjectedFromSecretReference()
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?>
+        {
+            ["ZERNIO_API_KEY"] = "first-key",
+            ["ZERNIO_API_KEY_2"] = "second-key"
+        });
+        fixture.Handler.Enqueue(HttpStatusCode.Created, """{"id":"profile-2"}""");
+
+        using (SocialProviderCallContext.Enter(
+                   Guid.NewGuid(),
+                   ProviderApiKeyDefaults.SecondId,
+                   ProviderApiKeyDefaults.SecondSecretReference))
+        {
+            Assert.Equal("profile-2", fixture.Gateway.CreateProfile("Vitreum", "second-profile"));
+        }
+
+        Assert.Equal("Bearer second-key", fixture.Handler.Requests.Single().Authorization);
+    }
+
+    [Theory]
+    [InlineData("usage_limit_reached", "createProfile")]
+    [InlineData("platform_account_limit", "startConnection")]
+    [InlineData("profile_limit_exceeded", "startConnection")]
+    [InlineData("profile_over_limit", "startConnection")]
+    public void ProviderCapacityIsClassifiedWithoutFallback(string providerCode, string operation)
+    {
+        var fixture = CreateFixture(new Dictionary<string, string?>
+        {
+            ["ZERNIO_API_KEY"] = "first-key",
+            ["ZERNIO_API_KEY_2"] = "second-key"
+        });
+        if (operation == "startConnection")
+        {
+            fixture.Handler.Enqueue(
+                HttpStatusCode.OK,
+                """{"welcomeScreen":{"showByDefault":false,"brandName":"Vitreum","logoUrl":null}}""");
+        }
+        fixture.Handler.Enqueue(
+            HttpStatusCode.Forbidden,
+            JsonSerializer.Serialize(new { error = new { code = providerCode } }));
+
+        var error = Assert.Throws<ZernioGatewayException>(() =>
+        {
+            using (SocialProviderCallContext.Enter(
+                       Guid.NewGuid(),
+                       ProviderApiKeyDefaults.FirstId,
+                       ProviderApiKeyDefaults.FirstSecretReference))
+            {
+                if (operation == "createProfile")
+                {
+                    fixture.Gateway.CreateProfile("Vitreum", "capacity-profile");
+                }
+                else
+                {
+                    fixture.Gateway.StartInstagramConnection(
+                        "profile-1",
+                        "https://vitreum-dev.7x0.ir/instagram/callback",
+                        null,
+                        null,
+                        new InstagramConnectionOptions());
+                }
+            }
+        });
+
+        Assert.Equal("provider_capacity_exhausted", error.Code);
+        Assert.Equal("Bearer first-key", fixture.Handler.Requests.Last().Authorization);
+        Assert.Equal(
+            operation == "createProfile" ? 1 : 2,
+            fixture.Handler.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData(5L, null, true)]
+    [InlineData(5L, 4L, true)]
+    [InlineData(5L, 5L, false)]
+    [InlineData(5L, 6L, false)]
+    public void ConnectCapacityUsesOfficialUsageProfileLimit(long? profileLimit, long? profilesUsed, bool expected)
+    {
+        var fixture = CreateFixture();
+        fixture.Handler.Enqueue(
+            HttpStatusCode.OK,
+            JsonSerializer.Serialize(new
+            {
+                planName = "test-plan",
+                usageBased = profileLimit is null,
+                isInvitedUser = false,
+                billingPeriod = "monthly",
+                limits = new { uploadsPerPeriod = (long?)null, profiles = profileLimit },
+                connectedAccounts = 0,
+                profilesUsed,
+                liveAds = (long?)null,
+                currentPeriod = new
+                {
+                    uploads = (long?)null,
+                    uploadsResetAt = (string?)null,
+                    messages = (long?)null,
+                    automationRuns = (long?)null,
+                    websiteEvents = (long?)null,
+                    xSpend = new { amountMinor = 0, currency = "USD" }
+                },
+                xSpendLimit = (object?)null,
+                profile = (object?)null,
+                profiles = (object?)null
+            }));
+
+        Assert.Equal(expected, fixture.Gateway.HasConnectCapacity());
+        var request = Assert.Single(fixture.Handler.Requests);
+        Assert.Equal(HttpMethod.Get, request.Method);
+        Assert.Equal("https://api.zernio.com/v2/usage", request.Url);
+        Assert.Equal("Bearer test-key", request.Authorization);
+    }
+
     private static readonly string[] ConnectionTasks = ["MESSAGING"];
 
     private static string ConnectionJson(string profile = "profile-1", string status = "awaiting_selection", string[]? accounts = null) =>

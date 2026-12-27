@@ -16,7 +16,6 @@ public sealed class VitreumKnowledgeModule : AbpModule
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         context.Services.AddAbpDbContext<VitreumKnowledgeDbContext>();
-        context.Services.AddTransient<BusinessKnowledgeService>();
         context.Services.AddTransient<BusinessMemoryStore>();
         Configure<AbpDbContextOptions>(options => options.UseNpgsql());
     }

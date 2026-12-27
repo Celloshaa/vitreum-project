@@ -6,7 +6,12 @@ public sealed record VitreumBrowserStatus(
     string State,
     bool ViewerActive,
     bool ProfileStored,
-    string? ProjectionPath = null);
+    string? ProjectionPath = null,
+    string? AdvancedState = null,
+    string? Message = null,
+    bool Active = false,
+    bool HasProfile = false,
+    string? DisplayName = null);
 
 public sealed record VitreumBrowserStartRequest(
     VitreumBrowserDeviceDescriptor? DeviceDescriptor = null);
@@ -48,6 +53,8 @@ public sealed record VitreumBrowserOrientation(
 internal static class VitreumBrowserModes
 {
     internal const string MobileSecondLogin = "mobile_second_login";
+
+    internal const string Desktop = "desktop";
 }
 
 internal static class VitreumBrowserDeviceDescriptorValidator
@@ -260,14 +267,19 @@ internal sealed record VitreumBrowserBridgeStatus(
     bool ViewerActive,
     bool ProfileStored,
     string? ExpectedUsername,
-    string? ProjectionPath = null);
+    string? ProjectionPath = null,
+    string? VerifiedInstagramUserId = null,
+    string? VerifiedUsername = null,
+    string? ProfileReference = null,
+    string? SourceId = null);
 
 internal sealed record VitreumBrowserBridgeStart(
     string ProfileId,
-    string ExpectedUsername,
-    string ExpectedPlatformUserId,
+    string? ExpectedUsername,
+    string? ExpectedPlatformUserId,
     string Mode,
-    VitreumBrowserDeviceDescriptor? DeviceDescriptor = null);
+    VitreumBrowserDeviceDescriptor? DeviceDescriptor = null,
+    string? SourceId = null);
 
 internal sealed record VitreumBrowserBridgeDisconnect(
     string ExpectedPlatformUserId);

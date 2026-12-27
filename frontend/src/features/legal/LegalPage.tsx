@@ -9,15 +9,15 @@ const privacySections: LegalSection[] = [
   {
     title: "Google account data",
     paragraphs: [
-      "When you choose Continue with Google, Vitreum receives the stable Google account identifier needed to map your Google account to your Vitreum identity, plus the email address and basic profile information Google provides with the openid, email, and profile scopes. We use this information to authenticate you, create or resolve your Vitreum user and workspace, and keep you logged in to Vitreum.",
+      "When you choose Continue with Google, Vitreum receives the stable Google account identifier needed to map your Google account to your Vitreum identity, plus the email address and basic profile information Google provides with the openid, email, and profile scopes. The same sign-in flow also requests the limited calendar.app.created permission. We use this information to authenticate you, create or resolve your Vitreum user and workspace, keep you logged in to Vitreum, and provide the Calendar feature you choose to use.",
       "Vitreum does not expose Google authentication tokens to the browser and does not retain Google access or refresh tokens for sign-in-only authentication."
     ]
   },
   {
     title: "Google Calendar data",
     paragraphs: [
-      "Google Calendar access is separate from Google Sign-In. Vitreum does not currently request Calendar permission during normal sign-in and does not currently run Google Calendar synchronization.",
-      "If a Vitreum Calendar feature is enabled in the future, Vitreum will request separate consent for the limited calendar.app.created permission. That permission allows Vitreum to create a secondary Google Calendar for Vitreum and to see, create, change, and delete events on that app-created calendar. It does not grant Vitreum general access to unrelated Google Calendars."
+      "Google Calendar uses only the limited calendar.app.created permission requested during normal Google Sign-In. That permission allows Vitreum to create one secondary Google Calendar in your Google account and to see, create, change, and delete events on that app-created calendar, including event dates, times, notes, and native reminders.",
+      "Vitreum does not access your primary calendar or unrelated Google Calendars, and it does not use sensitive Calendar or FreeBusy scopes. If you deny Calendar permission, Google sign-in can still succeed while Calendar remains disconnected. Vitreum configures the app-created calendar’s native Google visibility and reminder properties where the API allows it; phone notification delivery depends on your Google, device, and operating-system settings and is not verified by Vitreum."
     ]
   },
   {
@@ -136,7 +136,7 @@ export default function LegalPage() {
 
   return (
     <LegalDocument
-      intro="This policy explains how Vitreum handles personal information, including information received through Google Sign-In and any separately authorized Google Calendar feature."
+      intro="This policy explains how Vitreum handles personal information, including information received through Google Sign-In and the app-created Google Calendar feature."
       sections={privacySections}
       title="Privacy Policy"
     />

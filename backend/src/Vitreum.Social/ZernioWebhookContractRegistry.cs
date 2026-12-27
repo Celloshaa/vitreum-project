@@ -36,7 +36,9 @@ internal static class ZernioWebhookContractRegistry
                     Required(d.Message.Sender.Id), d.Message.Text, d.Message.SentAt.ToUniversalTime(),
                     r.Historical, !r.Historical && d.Message.Direction == "incoming" && d.Metadata?.Standby != true,
                     Transcript: d.Metadata?.Transcript,
-                    QuotedMessageId: d.Metadata?.QuotedMessage?.PlatformMessageId ?? d.Metadata?.QuotedMessageId)),
+                    QuotedMessageId: d.Metadata?.QuotedMessage?.PlatformMessageId ?? d.Metadata?.QuotedMessageId,
+                    CounterpartyId: d.Conversation.ParticipantId,
+                    Outgoing: !string.Equals(d.Message.Direction, "incoming", StringComparison.OrdinalIgnoreCase))),
             ["message.sent"] = Map<MessageSentDelivery, SocialMessageLifecycleEto>((d, c, _) =>
                 Message(c, d.Message.ConversationId, d.Message.PlatformMessageId, SocialMessageChange.Sent, d.Message.SentAt)),
             ["message.edited"] = Map<MessageEditedDelivery, SocialMessageLifecycleEto>((d, c, _) =>
@@ -45,9 +47,10 @@ internal static class ZernioWebhookContractRegistry
                 Message(c, d.Message.ConversationId, d.Message.PlatformMessageId, SocialMessageChange.Deleted, d.DeletedAt)),
             ["message.read"] = Map<MessageDeliveryStatusDelivery, SocialMessageLifecycleEto>((d, c, _) =>
                 Message(c, d.Message.ConversationId, d.Message.PlatformMessageId, SocialMessageChange.Read, d.StatusAt)),
-            ["comment.received"] = Map<CommentDelivery, SocialCommentReceivedEto>((d, c, _) =>
+            ["comment.received"] = Map<CommentDelivery, SocialCommentReceivedEto>((d, c, r) =>
                 new(c, Required(d.Comment.Id), Required(d.Comment.PlatformPostId), Required(d.Comment.Author.Id),
-                    d.Comment.Text, d.Comment.CreatedAt.ToUniversalTime(), d.Comment.Author.IsOwnAccount == true)),
+                    d.Comment.Text, d.Comment.CreatedAt.ToUniversalTime(), d.Comment.Author.IsOwnAccount == true,
+                    r.Historical, !r.Historical && d.Comment.Author.IsOwnAccount != true, d.Comment.ParentCommentId)),
             ["mention.received"] = Map<MentionDelivery, SocialMentionReceivedEto>((d, c, _) =>
                 new(c, Required(d.Mention.Id), d.Mention.MediaId, d.Mention.CommentId, d.Mention.AuthorUrn,
                     d.Mention.Content, d.Mention.PublishedAt.ToUniversalTime())),
@@ -69,11 +72,11 @@ internal static class ZernioWebhookContractRegistry
                 new(c, Required(d.Conversation.PlatformConversationId), d.Conversation.ParticipantId,
                     SocialConversationChange.ControlChanged, Required(d.Control.Owner), d.ChangedAt.ToUniversalTime())),
             ["account.connected"] = Map<AccountConnectedDelivery, SocialAccountEventEto>((d, c, _) =>
-                new(c, d.Account.Reconnected == true ? SocialAccountChange.Reconnected : SocialAccountChange.Connected)),
-            ["account.disconnected"] = Map<AccountDisconnectedDelivery, SocialAccountEventEto>((_, c, _) => new(c, SocialAccountChange.Disconnected)),
-            ["account.restricted"] = Map<AccountRestrictedDelivery, SocialAccountEventEto>((_, c, _) => new(c, SocialAccountChange.Restricted)),
-            ["account.recovered"] = Map<AccountRecoveredDelivery, SocialAccountEventEto>((_, c, _) => new(c, SocialAccountChange.Recovered)),
-            ["account.permissions_changed"] = Map<AccountPermissionsChangedDelivery, SocialAccountEventEto>((_, c, _) => new(c, SocialAccountChange.PermissionsChanged)),
+                new(c, d.Account.Reconnected == true ? SocialAccountChange.Reconnected : SocialAccountChange.Connected, d.Account.Username)),
+            ["account.disconnected"] = Map<AccountDisconnectedDelivery, SocialAccountEventEto>((d, c, _) => new(c, SocialAccountChange.Disconnected, d.Account.Username)),
+            ["account.restricted"] = Map<AccountRestrictedDelivery, SocialAccountEventEto>((d, c, _) => new(c, SocialAccountChange.Restricted, d.Account.Username)),
+            ["account.recovered"] = Map<AccountRecoveredDelivery, SocialAccountEventEto>((d, c, _) => new(c, SocialAccountChange.Recovered, d.Account.Username)),
+            ["account.permissions_changed"] = Map<AccountPermissionsChangedDelivery, SocialAccountEventEto>((d, c, _) => new(c, SocialAccountChange.PermissionsChanged, d.Account.Username)),
             ["account.ads.initial_sync_completed"] = Map<AccountAdsInitialSyncCompletedDelivery, SocialAccountEventEto>((_, c, _) => new(c, SocialAccountChange.AdsInitialSyncCompleted)),
             ["account.ads.sync_failed"] = Map<AccountAdsSyncFailedDelivery, SocialAccountEventEto>((_, c, _) => new(c, SocialAccountChange.AdsSyncFailed)),
             ["account.ads.sync_recovered"] = Map<AccountAdsSyncRecoveredDelivery, SocialAccountEventEto>((_, c, _) => new(c, SocialAccountChange.AdsSyncRecovered)),
@@ -122,6 +125,19 @@ internal static class ZernioWebhookContractRegistry
         {
             return "provider_schema_drift";
         }
+    }
+
+    internal static MessageDeliveryStatusDelivery ReadMessageStatus(SocialInboundEvent receipt)
+    {
+        var delivery = JsonSerializer.Deserialize<MessageDeliveryStatusDelivery>(
+            receipt.PayloadBody ?? throw new JsonException(),
+            WireOptions) ?? throw new JsonException();
+        if (delivery.Event != receipt.EventType["social.".Length..] || delivery.Id != receipt.ProviderEventId)
+        {
+            throw new JsonException();
+        }
+
+        return delivery;
     }
 
     private static ZernioWebhookContractEntry Map<TDelivery, TEvent>(

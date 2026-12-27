@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  getBusinessAssistantStyle,
   getBusinessMemoryConversation,
   getBusinessMemoryItems,
+  getPersonalization,
   businessMemoryQueryKey,
+  personalizationQueryKey,
   sendBusinessMemoryMessage,
   transcribeBusinessMemoryAudio,
-  updateBusinessAssistantStyle,
+  updatePersonalization,
   type BusinessMemoryConversation,
   type BusinessMemoryMessageResult,
-  type BusinessMemoryStyle,
-  type BusinessMemoryTurn
+  type BusinessMemoryTurn,
+  type UpdatePersonalizationInput
 } from "@/api/businessMemory";
 import { AppError } from "@/api/errors";
 import {
@@ -23,7 +24,6 @@ import {
 
 const conversationQueryKey = [...businessMemoryQueryKey, "conversation"] as const;
 const itemsQueryKey = [...businessMemoryQueryKey, "items"] as const;
-const styleQueryKey = [...businessMemoryQueryKey, "style"] as const;
 
 export type ComposerAttachment = {
   id: string;
@@ -70,9 +70,9 @@ export function useBusinessMemory(enabled: boolean, strings: BusinessMemoryStrin
     retry: false,
     staleTime: 0
   });
-  const style = useQuery({
-    queryKey: styleQueryKey,
-    queryFn: ({ signal }) => getBusinessAssistantStyle(signal),
+  const personalization = useQuery({
+    queryKey: personalizationQueryKey,
+    queryFn: ({ signal }) => getPersonalization(signal),
     enabled,
     retry: false,
     staleTime: 0
@@ -84,7 +84,7 @@ export function useBusinessMemory(enabled: boolean, strings: BusinessMemoryStrin
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string>();
   const [pendingMessage, setPendingMessage] = useState<PendingMemoryMessage | null>(null);
-  const [styleError, setStyleError] = useState<string>();
+  const [personalizationError, setPersonalizationError] = useState<string>();
   const pendingSubmissionRef = useRef<{ fingerprint: string; clientMessageId: string } | null>(null);
   const sendAbortRef = useRef<AbortController | null>(null);
 
@@ -107,11 +107,11 @@ export function useBusinessMemory(enabled: boolean, strings: BusinessMemoryStrin
     }) => sendBusinessMemoryMessage(input, input.signal),
     retry: false
   });
-  const styleUpdate = useMutation({
-    mutationFn: updateBusinessAssistantStyle,
+  const personalizationUpdate = useMutation({
+    mutationFn: (input: UpdatePersonalizationInput) => updatePersonalization(input),
     retry: false,
-    onSuccess: (committedStyle) => {
-      queryClient.setQueryData(styleQueryKey, committedStyle);
+    onSuccess: (committed) => {
+      queryClient.setQueryData(personalizationQueryKey, committed);
     }
   });
 
@@ -216,23 +216,25 @@ export function useBusinessMemory(enabled: boolean, strings: BusinessMemoryStrin
     sendAbortRef.current?.abort();
   }
 
-  async function selectStyle(next: BusinessMemoryStyle) {
-    setStyleError(undefined);
+  async function savePersonalization(input: UpdatePersonalizationInput) {
+    setPersonalizationError(undefined);
     try {
-      await styleUpdate.mutateAsync(next);
+      await personalizationUpdate.mutateAsync(input);
+      return true;
     } catch (cause) {
-      setStyleError(requestErrorText(cause, strings));
+      setPersonalizationError(requestErrorText(cause, strings));
+      return false;
     }
   }
 
   return {
     conversation,
     items,
-    style: style.data ?? "match",
-    stylePending: style.isPending,
-    styleSaving: styleUpdate.isPending,
-    styleError,
-    selectStyle,
+    personalization,
+    personalizationSaving: personalizationUpdate.isPending,
+    personalizationError,
+    savePersonalization,
+    clearPersonalizationError: () => setPersonalizationError(undefined),
     draft,
     setDraft,
     attachments,

@@ -6,7 +6,8 @@ namespace Vitreum.Admin;
 public sealed class InstagramDmDryRun(
     AdminInstagramOperations operations,
     ConversationCore conversations,
-    InstagramDryRunEvidenceStore evidence)
+    InstagramDryRunEvidenceStore evidence,
+    IAccountBindingReader bindings)
 {
     public async Task<InstagramDmDryRunResult> RunAsync(
         SocialMessageReceivedEto message,
@@ -31,6 +32,12 @@ public sealed class InstagramDmDryRun(
         if (!message.Actionable)
         {
             return Skipped("not_actionable");
+        }
+
+        var binding = await bindings.GetByBindingAsync(message.TenantId, bindingId, cancellationToken);
+        if (binding is null)
+        {
+            return Skipped("identity_unresolved");
         }
 
         var key = new InstagramDmDryRunKey(
@@ -107,6 +114,7 @@ public sealed class InstagramDmDryRun(
         var outcome = await conversations.RunDmDraftAsync(
             new ChannelConversationRequest(
                 message.TenantId,
+                binding.OwnerUserId,
                 bindingId,
                 ConversationChannel.DirectMessage,
                 message.ConversationId,
@@ -118,7 +126,9 @@ public sealed class InstagramDmDryRun(
                 SourcePostText: null,
                 history,
                 currentMedia,
-                SourceMedia: []),
+                SourceMedia: [],
+                SourcePostObservedAt: null,
+                DryRun: true),
             cancellationToken);
         if (outcome.ErrorCode is not null || string.IsNullOrWhiteSpace(outcome.Text))
         {

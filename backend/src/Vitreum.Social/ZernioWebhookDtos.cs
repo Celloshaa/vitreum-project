@@ -1074,7 +1074,7 @@ internal sealed record CommentDeliveryComment
     public required DateTimeOffset CreatedAt { get; init; }
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public required bool IsReply { get; init; }
-    [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
+    [WebhookField(WebhookFieldPurpose.Canonical)]
     public required string? ParentCommentId { get; init; }
     [WebhookField(WebhookFieldPurpose.Drop, "The domain has no consumer for this snapshot field.")]
     public bool? IsLive { get; init; }

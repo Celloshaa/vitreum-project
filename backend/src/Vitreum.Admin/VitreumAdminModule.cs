@@ -5,6 +5,7 @@ using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
 using Volo.Abp.Modularity;
 using Vitreum.AI;
+using Vitreum.Identity;
 using Vitreum.Knowledge;
 using Vitreum.Social;
 
@@ -22,14 +23,20 @@ public sealed class VitreumAdminModule : AbpModule
         var services = context.Services;
 
         services.AddAbpDbContext<VitreumAdminDbContext>();
+        services.AddTransient<ConversationStore>();
+        services.AddTransient<IBusinessMemoryMediaStore, ConversationMediaReader>();
         services.AddTransient<AdminInstagramOperations>();
+        services.AddTransient<InstagramPostObservationStore>();
         services.AddTransient<InstagramChannelEvidenceReader>();
         services.AddTransient<AdminInstagramMediaResolver>();
-        services.AddTransient<AdminAgentRuntime>();
-        services.AddTransient<RelationshipMemoryService>();
         services.AddTransient<AdminConversationCoordinator>();
-        services.AddTransient<BusinessMemoryHistoryProvider>();
+        services.AddTransient<IHandoffService, HandoffService>();
+        services.AddTransient<ISocialReadReceiptApplier, AdminSocialInboundConsumer>();
         services.AddTransient<ConversationCore>();
+        services.AddHttpClient<IGoogleCalendarClient, GoogleCalendarClient>();
+        services.AddTransient<CalendarService>();
+        services.AddTransient<IGoogleCalendarGrantSink>(serviceProvider =>
+            serviceProvider.GetRequiredService<CalendarService>());
         services.AddSingleton<InstagramDryRunEvidenceStore>();
         services.AddTransient<InstagramDmDryRun>();
         services.AddTransient<InstagramCommentDryRun>();

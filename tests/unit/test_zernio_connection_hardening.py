@@ -1,92 +1,14 @@
 from __future__ import annotations
 
-import os
-import subprocess
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
-ROOT = Path(__file__).resolve().parents[2]
-POC = ROOT / "poc" / "zernio_connection"
-sys.path.insert(0, str(POC))
 
 from operator_ui import render_provider_control_center  # noqa: E402
 from provider_catalog import AUTOMATION_PRIMITIVES, OPERATOR_CAPABILITY_GROUPS  # noqa: E402
 from ui import VITREUM_ADMIN_HTML  # noqa: E402
 from instagram_recovery_ui import INSTAGRAM_RECOVERY_INJECTION  # noqa: E402
 from zernio_client import ZernioClient  # noqa: E402
-
-
-def _import_app_with_environment(
-    tmp_path: Path,
-    environment: str,
-    public_base: str,
-) -> subprocess.CompletedProcess[str]:
-    env = os.environ.copy()
-    env.update(
-        {
-            "PYTHONPATH": str(POC),
-            "VITREUM_ENVIRONMENT": environment,
-            "VITREUM_STATE_DIR": str(tmp_path / environment),
-            "ZERNIO_PUBLIC_BASE": public_base,
-            "ZERNIO_REGISTER_WEBHOOK": "0",
-        }
-    )
-    code = (
-        "import app;"
-        "print(app.ENVIRONMENT);"
-        "print(app.PUBLIC_BASE);"
-        "print(app.STATE);"
-        "print(app.WEBHOOK_NAME)"
-    )
-    return subprocess.run(
-        [sys.executable, "-c", code],
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-
-
-def test_zernio_environment_contract_separates_dev_and_production(tmp_path):
-    dev = _import_app_with_environment(
-        tmp_path,
-        "development",
-        "https://vitreum-dev.7x0.ir",
-    )
-    prod = _import_app_with_environment(
-        tmp_path,
-        "production",
-        "https://vitreum.7x0.ir",
-    )
-
-    assert dev.returncode == 0, dev.stderr
-    assert prod.returncode == 0, prod.stderr
-
-    dev_lines = dev.stdout.strip().splitlines()
-    prod_lines = prod.stdout.strip().splitlines()
-
-    assert dev_lines[0] == "development"
-    assert dev_lines[1] == "https://vitreum-dev.7x0.ir"
-    assert dev_lines[2] != prod_lines[2]
-    assert dev_lines[3] == "Vitreum Development Instagram"
-
-    assert prod_lines[0] == "production"
-    assert prod_lines[1] == "https://vitreum.7x0.ir"
-    assert prod_lines[3] == "Vitreum Production Instagram"
-
-
-def test_zernio_environment_contract_rejects_cross_environment_public_base(tmp_path):
-    result = _import_app_with_environment(
-        tmp_path,
-        "production",
-        "https://vitreum-dev.7x0.ir",
-    )
-
-    assert result.returncode != 0
-    assert "production must use ZERNIO_PUBLIC_BASE=https://vitreum.7x0.ir" in result.stderr
 
 
 class FakeProfiles:
@@ -214,34 +136,6 @@ def test_logged_out_recovery_ui_separates_provider_recovery_from_product_login()
     assert "This does not use your Instagram password." in INSTAGRAM_RECOVERY_INJECTION
     assert "/api/admin/instagram/connect/recover" in INSTAGRAM_RECOVERY_INJECTION
     assert "username alone never signs you in" in INSTAGRAM_RECOVERY_INJECTION
-
-
-def test_app_keeps_identity_mapping_local_and_guarded_reconnect():
-    source = (POC / "app.py").read_text(encoding="utf-8")
-
-    assert "user_index[platform_user_id] = user_id" in source
-    assert "bind_account(fresh_account_id, user_id, fresh_profile_id)" in source
-    assert "async def sync_profile_metadata(" in source
-    assert '"external_id"' not in source
-    assert 'expected_platform_user_id = str(user.get("instagramId") or "") or None' in source
-    assert "brand_name=ZERNIO_CONNECT_BRAND_NAME if ZERNIO_CONNECT_WELCOME else None" in source
-    assert "language=None" in source
-    assert "oauth_app_id=ZERNIO_OAUTH_APP_ID" not in source
-    assert "force_reauth=True" not in source
-    assert "expected_platform_user_id=expected_platform_user_id" not in source
-    assert "expected_username=expected_username" not in source
-
-    assert '@app.post("/api/admin/instagram/connect/recover")' in source
-    assert "async def find_bound_account_by_username(" in source
-    assert 'reconnect_account_id=account_id' in source
-    assert '"connectExpectedAccountId": account_id' in source
-    assert '"connectExpectedPlatformUserId": expected_platform_user_id' in source
-    assert '"connectExpectedUsername": expected_username' in source
-    assert 'expected_account_id = str(state.get("connectExpectedAccountId") or "")' in source
-    assert "account_id != expected_account_id" in source
-    assert "actual_platform_user_id != expected_platform_user_id" in source
-    assert "normalize_instagram_username(actual_username)" in source
-    assert 'INSTAGRAM_RECOVERY_INJECTION + COMMUNITY_BROWSER_INJECTION' in source
 
 
 def test_operator_provider_control_center_renders_full_catalog_and_stays_gated():

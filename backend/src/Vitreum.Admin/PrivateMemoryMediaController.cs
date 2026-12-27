@@ -9,7 +9,7 @@ namespace Vitreum.Admin;
 [Route("api/media")]
 public sealed class PrivateMemoryMediaController(
     VitreumRequestSession sessions,
-    BusinessMemoryStore store) : AbpControllerBase
+    ConversationStore conversationStore) : AbpControllerBase
 {
     [HttpGet("{mediaId:guid}/content")]
     public async Task<IActionResult> Content(Guid mediaId, CancellationToken cancellationToken)
@@ -21,7 +21,7 @@ public sealed class PrivateMemoryMediaController(
             return Unauthorized();
         }
 
-        var media = await store.ReadMediaAsync(
+        var media = await conversationStore.ReadMediaAsync(
             principal.Value.TenantId,
             principal.Value.UserId,
             mediaId,

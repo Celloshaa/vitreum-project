@@ -31,7 +31,7 @@ internal sealed class InstagramBindingReader(
         using var tenantScope = currentTenant.Change(tenantId);
         using var uow = units.Begin(isTransactional: false);
         var db = await contexts.GetDbContextAsync();
-        var connected = await db.InstagramAccounts
+        var connected = await db.AccountBindings
             .AsNoTracking()
             .AnyAsync(
                 account => account.TenantId == tenantId &&

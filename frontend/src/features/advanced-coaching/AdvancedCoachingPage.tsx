@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { AppError, getErrorMessage, messageForErrorCode } from "@/api/errors";
-import { signedInInstagramGate } from "@/features/session/routeState";
+import { signedInGate } from "@/features/session/routeState";
 import { ActionButton } from "@/shared/ActionButton";
 import {
   LoadingIndicator,
@@ -21,35 +21,43 @@ import {
 
 type ProjectionPhase = "loading" | "ready";
 
-function viewerMessage(state: string | null | undefined) {
-  switch (state) {
-    case "reauth_required":
-      return "Continue in Instagram to finish activating Advanced Coaching.";
-    case "viewer_active":
-      return "Finish signing in to Instagram. We’ll confirm the connected account automatically.";
-    case "challenge_required":
-      return "Instagram needs an extra verification step. Complete it in Instagram to continue.";
-    case "authenticated":
-      return "Advanced Coaching is on. You’re logged in to Instagram and don’t need to sign in again.";
-    case "wrong_account":
-      return "This isn’t the Instagram account connected to Vitreum. Sign in with the connected account to continue.";
-    case "not_started":
-    default:
-      return "Activate Advanced Coaching for your connected Instagram account. You’ll sign in on Instagram once to activate it.";
-  }
-}
-
-function viewerChip(state: string | null | undefined) {
-  if (state === "authenticated") {
+function viewerChip(
+  advancedState: string | null | undefined,
+  active: boolean,
+  viewerActive: boolean
+) {
+  if (active) {
     return { label: "On", color: "success" as const };
   }
-  if (state === "wrong_account") {
-    return { label: "Needs attention", color: "danger" as const };
-  }
-  if (state === "reauth_required" || state === "challenge_required" || state === "viewer_active") {
+  if (viewerActive) {
     return { label: "In progress", color: "warning" as const };
   }
+  if (advancedState === "mismatch" || advancedState === "wrong_account") {
+    return { label: "Needs attention", color: "danger" as const };
+  }
+  if (
+    advancedState === "logged_out" ||
+    advancedState === "expired" ||
+    advancedState === "challenge" ||
+    advancedState === "temporary_unknown"
+  ) {
+    return { label: "Needs attention", color: "warning" as const };
+  }
   return { label: "Off", color: "default" as const };
+}
+
+function activationLabel(advancedState: string | null | undefined) {
+  switch (advancedState) {
+    case "mismatch":
+      return "Sign in with matching account";
+    case "wrong_account":
+      return "Sign in with the intended account";
+    case "logged_out":
+    case "expired":
+      return "Sign in again";
+    default:
+      return "Activate Advanced Coaching";
+  }
 }
 
 function failureMessage(failure: AdvancedCoachingFailure) {
@@ -70,8 +78,6 @@ export default function AdvancedCoachingPage() {
   const navigate = useNavigate();
   const {
     sessionState,
-    connectionState,
-    username,
     viewerStatus,
     activationIntent,
     starting,
@@ -93,21 +99,22 @@ export default function AdvancedCoachingPage() {
 
   const viewerActive = Boolean(viewerStatus?.viewerActive);
   const projectionPath = viewerActive ? viewerStatus?.projectionPath ?? null : null;
-  const state = viewerStatus?.state;
-  const chip = viewerChip(state);
-  const isActive = state === "authenticated" && !viewerActive;
+  const advancedState = viewerStatus?.advancedState;
+  const isActive = Boolean(viewerStatus?.active) && !viewerActive;
+  const chip = viewerChip(advancedState, isActive, viewerActive);
   const projectionPhase: ProjectionPhase =
     projectionPath && projectionStatus.path === projectionPath
       ? projectionStatus.phase
       : "loading";
-  const closingViewer = state === "authenticated" && viewerActive;
+  const closingViewer = Boolean(viewerStatus?.active) && viewerActive;
   const showPreview =
     (activationIntent || viewerActive || starting) &&
     !isActive &&
     failure?.kind !== "stop";
   const statusPending = viewerStatus === null && !failure;
   const showingLoading = !projectionPath || projectionPhase === "loading";
-  const usernameLabel = username ? `@${username}` : "your Instagram account";
+  const displayName = viewerStatus?.displayName;
+  const usernameLabel = displayName ? `@${displayName}` : "your saved profile";
 
   useEffect(() => {
     if (!projectionPath) return;
@@ -153,20 +160,20 @@ export default function AdvancedCoachingPage() {
     };
   }, [showPreview, closingViewer, stopping, failure, cancelActivation]);
 
-  const gate = signedInInstagramGate(sessionState, connectionState);
+  const gate = signedInGate(sessionState);
   if (gate) return gate;
 
   if (disconnect.isPending) {
     return (
-      <ProductShell instagramConnected>
+      <ProductShell>
         <TopProgressBar
           className="fixed inset-x-0 top-0 z-50"
           label="Deactivating Advanced Coaching"
         />
         <LoadingStatus
-          description={`Deactivating Advanced Coaching for ${usernameLabel}. Your Instagram account stays connected to Vitreum.`}
+          description={`Turning off Advanced Coaching for ${usernameLabel}. Your saved Instagram session and connected account stay unchanged.`}
           showSpinner
-          title="Signing you out of Instagram…"
+          title="Deactivating Advanced Coaching…"
         />
       </ProductShell>
     );
@@ -220,28 +227,32 @@ export default function AdvancedCoachingPage() {
   const disconnectError = disconnect.isError
     ? getErrorMessage(
         disconnect.error,
-        "We couldn’t sign you out of Instagram. Please try again."
+        "We couldn’t turn off Advanced Coaching. Please try again."
       )
     : null;
 
   return (
-    <ProductShell instagramConnected>
+    <ProductShell>
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <p className="text-sm font-medium text-accent">Advanced Coaching</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            {isActive ? "Advanced Coaching is on" : "Activate Advanced Coaching"}
+            {isActive
+              ? "Advanced Coaching is on"
+              : advancedState === "mismatch"
+                ? "Connect the matching Instagram account"
+                : "Activate Advanced Coaching"}
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/60">
             {isActive
-              ? `Advanced Coaching is on for ${usernameLabel}. You’re logged in to Instagram and don’t need to sign in again.`
-              : "Sign in on Instagram once to activate Advanced Coaching for your connected account."}
+              ? `Advanced Coaching is on for ${usernameLabel}. Its saved browser profile stays active independently of your connected Instagram account.`
+              : "Advanced Coaching uses its own saved Instagram browser profile and does not require an active Instagram account connection."}
           </p>
         </div>
 
         {disconnect.isSuccess ? (
           <div className="vitreum-inset rounded-2xl p-4 text-sm leading-6 text-foreground/70" role="status">
-            You’re signed out of Instagram on this device. Advanced Coaching is off, and your Instagram account stays connected to Vitreum.
+            Advanced Coaching is off. Your saved Instagram session and connected Instagram account stay unchanged.
           </div>
         ) : null}
 
@@ -249,10 +260,10 @@ export default function AdvancedCoachingPage() {
           <SurfaceCard.Header>
             <div className="flex w-full items-start justify-between gap-4">
               <div>
-                <SurfaceCard.Title>{isActive ? "Instagram login is active" : "Instagram login"}</SurfaceCard.Title>
+                <SurfaceCard.Title>{isActive ? "Advanced Coaching is active" : "Advanced Coaching login"}</SurfaceCard.Title>
                 <SurfaceCard.Description>
                   {isActive
-                    ? "Your Instagram login is reused automatically when you sign in, separate from your connected Instagram account."
+                    ? "The saved browser profile is reused automatically, independently of your connected Instagram account."
                     : "Vitreum does not save your Instagram password or verification codes."}
                 </SurfaceCard.Description>
               </div>
@@ -273,7 +284,10 @@ export default function AdvancedCoachingPage() {
               </div>
             ) : (
               <div className="vitreum-inset rounded-xl p-4 text-sm text-foreground/70">
-                {viewerMessage(state)}
+                {viewerStatus?.message ??
+                  (viewerActive
+                    ? "Complete Instagram sign-in in the window below."
+                    : "Activate Advanced Coaching to check or sign in to its saved browser profile.")}
               </div>
             )}
 
@@ -288,7 +302,7 @@ export default function AdvancedCoachingPage() {
                     disabled={starting || stopping || disconnect.isPending}
                     onClick={beginActivation}
                   >
-                    Activate Advanced Coaching
+                    {activationLabel(advancedState)}
                   </ActionButton>
                 ) : (
                   <ActionButton
@@ -305,7 +319,7 @@ export default function AdvancedCoachingPage() {
 
             {isActive ? (
               <p className="text-xs leading-5 text-foreground/55">
-                Deactivating Advanced Coaching signs you out of Instagram on this device. Your Instagram account stays connected to Vitreum.
+                Deactivating Advanced Coaching turns it off for this browser profile. Your saved Instagram session and connected Instagram account stay unchanged.
               </p>
             ) : null}
           </SurfaceCard.Content>

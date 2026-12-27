@@ -19,7 +19,7 @@ public sealed class AiChatProfileTests
     {
         var options = AiRuntimeOptions.From(BuildConfiguration(new Dictionary<string, string?>
         {
-            ["AI:Provider"] = AiRuntimeOptions.RequiredProvider,
+            ["AI:Provider"] = AiRuntimeOptions.CloudflareProvider,
             ["AI:Cloudflare:AccountId"] = "account",
             ["AI:Cloudflare:ApiToken"] = "token",
             ["AI:Models:Chat"] = "chat-default",
@@ -54,7 +54,7 @@ public sealed class AiChatProfileTests
         var exception = Assert.Throws<InvalidOperationException>(() => AiRuntimeOptions.From(
             BuildConfiguration(new Dictionary<string, string?>
             {
-                ["AI:Provider"] = AiRuntimeOptions.RequiredProvider,
+                ["AI:Provider"] = AiRuntimeOptions.CloudflareProvider,
                 ["AI:Cloudflare:AccountId"] = "account",
                 ["AI:Cloudflare:ApiToken"] = "token",
                 ["AI:Models:Chat"] = "chat-default",
@@ -73,7 +73,7 @@ public sealed class AiChatProfileTests
         var exception = Assert.Throws<InvalidOperationException>(() => AiRuntimeOptions.From(
             BuildConfiguration(new Dictionary<string, string?>
             {
-                ["AI:Provider"] = AiRuntimeOptions.RequiredProvider,
+                ["AI:Provider"] = AiRuntimeOptions.CloudflareProvider,
                 ["AI:Cloudflare:AccountId"] = "account",
                 ["AI:Cloudflare:ApiToken"] = "token",
                 ["AI:Models:Chat"] = "chat-default",
@@ -94,10 +94,10 @@ public sealed class AiChatProfileTests
 
         Assert.Equal(
             "vision",
-            factory.Resolve(AiChatActions.OwnerDecision, new AiChatRequirements(ImageCount: 1)).Profile.Name);
+            factory.Resolve(AiChatActions.KnowledgeRead, new AiChatRequirements(ImageCount: 1)).Profile.Name);
         Assert.Equal(
             "owner",
-            factory.Resolve(AiChatActions.OwnerDecision).Profile.Name);
+            factory.Resolve(AiChatActions.KnowledgeRead).Profile.Name);
         Assert.Equal(
             "default",
             factory.Resolve("unmappedAction").Profile.Name);
@@ -110,19 +110,19 @@ public sealed class AiChatProfileTests
         var factory = CreateFactory(options);
 
         var imageFailure = Assert.Throws<AiChatCapabilityException>(() =>
-            factory.Resolve(AiChatActions.DmDraft, new AiChatRequirements(ImageCount: 1)));
+            factory.Resolve(AiChatActions.ActionNeed, new AiChatRequirements(ImageCount: 1)));
         Assert.Contains("image input", imageFailure.Message, StringComparison.Ordinal);
 
         var structuredFailure = Assert.Throws<AiChatCapabilityException>(() =>
-            factory.Resolve(AiChatActions.DmDraft, new AiChatRequirements(RequiresStructuredJson: true)));
+            factory.Resolve(AiChatActions.ActionNeed, new AiChatRequirements(RequiresStructuredJson: true)));
         Assert.Contains("structured JSON", structuredFailure.Message, StringComparison.Ordinal);
 
         var allowanceFailure = Assert.Throws<AiChatCapabilityException>(() =>
-            factory.Resolve(AiChatActions.OwnerDecision, new AiChatRequirements(ImageCount: 3)));
+            factory.Resolve(AiChatActions.KnowledgeUpdate, new AiChatRequirements(ImageCount: 3)));
         Assert.Contains("at most 2 images", allowanceFailure.Message, StringComparison.Ordinal);
 
         var contextFailure = Assert.Throws<AiChatCapabilityException>(() =>
-            factory.Resolve(AiChatActions.OwnerDecision, new AiChatRequirements(InputTokens: 262144)));
+            factory.Resolve(AiChatActions.KnowledgeUpdate, new AiChatRequirements(InputTokens: 262144)));
         Assert.Contains("context window", contextFailure.Message, StringComparison.Ordinal);
     }
 
@@ -144,9 +144,9 @@ public sealed class AiChatProfileTests
         using var metered = new MeteredChatClient(
             provider,
             accessor,
-            trace,
             meter,
             recorder,
+            AiRuntimeOptions.CloudflareProvider,
             "configured-model");
         using var execution = accessor.Begin(VitreumAiExecutionContext.System(
             Guid.NewGuid(),
@@ -160,6 +160,95 @@ public sealed class AiChatProfileTests
         var ledger = Assert.Single(store.Ledgers.Values);
         Assert.Equal("cloudflare-workers-ai", ledger.Provider);
         Assert.Equal("configured-model", ledger.ProviderModel);
+    }
+
+    [Fact]
+    public async Task OpenRouterMeteredChatUsesNativeUsageWithoutRecovery()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var flow = $"test.chat.openrouter-native-usage.{Guid.NewGuid():N}";
+        var accessor = new VitreumAiExecutionContextAccessor();
+        var meter = new VstV1Meter();
+        var store = new RecordingLedgerStore();
+        var recorder = new AiUsageRecorder(store, NullLogger<AiUsageRecorder>.Instance);
+        var generation = new RecordingGenerationUsageClient(99);
+        using var provider = new CallbackChatClient((_, _, _) => Task.FromResult(
+            new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok"))
+            {
+                ResponseId = "gen-native",
+                ModelId = "nvidia/nemotron-3.5-super-vl:free",
+                Usage = new UsageDetails
+                {
+                    InputTokenCount = 11,
+                    OutputTokenCount = 4,
+                    TotalTokenCount = 15
+                }
+            }));
+        using var metered = new MeteredChatClient(
+            provider,
+            accessor,
+            meter,
+            recorder,
+            AiRuntimeOptions.OpenRouterProvider,
+            "nvidia/nemotron-3.5-super-vl:free",
+            generation);
+        using var execution = accessor.Begin(VitreumAiExecutionContext.System(
+            Guid.NewGuid(),
+            flow,
+            AiLogicalModels.ChatPrimary));
+
+        var response = await metered.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "hello")],
+            cancellationToken: cancellationToken);
+
+        Assert.Empty(generation.ResponseIds);
+        Assert.Equal(11L, response.Usage?.InputTokenCount);
+        var ledger = Assert.Single(store.Ledgers.Values);
+        Assert.Equal(AiRuntimeOptions.OpenRouterProvider, ledger.Provider);
+        Assert.Equal("nvidia/nemotron-3.5-super-vl:free", ledger.ProviderModel);
+        Assert.Equal("gen-native", ledger.ProviderRequestId);
+        Assert.Equal(11L, ledger.ProviderInputTokens);
+    }
+
+    [Fact]
+    public async Task OpenRouterMeteredChatRecoversMissingUsageOnceByResponseId()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var flow = $"test.chat.openrouter-usage-recovery.{Guid.NewGuid():N}";
+        var accessor = new VitreumAiExecutionContextAccessor();
+        var meter = new VstV1Meter();
+        var store = new RecordingLedgerStore();
+        var recorder = new AiUsageRecorder(store, NullLogger<AiUsageRecorder>.Instance);
+        var generation = new RecordingGenerationUsageClient(42);
+        using var provider = new CallbackChatClient((_, _, _) => Task.FromResult(
+            new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok"))
+            {
+                ResponseId = "gen-recover",
+                ModelId = "nvidia/nemotron-3.5-super-vl:free"
+            }));
+        using var metered = new MeteredChatClient(
+            provider,
+            accessor,
+            meter,
+            recorder,
+            AiRuntimeOptions.OpenRouterProvider,
+            "nvidia/nemotron-3.5-super-vl:free",
+            generation);
+        using var execution = accessor.Begin(VitreumAiExecutionContext.System(
+            Guid.NewGuid(),
+            flow,
+            AiLogicalModels.ChatPrimary));
+
+        var response = await metered.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "hello")],
+            cancellationToken: cancellationToken);
+
+        Assert.Equal("gen-recover", Assert.Single(generation.ResponseIds));
+        Assert.Equal(42L, response.Usage?.InputTokenCount);
+        var ledger = Assert.Single(store.Ledgers.Values);
+        Assert.Equal(AiRuntimeOptions.OpenRouterProvider, ledger.Provider);
+        Assert.Equal("gen-recover", ledger.ProviderRequestId);
+        Assert.Equal(42L, ledger.ProviderInputTokens);
     }
 
     [Fact]
@@ -206,7 +295,7 @@ public sealed class AiChatProfileTests
 
     private static AiRuntimeOptions CreateOptions() =>
         new(
-            AiRuntimeOptions.RequiredProvider,
+            AiRuntimeOptions.CloudflareProvider,
             "account",
             "token",
             "chat-default",
@@ -232,8 +321,8 @@ public sealed class AiChatProfileTests
             },
             ChatRoutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
-                [AiChatActions.OwnerDecision] = "owner",
-                [AiChatActions.OwnerDecision + AiChatActions.ImageSuffix] = "vision"
+                [AiChatActions.KnowledgeRead] = "owner",
+                [AiChatActions.KnowledgeRead + AiChatActions.ImageSuffix] = "vision"
             }
         };
 
@@ -243,11 +332,30 @@ public sealed class AiChatProfileTests
             new OpenAIClient(
                 new ApiKeyCredential("test-only"),
                 new OpenAIClientOptions { Endpoint = new Uri("https://example.invalid/v1") }),
-            new NullDistributedCache(),
             new VitreumAiExecutionContextAccessor(),
-            new AiCacheTraceAccessor(),
             new VstV1Meter(),
-            new AiUsageRecorder(new RecordingLedgerStore(), NullLogger<AiUsageRecorder>.Instance));
+            new AiUsageRecorder(new RecordingLedgerStore(), NullLogger<AiUsageRecorder>.Instance),
+            new StubGenerationUsageClient());
+
+    private sealed class StubGenerationUsageClient : IOpenRouterGenerationUsageClient
+    {
+        public Task<long?> ReadNativePromptTokensAsync(
+            string responseId,
+            CancellationToken cancellationToken = default) => Task.FromResult<long?>(null);
+    }
+
+    private sealed class RecordingGenerationUsageClient(long? result) : IOpenRouterGenerationUsageClient
+    {
+        public List<string> ResponseIds { get; } = [];
+
+        public Task<long?> ReadNativePromptTokensAsync(
+            string responseId,
+            CancellationToken cancellationToken = default)
+        {
+            ResponseIds.Add(responseId);
+            return Task.FromResult(result);
+        }
+    }
 
     private static IConfiguration BuildConfiguration(Dictionary<string, string?> values) =>
         new ConfigurationBuilder().AddInMemoryCollection(values).Build();

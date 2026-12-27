@@ -1,16 +1,19 @@
 using System.Collections.Concurrent;
+using System.ClientModel;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Caching.Distributed;
 using OpenAI;
 
 namespace Vitreum.AI;
 
 public static class AiChatActions
 {
-    public const string OwnerDecision = "ownerDecision";
-    public const string ConsolidationReview = "consolidationReview";
-    public const string DmDraft = "dmDraft";
-    public const string CommentDecision = "commentDecision";
+    public const string ActionNeed = "conversation.actionNeed";
+    public const string KnowledgeRead = "knowledge.read";
+    public const string KnowledgeUpdate = "knowledge.update";
+    public const string Calendar = "calendar";
+    public const string Settings = "settings";
+    public const string Response = "conversation.response";
+    public const string Compaction = "kb_chat.compaction";
     public const string ImageSuffix = ".image";
 }
 
@@ -31,13 +34,20 @@ public sealed record AiChatProfile(
     AiChatOutputCapabilities Output,
     long? ContextWindowTokens)
 {
-    public static AiChatProfile Default(string model) =>
+    public string Provider { get; init; } = AiRuntimeOptions.CloudflareProvider;
+
+    public static AiChatProfile Default(
+        string model,
+        string provider = AiRuntimeOptions.CloudflareProvider) =>
         new(
             "default",
             model,
             new AiChatInputCapabilities(Text: true, Images: false, MaxImages: null),
             new AiChatOutputCapabilities(Text: true, StructuredJson: false),
-            ContextWindowTokens: null);
+            ContextWindowTokens: null)
+        {
+            Provider = provider
+        };
 }
 
 public sealed record AiChatRequirements(
@@ -69,31 +79,32 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
 {
     private const string DefaultProfileName = "default";
     private readonly AiRuntimeOptions _options;
-    private readonly OpenAIClient _openAiClient;
-    private readonly IDistributedCache _cache;
+    private readonly OpenAIClient _cloudflareClient;
     private readonly VitreumAiExecutionContextAccessor _context;
-    private readonly AiCacheTraceAccessor _cacheTrace;
     private readonly VstV1Meter _meter;
     private readonly AiUsageRecorder _recorder;
+    private readonly IOpenRouterGenerationUsageClient _generationUsage;
+    private readonly Lazy<OpenAIClient> _openRouterClient;
     private readonly ConcurrentDictionary<string, Lazy<ResolvedAiChatClient>> _clients =
         new(StringComparer.OrdinalIgnoreCase);
 
     public AiChatClientFactory(
         AiRuntimeOptions options,
-        OpenAIClient openAiClient,
-        IDistributedCache cache,
+        OpenAIClient cloudflareClient,
         VitreumAiExecutionContextAccessor context,
-        AiCacheTraceAccessor cacheTrace,
         VstV1Meter meter,
-        AiUsageRecorder recorder)
+        AiUsageRecorder recorder,
+        IOpenRouterGenerationUsageClient generationUsage)
     {
         _options = options;
-        _openAiClient = openAiClient;
-        _cache = cache;
+        _cloudflareClient = cloudflareClient;
         _context = context;
-        _cacheTrace = cacheTrace;
         _meter = meter;
         _recorder = recorder;
+        _generationUsage = generationUsage;
+        _openRouterClient = new Lazy<OpenAIClient>(
+            BuildOpenRouterClient,
+            LazyThreadSafetyMode.ExecutionAndPublication);
 
         Catalog = BuildCatalog(options);
     }
@@ -141,23 +152,36 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
 
     private ResolvedAiChatClient BuildClient(AiChatProfile profile)
     {
-        var provider = _openAiClient
+        var isOpenRouter = string.Equals(
+            profile.Provider,
+            AiRuntimeOptions.OpenRouterProvider,
+            StringComparison.Ordinal);
+        var openAiClient = isOpenRouter ? _openRouterClient.Value : _cloudflareClient;
+        var provider = openAiClient
             .GetChatClient(profile.Model)
             .AsIChatClient();
-        var cached = new VitreumDistributedCachingChatClient(
-            provider,
-            _cache,
-            _context,
-            _cacheTrace,
-            profile.Model);
         var metered = new MeteredChatClient(
-            cached,
+            provider,
             _context,
-            _cacheTrace,
             _meter,
             _recorder,
-            profile.Model);
+            profile.Provider,
+            profile.Model,
+            isOpenRouter ? _generationUsage : null);
         return new ResolvedAiChatClient(profile, metered);
+    }
+
+    private OpenAIClient BuildOpenRouterClient()
+    {
+        if (string.IsNullOrWhiteSpace(_options.OpenRouterApiKey))
+        {
+            throw new InvalidOperationException(
+                "OpenRouter chat requires AI:OpenRouter:ApiKey or AI:OpenRouter:ApiKeyFile.");
+        }
+
+        return new OpenAIClient(
+            new ApiKeyCredential(_options.OpenRouterApiKey),
+            new OpenAIClientOptions { Endpoint = _options.OpenRouterEndpoint });
     }
 
     private static void Validate(AiChatProfile profile, AiChatRequirements requirements)
@@ -195,7 +219,7 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
             profile.ContextWindowTokens is long contextWindow &&
             inputTokens >= contextWindow)
         {
-            throw new AiChatCapabilityException(
+            throw new AiInputCapacityException(
                 $"AI chat request uses {inputTokens} tokens, which leaves no output allowance in profile '{profile.Name}' context window {contextWindow}.");
         }
     }
@@ -215,7 +239,7 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
 
         if (!profiles.TryGetValue(DefaultProfileName, out var defaultProfile))
         {
-            profiles[DefaultProfileName] = AiChatProfile.Default(options.ChatModel);
+            profiles[DefaultProfileName] = AiChatProfile.Default(options.ChatModel, options.Provider);
         }
         else if (!string.Equals(
                      defaultProfile.Model,

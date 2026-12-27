@@ -22,15 +22,16 @@ public sealed class VitreumSocialModule : AbpModule
         var provider = configuration["Social:Provider"] ?? "zernio";
         if (!string.Equals(provider, "zernio", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"Unsupported Social provider: {provider}.");
-        services.AddSingleton(SocialBudgetOptions.Read(configuration));
-        services.AddSingleton<SocialRequestBudget>();
         services.AddSingleton<IInstagramProviderConnectionPort, ZernioConnectionPort>();
         services.AddSingleton<IInstagramProviderOperatingPort, ZernioOperatingPort>();
         services.AddTransient<SocialCommandExecutor>();
+        services.AddTransient<ISocialOutboundCommandLedger>(serviceProvider => serviceProvider.GetRequiredService<SocialCommandExecutor>());
         services.AddTransient<IInstagramOperatingPlane, InstagramOperatingPlane>();
         services.AddTransient<IInstagramBindingReader, InstagramBindingReader>();
+        services.AddTransient<IAccountBindingReader, AccountBindingReader>();
         services.AddHostedService<SocialInboundWorker>();
         services.AddTransient<SocialInboundProcessor>();
+        services.AddTransient<ISocialReadReceiptReconciler>(serviceProvider => serviceProvider.GetRequiredService<SocialInboundProcessor>());
         services.AddAbpDbContext<VitreumSocialDbContext>();
         services.AddSingleton(InstagramConnectionEnvironment.FromConfiguration(configuration));
         var zernio = ZernioV2Contract.FromConfiguration(configuration);
@@ -40,15 +41,9 @@ public sealed class VitreumSocialModule : AbpModule
 
         var browserBridge = VitreumBrowserBridgeContract.FromConfiguration(configuration);
         services.AddSingleton(browserBridge);
-        services.AddHttpClient<IVitreumBrowserBridge, HttpVitreumBrowserBridge>(client =>
-        {
-            client.Timeout = browserBridge.HttpTimeout;
-        });
+        services.AddHttpClient<IVitreumBrowserBridge, HttpVitreumBrowserBridge>();
 
-        services.AddHttpClient(ZernioV2Client.HttpClientName, client =>
-        {
-            client.Timeout = zernio.HttpTimeout;
-        });
+        services.AddHttpClient(ZernioV2Client.HttpClientName);
         services.AddSingleton<ZernioV2Client>();
         services.AddSingleton<ZernioRestV2Gateway>();
         services.AddSingleton<IZernioGateway>(serviceProvider =>
@@ -56,6 +51,8 @@ public sealed class VitreumSocialModule : AbpModule
         services.AddSingleton<IZernioConnectionAdministration>(serviceProvider =>
             serviceProvider.GetRequiredService<ZernioRestV2Gateway>());
         services.AddTransient<IInstagramConnectionService, InstagramConnectionService>();
+        services.AddTransient<IAdvancedProfileService, AdvancedProfileService>();
+        services.AddTransient<AccountBindingEvidenceHandler>();
         services.AddSingleton<VitreumBrowserProjectionLease>();
         services.AddTransient<IVitreumBrowserService, VitreumBrowserService>();
         services.AddTransient<IVitreumSessionEndHandler, VitreumBrowserSessionEndHandler>();

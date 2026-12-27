@@ -28,14 +28,25 @@ public static class VitreumErrorCatalog
             ["business.unsupported_media"] = "That file format isn’t supported here.",
             ["business.validation_error"] = "Check the message and try again.",
             ["business.conversation_conflict"] = "The conversation changed before this message was saved. Review the latest messages and send again.",
-            ["business.invalid_style"] = "Choose one of the available assistant tones.",
             ["business.rate_limited"] = "The AI service is busy right now. Please try again shortly.",
             ["business.quota_exhausted"] = "The AI service limit has been reached. Please try again later.",
             ["business.capability_unavailable"] = "The configured AI model cannot complete this request.",
             ["business.invalid_model_response"] = "The AI service returned an unusable response. Please try again.",
+            ["business.input_capacity"] = "The AI context is full. Please shorten this message or start a new topic.",
+            ["business.output_incomplete"] = "The AI service returned an incomplete response. Please try again.",
             ["business.embedding_failed"] = "The knowledge service could not prepare this change. Please try again.",
             ["business.transcription_failed"] = "Voice transcription failed. Your recording is still available to retry or enter as text.",
             ["business.provider_unavailable"] = "The AI service is unavailable right now. Please try again.",
+
+            ["calendar.invalid_calendar_id"] = "Enter a valid app-created calendar ID.",
+            ["calendar.invalid_input"] = "Enter the missing calendar details and try again.",
+            ["calendar.reconnect_required"] = "Reconnect your Google account to use Calendar.",
+            ["calendar.recover_calendar_id"] = "Recover the app-created calendar ID before continuing.",
+            ["calendar.setup_required"] = "Enable the Vitreum calendar and its notifications in Google Calendar.",
+            ["calendar.conflict"] = "The calendar event changed in Google Calendar. Review it before trying again.",
+            ["calendar.unconfirmed"] = "The calendar action could not be confirmed. Review Google Calendar before retrying.",
+            ["calendar.owner_follow_up"] = "The business owner needs to review this calendar request.",
+            ["calendar.provider_unavailable"] = "Calendar is unavailable right now. Please try again later.",
 
             ["social.connection_account_invalid"] = "That Instagram account isn’t available for connection. Please try again from your dashboard.",
             ["social.connect_attempt_missing"] = "Your Instagram connection expired. Please start connecting again from your dashboard.",
@@ -59,7 +70,6 @@ public static class VitreumErrorCatalog
             ["social.instagram_queue_job_not_found"] = "The Instagram queue job wasn’t found. Please refresh and try again.",
             ["social.authorization_url_missing"] = "Instagram authorization could not be started. Please try again.",
 
-            ["social.vitreum_browser_official_required"] = "Connect your Instagram account and make sure it’s healthy before activating Advanced Coaching.",
             ["social.vitreum_browser_unavailable"] = "Instagram couldn’t open right now. Please try again in a moment.",
         };
 
@@ -91,6 +101,11 @@ public static class VitreumErrorCatalog
             return "The assistant could not complete that request. Please try again.";
         }
 
+        if (code.StartsWith("calendar.", StringComparison.Ordinal))
+        {
+            return "Calendar could not complete that request. Please try again.";
+        }
+
         return "We couldn’t complete your sign-in. Please try again.";
     }
 
@@ -117,7 +132,8 @@ public static class VitreumErrorCatalog
     {
         return code.StartsWith("identity.", StringComparison.Ordinal) ||
                code.StartsWith("social.", StringComparison.Ordinal) ||
-               code.StartsWith("business.", StringComparison.Ordinal);
+               code.StartsWith("business.", StringComparison.Ordinal) ||
+               code.StartsWith("calendar.", StringComparison.Ordinal);
     }
 }
 

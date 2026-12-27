@@ -38,16 +38,70 @@ public sealed record SocialWebhookResult(
 
 internal sealed record ZernioWebhookContract(string Secret)
 {
+    internal string? SecondSecret { get; init; }
+
+    internal IReadOnlyDictionary<string, string?> SecretReferences { get; init; } =
+        new Dictionary<string, string?>(StringComparer.Ordinal);
+
+    internal string? SecretFor(Guid apiKeyId) =>
+        apiKeyId == ProviderApiKeyDefaults.FirstId
+            ? Secret
+            : apiKeyId == ProviderApiKeyDefaults.SecondId
+                ? SecondSecret
+                : null;
+
+    internal string? ResolveSecret(string? secretReference, Guid apiKeyId)
+    {
+        if (!string.IsNullOrWhiteSpace(secretReference))
+        {
+            return SecretReferences.TryGetValue(secretReference, out var referenceSecret) &&
+                   !string.IsNullOrWhiteSpace(referenceSecret)
+                ? referenceSecret
+                : null;
+        }
+
+        return SecretFor(apiKeyId);
+    }
+
     internal static ZernioWebhookContract FromConfiguration(IConfiguration configuration)
     {
-        var secret = configuration["ZERNIO_WEBHOOK_SECRET"];
-        return new ZernioWebhookContract(secret?.Trim() ?? string.Empty);
+        var secret = configuration["ZERNIO_WEBHOOK_SECRET_1"]
+            ?? configuration["ZERNIO_WEBHOOK_SECRET"];
+        var second = configuration["ZERNIO_WEBHOOK_SECRET_2"];
+        if (string.IsNullOrWhiteSpace(second))
+        {
+            var file = configuration["ZERNIO_WEBHOOK_SECRET_2_FILE"];
+            if (!string.IsNullOrWhiteSpace(file) && File.Exists(file))
+            {
+                second = File.ReadAllText(file).Trim();
+            }
+        }
+
+        var firstSecret = string.IsNullOrWhiteSpace(secret) ? null : secret.Trim();
+        var secondSecret = string.IsNullOrWhiteSpace(second) ? null : second.Trim();
+        return new ZernioWebhookContract(firstSecret ?? string.Empty)
+        {
+            SecondSecret = secondSecret,
+            SecretReferences = new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                [ProviderApiKeyDefaults.FirstWebhookSecretReference] = firstSecret,
+                [ProviderApiKeyDefaults.FirstSecretReference] = firstSecret,
+                [ProviderApiKeyDefaults.SecondWebhookSecretReference] = secondSecret,
+                [ProviderApiKeyDefaults.SecondSecretReference] = secondSecret
+            }
+        };
     }
 }
 
 public interface IZernioWebhookIngress
 {
     Task<SocialWebhookResult> AcceptAsync(
+        ReadOnlyMemory<byte> rawBody,
+        string? signature,
+        CancellationToken cancellationToken = default);
+
+    Task<SocialWebhookResult> AcceptAsync(
+        string? keyAlias,
         ReadOnlyMemory<byte> rawBody,
         string? signature,
         CancellationToken cancellationToken = default);
@@ -85,7 +139,36 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         string? signature,
         CancellationToken cancellationToken = default)
     {
-        if (!HasValidSignature(rawBody.Span, signature))
+        return await AcceptAsync(null, rawBody, signature, cancellationToken);
+    }
+
+    public async Task<SocialWebhookResult> AcceptAsync(
+        string? keyAlias,
+        ReadOnlyMemory<byte> rawBody,
+        string? signature,
+        CancellationToken cancellationToken = default)
+    {
+        ProviderApiKey? apiKey;
+        using (_tenantFilter.Disable())
+        using (var keyUow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await _dbContextProvider.GetDbContextAsync();
+            var normalizedAlias = string.IsNullOrWhiteSpace(keyAlias)
+                ? ProviderApiKeyDefaults.FirstAlias
+                : keyAlias.Trim();
+            apiKey = await db.ProviderApiKeys
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    key => key.Provider == ProviderApiKeyDefaults.Provider && key.Alias == normalizedAlias,
+                    cancellationToken);
+            await keyUow.CompleteAsync(cancellationToken);
+        }
+
+        if (apiKey is null ||
+            !HasValidSignature(
+                rawBody.Span,
+                signature,
+                _contract.ResolveSecret(apiKey.WebhookSecretReference, apiKey.Id)))
         {
             return new SocialWebhookResult(SocialWebhookDisposition.InvalidSignature, null);
         }
@@ -100,16 +183,21 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             return new SocialWebhookResult(SocialWebhookDisposition.InvalidPayload, null);
         }
 
-        InstagramAccountBinding? binding;
+        AccountBinding? binding;
         using (_tenantFilter.Disable())
         using (var lookupUow = _unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
         {
             var db = await _dbContextProvider.GetDbContextAsync();
-            binding = await db.InstagramAccounts
-                .AsNoTracking()
-                .SingleOrDefaultAsync(
-                    account => account.ProviderAccountId == parsed.AccountId,
-                    cancellationToken);
+            binding = parsed.AccountId is null
+                ? null
+                : await (
+                    from account in db.AccountBindings
+                    join connection in db.UserProviderConnections
+                        on account.UserProviderConnectionId equals (Guid?)connection.Id
+                    where connection.ApiKeyId == apiKey.Id &&
+                          account.ProviderAccountId == parsed.AccountId
+                    orderby account.AuthorizationGeneration descending
+                    select account).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
             await lookupUow.CompleteAsync(cancellationToken);
         }
 
@@ -136,12 +224,12 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
                 INSERT INTO "VitreumSocialInboundEvents"
                     ("Id", "TenantId", "Provider", "ProviderEventId", "EventType",
                      "ProviderAccountId", "ObservedAt", "ReceivedAt", "PayloadSha256", "PayloadBody",
-                     "AccountBindingId", "CorrelationId", "ProcessingState", "ProcessingErrorStage", "ProcessingErrorCode")
+                     "AccountBindingId", "ApiKeyId", "CorrelationId", "ProcessingState", "ProcessingErrorStage", "ProcessingErrorCode")
                 VALUES
                     ({{ingressId}}, {{tenantId}}, {{ProviderName}}, {{parsed.EventId}}, {{parsed.EventType}},
                      {{parsed.AccountId}}, {{parsed.ObservedAt}}, {{receivedAt}}, {{payloadSha256}}, {{payloadBody}},
-                     {{binding?.Id}}, {{_correlation.Get()}}, {{state}}, {{stage}}, {{error}})
-                ON CONFLICT ("Provider", "ProviderEventId") DO NOTHING
+                     {{binding?.Id}}, {{apiKey.Id}}, {{_correlation.Get()}}, {{state}}, {{stage}}, {{error}})
+                ON CONFLICT ("Provider", "ApiKeyId", "ProviderEventId") DO NOTHING
                 """, cancellationToken);
 
             if (inserted == 1 && error is null)
@@ -155,7 +243,9 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
                 persisted = await db.InboundEvents
                     .AsNoTracking()
                     .SingleAsync(
-                        item => item.Provider == ProviderName && item.ProviderEventId == parsed.EventId,
+                        item => item.Provider == ProviderName &&
+                                item.ApiKeyId == apiKey.Id &&
+                                item.ProviderEventId == parsed.EventId,
                         cancellationToken);
             }
 
@@ -185,9 +275,9 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
         }
     }
 
-    private bool HasValidSignature(ReadOnlySpan<byte> rawBody, string? signature)
+    private static bool HasValidSignature(ReadOnlySpan<byte> rawBody, string? signature, string? secret)
     {
-        if (string.IsNullOrWhiteSpace(_contract.Secret) || string.IsNullOrWhiteSpace(signature))
+        if (string.IsNullOrWhiteSpace(secret) || string.IsNullOrWhiteSpace(signature))
         {
             return false;
         }
@@ -202,7 +292,7 @@ internal sealed class ZernioWebhookIngress : IZernioWebhookIngress
             return false;
         }
 
-        var expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(_contract.Secret), rawBody);
+        var expected = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), rawBody);
         return actual.Length == expected.Length &&
             CryptographicOperations.FixedTimeEquals(actual, expected);
     }

@@ -18,9 +18,11 @@ describe("LegalPage", () => {
 
     expect(screen.getByRole("heading", { name: "Privacy Policy" })).toBeInTheDocument();
     expect(screen.getByText(/stable Google account identifier/)).toBeInTheDocument();
-    expect(screen.getByText(/does not currently request Calendar permission during normal sign-in/)).toBeInTheDocument();
+    expect(screen.getByText(/same sign-in flow also requests the limited calendar\.app\.created permission/)).toBeInTheDocument();
+    expect(screen.getByText(/does not access your primary calendar or unrelated Google Calendars/)).toBeInTheDocument();
     expect(screen.getByText(/calendar\.app\.created permission/)).toBeInTheDocument();
     expect(screen.getByText(/Google API Services User Data Policy/)).toBeInTheDocument();
+    expect(screen.queryByText(/does not currently request Calendar permission during normal sign-in/)).not.toBeInTheDocument();
   });
 
   it("publishes terms on the terms route", () => {

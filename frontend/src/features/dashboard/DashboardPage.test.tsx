@@ -7,6 +7,10 @@ import { AppError } from "@/api/errors";
 
 import DashboardPage from "./DashboardPage";
 
+const accountInactiveMessage = "حساب متصل اینستاگرام غیرفعال شده است. برای مدیریت دایرکت و پیام‌ها دوباره وصل کنید.";
+const advancedInactiveMessage = "Advanced غیرفعال است؛ برای استفاده دوباره آن را فعال کنید.";
+const uncheckedMessage = "وضعیت حساب Advanced هنوز بررسی نشده است؛ لطفاً بررسی کنید یا وارد شوید.";
+
 const health = vi.hoisted(() => ({
   stored: vi.fn().mockResolvedValue({ status: "healthy", canPost: true, analyticsSupported: true, canFetchAnalytics: true }),
   live: vi.fn().mockResolvedValue({
@@ -76,6 +80,7 @@ vi.mock("@/api/instagramTracking", () => ({
 const hooks = {
   session: vi.fn(),
   instagram: vi.fn(),
+  advanced: vi.fn(),
   prepare: vi.fn(),
   disconnect: vi.fn(),
   logout: vi.fn()
@@ -84,6 +89,7 @@ const hooks = {
 vi.mock("@/api/queries", () => ({
   useSession: () => hooks.session(),
   useInstagramStatus: () => hooks.instagram(),
+  useVitreumBrowserStatus: () => hooks.advanced(),
   usePrepareInstagramConnect: () => hooks.prepare(),
   useDisconnectInstagram: () => hooks.disconnect(),
   useLogout: () => hooks.logout()
@@ -95,6 +101,22 @@ describe("DashboardPage", () => {
   beforeEach(() => {
     hooks.session.mockReturnValue({ isPending: false, data: { authenticated: true } });
     hooks.instagram.mockReturnValue({ isPending: false, data: { state: "connected", username: "vitreum_test" }, error: null });
+    hooks.advanced.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        state: "not_started",
+        viewerActive: false,
+        profileStored: false,
+        projectionPath: null,
+        advancedState: "unchecked",
+        message: uncheckedMessage,
+        active: false,
+        hasProfile: false,
+        displayName: null
+      },
+      refetch: vi.fn()
+    });
     hooks.prepare.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
     hooks.disconnect.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
     hooks.logout.mockReturnValue({ isPending: false, error: null, mutateAsync: vi.fn() });
@@ -142,15 +164,53 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: "Advanced Coaching" })).toBeInTheDocument();
   });
 
-  it("keeps Advanced Coaching hidden until Instagram is connected", () => {
-    hooks.instagram.mockReturnValue({ isPending: false, data: { state: "disconnected" }, error: null });
+  it("keeps Advanced Coaching accessible when Instagram is disconnected", () => {
+    hooks.instagram.mockReturnValue({
+      isPending: false,
+      data: { state: "disconnected", message: accountInactiveMessage },
+      error: null
+    });
 
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
 
     expect(screen.getByText("Connect your Instagram account")).toBeInTheDocument();
+    expect(screen.getByText(accountInactiveMessage)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Connect Instagram" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    expect(screen.queryByRole("link", { name: "Advanced Coaching" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Advanced Coaching" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Instagram publishing" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Instagram inbox" })).not.toBeInTheDocument();
+  });
+
+  it("shows each inactive account row with its own message", () => {
+    hooks.instagram.mockReturnValue({
+      isPending: false,
+      data: { state: "disconnected", message: accountInactiveMessage },
+      error: null
+    });
+    hooks.advanced.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        state: "not_started",
+        viewerActive: false,
+        profileStored: true,
+        projectionPath: null,
+        advancedState: "inactive",
+        message: advancedInactiveMessage,
+        active: false,
+        hasProfile: true,
+        displayName: "vitreum_test"
+      },
+      refetch: vi.fn()
+    });
+
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+
+    expect(screen.getByText(accountInactiveMessage)).toBeInTheDocument();
+    expect(screen.getByText(advancedInactiveMessage)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Connect Instagram" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Advanced Coaching" })).toBeInTheDocument();
   });
 
   it("shows stored account health and probes Instagram only when requested", async () => {

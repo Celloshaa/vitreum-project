@@ -24,8 +24,11 @@ public static partial class BusinessMemoryBackfill
     [LoggerMessage(Level = LogLevel.Error, Message = "Business Memory backfill found {Count} legacy groups whose effective behavior cannot be represented without changing it. No rows were converted; resolve those groups and rerun.")]
     private static partial void LogAmbiguousSummary(ILogger logger, int count);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Business Memory backfill converted {Groups} legacy groups across {Rows} rows.")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Business Memory backfill converted {Groups} current legacy groups across {Rows} rows.")]
     private static partial void LogConverted(ILogger logger, int groups, int rows);
+
+    private static readonly System.Globalization.CultureInfo InvariantCulture =
+        System.Globalization.CultureInfo.InvariantCulture;
 
     public static async Task<int> RunAsync(
         IServiceProvider services,
@@ -83,6 +86,13 @@ public static partial class BusinessMemoryBackfill
             return 2;
         }
 
+        var currentPlans = plans.Where(plan => plan.Current is not null).ToArray();
+        if (currentPlans.Length == 0)
+        {
+            LogConverted(logger, 0, sourceRows.Count);
+            return 0;
+        }
+
         var profile = BusinessMemoryStore.EmbeddingProfile(options);
         IReadOnlyList<BackfillVector> vectors;
         using (var uow = units.Begin(requiresNew: true, isTransactional: false))
@@ -90,7 +100,7 @@ public static partial class BusinessMemoryBackfill
             var db = await contexts.GetDbContextAsync();
             vectors = await GenerateMissingVectorsAsync(
                 db,
-                plans,
+                currentPlans,
                 profile,
                 options.EmbeddingDimensions,
                 embeddings,
@@ -99,7 +109,7 @@ public static partial class BusinessMemoryBackfill
             await uow.CompleteAsync(cancellationToken);
         }
 
-        foreach (var tenantPlans in plans.GroupBy(plan => plan.TenantId))
+        foreach (var tenantPlans in currentPlans.GroupBy(plan => plan.TenantId))
         {
             using var uow = units.Begin(
                 new AbpUnitOfWorkOptions { IsTransactional = true },
@@ -120,83 +130,89 @@ public static partial class BusinessMemoryBackfill
             }
 
             var itemIds = tenantPlans.Select(plan => plan.ItemId).ToArray();
-            var versionIds = tenantPlans.SelectMany(plan => plan.Versions.Select(row => row.Id)).ToArray();
             var existingItems = await context.MemoryItems
                 .Where(item => item.TenantId == tenantPlans.Key && itemIds.Contains(item.ItemId))
                 .ToDictionaryAsync(item => item.ItemId, cancellationToken);
-            var existingVersions = await context.MemoryVersions
-                .Where(version => version.TenantId == tenantPlans.Key &&
-                                  versionIds.Contains(version.VersionId))
-                .Select(version => version.VersionId)
-                .ToHashSetAsync(cancellationToken);
-
-            var planItems = new Dictionary<Guid, BusinessMemoryItem>();
-            foreach (var plan in tenantPlans)
-            {
-                if (!existingItems.TryGetValue(plan.ItemId, out var item))
-                {
-                    item = new BusinessMemoryItem(
-                        plan.TenantId,
-                        plan.ItemId,
-                        plan.Versions.Max(version => version.UpdatedAt));
-                    context.MemoryItems.Add(item);
-                }
-
-                planItems[plan.ItemId] = item;
-            }
-            await context.SaveChangesAsync(cancellationToken);
+            var existingVectors = await context.Database.SqlQuery<ItemIdRow>($"""
+                SELECT "ItemId" AS "ItemId"
+                FROM "MemoryTextVector"
+                WHERE "TenantId" = {tenantPlans.Key}
+                  AND "ItemId" = ANY({itemIds})
+                  AND "Profile" = {profile}
+                  AND vector_dims("Embedding") = {options.EmbeddingDimensions}
+                """).AsNoTracking().ToListAsync(cancellationToken);
+            var existingVectorIds = existingVectors.Select(row => row.ItemId).ToHashSet();
+            var mutated = false;
+            var matchingItemIds = new HashSet<Guid>();
 
             foreach (var plan in tenantPlans)
             {
-                var item = planItems[plan.ItemId];
-                foreach (var source in plan.Versions)
+                var source = plan.Current!;
+                if (existingItems.TryGetValue(plan.ItemId, out var existing))
                 {
-                    if (existingVersions.Contains(source.Id))
+                    if (string.Equals(existing.Statement, source.Content, StringComparison.Ordinal))
                     {
-                        continue;
+                        matchingItemIds.Add(plan.ItemId);
                     }
 
-                    context.MemoryVersions.Add(new BusinessMemoryVersion(
-                        plan.TenantId,
-                        plan.ItemId,
-                        source.Id,
-                        source.Version,
-                        source.Content,
-                        source.CreatedAt,
-                        originOwnerId: null,
-                        originClientMessageId: null,
-                        legacyKind: source.Kind,
-                        legacyKey: source.KnowledgeKey,
-                        legacyEffectiveFrom: source.EffectiveFrom,
-                        legacyEffectiveUntil: source.EffectiveUntil,
-                        legacyStatus: source.Status,
-                        legacySourceName: source.SourceName,
-                        legacySourceUri: source.SourceUri,
-                        updatedAt: source.UpdatedAt));
+                    continue;
                 }
 
-                item.SetCurrentVersion(
-                    plan.CurrentVersionId,
-                    plan.Versions.Max(version => version.UpdatedAt));
+                context.MemoryItems.Add(new BusinessMemoryItem(
+                    plan.TenantId,
+                    plan.ItemId,
+                    source.Content,
+                    source.UpdatedAt,
+                    originOwnerId: null,
+                    originClientMessageId: null,
+                    legacyKind: source.Kind,
+                    legacyKey: source.KnowledgeKey,
+                    legacyEffectiveFrom: source.EffectiveFrom,
+                    legacyEffectiveUntil: source.EffectiveUntil,
+                    legacyStatus: source.Status,
+                    legacySourceName: source.SourceName,
+                    legacySourceUri: source.SourceUri));
+                matchingItemIds.Add(plan.ItemId);
+                mutated = true;
             }
 
             await context.SaveChangesAsync(cancellationToken);
             foreach (var vector in vectors.Where(item => item.TenantId == tenantPlans.Key))
             {
+                if (!matchingItemIds.Contains(vector.ItemId) || existingVectorIds.Contains(vector.ItemId))
+                {
+                    continue;
+                }
+
                 var literal = string.Join(
                     ",",
-                    vector.Embedding.Select(value => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+                    vector.Embedding.Select(value => value.ToString("R", InvariantCulture)));
                 await context.Database.ExecuteSqlInterpolatedAsync($"""
-                    INSERT INTO "MemoryTextVector" ("TenantId", "VersionId", "Profile", "Embedding")
-                    VALUES ({vector.TenantId}, {vector.VersionId}, {profile}, CAST({"[" + literal + "]"} AS vector))
-                    ON CONFLICT ("TenantId", "VersionId") DO NOTHING
+                    INSERT INTO "MemoryTextVector" ("TenantId", "ItemId", "Profile", "Embedding")
+                    VALUES ({vector.TenantId}, {vector.ItemId}, {profile}, CAST({"[" + literal + "]"} AS vector))
+                    ON CONFLICT ("TenantId", "ItemId") DO NOTHING
+                    """, cancellationToken);
+                mutated = true;
+            }
+
+            if (mutated)
+            {
+                await context.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO "MemoryState" ("TenantId")
+                    VALUES ({tenantPlans.Key})
+                    ON CONFLICT ("TenantId") DO NOTHING
+                    """, cancellationToken);
+                await context.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE "MemoryState"
+                    SET "TenantId" = "TenantId"
+                    WHERE "TenantId" = {tenantPlans.Key}
                     """, cancellationToken);
             }
 
             await uow.CompleteAsync(cancellationToken);
         }
 
-        LogConverted(logger, plans.Length, sourceRows.Count);
+        LogConverted(logger, currentPlans.Length, sourceRows.Count);
         return 0;
     }
 
@@ -242,7 +258,7 @@ public static partial class BusinessMemoryBackfill
                     group.Key.KnowledgeKey,
                     versions[0].Id,
                     versions,
-                    active.Length == 1 ? active[0].Id : null,
+                    active.Length == 1 ? active[0] : null,
                     conflict);
             })
             .ToArray();
@@ -257,30 +273,28 @@ public static partial class BusinessMemoryBackfill
         CancellationToken cancellationToken)
     {
         var active = plans
-            .Where(plan => plan.CurrentVersionId is not null)
-            .SelectMany(plan => plan.Versions
-                .Where(version => version.Id == plan.CurrentVersionId)
-                .Select(version => new ActiveBackfillVersion(plan.TenantId, version)))
+            .Where(plan => plan.Current is not null)
+            .Select(plan => new ActiveBackfillVersion(plan.TenantId, plan.ItemId, plan.Current!))
             .ToArray();
         if (active.Length == 0)
         {
             return [];
         }
 
-        var versionIds = active.Select(item => item.Version.Id).ToArray();
-        var existing = await db.Database.SqlQuery<VersionIdRow>($"""
-            SELECT "TenantId" AS "TenantId", "VersionId" AS "VersionId"
+        var itemIds = active.Select(item => item.ItemId).ToArray();
+        var existing = await db.Database.SqlQuery<ItemIdRow>($"""
+            SELECT "ItemId" AS "ItemId"
             FROM "MemoryTextVector"
             WHERE "TenantId" = ANY({active.Select(item => item.TenantId).Distinct().ToArray()})
-              AND "VersionId" = ANY({versionIds})
+              AND "ItemId" = ANY({itemIds})
               AND "Profile" = {profile}
               AND vector_dims("Embedding") = {embeddingDimensions}
             """).AsNoTracking().ToListAsync(cancellationToken);
         var existingIds = existing
-            .Select(row => (row.TenantId, row.VersionId))
+            .Select(row => row.ItemId)
             .ToHashSet();
         var missing = active
-            .Where(item => !existingIds.Contains((item.TenantId, item.Version.Id)))
+            .Where(item => !existingIds.Contains(item.ItemId))
             .ToArray();
         if (missing.Length == 0)
         {
@@ -297,7 +311,7 @@ public static partial class BusinessMemoryBackfill
                 resourceId: "legacy-business-knowledge",
                 cachePolicy: AiCachePolicy.Exact));
             var generated = await embeddings.GenerateAsync(
-                tenantGroup.Select(item => item.Version.Content),
+                tenantGroup.Select(item => item.Source.Content),
                 cancellationToken: cancellationToken);
             var vectors = generated.ToArray();
             var items = tenantGroup.ToArray();
@@ -317,7 +331,7 @@ public static partial class BusinessMemoryBackfill
 
                 result.Add(new BackfillVector(
                     items[index].TenantId,
-                    items[index].Version.Id,
+                    items[index].ItemId,
                     vectors[index].Vector.ToArray()));
             }
         }
@@ -355,7 +369,7 @@ public static partial class BusinessMemoryBackfill
         string KnowledgeKey,
         Guid ItemId,
         BusinessKnowledgeItem[] Versions,
-        Guid? CurrentVersionId,
+        BusinessKnowledgeItem? Current,
         string? Conflict)
     {
         internal string GroupCount => $"{KnowledgeKey} ({Versions.Length} rows)";
@@ -363,16 +377,16 @@ public static partial class BusinessMemoryBackfill
 
     private sealed record ActiveBackfillVersion(
         Guid TenantId,
-        BusinessKnowledgeItem Version);
+        Guid ItemId,
+        BusinessKnowledgeItem Source);
 
     private sealed record BackfillVector(
         Guid TenantId,
-        Guid VersionId,
+        Guid ItemId,
         float[] Embedding);
 
-    public sealed class VersionIdRow
+    public sealed class ItemIdRow
     {
-        public Guid TenantId { get; set; }
-        public Guid VersionId { get; set; }
+        public Guid ItemId { get; set; }
     }
 }

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 
@@ -14,21 +15,33 @@ public sealed class GoogleAuthController : AbpControllerBase
 {
     private const string FlowCookieName = "vitreum_google_oauth";
 
+    private static readonly Action<ILogger, Guid, string, Exception?> LogCalendarGrantRecordFailed =
+        LoggerMessage.Define<Guid, string>(
+            LogLevel.Warning,
+            new EventId(1, nameof(LogCalendarGrantRecordFailed)),
+            "Recording Google Calendar grant failed for user {UserId} with {ExceptionType}.");
+
     private readonly VitreumIdentityService _identity;
     private readonly IGoogleOidcClient _google;
     private readonly GoogleAuthContract _contract;
     private readonly IDataProtector _protector;
+    private readonly IEnumerable<IGoogleCalendarGrantSink> _calendarGrantSinks;
+    private readonly ILogger<GoogleAuthController> _logger;
 
     public GoogleAuthController(
         VitreumIdentityService identity,
         IGoogleOidcClient google,
         GoogleAuthContract contract,
-        IDataProtectionProvider dataProtectionProvider)
+        IDataProtectionProvider dataProtectionProvider,
+        IEnumerable<IGoogleCalendarGrantSink> calendarGrantSinks,
+        ILogger<GoogleAuthController> logger)
     {
         _identity = identity;
         _google = google;
         _contract = contract;
         _protector = dataProtectionProvider.CreateProtector("Vitreum.Identity.GoogleAuthFlow.v1");
+        _calendarGrantSinks = calendarGrantSinks;
+        _logger = logger;
     }
 
     [HttpGet("start")]
@@ -50,8 +63,7 @@ public sealed class GoogleAuthController : AbpControllerBase
         var flow = new GoogleAuthFlowState(
             state,
             nonce,
-            codeVerifier,
-            DateTimeOffset.UtcNow.Add(_contract.FlowLifetime));
+            codeVerifier);
 
         var protectedFlow = _protector.Protect(JsonSerializer.Serialize(flow));
         Response.Cookies.Append(
@@ -85,7 +97,6 @@ public sealed class GoogleAuthController : AbpControllerBase
 
         var flow = ReadFlow();
         if (flow is null ||
-            flow.ExpiresAt <= DateTimeOffset.UtcNow ||
             !FixedTimeEquals(flow.State, state))
         {
             DeleteFlowCookie();
@@ -94,7 +105,7 @@ public sealed class GoogleAuthController : AbpControllerBase
 
         try
         {
-            var googleIdentity = await _google.ExchangeAndValidateAsync(
+            var exchange = await _google.ExchangeAndValidateAsync(
                 code,
                 flow.CodeVerifier,
                 flow.Nonce,
@@ -102,10 +113,10 @@ public sealed class GoogleAuthController : AbpControllerBase
 
             var principal = await _identity.GetOrCreateExternalUserAsync(
                 "google",
-                googleIdentity.Subject,
-                googleIdentity.Email,
-                googleIdentity.EmailVerified,
-                googleIdentity.DisplayName,
+                exchange.Identity.Subject,
+                exchange.Identity.Email,
+                exchange.Identity.EmailVerified,
+                exchange.Identity.DisplayName,
                 cancellationToken);
 
             var sessionId = await _identity.StartSessionAsync(
@@ -115,7 +126,31 @@ public sealed class GoogleAuthController : AbpControllerBase
             Response.Cookies.Append(
                 VitreumSessionCookie.Name,
                 sessionId.ToString("N"),
-                CreateSessionCookieOptions(Request.IsHttps));
+                VitreumSessionCookie.CreateOptions(Request.IsHttps));
+
+            var grant = new GoogleCalendarGrant(
+                principal.TenantId,
+                principal.UserId,
+                exchange.Identity.Subject,
+                exchange.Grant.GrantedScopes,
+                exchange.Grant.RefreshToken,
+                exchange.Grant.AccessToken,
+                exchange.Grant.AccessTokenExpiresAt);
+            foreach (var sink in _calendarGrantSinks)
+            {
+                try
+                {
+                    await sink.RecordAsync(grant, CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    LogCalendarGrantRecordFailed(
+                        _logger,
+                        principal.UserId,
+                        exception.GetType().Name,
+                        null);
+                }
+            }
 
             DeleteFlowCookie();
             return Redirect("/dashboard");
@@ -162,7 +197,7 @@ public sealed class GoogleAuthController : AbpControllerBase
         return Redirect($"/?auth_error={Uri.EscapeDataString(code)}");
     }
 
-    private CookieOptions CreateFlowCookieOptions(bool secure)
+    private static CookieOptions CreateFlowCookieOptions(bool secure)
     {
         return new CookieOptions
         {
@@ -170,20 +205,7 @@ public sealed class GoogleAuthController : AbpControllerBase
             Secure = secure,
             SameSite = SameSiteMode.Lax,
             IsEssential = true,
-            Path = "/api/auth/google",
-            MaxAge = _contract.FlowLifetime
-        };
-    }
-
-    private static CookieOptions CreateSessionCookieOptions(bool secure)
-    {
-        return new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = secure,
-            SameSite = SameSiteMode.Lax,
-            IsEssential = true,
-            Path = "/"
+            Path = "/api/auth/google"
         };
     }
 
@@ -211,6 +233,5 @@ public sealed class GoogleAuthController : AbpControllerBase
     private sealed record GoogleAuthFlowState(
         string State,
         string Nonce,
-        string CodeVerifier,
-        DateTimeOffset ExpiresAt);
+        string CodeVerifier);
 }

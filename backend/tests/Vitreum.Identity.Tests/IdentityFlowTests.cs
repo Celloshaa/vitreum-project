@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -153,6 +154,7 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=lax", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("expires=", setCookie, StringComparison.OrdinalIgnoreCase);
 
         var pair = setCookie.Split(';', StringSplitOptions.RemoveEmptyEntries)[0];
         Assert.NotNull(pair);
@@ -211,5 +213,137 @@ public sealed class IdentityFlowTests : AbpIntegratedTest<IdentityTestModule>
 
         var count = Assert.IsType<long>(await command.ExecuteScalarAsync(cancellationToken));
         Assert.Equal(1L, count);
+    }
+
+    [Fact]
+    public void GoogleAuthorizationRequestsOnlyCalendarAppCreatedScope()
+    {
+        var contract = new GoogleAuthContract(
+            "client-id",
+            "client-secret",
+            "https://vitreum.test");
+        var client = new GoogleOidcClient(new HttpClient(), contract);
+
+        var url = client.CreateAuthorizationUrl("state-value", "nonce-value", "challenge-value");
+        var query = url.Split('?', 2)[1]
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Split('=', 2))
+            .ToDictionary(
+                part => Uri.UnescapeDataString(part[0]),
+                part => Uri.UnescapeDataString(part[1]),
+                StringComparer.Ordinal);
+
+        Assert.Equal(
+            "openid email profile https://www.googleapis.com/auth/calendar.app.created",
+            query["scope"]);
+        Assert.Equal("offline", query["access_type"]);
+        Assert.DoesNotContain("calendar.freebusy", query["scope"], StringComparison.Ordinal);
+        Assert.DoesNotContain("calendar.events", query["scope"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DeniedCalendarConsentAndGrantSinkFailureKeepGoogleSignInSession()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var contract = new GoogleAuthContract(
+            "client-id",
+            "client-secret",
+            "https://vitreum.test");
+        var dataProtection = new EphemeralDataProtectionProvider();
+        var google = new FakeGoogleOidcClient
+        {
+            GrantedScopes = [GoogleOAuthScopes.OpenId, GoogleOAuthScopes.Email, GoogleOAuthScopes.Profile]
+        };
+        var sink = new ThrowingCalendarGrantSink();
+
+        var startController = new GoogleAuthController(
+            identity,
+            google,
+            contract,
+            dataProtection,
+            [],
+            NullLogger<GoogleAuthController>.Instance);
+        var startHttp = new DefaultHttpContext();
+        startHttp.Request.Scheme = "https";
+        startController.ControllerContext = new ControllerContext { HttpContext = startHttp };
+
+        var started = Assert.IsType<RedirectResult>(startController.Start());
+        Assert.StartsWith("https://accounts.google.test/", started.Url, StringComparison.Ordinal);
+        var flowPair = startHttp.Response.Headers.SetCookie.ToString()
+            .Split(';', StringSplitOptions.RemoveEmptyEntries)[0];
+        Assert.StartsWith("vitreum_google_oauth=", flowPair, StringComparison.Ordinal);
+
+        var callbackController = new GoogleAuthController(
+            identity,
+            google,
+            contract,
+            dataProtection,
+            [sink],
+            NullLogger<GoogleAuthController>.Instance);
+        var callbackHttp = new DefaultHttpContext();
+        callbackHttp.Request.Scheme = "https";
+        callbackHttp.Request.Headers.Cookie = flowPair;
+        callbackController.ControllerContext = new ControllerContext { HttpContext = callbackHttp };
+
+        var callback = await callbackController.Callback(
+            "authorization-code",
+            google.LastState,
+            null,
+            cancellationToken);
+
+        Assert.Equal("/dashboard", Assert.IsType<RedirectResult>(callback).Url);
+        Assert.NotNull(sink.Grant);
+        Assert.DoesNotContain(GoogleOAuthScopes.CalendarAppCreated, sink.Grant!.GrantedScopes);
+        var sessionCookie = callbackHttp.Response.Headers.SetCookie.ToString();
+        Assert.Contains($"{VitreumSessionCookie.Name}=", sessionCookie, StringComparison.Ordinal);
+        var sessionPair = sessionCookie.Split(';', StringSplitOptions.RemoveEmptyEntries)[0];
+        var rawSessionId = sessionPair[(VitreumSessionCookie.Name.Length + 1)..];
+        Assert.True(Guid.TryParseExact(rawSessionId, "N", out var sessionId));
+        Assert.NotNull(await identity.ResolveSessionAsync(sessionId, cancellationToken));
+    }
+}
+
+internal sealed class FakeGoogleOidcClient : IGoogleOidcClient
+{
+    private static int _subjectSequence;
+
+    public IReadOnlyList<string> GrantedScopes { get; set; } = GoogleOAuthScopes.SignIn;
+    public string? LastState { get; private set; }
+
+    public string CreateAuthorizationUrl(string state, string nonce, string codeChallenge)
+    {
+        LastState = state;
+        return "https://accounts.google.test/authorize";
+    }
+
+    public Task<GoogleTokenExchangeResult> ExchangeAndValidateAsync(
+        string code,
+        string codeVerifier,
+        string expectedNonce,
+        CancellationToken cancellationToken = default)
+    {
+        var subject = $"google-test-{Interlocked.Increment(ref _subjectSequence)}";
+        return Task.FromResult(
+            new GoogleTokenExchangeResult(
+                new GoogleIdentity(subject, $"{subject}@example.test", true, "Google Test User"),
+                new GoogleTokenGrant(
+                    "access-token",
+                    "refresh-token",
+                    GrantedScopes,
+                    DateTimeOffset.UtcNow.AddHours(1))));
+    }
+}
+
+internal sealed class ThrowingCalendarGrantSink : IGoogleCalendarGrantSink
+{
+    public GoogleCalendarGrant? Grant { get; private set; }
+
+    public Task RecordAsync(
+        GoogleCalendarGrant grant,
+        CancellationToken cancellationToken = default)
+    {
+        Grant = grant;
+        throw new InvalidOperationException("Calendar grant persistence failed.");
     }
 }

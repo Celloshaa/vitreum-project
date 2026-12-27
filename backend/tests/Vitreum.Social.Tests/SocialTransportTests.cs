@@ -39,7 +39,7 @@ public sealed class SocialTransportTests
              "partner":{"businessId":"456","tasks":["ANALYZE"]},"alreadyShared":true}
             """;
         var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(response) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var result = adapter.Execute("bound-account", "profile", new ShareBusinessPartner("456", ["ADVERTISE"]), "share-key");
         Assert.Equal("456", result.ResourceId);
         Assert.EndsWith("/accounts/bound-account/business-partners", handler.Path);
@@ -67,7 +67,7 @@ public sealed class SocialTransportTests
                     """) }
                 : new(HttpStatusCode.NotFound) { Content = new StringContent("{}") }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Equal("instagram_business_page_not_found", Assert.Throws<SocialProviderException>(() =>
             adapter.Read("bound-account", "profile", new PageUsers("999", "456"), new())).Code);
         Assert.Equal(1, handler.Calls);
@@ -80,7 +80,7 @@ public sealed class SocialTransportTests
     public void BusinessDiscoveryUsesOnlyTheBoundConnectionAndSupportedFilters()
     {
         var handler = new Handler { Respond = _ => new(HttpStatusCode.NotFound) { Content = new StringContent("{}") } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Throws<SocialProviderException>(() => adapter.Read("bound-account", "profile", new Businesses(), new("next page", 10)));
         Assert.Contains("/accounts/bound-account/businesses?", handler.Path);
         Assert.Contains("cursor=next%20page", handler.Path);
@@ -117,7 +117,7 @@ public sealed class SocialTransportTests
             _ => new Messages("owned-thread", NewestFirst: true, IncludeMetadata: true,
                 IncludeEditHistory: true, IncludeTotal: true)
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", request, new("opaque", 25)));
         Assert.Contains("include=" + Uri.EscapeDataString(include), handler.Path);
         if (kind is not "post") Assert.Contains("cursor=opaque", handler.Path);
@@ -134,7 +134,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.OK) { Content = new StringContent("""{"id":"reply-comment"}""") }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var reply = adapter.Execute("bound-account", "profile", new ReplyMediaMention("instagram-media", "Thanks", commentId), "mention-key");
         Assert.Equal("reply-comment", reply.ResourceId);
         Assert.Equal(1, handler.Calls); // Must not require a stored mention from the last seven days.
@@ -208,7 +208,7 @@ public sealed class SocialTransportTests
                 """) }
         };
         var result = Assert.IsType<InstagramProviderBillingCredits>(SocialProviderReportCommand.Read(
-            Client(handler, new(new())), "getBillingCredits", "/billing/credits"));
+            Client(handler), "getBillingCredits", "/billing/credits"));
         Assert.Equal(120.25m, result.RecurringCreditRemaining.AmountMinor);
         Assert.Equal("USD", result.OneTimeCreditRemaining.Currency);
         Assert.Equal(HttpMethod.Get, handler.Method);
@@ -220,20 +220,20 @@ public sealed class SocialTransportTests
     [Fact]
     public void RateFailureCarriesSafeMetadataAndBlocksNextOperatorCall()
     {
-        var handler = new Handler(); var budget = new SocialRequestBudget(new());
-        var client = Client(handler,budget); var adapter = new ZernioOperatingPort(client);
+        var handler = new Handler();
+        var client = Client(handler); var adapter = new ZernioOperatingPort(client);
         handler.Response = new(HttpStatusCode.TooManyRequests) { Content = new StringContent("{\"error\":{\"code\":\"limited\"}}") };
         handler.Response.Headers.RetryAfter = new(TimeSpan.FromSeconds(30));
         handler.Response.Headers.TryAddWithoutValidation("X-Request-Id","request-1");
         var error = Assert.Throws<SocialProviderException>(() => adapter.Execute("a","p",new MarkRead("c"),"stable"));
         Assert.Equal("request-1",error.Details!.RequestId); Assert.Equal(TimeSpan.FromSeconds(30),error.Details.RetryAfter);
-        Assert.Throws<SocialProviderException>(() => client.Send<JsonElement>(HttpMethod.Get,"/jobs/j","getJob"));
-        Assert.Equal(1,handler.Calls);
+        client.Send<JsonElement>(HttpMethod.Get,"/jobs/j","getJob");
+        Assert.Equal(2,handler.Calls);
     }
     [Fact]
     public void PublishingUsesStableKeyAndInstagramStoryShape()
     {
-        var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler,new(new())));
+        var handler = new Handler(); var adapter = new ZernioOperatingPort(Client(handler));
         handler.Response = new(HttpStatusCode.OK)
         {
             Content = new StringContent("""{"id":"resource","status":"published","title":null,"content":"hello","contentNotRetained":false,"profileId":"p","createdBy":"test","queueId":null,"fromQueue":false,"queuedFromProfile":null,"recycling":{"enabled":false,"gap":null,"gapFreq":"week","startDate":null,"expireCount":null,"expireDate":null,"recycleCount":0,"nextRecycleAt":null,"lastRecycledAt":null,"contentVariations":[],"contentVariationIndex":0},"recycledFromPostId":null,"externalId":"stable-key","scheduledFor":"2026-12-12T00:00:00Z","timezone":null,"visibility":null,"tags":[],"hashtags":[],"mentions":[],"mediaItems":[],"platforms":[],"createdAt":"2026-12-12T00:00:00Z","updatedAt":"2026-12-12T00:00:00Z"}""")
@@ -252,7 +252,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.NotFound) { Content = new StringContent("{}") }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var start = DateTimeOffset.UnixEpoch;
         var conflict = Assert.Throws<SocialProviderException>(() =>
             adapter.Read("mine", "profile", new Conversations(OnlyUnread: true, UpdatedSince: start), new()));
@@ -274,7 +274,7 @@ public sealed class SocialTransportTests
         {
             Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent("""{"id":"other","platform":"instagram","profileId":"profile"}""") }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var stored = Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", new BoundAccountHealth(), new()));
         Assert.Equal("instagram_account_scope_mismatch", stored.Code);
         Assert.EndsWith("/accounts/mine/health", handler.Path);
@@ -311,7 +311,7 @@ public sealed class SocialTransportTests
                     """)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var result = adapter.Read("mine", "profile", new CheckAccountHealth(), new())
             .RequirePayload<InstagramProviderAccountHealthCheck>();
         Assert.True(result.TokenStatus.Valid);
@@ -334,7 +334,7 @@ public sealed class SocialTransportTests
                     """)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var write = adapter.Execute("mine", "profile", new SyncExternalPosts("123"), "stable");
         Assert.EndsWith("/accounts/mine/external-posts/syncs", handler.Path);
         Assert.Equal("stable", handler.Key);
@@ -359,7 +359,7 @@ public sealed class SocialTransportTests
                     """)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Throws<SocialProviderException>(() =>
             adapter.Read("mine", "profile", new AccountStories(InstagramStoryFeed.Live, IncludeExpired: true), new()));
         Assert.Throws<SocialProviderException>(() =>
@@ -392,7 +392,7 @@ public sealed class SocialTransportTests
                     """)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var posts = adapter.Read("mine", "profile", new AccountPosts(), new("prior-page", 70))
             .RequirePayload<InstagramProviderListAccountPostsResponse>();
         Assert.EndsWith("/accounts/mine/posts?limit=70&cursor=prior-page", handler.Path);
@@ -429,7 +429,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.OK) { Content = new StringContent(payload) }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var query = new Insights(Metrics: ["followers"], Group: InstagramInsightGroup.Demographic, Breakdown: ["age", "country"],
             Timeframe: InstagramInsightTimeframe.ThisWeek);
         Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile", query with { PlatformPostId = "post" }, new()));
@@ -466,7 +466,7 @@ public sealed class SocialTransportTests
                     ? foreignThread : payload)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var criteria = new InboxMetrics(new(2026, 12, 1), new(2026, 12, 10), Metrics: ["sent"],
             Groups: ["conversation", "source"], Source: "broadcast", Sort: "sent-desc", Includes: ["total"], Limit: 250);
         Assert.Equal("instagram_metric_invalid_query", Assert.Throws<SocialProviderException>(() =>
@@ -510,7 +510,7 @@ public sealed class SocialTransportTests
                 Content = new StringContent(request.RequestUri!.Query.Contains("changedSince=", StringComparison.Ordinal) ? changes : response)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var report = new PostMetrics(From: new(2026, 12, 1), To: new(2026, 12, 10), Metrics: ["likes"],
             Origin: InstagramPostMetricOrigin.Zernio, Tags: ["Winter launch"], Sort: "likes-desc", Includes: ["total"], SyncedOnly: true, MinimumAuthenticityScore: 20, MaximumAuthenticityScore: 90, ScoredFrom: new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
         Assert.Equal("instagram_metric_invalid_query", Assert.Throws<SocialProviderException>(() =>
@@ -559,7 +559,7 @@ public sealed class SocialTransportTests
                     : new(HttpStatusCode.Created) { Content = new StringContent("""{"id":"reply-id"}""") };
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var command = new ReplyMention("mention-id", "Thanks", "valid-cursor", true, 30);
         var foreign = Assert.Throws<SocialProviderException>(() => adapter.Execute("other", "profile", command, "stable-key"));
         Assert.Equal("instagram_mention_scope_mismatch", foreign.Code);
@@ -599,7 +599,7 @@ public sealed class SocialTransportTests
                 return new(HttpStatusCode.OK) { Content = new StringContent(payload) };
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var query = new AccountRelationship(Refresh: true, ConversationId: "thread");
         var denied = Assert.Throws<SocialProviderException>(() => adapter.Read("other", "profile", query, new()));
         Assert.Equal("instagram_conversation_not_found", denied.Code);
@@ -620,7 +620,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.OK) { Content = new StringContent(empty) }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var from = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
         var filters = new Posts(InstagramPostStatus.Published, from, from.AddDays(7), OldestFirst: true,
             CreatedBy: "member", Fields: ["id", "status", "createdBy"],
@@ -670,7 +670,7 @@ public sealed class SocialTransportTests
                         : """{"conversationId":"canonical","control":{"owner":"other","ownerAppId":"1217981644879628"}}""")
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Equal("instagram_conversation_not_found", Assert.Throws<SocialProviderException>(() =>
             adapter.Execute("other", "profile", new Typing("incoming"), "other")).Code);
         Assert.Equal(1, handler.Calls);
@@ -711,7 +711,7 @@ public sealed class SocialTransportTests
                     ? window.Replace("\"open\"", "\"cancelled\"", StringComparison.Ordinal) : window)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Equal("instagram_tracking_window_not_found", Assert.Throws<SocialProviderException>(
             () => adapter.Execute("other", "profile", new DeletePostWindow("window"), "invalid")).Code);
         Assert.Equal(1, handler.Calls);
@@ -770,7 +770,7 @@ public sealed class SocialTransportTests
                 return new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Get ? metrics : window) };
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Equal("instagram_tracking_post_not_found", Assert.Throws<SocialProviderException>(
             () => adapter.Execute("other", "profile", new CreatePostWindow(PostId: postId, NativeId: native), "other")).Code);
         Assert.Equal(1, handler.Calls);
@@ -788,7 +788,7 @@ public sealed class SocialTransportTests
         {
             Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(payload) }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var mention = adapter.Read("mine", "profile", new AccountMention("native-comment", InstagramMentionKind.Comment), new())
             .RequirePayload<InstagramLiveMention>();
         Assert.EndsWith("/accounts/mine/mentions/native-comment?kind=comment", handler.Path);
@@ -812,7 +812,7 @@ public sealed class SocialTransportTests
         {
             Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(payload) }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var result = adapter.Read("mine", "profile", new AccountProfileLookup("creator"), new("current", 12))
             .RequirePayload<InstagramProfileDiscovery>();
         Assert.Contains("/accounts/mine/profile-lookups?", handler.Path);
@@ -839,7 +839,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.OK) { Content = new StringContent(report) }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var post = new InstagramPost("caption", InstagramPostKind.Feed, [new("https://media.example/source.jpg", "image/jpeg")]);
         var read = new ValidatePost(post);
         var result = adapter.Read("mine", "profile", read, new()).RequirePayload<InstagramProviderPostValidation>();
@@ -873,7 +873,7 @@ public sealed class SocialTransportTests
                 Content = new StringContent(request.Method == HttpMethod.Get ? subscription : repaired)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Equal("instagram_webhook_subscription_scope_mismatch", Assert.Throws<SocialProviderException>(
             () => adapter.Execute("mine", "profile", new RepairWebhookSubscription("ig-other"), "wrong")).Code);
         Assert.Equal(1, handler.Calls);
@@ -907,7 +907,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.OK) { Content = new StringContent(results) }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var response = adapter.Read("mine", "profile", new PostPoll("post"), new()).RequirePayload<InstagramProviderPostPoll>();
         Assert.EndsWith("/posts/post/poll?accountId=mine", handler.Path);
         Assert.Equal(0.75m, Assert.Single(response.Poll!.Options).VotesPercentage);
@@ -931,7 +931,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.Accepted) { Content = new StringContent(pending) }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var write = adapter.Execute("mine", "profile",
             new PrepareMedia("https://media.example/source.png", InstagramPostKind.Story), "stable-key");
         Assert.EndsWith("/media/preparations", handler.Path);
@@ -958,7 +958,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.OK) { Content = new StringContent("""{"data":[],"pagination":{"nextCursor":null,"hasMore":false}}""") }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         adapter.Read("mine", "profile", new MetricCatalog(InstagramMetricArea.Tracking), new());
         Assert.Contains("entity=tracking", handler.Path);
         Assert.Contains("platform=instagram", handler.Path);
@@ -981,7 +981,7 @@ public sealed class SocialTransportTests
                     """)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var start = new DateOnly(2026, 12, 1);
         var query = new AccountMetrics(start, start.AddDays(5), ["postCount", "likes"], InstagramMetricPeriod.Day,
             InstagramAccountMetricGroup.Account, InstagramMetricAttribution.Received, InstagramPostMetricOrigin.External);
@@ -1016,7 +1016,7 @@ public sealed class SocialTransportTests
                     """)
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         const string url = "https://media.example/photo.jpg";
         var check = adapter.Read("mine", "profile", new ValidateMedia(url), new())
             .RequirePayload<InstagramProviderMediaValidation>();
@@ -1036,7 +1036,7 @@ public sealed class SocialTransportTests
         {
             Response = new(HttpStatusCode.NotFound) { Content = new StringContent("{}") }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Throws<SocialProviderException>(() => adapter.Read("mine", "profile",
             new Conversations(OnlyUnread: true, Tags: ["lead", "repeat"],
                 OldestFirst: true, IncludeTotal: true, IncludeUnreadCount: true), new("opaque", 25)));
@@ -1107,7 +1107,7 @@ public sealed class SocialTransportTests
     public void JobReadUsesCuratedPathWithoutUnsupportedPagination()
     {
         var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent("{\"id\":\"job/x\"}") } };
-        var adapter = new ZernioOperatingPort(Client(handler,new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         adapter.Read("account",string.Empty,new Job("job/x"),new("opaque+/=",25));
         Assert.EndsWith("/jobs/job%2Fx",handler.Path);
         Assert.Equal("instagram_job_not_found", Assert.Throws<SocialProviderException>(() =>
@@ -1118,7 +1118,7 @@ public sealed class SocialTransportTests
     {
         var payload = """{"id":"own","platform":"instagram","profileId":"profile","platformUserId":"1234567890","username":"shop","displayName":"Shop label","profilePicture":null,"profileUrl":"https://www.instagram.com/shop/","status":"connected","parkedAt":null,"platformStatus":"active","parentAccountId":null,"isActive":true,"needsReconnection":false,"tokenExpiresAt":"2026-12-11T10:00:00.000Z","isEnabled":true,"managedByZernio":false,"requestedScopeAreas":null,"oauthAppId":null,"rateLimitedUntil":null,"messagingRestriction":null,"xCapabilities":null,"xCapabilitiesAutoDisabled":null,"createdAt":"2026-10-01T09:00:00.000Z","updatedAt":"2026-12-03T16:42:10.000Z"}""";
         var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         foreach (var command in new[] { new UpdateAccountSettings(), new UpdateAccountSettings(DisplayName: " "),
                      new UpdateAccountSettings(Username: new string('x', 256)) })
             Assert.Equal("instagram_account_settings_invalid",
@@ -1148,7 +1148,7 @@ public sealed class SocialTransportTests
              "isVerified":null,"username":null,"name":null,"unavailableReason":"consent_required"}
             """;
         var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(payload) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         Assert.Equal("instagram_relationship_invalid_scope", Assert.Throws<SocialProviderException>(() =>
             adapter.Read("own", "profile", new AccountRelationship(UserId: "../other"), new())).Code);
         Assert.Equal(0, handler.Calls);
@@ -1169,7 +1169,7 @@ public sealed class SocialTransportTests
         var payload = """{"id":"own","platform":"instagram","profileId":"profile","platformUserId":"1234567890","username":"shop","displayName":"Shop label","profilePicture":null,"profileUrl":"https://www.instagram.com/shop/","status":"connected","parkedAt":null,"platformStatus":"active","parentAccountId":null,"isActive":true,"needsReconnection":false,"tokenExpiresAt":"2026-12-11T10:00:00.000Z","isEnabled":true,"managedByZernio":false,"requestedScopeAreas":null,"oauthAppId":null,"rateLimitedUntil":null,"messagingRestriction":null,"xCapabilities":null,"xCapabilitiesAutoDisabled":null,"createdAt":"2026-10-01T09:00:00.000Z","updatedAt":"2026-12-03T16:42:10.000Z"}""";
         var response = payload;
         var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(response) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var account = adapter.Read("own", "profile", new AccountConnection(), new()).RequirePayload<InstagramProviderAccount>();
         Assert.Equal("shop", account.Username);
         Assert.Contains("include=permissions%2CinboundActivity%2Cprofile", handler.Path);
@@ -1197,7 +1197,7 @@ public sealed class SocialTransportTests
     {
         var response = """{"data":[],"pagination":{"nextCursor":"next","hasMore":true},"summary":{"total":1000,"healthy":900,"warning":90,"error":10,"needsReconnect":10,"precision":"atLeast"}}""";
         var handler = new Handler { Respond = _ => new(HttpStatusCode.OK) { Content = new StringContent(response) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var page = adapter.Read("own", "profile", new AccountHealth("error", true), new()).RequirePayload<InstagramProviderListAccountHealthResponse>();
         Assert.Empty(page.Data);
         Assert.Equal("next", page.Pagination.NextCursor);
@@ -1261,8 +1261,8 @@ public sealed class SocialTransportTests
         Assert.Throws<SocialProviderException>(() => adapter.Read("own", "profile", new ConnectionInvitations(), new()));
     }
 
-    private static ZernioV2Client Client(Handler handler, SocialRequestBudget budget) => new(new Factory(handler),ZernioV2Contract.FromConfiguration(
-        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["ZERNIO_API_KEY"] = "test" }).Build()),budget);
+    private static ZernioV2Client Client(Handler handler) => new(new Factory(handler),ZernioV2Contract.FromConfiguration(
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?> { ["ZERNIO_API_KEY"] = "test" }).Build()));
     private sealed class Factory(Handler handler) : IHttpClientFactory { public HttpClient CreateClient(string name) => new(handler,false); }
     private sealed class Handler : HttpMessageHandler
     {

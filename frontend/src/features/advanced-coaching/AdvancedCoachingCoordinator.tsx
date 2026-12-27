@@ -9,21 +9,16 @@ import {
   type ReactNode
 } from "react";
 
-import { useInstagramStatus, useSession } from "@/api/queries";
+import { useSession } from "@/api/queries";
 import {
+  checkVitreumBrowserStatus,
   disconnectVitreumBrowser,
-  getVitreumBrowserStatus,
   startVitreumBrowser,
   stopVitreumBrowser
 } from "@/api/vitreumBrowser";
-import {
-  readInstagramStatusState,
-  readSessionState,
-  type InstagramStatusState,
-  type SessionState
-} from "@/features/session/sessionState";
+import { readSessionState, type SessionState } from "@/features/session/sessionState";
 
-export type VitreumBrowserStatus = Awaited<ReturnType<typeof getVitreumBrowserStatus>>;
+export type VitreumBrowserStatus = Awaited<ReturnType<typeof checkVitreumBrowserStatus>>;
 
 export type AdvancedCoachingFailure = {
   kind: "status" | "start" | "stop";
@@ -47,8 +42,6 @@ export type AdvancedCoachingDisconnect = {
 
 type AdvancedCoachingContextValue = {
   sessionState: SessionState;
-  connectionState: InstagramStatusState;
-  username: string | null;
   viewerStatus: VitreumBrowserStatus | null;
   activationIntent: boolean;
   starting: boolean;
@@ -64,14 +57,11 @@ type AdvancedCoachingContextValue = {
 
 type CoordinatorGates = {
   sessionState: SessionState;
-  connectionState: InstagramStatusState;
-  username: string | null;
 };
 
 type CoordinatorState = {
   gates: CoordinatorGates;
   intent: boolean;
-  intentUsername: string;
   status: VitreumBrowserStatus | null;
   failure: AdvancedCoachingFailure | null;
   starting: boolean;
@@ -87,7 +77,7 @@ type CoordinatorState = {
 
 type CoordinatorAction =
   | { type: "GATES_CHANGED"; gates: CoordinatorGates }
-  | { type: "BEGIN_ACTIVATION"; username: string | null }
+  | { type: "BEGIN_ACTIVATION" }
   | { type: "CANCEL_ACTIVATION" }
   | { type: "RETRY" }
   | { type: "REFRESH_AUTHORITY" }
@@ -128,7 +118,6 @@ function createInitialState(gates: CoordinatorGates): CoordinatorState {
   return {
     gates,
     intent: false,
-    intentUsername: "",
     status: null,
     failure: null,
     starting: false,
@@ -143,36 +132,26 @@ function createInitialState(gates: CoordinatorGates): CoordinatorState {
   };
 }
 
-function definitiveIneligible(
-  gates: CoordinatorGates,
-  state: Pick<CoordinatorState, "intent" | "intentUsername">
-) {
-  if (gates.sessionState === "signed_out") return true;
-  if (
-    gates.sessionState === "signed_in" &&
-    (gates.connectionState === "needs_reconnect" || gates.connectionState === "disconnected")
-  ) {
-    return true;
-  }
-  return Boolean(
-    state.intent &&
-      state.intentUsername &&
-      gates.username &&
-      state.intentUsername !== gates.username
-  );
+function definitiveIneligible(gates: CoordinatorGates) {
+  return gates.sessionState === "signed_out";
 }
 
 function clearIntent(state: CoordinatorState): CoordinatorState {
-  if (!state.intent && !state.intentUsername) return state;
-  return { ...state, intent: false, intentUsername: "" };
+  if (!state.intent) return state;
+  return { ...state, intent: false };
 }
 
 function applyStatus(state: CoordinatorState, status: VitreumBrowserStatus): CoordinatorState {
   let next: CoordinatorState = { ...state, status };
-  if (status.state === "authenticated" || status.state === "wrong_account") {
+  if (
+    status.active ||
+    status.advancedState === "mismatch" ||
+    status.state === "authenticated" ||
+    status.state === "wrong_account"
+  ) {
     next = clearIntent(next);
   }
-  if (definitiveIneligible(next.gates, next)) {
+  if (definitiveIneligible(next.gates)) {
     next = {
       ...clearIntent(next),
       failure: null,
@@ -188,14 +167,12 @@ function coordinatorReducer(state: CoordinatorState, action: CoordinatorAction):
     case "GATES_CHANGED": {
       const { gates } = action;
       if (
-        gates.sessionState === state.gates.sessionState &&
-        gates.connectionState === state.gates.connectionState &&
-        gates.username === state.gates.username
+        gates.sessionState === state.gates.sessionState
       ) {
         return state;
       }
       let next: CoordinatorState = { ...state, gates };
-      if (definitiveIneligible(gates, next)) {
+      if (definitiveIneligible(gates)) {
         next = {
           ...clearIntent(next),
           failure: null,
@@ -209,7 +186,6 @@ function coordinatorReducer(state: CoordinatorState, action: CoordinatorAction):
       return {
         ...state,
         intent: true,
-        intentUsername: action.username ?? "",
         failure: null,
         stopRequested: false,
         disconnect: { status: "idle" },
@@ -221,7 +197,6 @@ function coordinatorReducer(state: CoordinatorState, action: CoordinatorAction):
       return {
         ...state,
         intent: false,
-        intentUsername: "",
         failure: null,
         stopRequested:
           state.stopRequested || Boolean(state.status?.viewerActive || state.starting)
@@ -343,11 +318,11 @@ async function runNextStep(
     }
   };
 
-  if (definitiveIneligible(gates, state)) {
+  if (definitiveIneligible(gates)) {
     if (state.stopRequested) await stop(false);
     return;
   }
-  if (gates.sessionState !== "signed_in" || gates.connectionState !== "connected") {
+  if (gates.sessionState !== "signed_in") {
     return;
   }
 
@@ -368,7 +343,7 @@ async function runNextStep(
     const latch = state.refreshLatch;
     dispatch({ type: "REFRESH_STARTED" });
     try {
-      const next = await getVitreumBrowserStatus();
+      const next = await checkVitreumBrowserStatus();
       dispatch({ type: "REFRESH_SUCCEEDED", status: next });
     } catch (error) {
       dispatch({ type: "REFRESH_FAILED", latch, error });
@@ -410,29 +385,26 @@ function syncGates(dispatch: Dispatch<CoordinatorAction>, gates: CoordinatorGate
 
 export function AdvancedCoachingProvider({ children }: { children: ReactNode }) {
   const session = useSession();
-  const instagram = useInstagramStatus(Boolean(session.data?.authenticated));
   const sessionState = readSessionState(session);
-  const connectionState = readInstagramStatusState(instagram);
-  const username = instagram.data?.username ?? null;
 
   const [state, dispatch] = useReducer(
     coordinatorReducer,
-    { sessionState, connectionState, username },
+    { sessionState },
     createInitialState
   );
 
   useEffect(() => {
-    syncGates(dispatch, { sessionState, connectionState, username });
-  }, [sessionState, connectionState, username, dispatch]);
+    syncGates(dispatch, { sessionState });
+  }, [sessionState, dispatch]);
 
   useEffect(() => {
     void runNextStep(state, dispatch);
   }, [state, dispatch]);
 
   const beginActivation = useCallback(() => {
-    if (sessionState !== "signed_in" || connectionState !== "connected") return;
-    dispatch({ type: "BEGIN_ACTIVATION", username });
-  }, [sessionState, connectionState, username]);
+    if (sessionState !== "signed_in") return;
+    dispatch({ type: "BEGIN_ACTIVATION" });
+  }, [sessionState]);
 
   const cancelActivation = useCallback(() => {
     dispatch({ type: "CANCEL_ACTIVATION" });
@@ -473,8 +445,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
   const value = useMemo<AdvancedCoachingContextValue>(
     () => ({
       sessionState,
-      connectionState,
-      username,
       viewerStatus: state.status,
       activationIntent: state.intent,
       starting: state.starting,
@@ -490,7 +460,6 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
     [
       beginActivation,
       cancelActivation,
-      connectionState,
       disconnect,
       refreshAuthority,
       reportProjectionFailure,
@@ -500,8 +469,7 @@ export function AdvancedCoachingProvider({ children }: { children: ReactNode }) 
       state.intent,
       state.starting,
       state.status,
-      state.stopping,
-      username
+      state.stopping
     ]
   );
 

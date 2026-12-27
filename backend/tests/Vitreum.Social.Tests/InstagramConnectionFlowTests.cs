@@ -7,6 +7,7 @@ using Volo.Abp;
 using Volo.Abp.Autofac;
 using Volo.Abp.Data;
 using Volo.Abp.EntityFrameworkCore;
+using Volo.Abp.EventBus.Distributed;
 using Volo.Abp.Modularity;
 using Volo.Abp.MultiTenancy;
 using Volo.Abp.Testing;
@@ -36,15 +37,40 @@ public sealed class SocialTestModule : AbpModule
         context.Services.Replace(
             ServiceDescriptor.Singleton<IInstagramProviderConnectionPort, FakeInstagramProvider>());
         context.Services.Replace(
-            ServiceDescriptor.Singleton(new ZernioWebhookContract("test-webhook-secret")));
+            ServiceDescriptor.Singleton<IProductOwnerIdentity, TestProductOwnerIdentity>());
+        context.Services.Replace(
+            ServiceDescriptor.Singleton(new ZernioWebhookContract("test-webhook-secret")
+            {
+                SecondSecret = "test-webhook-secret-2",
+                SecretReferences = new Dictionary<string, string?>(StringComparer.Ordinal)
+                {
+                    [ProviderApiKeyDefaults.FirstWebhookSecretReference] = "test-webhook-secret",
+                    [ProviderApiKeyDefaults.SecondWebhookSecretReference] = "test-webhook-secret-2"
+                }
+            }));
     }
+}
+
+internal sealed class TestProductOwnerIdentity : IProductOwnerIdentity
+{
+    internal Guid? UserId { get; set; }
+
+    public Task<Guid?> ResolveProductOwnerUserIdAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(UserId);
+
+    public Task<bool> IsProductOwnerAsync(
+        VitreumPrincipal principal,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(UserId == principal.UserId);
 }
 
 internal sealed record FakeConnectRequest(
     string ProfileId,
     string RedirectUrl,
     string? ReconnectAccountId,
-    string? ExpectedPlatformUserId);
+    string? ExpectedPlatformUserId,
+    Guid? ApiKeyId = null);
 
 internal sealed class FakeInstagramProvider : IInstagramProviderConnectionPort
 {
@@ -54,9 +80,19 @@ internal sealed class FakeInstagramProvider : IInstagramProviderConnectionPort
 
     internal List<string> DisconnectRequests { get; } = [];
 
+    internal List<string> DeleteProfileRequests { get; } = [];
+
     internal string ProfileIdToCreate { get; set; } = $"profile-{Guid.NewGuid():N}";
 
     internal string? CreateProfileFailureCode { get; set; }
+
+    internal string? StartFailureCode { get; set; }
+
+    internal List<Guid?> ProfileCreateKeys { get; } = [];
+
+    internal HashSet<Guid> FullCapacityKeys { get; } = [];
+
+    internal List<Guid?> CapacityCheckKeys { get; } = [];
 
     internal int CreateProfileCalls { get; private set; }
 
@@ -69,6 +105,11 @@ internal sealed class FakeInstagramProvider : IInstagramProviderConnectionPort
     public InstagramConnectionSession StartInstagramConnection(string profileId, string redirectUrl, string? reconnectAccountId,
         string? expectedPlatformUserId, InstagramConnectionOptions options)
     {
+        if (StartFailureCode is not null)
+        {
+            throw new SocialProviderException(StartFailureCode);
+        }
+
         var url = GetInstagramAuthorizationUrl(profileId, redirectUrl, reconnectAccountId, expectedPlatformUserId);
         var session = new InstagramConnectionSession($"conn-{Guid.NewGuid():N}", profileId, "awaiting_authorization", url,
             [], [], null, null, "2026-12-14T00:00:00Z", "2026-12-14T03:00:00Z");
@@ -96,6 +137,7 @@ internal sealed class FakeInstagramProvider : IInstagramProviderConnectionPort
 
     public string CreateProfile(string name, string idempotencyKey)
     {
+        ProfileCreateKeys.Add(SocialProviderCallContext.ApiKeyId);
         if (CreateProfileFailureCode is not null)
         {
             throw new SocialProviderException(CreateProfileFailureCode);
@@ -105,6 +147,17 @@ internal sealed class FakeInstagramProvider : IInstagramProviderConnectionPort
         LastProfileName = name;
         LastProfileIdempotencyKey = idempotencyKey;
         return ProfileIdToCreate;
+    }
+
+    public bool HasConnectCapacity()
+    {
+        CapacityCheckKeys.Add(SocialProviderCallContext.ApiKeyId);
+        return SocialProviderCallContext.ApiKeyId is not Guid keyId || !FullCapacityKeys.Contains(keyId);
+    }
+
+    public void DeleteProfile(string profileId)
+    {
+        DeleteProfileRequests.Add(profileId);
     }
 
     public string GetInstagramAuthorizationUrl(
@@ -117,7 +170,8 @@ internal sealed class FakeInstagramProvider : IInstagramProviderConnectionPort
             profileId,
             redirectUrl,
             reconnectAccountId,
-            expectedPlatformUserId));
+            expectedPlatformUserId,
+            SocialProviderCallContext.ApiKeyId));
 
         return "https://zernio.com/connect/test";
     }
@@ -214,7 +268,7 @@ public sealed class InstagramConnectionFlowTests : AbpIntegratedTest<SocialTestM
         {
             var dbProvider = GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>();
             var db = await dbProvider.GetDbContextAsync();
-            var binding = await db.InstagramAccounts.SingleAsync(cancellationToken);
+            var binding = await db.AccountBindings.SingleAsync(cancellationToken);
 
             Assert.Equal(profileId, binding.ProviderProfileId);
             Assert.Equal(accountId, binding.ProviderAccountId);
@@ -233,8 +287,310 @@ public sealed class InstagramConnectionFlowTests : AbpIntegratedTest<SocialTestM
             new InstagramConnectedAccount(accountId, platformUserId, "renamed_handle", false);
 
         status = await connections.GetStatusAsync(principal, cancellationToken);
+        Assert.Equal("connected", status.State);
+        Assert.Equal("vitreum_test", status.Username);
+
+        Guid bindingId;
+        using (currentTenant.Change(principal.TenantId))
+        using (var uow = unitOfWorkManager.Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>()
+                .GetDbContextAsync();
+            bindingId = (await db.AccountBindings.SingleAsync(cancellationToken)).Id;
+            await uow.CompleteAsync(cancellationToken);
+        }
+
+        var observedAt = DateTimeOffset.UtcNow;
+        using (currentTenant.Change(principal.TenantId))
+        using (var uow = unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+        {
+            await GetRequiredService<IDistributedEventBus>().PublishAsync(
+                new SocialAccountEventEto(
+                    new SocialEventContext(
+                        principal.TenantId,
+                        bindingId,
+                        "restricted-evidence-1",
+                        observedAt),
+                    SocialAccountChange.Restricted,
+                    "renamed_handle"),
+                onUnitOfWorkComplete: false);
+            await uow.CompleteAsync(cancellationToken);
+        }
+
+        status = await connections.GetStatusAsync(principal, cancellationToken);
         Assert.Equal("needs_reconnect", status.State);
         Assert.Null(status.Username);
+        Assert.Equal(AdvancedStatusMessages.AccountNeedsReconnect, status.Message);
+
+        using (currentTenant.Change(principal.TenantId))
+        using (var uow = unitOfWorkManager.Begin(requiresNew: true, isTransactional: true))
+        {
+            await GetRequiredService<IDistributedEventBus>().PublishAsync(
+                new SocialAccountEventEto(
+                    new SocialEventContext(
+                        principal.TenantId,
+                        bindingId,
+                        "disconnected-evidence-1",
+                        observedAt.AddSeconds(1)),
+                    SocialAccountChange.Disconnected,
+                    "renamed_handle"),
+                onUnitOfWorkComplete: false);
+            await uow.CompleteAsync(cancellationToken);
+        }
+
+        status = await connections.GetStatusAsync(principal, cancellationToken);
+        Assert.Equal("disconnected", status.State);
+        Assert.Null(status.Username);
+        Assert.Equal(AdvancedStatusMessages.AccountInactive, status.Message);
+    }
+
+    [Fact]
+    public async Task ProductOwnerMayKeepMultipleBindingsWhileOrdinaryUserIsSingleAccount()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(
+            GetRequiredService<IInstagramProviderConnectionPort>());
+        var ownerIdentity = Assert.IsType<TestProductOwnerIdentity>(
+            GetRequiredService<IProductOwnerIdentity>());
+
+        var owner = await identity.CreateUserAsync(cancellationToken);
+        ownerIdentity.UserId = owner.UserId;
+        var ownerAccounts = new[]
+        {
+            ($"profile-owner-a-{Guid.NewGuid():N}", $"account-owner-a-{Guid.NewGuid():N}", $"instagram-owner-a-{Guid.NewGuid():N}"),
+            ($"profile-owner-b-{Guid.NewGuid():N}", $"account-owner-b-{Guid.NewGuid():N}", $"instagram-owner-b-{Guid.NewGuid():N}")
+        };
+        foreach (var (profileId, accountId, platformUserId) in ownerAccounts)
+        {
+            fake.Accounts[(profileId, accountId)] = new(
+                accountId,
+                platformUserId,
+                $"owner_{accountId[..12]}",
+                true);
+            await connections.RecoverExistingAsync(
+                owner,
+                profileId,
+                accountId,
+                platformUserId,
+                cancellationToken);
+        }
+
+        using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(
+                   requiresNew: true,
+                   isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>()
+                .GetDbContextAsync();
+            Assert.Equal(
+                ownerAccounts.Length,
+                await db.AccountBindings.CountAsync(
+                    account => account.TenantId == owner.TenantId &&
+                               account.OwnerUserId == owner.UserId,
+                    cancellationToken));
+            await uow.CompleteAsync(cancellationToken);
+        }
+
+        var ordinary = await identity.CreateUserAsync(cancellationToken);
+        var firstProfile = $"profile-ordinary-a-{Guid.NewGuid():N}";
+        var firstAccount = $"account-ordinary-a-{Guid.NewGuid():N}";
+        var firstPlatform = $"instagram-ordinary-a-{Guid.NewGuid():N}";
+        fake.Accounts[(firstProfile, firstAccount)] = new(
+            firstAccount,
+            firstPlatform,
+            "ordinary_first",
+            true);
+        await connections.RecoverExistingAsync(
+            ordinary,
+            firstProfile,
+            firstAccount,
+            firstPlatform,
+            cancellationToken);
+
+        var secondProfile = $"profile-ordinary-b-{Guid.NewGuid():N}";
+        var secondAccount = $"account-ordinary-b-{Guid.NewGuid():N}";
+        var secondPlatform = $"instagram-ordinary-b-{Guid.NewGuid():N}";
+        fake.Accounts[(secondProfile, secondAccount)] = new(
+            secondAccount,
+            secondPlatform,
+            "ordinary_second",
+            true);
+        var refused = await Assert.ThrowsAsync<BusinessException>(() =>
+            connections.RecoverExistingAsync(
+                ordinary,
+                secondProfile,
+                secondAccount,
+                secondPlatform,
+                cancellationToken));
+
+        Assert.Equal("social.account_mismatch", refused.Code);
+        using (GetRequiredService<ICurrentTenant>().Change(ordinary.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(
+                   requiresNew: true,
+                   isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>()
+                .GetDbContextAsync();
+            Assert.Equal(
+                1,
+                await db.AccountBindings.CountAsync(
+                    account => account.TenantId == ordinary.TenantId &&
+                               account.OwnerUserId == ordinary.UserId,
+                    cancellationToken));
+            await uow.CompleteAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task ExistingServerAssignedSecondKeyIsRetainedForAttempt()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(GetRequiredService<IInstagramProviderConnectionPort>());
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        var profileId = $"profile-{Guid.NewGuid():N}";
+        fake.ProfileIdToCreate = profileId;
+
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            db.UserProviderConnections.Add(new UserProviderConnection(
+                Guid.NewGuid(),
+                principal.TenantId,
+                principal.UserId,
+                ProviderApiKeyDefaults.SecondId,
+                ProviderApiKeyDefaults.Provider,
+                ProviderApiKeyDefaults.Platform));
+            await db.SaveChangesAsync(cancellationToken);
+            await uow.CompleteAsync(cancellationToken);
+        }
+
+        await connections.PrepareAsync(principal, cancellationToken);
+
+        Assert.Equal(ProviderApiKeyDefaults.SecondId, Assert.Single(fake.ConnectRequests).ApiKeyId);
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            Assert.Equal(
+                ProviderApiKeyDefaults.SecondId,
+                (await db.ConnectAttempts.SingleAsync(cancellationToken)).ApiKeyId);
+            Assert.Equal(
+                ProviderApiKeyDefaults.SecondId,
+                (await db.UserProviderConnections.SingleAsync(cancellationToken)).ApiKeyId);
+            await uow.CompleteAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task ConnectUsesSecondKeyWhenFirstKeyHasNoCapacity()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(GetRequiredService<IInstagramProviderConnectionPort>());
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        fake.FullCapacityKeys.Add(ProviderApiKeyDefaults.FirstId);
+        fake.ProfileIdToCreate = $"profile-{Guid.NewGuid():N}";
+
+        await connections.PrepareAsync(principal, cancellationToken);
+
+        Assert.Equal(
+            new Guid?[] { ProviderApiKeyDefaults.FirstId, ProviderApiKeyDefaults.SecondId },
+            fake.CapacityCheckKeys);
+        Assert.Equal(1, fake.CreateProfileCalls);
+        Assert.Equal(new Guid?[] { ProviderApiKeyDefaults.SecondId }, fake.ProfileCreateKeys);
+        Assert.Equal(ProviderApiKeyDefaults.SecondId, Assert.Single(fake.ConnectRequests).ApiKeyId);
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            Assert.Equal(
+                ProviderApiKeyDefaults.SecondId,
+                (await db.UserProviderConnections.SingleAsync(cancellationToken)).ApiKeyId);
+            Assert.Equal(
+                ProviderApiKeyDefaults.SecondId,
+                (await db.ConnectAttempts.SingleAsync(cancellationToken)).ApiKeyId);
+            await uow.CompleteAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task ConnectFailsCleanlyWhenNoProviderKeyHasCapacity()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(GetRequiredService<IInstagramProviderConnectionPort>());
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        fake.FullCapacityKeys.Add(ProviderApiKeyDefaults.FirstId);
+        fake.FullCapacityKeys.Add(ProviderApiKeyDefaults.SecondId);
+
+        var error = await Assert.ThrowsAsync<BusinessException>(() =>
+            connections.PrepareAsync(principal, cancellationToken));
+
+        Assert.Equal("social.provider_capacity_exhausted", error.Code);
+        Assert.Equal(
+            new Guid?[] { ProviderApiKeyDefaults.FirstId, ProviderApiKeyDefaults.SecondId },
+            fake.CapacityCheckKeys);
+        Assert.Equal(0, fake.CreateProfileCalls);
+        Assert.Empty(fake.ConnectRequests);
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            Assert.Empty(await db.UserProviderConnections.ToListAsync(cancellationToken));
+            Assert.Empty(await db.ConnectAttempts.ToListAsync(cancellationToken));
+            await uow.CompleteAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task ExistingUserAssignedKeyHasNoCapacityAndIsNeverMoved()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(GetRequiredService<IInstagramProviderConnectionPort>());
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        fake.FullCapacityKeys.Add(ProviderApiKeyDefaults.FirstId);
+
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            db.UserProviderConnections.Add(new UserProviderConnection(
+                Guid.NewGuid(),
+                principal.TenantId,
+                principal.UserId,
+                ProviderApiKeyDefaults.FirstId,
+                ProviderApiKeyDefaults.Provider,
+                ProviderApiKeyDefaults.Platform));
+            await db.SaveChangesAsync(cancellationToken);
+            await uow.CompleteAsync(cancellationToken);
+        }
+
+        var error = await Assert.ThrowsAsync<BusinessException>(() =>
+            connections.PrepareAsync(principal, cancellationToken));
+
+        Assert.Equal("social.provider_capacity_exhausted", error.Code);
+        Assert.Equal(new Guid?[] { ProviderApiKeyDefaults.FirstId }, fake.CapacityCheckKeys);
+        Assert.Equal(0, fake.CreateProfileCalls);
+        Assert.Empty(fake.ConnectRequests);
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            Assert.Equal(
+                ProviderApiKeyDefaults.FirstId,
+                (await db.UserProviderConnections.SingleAsync(cancellationToken)).ApiKeyId);
+            Assert.Empty(await db.ConnectAttempts.ToListAsync(cancellationToken));
+            await uow.CompleteAsync(cancellationToken);
+        }
     }
 
     [Fact]
@@ -272,7 +628,7 @@ public sealed class InstagramConnectionFlowTests : AbpIntegratedTest<SocialTestM
         {
             var dbProvider = GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>();
             var db = await dbProvider.GetDbContextAsync();
-            var binding = await db.InstagramAccounts.SingleAsync(cancellationToken);
+            var binding = await db.AccountBindings.SingleAsync(cancellationToken);
 
             Assert.Equal(profileId, binding.ProviderProfileId);
             Assert.Equal(accountId, binding.ProviderAccountId);
@@ -359,7 +715,7 @@ public sealed class InstagramConnectionFlowTests : AbpIntegratedTest<SocialTestM
         {
             var dbProvider = GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>();
             var db = await dbProvider.GetDbContextAsync();
-            var binding = await db.InstagramAccounts.SingleAsync(cancellationToken);
+            var binding = await db.AccountBindings.SingleAsync(cancellationToken);
 
             Assert.Equal(secondProfileId, binding.ProviderProfileId);
             Assert.Equal(secondAccountId, binding.ProviderAccountId);
@@ -651,6 +1007,75 @@ public sealed class InstagramConnectionFlowTests : AbpIntegratedTest<SocialTestM
             connections.PrepareAsync(principal, cancellationToken));
 
         Assert.Equal("social.provider_billing_required", error.Code);
+        Assert.Equal(ProviderApiKeyDefaults.FirstId, Assert.Single(fake.ProfileCreateKeys));
+        Assert.Empty(fake.ConnectRequests);
+    }
+
+    [Fact]
+    public async Task NewProfileStartFailureCleansUpUnusedSameKeyProfile()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(
+            GetRequiredService<IInstagramProviderConnectionPort>());
+
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        var profileId = $"profile-{Guid.NewGuid():N}";
+        fake.ProfileIdToCreate = profileId;
+        fake.StartFailureCode = "provider_capacity_exhausted";
+
+        var error = await Assert.ThrowsAsync<BusinessException>(() =>
+            connections.PrepareAsync(principal, cancellationToken));
+
+        Assert.Equal("social.provider_capacity_exhausted", error.Code);
+        Assert.Equal(ProviderApiKeyDefaults.FirstId, Assert.Single(fake.ProfileCreateKeys));
+        Assert.Equal(profileId, Assert.Single(fake.DeleteProfileRequests));
+        Assert.Empty(fake.ConnectRequests);
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(
+                   requiresNew: true,
+                   isTransactional: false))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>()
+                .GetDbContextAsync();
+            Assert.Empty(await db.ConnectAttempts.ToListAsync(cancellationToken));
+            Assert.Equal(
+                ProviderApiKeyDefaults.FirstId,
+                (await db.UserProviderConnections.SingleAsync(cancellationToken)).ApiKeyId);
+            await uow.CompleteAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task ExistingProfileStartFailureIsNotDeleted()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var connections = GetRequiredService<IInstagramConnectionService>();
+        var fake = Assert.IsType<FakeInstagramProvider>(
+            GetRequiredService<IInstagramProviderConnectionPort>());
+
+        var principal = await identity.CreateUserAsync(cancellationToken);
+        var profileId = $"profile-{Guid.NewGuid():N}";
+        var accountId = $"account-{Guid.NewGuid():N}";
+        fake.ProfileIdToCreate = profileId;
+
+        await connections.PrepareAsync(principal, cancellationToken);
+        fake.Accounts[(profileId, accountId)] = new(
+            accountId,
+            $"instagram-{Guid.NewGuid():N}",
+            "existing_profile",
+            true);
+        await connections.CompleteAsync(principal, profileId, accountId, cancellationToken);
+
+        fake.StartFailureCode = "provider_capacity_exhausted";
+        var error = await Assert.ThrowsAsync<BusinessException>(() =>
+            connections.PrepareAsync(principal, cancellationToken));
+
+        Assert.Equal("social.provider_capacity_exhausted", error.Code);
+        Assert.Single(fake.ProfileCreateKeys);
+        Assert.Empty(fake.DeleteProfileRequests);
     }
 
     [Fact]

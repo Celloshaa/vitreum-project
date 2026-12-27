@@ -44,6 +44,7 @@ public sealed record BusinessMemoryErrorEnvelopeDto(BusinessMemoryErrorDto Error
 public sealed class BusinessMemoryController(
     VitreumRequestSession sessions,
     ConversationCore conversations,
+    ConversationStore conversationStore,
     BusinessMemoryStore store,
     IAiTranscriptionService transcription,
     VitreumAiExecutionContextAccessor aiContext) : AbpControllerBase
@@ -63,7 +64,7 @@ public sealed class BusinessMemoryController(
             return StatusCode(403);
         }
 
-        var snapshot = await store.ReadSnapshotAsync(
+        var snapshot = await conversationStore.ReadSnapshotAsync(
             principal.Value.TenantId,
             principal.Value.UserId,
             cancellationToken);
@@ -259,10 +260,14 @@ public sealed class BusinessMemoryController(
 
     private static string FailureMessage(string code) => code switch
     {
+        "business.configuration_missing" => "Assistant configuration is incomplete. Please contact the operator.",
         "business.rate_limited" => "The AI service is busy right now. Please try again.",
         "business.quota_exhausted" => "The AI service limit has been reached. Please try again later.",
         "business.capability_unavailable" => "The configured AI model cannot complete this request.",
         "business.invalid_model_response" => "The AI service returned an unusable response. Please try again.",
+        "business.input_capacity" => "The AI context is full. Please shorten this message or start a new topic.",
+        "business.output_incomplete" => "The AI service returned an incomplete response. Please try again.",
+        "business.conversation_conflict" => "The conversation changed before this message was saved. Review the latest messages and send again.",
         "business.embedding_failed" => "The knowledge service could not prepare this change. Please try again.",
         "business.transcription_failed" => "Voice transcription failed. Your recording is still available to retry or enter as text.",
         _ => "The AI service is unavailable right now. Please try again."

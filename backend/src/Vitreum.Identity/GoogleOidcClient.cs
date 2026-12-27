@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -13,9 +12,7 @@ public sealed record GoogleAuthContract(
     string? ClientSecret,
     string? PublicOrigin)
 {
-    public TimeSpan FlowLifetime { get; init; } = TimeSpan.FromMinutes(10);
-
-    public TimeSpan HttpTimeout { get; init; } = TimeSpan.FromSeconds(30);
+    public static string ScopeValue => GoogleOAuthScopes.AuthorizationValue;
 
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(ClientId) &&
@@ -33,40 +30,26 @@ public sealed record GoogleAuthContract(
         return new GoogleAuthContract(
             configuration["GoogleAuth:ClientId"],
             configuration["GoogleAuth:ClientSecret"],
-            configuration["GoogleAuth:PublicOrigin"])
-        {
-            FlowLifetime = ReadPositiveSeconds(
-                configuration,
-                "GoogleAuth:FlowLifetimeSeconds",
-                600),
-            HttpTimeout = ReadPositiveSeconds(
-                configuration,
-                "GoogleAuth:HttpTimeoutSeconds",
-                30)
-        };
+            configuration["GoogleAuth:PublicOrigin"]);
     }
+}
 
-    private static TimeSpan ReadPositiveSeconds(
-        IConfiguration configuration,
-        string key,
-        int fallbackSeconds)
-    {
-        var raw = (configuration[key] ?? string.Empty).Trim();
-        if (raw.Length == 0)
-        {
-            return TimeSpan.FromSeconds(fallbackSeconds);
-        }
+public static class GoogleOAuthScopes
+{
+    public const string OpenId = "openid";
+    public const string Email = "email";
+    public const string Profile = "profile";
+    public const string CalendarAppCreated = "https://www.googleapis.com/auth/calendar.app.created";
 
-        if (!long.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) ||
-            seconds <= 0 ||
-            seconds > (long)TimeSpan.MaxValue.TotalSeconds)
-        {
-            throw new InvalidOperationException(
-                $"{key} must be a positive integer number of seconds.");
-        }
+    public static IReadOnlyList<string> SignIn { get; } =
+    [
+        OpenId,
+        Email,
+        Profile,
+        CalendarAppCreated
+    ];
 
-        return TimeSpan.FromSeconds(seconds);
-    }
+    public static string AuthorizationValue => string.Join(' ', SignIn);
 }
 
 public sealed record GoogleIdentity(
@@ -75,6 +58,46 @@ public sealed record GoogleIdentity(
     bool EmailVerified,
     string? DisplayName);
 
+public sealed record GoogleTokenGrant(
+    string AccessToken,
+    string? RefreshToken,
+    IReadOnlyList<string> GrantedScopes,
+    DateTimeOffset? AccessTokenExpiresAt);
+
+public sealed record GoogleTokenExchangeResult(
+    GoogleIdentity Identity,
+    GoogleTokenGrant Grant);
+
+public sealed record GoogleCalendarGrant(
+    Guid TenantId,
+    Guid UserId,
+    string GoogleSubject,
+    IReadOnlyList<string> GrantedScopes,
+    string? RefreshToken,
+    string? AccessToken,
+    DateTimeOffset? AccessTokenExpiresAt);
+
+public interface IGoogleCalendarGrantSink
+{
+    Task RecordAsync(
+        GoogleCalendarGrant grant,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed class GoogleOAuthTokenException : BusinessException
+{
+    public GoogleOAuthTokenException(string code, string? nativeError = null)
+        : base(code)
+    {
+        NativeError = nativeError;
+    }
+
+    public string? NativeError { get; }
+
+    public bool RequiresReauthorization =>
+        string.Equals(NativeError, "invalid_grant", StringComparison.Ordinal);
+}
+
 public interface IGoogleOidcClient
 {
     string CreateAuthorizationUrl(
@@ -82,14 +105,21 @@ public interface IGoogleOidcClient
         string nonce,
         string codeChallenge);
 
-    Task<GoogleIdentity> ExchangeAndValidateAsync(
+    Task<GoogleTokenExchangeResult> ExchangeAndValidateAsync(
         string code,
         string codeVerifier,
         string expectedNonce,
         CancellationToken cancellationToken = default);
 }
 
-internal sealed class GoogleOidcClient : IGoogleOidcClient
+public interface IGoogleOAuthTokenClient
+{
+    Task<GoogleTokenGrant> RefreshAsync(
+        string refreshToken,
+        CancellationToken cancellationToken = default);
+}
+
+internal sealed class GoogleOidcClient : IGoogleOidcClient, IGoogleOAuthTokenClient
 {
     private const string AuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
     private const string TokenEndpoint = "https://oauth2.googleapis.com/token";
@@ -117,7 +147,8 @@ internal sealed class GoogleOidcClient : IGoogleOidcClient
             ["client_id"] = _contract.ClientId!,
             ["redirect_uri"] = _contract.RedirectUri,
             ["response_type"] = "code",
-            ["scope"] = "openid email profile",
+            ["scope"] = GoogleAuthContract.ScopeValue,
+            ["access_type"] = "offline",
             ["state"] = state,
             ["nonce"] = nonce,
             ["code_challenge"] = codeChallenge,
@@ -128,7 +159,7 @@ internal sealed class GoogleOidcClient : IGoogleOidcClient
         return $"{AuthorizationEndpoint}?{string.Join("&", query.Select(pair => $"{Uri.EscapeDataString(pair.Key)}={Uri.EscapeDataString(pair.Value)}"))}";
     }
 
-    public async Task<GoogleIdentity> ExchangeAndValidateAsync(
+    public async Task<GoogleTokenExchangeResult> ExchangeAndValidateAsync(
         string code,
         string codeVerifier,
         string expectedNonce,
@@ -159,6 +190,7 @@ internal sealed class GoogleOidcClient : IGoogleOidcClient
 
         await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var json = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken);
+        var grant = ReadTokenGrant(json.RootElement);
         if (!json.RootElement.TryGetProperty("id_token", out var idTokenElement))
         {
             throw new BusinessException("identity.google_invalid_token");
@@ -200,11 +232,62 @@ internal sealed class GoogleOidcClient : IGoogleOidcClient
             throw new BusinessException("identity.google_invalid_token");
         }
 
-        return new GoogleIdentity(
-            payload.Subject,
-            payload.Email,
-            payload.EmailVerified,
-            payload.Name);
+        return new GoogleTokenExchangeResult(
+            new GoogleIdentity(
+                payload.Subject,
+                payload.Email,
+                payload.EmailVerified,
+                payload.Name),
+            grant);
+    }
+
+    public async Task<GoogleTokenGrant> RefreshAsync(
+        string refreshToken,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureConfigured();
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            throw new GoogleOAuthTokenException("identity.google_refresh_failed", "invalid_grant");
+        }
+
+        using var content = new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["client_id"] = _contract.ClientId!,
+                ["client_secret"] = _contract.ClientSecret!,
+                ["refresh_token"] = refreshToken,
+                ["grant_type"] = "refresh_token"
+            });
+
+        using var response = await _httpClient.PostAsync(
+            TokenEndpoint,
+            content,
+            cancellationToken);
+
+        await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+        JsonDocument json;
+        try
+        {
+            json = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken);
+        }
+        catch (JsonException)
+        {
+            throw new GoogleOAuthTokenException("identity.google_refresh_failed");
+        }
+
+        using (json)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                var nativeError = json.RootElement.TryGetProperty("error", out var errorElement)
+                    ? errorElement.GetString()
+                    : null;
+                throw new GoogleOAuthTokenException("identity.google_refresh_failed", nativeError);
+            }
+
+            return ReadTokenGrant(json.RootElement);
+        }
     }
 
     private void EnsureConfigured()
@@ -213,6 +296,40 @@ internal sealed class GoogleOidcClient : IGoogleOidcClient
         {
             throw new BusinessException("identity.google_not_configured");
         }
+    }
+
+    private static GoogleTokenGrant ReadTokenGrant(JsonElement root)
+    {
+        var accessToken = root.TryGetProperty("access_token", out var accessElement)
+            ? accessElement.GetString()
+            : null;
+        if (string.IsNullOrWhiteSpace(accessToken))
+        {
+            throw new BusinessException("identity.google_invalid_token");
+        }
+
+        var refreshToken = root.TryGetProperty("refresh_token", out var refreshElement)
+            ? refreshElement.GetString()
+            : null;
+        var scopes = root.TryGetProperty("scope", out var scopeElement) &&
+                     scopeElement.ValueKind == JsonValueKind.String
+            ? (scopeElement.GetString() ?? string.Empty)
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            : [];
+        DateTimeOffset? expiresAt = null;
+        if (root.TryGetProperty("expires_in", out var expiresElement) &&
+            expiresElement.ValueKind == JsonValueKind.Number &&
+            expiresElement.TryGetInt64(out var seconds) &&
+            seconds > 0)
+        {
+            expiresAt = DateTimeOffset.UtcNow.AddSeconds(seconds);
+        }
+
+        return new GoogleTokenGrant(
+            accessToken,
+            string.IsNullOrWhiteSpace(refreshToken) ? null : refreshToken,
+            scopes,
+            expiresAt);
     }
 
     private static string? ReadValidatedNonce(string idToken)

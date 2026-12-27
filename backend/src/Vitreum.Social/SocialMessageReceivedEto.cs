@@ -13,4 +13,6 @@ public sealed record SocialMessageReceivedEto(
     bool Historical,
     bool Actionable,
     string? Transcript = null,
-    string? QuotedMessageId = null);
+    string? QuotedMessageId = null,
+    string? CounterpartyId = null,
+    bool Outgoing = false);

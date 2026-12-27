@@ -11,7 +11,12 @@ public sealed record AiRuntimeOptions(
     int EmbeddingDimensions,
     string TranscriptionModel)
 {
-    public const string RequiredProvider = "cloudflare-workers-ai";
+    public const string CloudflareProvider = "cloudflare-workers-ai";
+    public const string OpenRouterProvider = "openrouter";
+
+    public string OpenRouterBaseUrl { get; init; } = "https://openrouter.ai/api/v1";
+
+    public string? OpenRouterApiKey { get; init; }
 
     public IReadOnlyDictionary<string, AiChatProfile> ChatProfiles { get; init; } =
         new Dictionary<string, AiChatProfile>(StringComparer.OrdinalIgnoreCase);
@@ -21,6 +26,18 @@ public sealed record AiRuntimeOptions(
 
     public Uri OpenAiEndpoint =>
         new($"https://api.cloudflare.com/client/v4/accounts/{AccountId}/ai/v1");
+
+    public Uri OpenRouterEndpoint => new(OpenRouterBaseUrl.TrimEnd('/') + "/");
+
+    public Uri OpenRouterGenerationEndpoint =>
+        new(OpenRouterBaseUrl.TrimEnd('/') + "/generation");
+
+    public bool UsesOpenRouterChat =>
+        string.Equals(Provider, OpenRouterProvider, StringComparison.Ordinal);
+
+    public static bool IsSupportedProvider(string provider) =>
+        string.Equals(provider, CloudflareProvider, StringComparison.Ordinal) ||
+        string.Equals(provider, OpenRouterProvider, StringComparison.Ordinal);
 
     public Uri RunEndpoint(string model) =>
         new($"https://api.cloudflare.com/client/v4/accounts/{AccountId}/ai/run/{model}");
@@ -32,12 +49,25 @@ public sealed record AiRuntimeOptions(
                 ? throw new InvalidOperationException($"Missing required AI configuration '{key}'.")
                 : configuration[key]!.Trim();
 
-        var provider = Required(configuration, "AI:Provider");
-        if (!string.Equals(provider, RequiredProvider, StringComparison.Ordinal))
+        var provider = Required(configuration, "AI:Provider").ToLowerInvariant();
+        if (!IsSupportedProvider(provider))
         {
             throw new InvalidOperationException(
-                $"Unsupported AI provider '{provider}'. Vitreum currently requires '{RequiredProvider}'.");
+                $"Unsupported AI provider '{provider}'. Supported providers are '{CloudflareProvider}' and '{OpenRouterProvider}'.");
         }
+
+        var openRouterBaseUrl = Optional(configuration, "AI:OpenRouter:BaseUrl")
+            ?? "https://openrouter.ai/api/v1";
+        if (!Uri.TryCreate(openRouterBaseUrl, UriKind.Absolute, out var openRouterUri) ||
+            !string.Equals(openRouterUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("AI:OpenRouter:BaseUrl must be an absolute HTTPS URL.");
+        }
+
+        var openRouterApiKey = ReadSecret(
+            configuration,
+            "AI:OpenRouter:ApiKey",
+            "AI:OpenRouter:ApiKeyFile");
 
         var dimensionsText = Required(configuration, "AI:Models:EmbeddingDimensions");
         if (!int.TryParse(dimensionsText, out var dimensions) || dimensions <= 0)
@@ -46,14 +76,29 @@ public sealed record AiRuntimeOptions(
         }
 
         var chatModel = Required(configuration, "AI:Models:Chat");
+        if (string.Equals(provider, OpenRouterProvider, StringComparison.Ordinal) &&
+            string.IsNullOrWhiteSpace(openRouterApiKey))
+        {
+            throw new InvalidOperationException(
+                "Missing required AI configuration 'AI:OpenRouter:ApiKey' or 'AI:OpenRouter:ApiKeyFile' for OpenRouter chat.");
+        }
+
         var profiles = new Dictionary<string, AiChatProfile>(StringComparer.OrdinalIgnoreCase)
         {
-            ["default"] = AiChatProfile.Default(chatModel)
+            ["default"] = AiChatProfile.Default(chatModel, provider)
         };
 
         foreach (var section in configuration.GetSection("AI:ChatProfiles").GetChildren())
         {
-            profiles[section.Key] = ParseProfile(section, chatModel);
+            var profile = ParseProfile(section, chatModel, provider);
+            if (string.Equals(profile.Provider, OpenRouterProvider, StringComparison.Ordinal) &&
+                string.IsNullOrWhiteSpace(openRouterApiKey))
+            {
+                throw new InvalidOperationException(
+                    $"Missing required AI configuration 'AI:OpenRouter:ApiKey' or 'AI:OpenRouter:ApiKeyFile' for chat profile '{section.Key}'.");
+            }
+
+            profiles[section.Key] = profile;
         }
 
         var routes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -85,13 +130,55 @@ public sealed record AiRuntimeOptions(
             Required(configuration, "AI:Models:Transcription"))
         {
             ChatProfiles = profiles,
-            ChatRoutes = routes
+            ChatRoutes = routes,
+            OpenRouterBaseUrl = openRouterBaseUrl,
+            OpenRouterApiKey = openRouterApiKey
         };
     }
 
-    private static AiChatProfile ParseProfile(IConfigurationSection section, string defaultModel)
+    private static string? Optional(IConfiguration configuration, string key)
+    {
+        var value = configuration[key];
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
+    private static string? ReadSecret(
+        IConfiguration configuration,
+        string directKey,
+        string fileKey)
+    {
+        var direct = Optional(configuration, directKey);
+        if (direct is not null)
+        {
+            return direct;
+        }
+
+        var file = Optional(configuration, fileKey);
+        if (file is null || !File.Exists(file))
+        {
+            return null;
+        }
+
+        var content = File.ReadAllText(file).Trim();
+        return content.Length == 0 ? null : content;
+    }
+
+    private static AiChatProfile ParseProfile(
+        IConfigurationSection section,
+        string defaultModel,
+        string defaultProvider)
     {
         var name = section.Key;
+        var configuredProvider = section["Provider"]?.Trim();
+        var provider = string.IsNullOrWhiteSpace(configuredProvider)
+            ? defaultProvider
+            : configuredProvider.ToLowerInvariant();
+        if (!IsSupportedProvider(provider))
+        {
+            throw new InvalidOperationException(
+                $"AI:ChatProfiles:{name}:Provider must be '{CloudflareProvider}' or '{OpenRouterProvider}'.");
+        }
+
         var configuredModel = section["Model"]?.Trim();
         string model;
         if (string.Equals(name, "default", StringComparison.OrdinalIgnoreCase))
@@ -126,7 +213,10 @@ public sealed record AiRuntimeOptions(
             new AiChatOutputCapabilities(
                 ReadBoolean(section.GetSection("Output"), "Text", defaultValue: true, section.Path),
                 ReadBoolean(section.GetSection("Output"), "StructuredJson", defaultValue: false, section.Path)),
-            ReadOptionalPositiveLong(section, "ContextWindowTokens"));
+            ReadOptionalPositiveLong(section, "ContextWindowTokens"))
+        {
+            Provider = provider
+        };
     }
 
     private static bool ReadBoolean(

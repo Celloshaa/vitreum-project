@@ -11,12 +11,11 @@ NODE_LIBRARY_ROOT="$RELEASE_ROOT/runtime/node/lib"
 PROJECTION_SERVER="$PROJECTION_ROOT/server.mjs"
 PROJECTION_ASSET_ROOT="$PROJECTION_ROOT/assets"
 ZERNIO_KEY_FILE="${VITREUM_ZERNIO_KEY_FILE:-/var/lib/developer/repositories/vitreum/private/credentials/zernio.api_key}"
+ZERNIO_KEY_2_FILE="${VITREUM_ZERNIO_KEY_2_FILE:-/var/lib/developer/repositories/vitreum/private/credentials/instagramProvider_2}"
 GOOGLE_OAUTH_CREDENTIAL_FILE="${VITREUM_GOOGLE_OAUTH_CREDENTIAL_FILE:-/var/lib/developer/repositories/vitreum/private/credentials/google.oauth-web.json}"
 WORKERS_AI_TOKEN_FILE="${VITREUM_WORKERS_AI_TOKEN_FILE:-/var/lib/developer/instance/credentials/workers_ai.backup}"
 WORKERS_AI_CONFIG_FILE="${VITREUM_WORKERS_AI_CONFIG_FILE:-/var/lib/developer/instance/workers-ai.json}"
-BUNDLE_KEY_FILE="${VITREUM_BUNDLE_KEY_FILE:-/var/lib/developer/instance/credentials/instagram.test_bundle.key}"
-PROFILE_KEY_FILE="${VITREUM_BROWSER_PROFILE_KEY_FILE:-$BUNDLE_KEY_FILE}"
-ROUTE_BUNDLE_FILE="${VITREUM_ROUTE_BUNDLE_FILE:-/var/lib/developer/repositories/vitreum/poc/instagram_connection/test_credentials/instagram_test_accounts.enc}"
+OPENROUTER_KEY_FILE="${VITREUM_OPENROUTER_KEY_FILE:-/var/lib/developer/instance/credentials/vitreum_openrouter_key}"
 TLS_CERT="${VITREUM_TLS_CERT:-/var/lib/developer/runtime/vitreum/tls/origin.crt}"
 TLS_KEY="${VITREUM_TLS_KEY:-/var/lib/developer/runtime/vitreum/tls/origin.key}"
 
@@ -27,8 +26,6 @@ PGSOCKET="$STATE_ROOT/postgres-socket"
 LOG_DIR="$STATE_ROOT/logs"
 SECRETS_DIR="$STATE_ROOT/secrets"
 PROFILES_ROOT="$STATE_ROOT/browser-profiles"
-PROFILE_ARTIFACTS_ROOT="${VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT:-$STATE_ROOT/browser-profile-artifacts}"
-PROFILE_ARTIFACTS_MOUNT="${VITREUM_BROWSER_PROFILE_ARTIFACTS_MOUNT:-}"
 READY_FILE="$STATE_ROOT/ready.json"
 PG_SHARED_BUFFERS="${VITREUM_PG_SHARED_BUFFERS:-64MB}"
 PG_MAX_CONNECTIONS="${VITREUM_PG_MAX_CONNECTIONS:-30}"
@@ -37,21 +34,11 @@ PG_MAINTENANCE_WORK_MEM="${VITREUM_PG_MAINTENANCE_WORK_MEM:-32MB}"
 BACKEND_POOL_MAX="${VITREUM_BACKEND_DB_POOL_MAX:-20}"
 MIN_FREE_DISK_MB="${VITREUM_MIN_FREE_DISK_MB:-1024}"
 
-if [[ -n "$PROFILE_ARTIFACTS_MOUNT" ]]; then
-  if ! mountpoint -q "$PROFILE_ARTIFACTS_MOUNT" ||
-     [[ "$(realpath -m "$PROFILE_ARTIFACTS_ROOT")/" != "$(realpath -m "$PROFILE_ARTIFACTS_MOUNT")/"* ]] ||
-     [[ -z "${VITREUM_BROWSER_PROFILE_KEY_FILE:-}" ]] ||
-     [[ "$(realpath -m "$PROFILE_KEY_FILE")/" == "$(realpath -m "$PROFILE_ARTIFACTS_MOUNT")/"* ]]; then
-    echo "browser profile artifact mount or independent key reference is unavailable" >&2
-    exit 66
-  fi
-fi
-test -r "$PROFILE_KEY_FILE" || { echo "browser profile key reference is unreadable" >&2; exit 66; }
 [[ "$MIN_FREE_DISK_MB" =~ ^[0-9]+$ ]] || {
   echo "invalid VITREUM_MIN_FREE_DISK_MB: $MIN_FREE_DISK_MB" >&2
   exit 66
 }
-mkdir -p "$STATE_ROOT" "$PGSOCKET" "$LOG_DIR" "$SECRETS_DIR" "$PROFILES_ROOT" "$PROFILE_ARTIFACTS_ROOT"
+mkdir -p "$STATE_ROOT" "$PGSOCKET" "$LOG_DIR" "$SECRETS_DIR" "$PROFILES_ROOT"
 chmod 700 "$PGSOCKET"
 available_disk_mb="$(df -Pm "$STATE_ROOT" | awk 'NR == 2 {print $4}')"
 [[ -n "$available_disk_mb" && "$available_disk_mb" -ge "$MIN_FREE_DISK_MB" ]] || {
@@ -65,7 +52,7 @@ if ! flock -n 9; then
 fi
 rm -f "$READY_FILE"
 
-for required in   "$RELEASE_ROOT/backend/Vitreum.Host"   "$RELEASE_ROOT/frontend/index.html"   "$RELEASE_ROOT/runtime/poc/instagram_connection/vitreum_browser_bridge.py"   "$RELEASE_ROOT/deployment/Caddyfile"   "$RELEASE_ROOT/manifest.json"   "$PGBIN/initdb"   "$PGBIN/pg_ctl"   "$PGBIN/postgres"   "$PYTHON_BIN"   "$ZERNIO_KEY_FILE"   "$WORKERS_AI_TOKEN_FILE"   "$WORKERS_AI_CONFIG_FILE"   "$BUNDLE_KEY_FILE"   "$ROUTE_BUNDLE_FILE"   "$TLS_CERT"   "$TLS_KEY"; do
+for required in "$RELEASE_ROOT/backend/Vitreum.Host" "$RELEASE_ROOT/frontend/index.html" "$RELEASE_ROOT/deployment/Caddyfile" "$RELEASE_ROOT/manifest.json" "$PGBIN/initdb" "$PGBIN/pg_ctl" "$PGBIN/postgres" "$PYTHON_BIN" "$ZERNIO_KEY_FILE" "$ZERNIO_KEY_2_FILE" "$WORKERS_AI_TOKEN_FILE" "$WORKERS_AI_CONFIG_FILE" "$TLS_CERT" "$TLS_KEY"; do
   test -e "$required" || { echo "missing runtime dependency: $required" >&2; exit 66; }
 done
 for required in "$NODE_BIN" "$NODE_LIBRARY_ROOT/libatomic.so.1" "$PROJECTION_SERVER" "$PROJECTION_ASSET_ROOT/viewer.js" "$PROJECTION_ASSET_ROOT/viewer.css" "$PROJECTION_ASSET_ROOT/media-worker.js" "$PROJECTION_ASSET_ROOT/audio-worklet.js"; do
@@ -192,6 +179,13 @@ print(secrets.token_urlsafe(48))
 PY
   chmod 600 "$SECRETS_DIR/zernio-webhook.secret"
 fi
+if [[ ! -s "$SECRETS_DIR/zernio-webhook-2.secret" ]]; then
+  "$PYTHON_BIN" - <<'PY' >"$SECRETS_DIR/zernio-webhook-2.secret"
+import secrets
+print(secrets.token_urlsafe(48))
+PY
+  chmod 600 "$SECRETS_DIR/zernio-webhook-2.secret"
+fi
 if [[ ! -s "$SECRETS_DIR/social-recovery.secret" ]]; then
   "$PYTHON_BIN" - <<'PY' >"$SECRETS_DIR/social-recovery.secret"
 import secrets
@@ -202,19 +196,10 @@ fi
 
 export VITREUM_BROWSER_BRIDGE_SECRET
 VITREUM_BROWSER_BRIDGE_SECRET="$(cat "$SECRETS_DIR/browser-bridge.secret")"
-export INSTAGRAM_SESSION_MASTER_KEY
-INSTAGRAM_SESSION_MASTER_KEY="$(cat "$BUNDLE_KEY_FILE")"
-export VITREUM_BROWSER_PROFILE_KEY
-VITREUM_BROWSER_PROFILE_KEY="$(cat "$PROFILE_KEY_FILE")"
 export VITREUM_BROWSER_BRIDGE_HOST=127.0.0.1
 export VITREUM_BROWSER_BRIDGE_PORT=1811
 export VITREUM_BROWSER_PROFILES_ROOT="$PROFILES_ROOT"
-export VITREUM_BROWSER_PROFILE_ARTIFACTS_ROOT="$PROFILE_ARTIFACTS_ROOT"
-export VITREUM_BROWSER_ROUTE_ID=flame_trial_premium
-export VITREUM_BROWSER_ROUTE_BUNDLE="$ROUTE_BUNDLE_FILE"
-export VITREUM_BROWSER_ROUTE_PORT=0
-export PYTHONPATH="$RELEASE_ROOT/runtime/src:$RELEASE_ROOT/runtime/poc/instagram_connection:$RELEASE_ROOT/runtime/poc/zernio_connection"
-export PYTHONUNBUFFERED=1
+export VITREUM_BROWSER_SOCKS5_PORT=10808
 
 export VITREUM_PROJECTION_HOST=127.0.0.1
 export VITREUM_PROJECTION_PORT=1812
@@ -235,7 +220,7 @@ for _ in {1..60}; do
 done
 curl --fail --silent --max-time 2 http://127.0.0.1:1812/health >/dev/null
 
-setsid "$PYTHON_BIN" "$RELEASE_ROOT/runtime/poc/instagram_connection/vitreum_browser_bridge.py"   >"$LOG_DIR/browser-bridge.log" 2>&1 &
+setsid "$RELEASE_ROOT/backend/Vitreum.Host" --browser-bridge >"$LOG_DIR/browser-bridge.log" 2>&1 &
 bridge_pid=$!
 
 for _ in {1..60}; do
@@ -272,11 +257,9 @@ PY
   echo "invalid workers_ai.backup configuration" >&2
   exit 66
 }
-export AI__Provider=cloudflare-workers-ai
 export AI__Cloudflare__AccountId="${workers_ai_values[0]}"
 export AI__Cloudflare__ApiToken
 AI__Cloudflare__ApiToken="$(cat "$WORKERS_AI_TOKEN_FILE")"
-export AI__Models__Chat='@cf/qwen/qwen3.8-27b'
 export AI__Models__Embedding='@cf/qwen/qwen3-embedding-0.6b'
 export AI__Models__EmbeddingDimensions=1024
 export AI__Models__Transcription='@cf/openai/whisper-large-v3-turbo'
@@ -284,7 +267,26 @@ export AI__ChatProfiles__default__Input__Text=true
 export AI__ChatProfiles__default__Input__Images=true
 export AI__ChatProfiles__default__Output__Text=true
 export AI__ChatProfiles__default__Output__StructuredJson=true
-export AI__ChatProfiles__default__ContextWindowTokens=262144
+AI_CHAT_ROUTE_ACTION_NEED_PROFILE=''
+if [[ -s "$OPENROUTER_KEY_FILE" ]]; then
+  export AI__Provider=openrouter
+  export AI__OpenRouter__ApiKeyFile="$OPENROUTER_KEY_FILE"
+  export AI__OpenRouter__BaseUrl='https://openrouter.ai/api/v1'
+  export AI__Models__Chat='nvidia/nemotron-3.5-super-vl:free'
+  export AI__ChatProfiles__default__ContextWindowTokens=1000000
+  export AI__ChatProfiles__cloudflare__Provider=cloudflare-workers-ai
+  export AI__ChatProfiles__cloudflare__Model='@cf/qwen/qwen3.8-27b'
+  export AI__ChatProfiles__cloudflare__Input__Text=true
+  export AI__ChatProfiles__cloudflare__Input__Images=true
+  export AI__ChatProfiles__cloudflare__Output__Text=true
+  export AI__ChatProfiles__cloudflare__Output__StructuredJson=true
+  export AI__ChatProfiles__cloudflare__ContextWindowTokens=262144
+  AI_CHAT_ROUTE_ACTION_NEED_PROFILE=cloudflare
+else
+  export AI__Provider=cloudflare-workers-ai
+  export AI__Models__Chat='@cf/qwen/qwen3.8-27b'
+  export AI__ChatProfiles__default__ContextWindowTokens=262144
+fi
 unset workers_ai_values
 
 export ConnectionStrings__Default="Host=127.0.0.1;Port=55432;Database=vitreum_development;Username=developer;Maximum Pool Size=$BACKEND_POOL_MAX;Minimum Pool Size=0;Connection Idle Lifetime=60;Connection Pruning Interval=10"
@@ -321,8 +323,12 @@ export ZERNIO_PUBLIC_BASE=https://vitreum-dev.7x0.ir
 export ZERNIO_CONNECT_DOMAIN="${ZERNIO_CONNECT_DOMAIN:-connect.vitreum-dev.7x0.ir}"
 export ZERNIO_API_KEY
 ZERNIO_API_KEY="$(cat "$ZERNIO_KEY_FILE")"
+export ZERNIO_API_KEY_2
+ZERNIO_API_KEY_2="$(cat "$ZERNIO_KEY_2_FILE")"
 export ZERNIO_WEBHOOK_SECRET
 ZERNIO_WEBHOOK_SECRET="$(cat "$SECRETS_DIR/zernio-webhook.secret")"
+export ZERNIO_WEBHOOK_SECRET_2
+ZERNIO_WEBHOOK_SECRET_2="$(cat "$SECRETS_DIR/zernio-webhook-2.secret")"
 export VITREUM_SOCIAL_RECOVERY_SECRET
 VITREUM_SOCIAL_RECOVERY_SECRET="$(cat "$SECRETS_DIR/social-recovery.secret")"
 export ASPNETCORE_URLS=http://127.0.0.1:5055
@@ -330,7 +336,12 @@ export ASPNETCORE_ENVIRONMENT=Development
 export DOTNET_ENVIRONMENT=Development
 export DOTNET_SYSTEM_NET_DISABLEIPV6=1
 
-setsid "$RELEASE_ROOT/backend/Vitreum.Host" >"$LOG_DIR/backend.log" 2>&1 &
+if [[ -n "$AI_CHAT_ROUTE_ACTION_NEED_PROFILE" ]]; then
+  setsid env "AI__ChatRoutes__conversation.actionNeed=$AI_CHAT_ROUTE_ACTION_NEED_PROFILE" \
+    "$RELEASE_ROOT/backend/Vitreum.Host" >"$LOG_DIR/backend.log" 2>&1 &
+else
+  setsid "$RELEASE_ROOT/backend/Vitreum.Host" >"$LOG_DIR/backend.log" 2>&1 &
+fi
 backend_pid=$!
 
 for _ in {1..1200}; do

@@ -1,5 +1,6 @@
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.MultiTenancy;
+using Microsoft.AspNetCore.Http;
 
 namespace Vitreum.Identity;
 
@@ -90,4 +91,14 @@ public readonly record struct VitreumPrincipal(Guid UserId, Guid TenantId);
 public static class VitreumSessionCookie
 {
     public const string Name = "vitreum_session";
+
+    public static CookieOptions CreateOptions(bool secure) => new()
+    {
+        HttpOnly = true,
+        Secure = secure,
+        SameSite = SameSiteMode.Lax,
+        IsEssential = true,
+        Path = "/",
+        Expires = DateTimeOffset.MaxValue
+    };
 }

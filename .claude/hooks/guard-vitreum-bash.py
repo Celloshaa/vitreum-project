@@ -369,6 +369,43 @@ def format_active(active):
     return "; ".join(parts)
 
 
+def guard_local_iteration(tokens, cwd):
+    """Only the fixed launcher may compile/restore for source observation.
+
+    Applies to Claude Bash and Codex's native Bash-shaped event. This is a
+    command guard, not a sandbox for arbitrary interpreted code.
+    """
+    base = os.path.basename(tokens[0])
+    args = tokens[1:]
+    launcher = os.path.join(DEFAULT_PROJECT_DIR, 'ops/development/local-loop.py')
+    script_index = next((i for i, a in enumerate(args) if resolve_path(cwd, a) == launcher), None)
+    if base in ('python', 'python3') and script_index is not None:
+        plain = len(args) == 2 and args[1] in ('prepare', 'start', 'stop', 'status', 'clean')
+        configured = (len(args) == 4 and args[1:3] == ['start', '--env-file']
+                      and os.path.isabs(args[3]))
+        if script_index != 0 or not (plain or configured):
+            deny('Use local-loop.py prepare|start|stop|status|clean, optionally start --env-file /private/path; internal modes require the managed unit.')
+        return
+    if os.path.commonpath((os.path.realpath(cwd), DEFAULT_PROJECT_DIR)) != DEFAULT_PROJECT_DIR:
+        return
+    forbidden = False
+    if base in ('dotnet', 'dotnet-watch'):
+        forbidden = base == 'dotnet-watch' or any(a in ('watch', 'run', 'build', 'test', 'restore', 'publish', 'pack', 'msbuild') for a in args)
+        # Native help/version inspection does not compile or start a watcher.
+        if (len(args) == 1 and args[0] in ('--help', '-h', '-?', '--version', '--info', '--list-sdks', '--list-runtimes')) or (
+                len(args) == 2 and args[0] in ('watch', 'run', 'restore') and args[1] in ('--help', '-h', '-?')):
+            forbidden = False
+    elif base in ('npm', 'pnpm', 'yarn', 'bun', 'npx', 'vite', 'vitest'):
+        forbidden = base in ('npx', 'vite', 'vitest') or any(
+            a in ('ci', 'install', 'add', 'exec', 'dlx', 'run', 'run-script', 'dev', 'start', 'serve', 'preview',
+                  'build', 'test', 'typecheck', 'verify', 'pack', 'publish') for a in args)
+    elif base in ('node', 'nodejs'):
+        forbidden = any(os.path.basename(a) in ('npm-cli.js', 'npx-cli.js', 'vite.js', 'vitest.mjs') for a in args)
+    if forbidden:
+        deny('Local executable gates remain hosted-only. For approved isolated working-tree observation use '
+             '`python3 ops/development/local-loop.py prepare|start|stop|status|clean`.')
+
+
 def main() -> None:
     try:
         data = json.load(sys.stdin)
@@ -397,6 +434,7 @@ def main() -> None:
             if len(tokens) > 1:
                 effective_cwd = resolve_path(effective_cwd, tokens[1])
             continue
+        guard_local_iteration(tokens, effective_cwd)
         if cmd_base == "git":
             trigger = parse_git_push(tokens, effective_cwd)
             if trigger:
@@ -434,11 +472,17 @@ def main() -> None:
                 "pushes/dispatches while CI state is unknown."
             )
         if active:
+            wait_guidance = (
+                "one exec_command running `gh run watch <run-id> --exit-status`; "
+                "if it yields, wait on the same session handle until completion. "
+                if "turn_id" in data else
+                "ONE background Bash running `gh run watch <run-id> --exit-status` "
+                "(run_in_background=true), then wait for its notification. "
+            )
             deny(
                 "Blocked overlapping CI trigger: verify.yml is still active "
-                f"({format_active(active)}). Wait for it with ONE background Bash: "
-                "`gh run watch <run-id> --exit-status` (run_in_background=true), then end "
-                "the turn and wait for the notification. Do not push/dispatch/rerun "
+                f"({format_active(active)}). Wait with {wait_guidance}"
+                "Do not push/dispatch/rerun "
                 "overlapping runs. After a failure, gather a complete evidence bundle, fix "
                 "all demonstrated failures together, then push the complete change."
             )

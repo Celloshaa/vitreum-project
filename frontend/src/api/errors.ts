@@ -29,14 +29,32 @@ const errorMessages: Readonly<Record<string, string>> = {
   "business.unsupported_media": "That file format isn’t supported here.",
   "business.validation_error": "Check the message and try again.",
   "business.conversation_conflict": "The conversation changed before this message was saved. Review the latest messages and send again.",
-  "business.invalid_style": "Choose one of the available assistant tones.",
+  "business.configuration_missing": "Assistant configuration is incomplete. Please contact the operator.",
+  "personalization.configuration_missing": "Assistant settings are not configured yet.",
+  "personalization.invalid_tone": "Choose one of the available tones.",
+  "personalization.invalid_channel": "That assistant channel is not available.",
+  "personalization.invalid_capability": "That assistant capability is not recognized.",
+  "personalization.capability_not_allowed": "That capability is not available for this channel.",
+  "personalization.node_not_editable": "That assistant instruction cannot be changed.",
   "business.rate_limited": "The AI service is busy right now. Please try again shortly.",
   "business.quota_exhausted": "The AI service limit has been reached. Please try again later.",
   "business.capability_unavailable": "The configured AI model cannot complete this request.",
   "business.invalid_model_response": "The AI service returned an unusable response. Please try again.",
+  "business.input_capacity": "This request is too large to process. Split or shorten it and try again.",
+  "business.output_incomplete": "The AI service returned an incomplete response. Please try again.",
   "business.embedding_failed": "The knowledge service could not prepare this change. Please try again.",
   "business.transcription_failed": "Voice transcription failed. Your recording is still available to retry or enter as text.",
   "business.provider_unavailable": "The AI service is unavailable right now. Please try again.",
+
+  "calendar.invalid_calendar_id": "Enter a valid app-created calendar ID.",
+  "calendar.invalid_input": "Enter the missing calendar details and try again.",
+  "calendar.reconnect_required": "Reconnect your Google account to use Calendar.",
+  "calendar.recover_calendar_id": "Check the app-created calendar in Google Calendar, then recover its calendar ID.",
+  "calendar.setup_required": "Enable the Vitreum calendar and its notifications in Google Calendar.",
+  "calendar.conflict": "The calendar event changed in Google Calendar. Review it before trying again.",
+  "calendar.unconfirmed": "The calendar action could not be confirmed. Review Google Calendar before retrying.",
+  "calendar.owner_follow_up": "The business owner needs to review this calendar request.",
+  "calendar.provider_unavailable": "Calendar is unavailable right now. Please try again later.",
 
   "social.connection_account_invalid": "That Instagram account isn’t available for connection. Please try again from your dashboard.",
   "social.connect_attempt_missing": "Your Instagram connection expired. Please start connecting again from your dashboard.",
@@ -60,7 +78,6 @@ const errorMessages: Readonly<Record<string, string>> = {
   "social.instagram_queue_job_not_found": "The Instagram queue job wasn’t found. Please refresh and try again.",
   "social.authorization_url_missing": "Instagram authorization could not be started. Please try again.",
 
-  "social.vitreum_browser_official_required": "Connect your Instagram account and make sure it’s healthy before activating Advanced Coaching.",
   "social.vitreum_browser_unavailable": "Instagram couldn’t open right now. Please try again in a moment."
 };
 
@@ -86,6 +103,9 @@ export function messageForErrorCode(code: string): string | undefined {
   }
   if (code.startsWith("business.")) {
     return "The assistant could not complete that request. Please try again.";
+  }
+  if (code.startsWith("calendar.")) {
+    return "Calendar could not complete that request. Please try again.";
   }
   return undefined;
 }

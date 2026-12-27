@@ -1,6 +1,4 @@
-using Microsoft.EntityFrameworkCore;
 using Volo.Abp.DependencyInjection;
-using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EventBus.Distributed;
 using Volo.Abp.Threading;
 using Vitreum.Social;
@@ -8,8 +6,9 @@ using Vitreum.Social;
 namespace Vitreum.Admin;
 
 internal sealed class AdminAccountAutomationHandler(
-    IDbContextProvider<VitreumAdminDbContext> contexts,
-    ICancellationTokenProvider cancellation)
+    ICancellationTokenProvider cancellation,
+    IAccountBindingReader bindings,
+    ConversationStore conversations)
     : IDistributedEventHandler<SocialAccountEventEto>, ITransientDependency
 {
     public async Task HandleEventAsync(SocialAccountEventEto item)
@@ -31,16 +30,21 @@ internal sealed class AdminAccountAutomationHandler(
             return;
         }
 
-        var ct = cancellation.Token;
-        var db = await contexts.GetDbContextAsync();
-        var conversations = await db.Conversations
-            .Where(conversation =>
-                conversation.TenantId == item.Context.TenantId &&
-                conversation.AccountBindingId == item.Context.AccountBindingId)
-            .ToListAsync(ct);
-        foreach (var conversation in conversations)
+        var binding = await bindings.GetByBindingAsync(
+            item.Context.TenantId,
+            item.Context.AccountBindingId,
+            cancellation.Token);
+        if (binding is null)
         {
-            conversation.SetAutomationBlocked(blocked.Value, item.Context.GeneratedAt);
+            return;
         }
+
+        await conversations.SetAutomationBlockedForBindingAsync(
+            item.Context.TenantId,
+            binding.Id,
+            binding.AuthorizationGeneration,
+            blocked.Value,
+            item.Context.GeneratedAt,
+            cancellation.Token);
     }
 }

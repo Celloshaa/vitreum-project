@@ -15,4 +15,7 @@
     <ProjectReference Include="../../src/Vitreum.Admin/Vitreum.Admin.csproj" />
     <ProjectReference Include="../../src/Vitreum.Social/Vitreum.Social.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Fixtures/vitreum_1-salon.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

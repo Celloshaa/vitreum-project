@@ -38,11 +38,11 @@ export default function EntryPage() {
         <div className="mt-7 space-y-4 text-sm leading-6 text-foreground/70">
           <p>
             <span className="font-medium text-foreground">Google Sign-In:</span>{" "}
-            Google is used to authenticate your Vitreum identity. Normal sign-in requests only basic identity information and does not grant Calendar access.
+            Google is used to authenticate your Vitreum identity. Normal sign-in also requests the limited calendar.app.created permission so Vitreum can create and manage a dedicated secondary calendar in your Google account.
           </p>
           <p>
             <span className="font-medium text-foreground">Google Calendar:</span>{" "}
-            If a Calendar feature is enabled later, Vitreum will ask separately for permission to create and manage a secondary Google Calendar created specifically for Vitreum. It will not be bundled into normal sign-in.
+            If you deny Calendar permission, you can still sign in to Vitreum; Calendar stays disconnected and you can reconnect later. Vitreum accesses only the secondary calendar it creates and uses Google Calendar’s native visibility and reminder settings. It does not access your primary or other calendars, and phone notification delivery depends on your Google and device settings.
           </p>
         </div>
 

@@ -56,6 +56,27 @@ export function ProductShell({
             >
               Business Memory
             </Link>
+            <Link
+              className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
+              onClick={() => setOpen(false)}
+              to="/calendar"
+            >
+              Calendar
+            </Link>
+            <Link
+              className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
+              onClick={() => setOpen(false)}
+              to="/handoffs"
+            >
+              Handoffs
+            </Link>
+            <Link
+              className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
+              onClick={() => setOpen(false)}
+              to="/instagram-coaching"
+            >
+              Advanced Coaching
+            </Link>
             {instagramConnected ? (
               <>
                 <Link
@@ -71,13 +92,6 @@ export function ProductShell({
                   to="/instagram/inbox"
                 >
                   Instagram inbox
-                </Link>
-                <Link
-                  className="block rounded-xl px-3 py-3 text-sm font-medium hover:bg-white/[0.06]"
-                  onClick={() => setOpen(false)}
-                  to="/instagram-coaching"
-                >
-                  Advanced Coaching
                 </Link>
               </>
             ) : null}

@@ -403,6 +403,510 @@
     );
   }
 
+  /* ---------------- Owner-facing message flow maps (DM + comments) ---------------- */
+
+  function flowLegendHtml() {
+    return (
+      '<div class="mf-legend" aria-label="راهنمای شکل‌های فلوچارت">' +
+      '<span><i class="mf-key mf-key--start"></i>شروع / پایان</span>' +
+      '<span><i class="mf-key mf-key--type"></i>نوع پیام</span>' +
+      '<span><i class="mf-key mf-key--step"></i>مرحله / سرویس</span>' +
+      '<span><i class="mf-key mf-key--dec"></i>تصمیم</span>' +
+      '<span><i class="mf-key mf-key--human"></i>تحویل به انسان</span>' +
+      "</div>"
+    );
+  }
+
+  function flowSvgDm() {
+    return `
+<svg viewBox="0 0 1440 1280" role="img" aria-labelledby="mf-dm-title mf-dm-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="mf-dm-title">فلوچارت جریان دایرکت اینستاگرام</title>
+  <desc id="mf-dm-desc">پیام جدید دریافت می‌شود، نود تشخیص نوع پیام شاخه‌های سلام، قیمت، نوبت، مشاوره و تصویر/ویس، تشکر و ایموجی، شکایت و موضوع حساس و اسپم را جدا می‌کند و هر شاخه به پاسخ، سکوت یا تحویل به پنل Vitreum می‌رسد.</desc>
+  <defs>
+    <marker id="mfArrowDm" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto">
+      <path d="M0,0 L10,5.5 L0,11 z" fill="#5c687b"/>
+    </marker>
+  </defs>
+
+  <text x="720" y="34" text-anchor="middle" class="mf-title">فلوچارت دایرکت (DM)</text>
+  <text x="720" y="58" text-anchor="middle" class="mf-sub">جریان پیشنهادی محصول — از دریافت پیام تا پاسخ، سکوت یا تحویل به انسان</text>
+
+  <!-- start -->
+  <rect x="520" y="76" width="400" height="60" rx="30" class="mf-start"/>
+  <text x="720" y="102" text-anchor="middle" class="mf-box-t">پیام جدید اینستاگرام</text>
+  <text x="720" y="124" text-anchor="middle" class="mf-box-s">دایرکت یا پاسخ به استوری</text>
+  <path d="M720 136 V152" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+
+  <!-- detection diamond -->
+  <polygon points="720,155 1020,255 720,355 420,255" class="mf-dec"/>
+  <text x="720" y="240" text-anchor="middle" class="mf-dec-t">تشخیص نوع پیام</text>
+  <text x="720" y="266" text-anchor="middle" class="mf-box-s">یک فراخوانی مدل روی متن، تصویر، ویس</text>
+  <text x="720" y="288" text-anchor="middle" class="mf-box-s">و زمینه همین گفتگو</text>
+
+  <!-- side notes -->
+  <rect x="30" y="142" width="350" height="190" rx="12" class="mf-note"/>
+  <text x="205" y="174" text-anchor="middle" class="mf-note-t">ورودی‌های تشخیص (همیشه)</text>
+  <text x="205" y="200" text-anchor="middle" class="mf-small">• متن همین پیام</text>
+  <text x="205" y="223" text-anchor="middle" class="mf-small">• تصویر و ویس + تحلیل همیشگی آن‌ها</text>
+  <text x="205" y="246" text-anchor="middle" class="mf-small">• تاریخچه همین گفتگو از دیتابیس Vitreum</text>
+  <text x="205" y="269" text-anchor="middle" class="mf-small">• مخاطب کانونیک: IG User ID</text>
+  <text x="205" y="292" text-anchor="middle" class="mf-small">• راهنمای تأییدشده + لحن و قوانین</text>
+  <text x="205" y="315" text-anchor="middle" class="mf-small">• اگر پاسخ به استوری/پست است: همان مرجع</text>
+
+  <rect x="1060" y="142" width="350" height="190" rx="12" class="mf-note"/>
+  <text x="1235" y="174" text-anchor="middle" class="mf-note-t">قواعد ورود و ترتیب</text>
+  <text x="1235" y="200" text-anchor="middle" class="mf-small">• webhook تکراری: نادیده؛ نه رکورد دوم، نه پاسخ</text>
+  <text x="1235" y="223" text-anchor="middle" class="mf-small">• backfill/تاریخچه: یک‌بار ذخیره؛ بدون پاسخ خودکار</text>
+  <text x="1235" y="246" text-anchor="middle" class="mf-small">• پیام‌های پشت‌سرهم: تا ارسال پاسخ اول یک متن</text>
+  <text x="1235" y="269" text-anchor="middle" class="mf-small">  پیوسته؛ بعد از ارسال، پیام بعدی نوبت تازه</text>
+  <text x="1235" y="292" text-anchor="middle" class="mf-small">• بدون تایمر و بدون واکنش ساختگی</text>
+
+  <!-- branch bus -->
+  <path d="M720 355 V390" class="mf-arrow"/>
+  <path d="M144 390 H1296" class="mf-arrow"/>
+  <path d="M1296 390 V408" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M1104 390 V408" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M912 390 V408" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M720 390 V408" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M528 390 V408" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M336 390 V408" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M144 390 V408" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+
+  <!-- message types (right to left) -->
+  <rect x="1206" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="1296" y="438" text-anchor="middle" class="mf-branch-t">سلام و</text>
+  <text x="1296" y="460" text-anchor="middle" class="mf-branch-t">شروع گفتگو</text>
+  <text x="1296" y="482" text-anchor="middle" class="mf-branch-s">خوش‌آمد و معرفی</text>
+
+  <rect x="1014" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="1104" y="438" text-anchor="middle" class="mf-branch-t">قیمت، هزینه</text>
+  <text x="1104" y="460" text-anchor="middle" class="mf-branch-t">یا شرایط</text>
+  <text x="1104" y="482" text-anchor="middle" class="mf-branch-s">سؤال عددی یا خدمات</text>
+
+  <rect x="822" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="912" y="438" text-anchor="middle" class="mf-branch-t">نوبت، آدرس</text>
+  <text x="912" y="460" text-anchor="middle" class="mf-branch-t">یا ساعات</text>
+  <text x="912" y="482" text-anchor="middle" class="mf-branch-s">رزرو و دسترسی</text>
+
+  <rect x="630" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="720" y="438" text-anchor="middle" class="mf-branch-t">مشاوره، تصویر</text>
+  <text x="720" y="460" text-anchor="middle" class="mf-branch-t">یا ویس</text>
+  <text x="720" y="482" text-anchor="middle" class="mf-branch-s">عکس، صدا، ارجاع استوری/پست</text>
+
+  <rect x="438" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="528" y="438" text-anchor="middle" class="mf-branch-t">تشکر، خالی</text>
+  <text x="528" y="460" text-anchor="middle" class="mf-branch-t">یا فقط ایموجی</text>
+  <text x="528" y="482" text-anchor="middle" class="mf-branch-s">بدون درخواست مشخص</text>
+
+  <rect x="246" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="336" y="438" text-anchor="middle" class="mf-branch-t">شکایت، درخواست</text>
+  <text x="336" y="460" text-anchor="middle" class="mf-branch-t">انسان یا حساس</text>
+  <text x="336" y="482" text-anchor="middle" class="mf-branch-s">تعهد، دلخوری، فرمول</text>
+
+  <rect x="54" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="144" y="438" text-anchor="middle" class="mf-branch-t">اسپم، تبلیغ</text>
+  <text x="144" y="460" text-anchor="middle" class="mf-branch-t">یا نامربوط</text>
+  <text x="144" y="482" text-anchor="middle" class="mf-branch-s">پیام بی‌ربط</text>
+
+  <!-- type to action arrows -->
+  <path d="M1296 496 V540" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M1104 496 V540" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M912 496 V540" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M720 496 V540" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M528 496 V540" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M336 496 V540" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M144 496 V540" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+
+  <!-- type action boxes -->
+  <rect x="1206" y="542" width="180" height="92" rx="12" class="mf-step"/>
+  <text x="1296" y="576" text-anchor="middle" class="mf-box-t">پاسخ کوتاه خوش‌آمد</text>
+  <text x="1296" y="602" text-anchor="middle" class="mf-box-s">طبق لحن و دستورالعمل</text>
+
+  <rect x="1014" y="542" width="180" height="92" rx="12" class="mf-step"/>
+  <text x="1104" y="576" text-anchor="middle" class="mf-box-t">جستجوی راهنمای تأییدشده</text>
+  <text x="1104" y="602" text-anchor="middle" class="mf-box-s">قیمت و شرایط مجاز</text>
+
+  <rect x="822" y="542" width="180" height="92" rx="12" class="mf-step"/>
+  <text x="912" y="570" text-anchor="middle" class="mf-box-t">پاسخ از راهنما</text>
+  <text x="912" y="590" text-anchor="middle" class="mf-box-t">و دستورالعمل</text>
+  <text x="912" y="614" text-anchor="middle" class="mf-box-s">نوبت، آدرس، ساعات</text>
+
+  <rect x="630" y="542" width="180" height="92" rx="12" class="mf-step"/>
+  <text x="720" y="570" text-anchor="middle" class="mf-box-t">تحلیل همیشگی</text>
+  <text x="720" y="590" text-anchor="middle" class="mf-box-t">تصویر و ویس</text>
+  <text x="720" y="614" text-anchor="middle" class="mf-box-s">بینایی/OCR + رونویسی صدا</text>
+
+  <rect x="438" y="542" width="180" height="92" rx="12" class="mf-end"/>
+  <text x="528" y="574" text-anchor="middle" class="mf-box-t">سکوت پیش‌فرض</text>
+  <text x="528" y="600" text-anchor="middle" class="mf-box-s">بدون پاسخ و</text>
+  <text x="528" y="620" text-anchor="middle" class="mf-box-s">بدون واکنش ثابت</text>
+
+  <rect x="246" y="542" width="180" height="92" rx="12" class="mf-human"/>
+  <text x="336" y="570" text-anchor="middle" class="mf-box-t">تحویل فوری</text>
+  <text x="336" y="590" text-anchor="middle" class="mf-box-t">به پنل Vitreum</text>
+  <text x="336" y="614" text-anchor="middle" class="mf-box-s">با خلاصه و دلیل</text>
+
+  <rect x="54" y="542" width="180" height="92" rx="12" class="mf-end"/>
+  <text x="144" y="576" text-anchor="middle" class="mf-box-t">سکوت</text>
+  <text x="144" y="602" text-anchor="middle" class="mf-box-s">بدون پاسخ</text>
+
+  <!-- arrows to shared prep / silence / handoff -->
+  <path d="M1296 634 V688" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M1104 634 V688" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M912 634 V688" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M720 634 V688" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M528 634 V688" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M336 634 V808" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <path d="M144 634 V688" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+
+  <!-- shared reply preparation -->
+  <rect x="660" y="690" width="740" height="78" rx="12" class="mf-step"/>
+  <text x="1030" y="723" text-anchor="middle" class="mf-box-t">ساخت پاسخ از راهنمای تأییدشده + لحن، قوانین و زمینه گفتگو</text>
+  <text x="1030" y="748" text-anchor="middle" class="mf-box-s">برای مشاوره، تحلیل تصویر/ویس همیشه بخشی از ورودی است</text>
+  <path d="M1030 768 V810" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+
+  <!-- answer decision -->
+  <polygon points="1030,812 1260,878 1030,944 800,878" class="mf-dec"/>
+  <text x="1030" y="870" text-anchor="middle" class="mf-dec-t">پاسخ مطمئن، مجاز</text>
+  <text x="1030" y="893" text-anchor="middle" class="mf-dec-t">و بی‌ابهام است؟</text>
+
+  <!-- yes path -->
+  <path d="M1030 944 V983" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <text x="1064" y="968" text-anchor="middle" class="mf-lbl">بله</text>
+
+  <rect x="840" y="985" width="380" height="88" rx="12" class="mf-step"/>
+  <text x="1030" y="1014" text-anchor="middle" class="mf-box-t">کنترل نهایی ارسال</text>
+  <text x="1030" y="1037" text-anchor="middle" class="mf-box-s">اگر مالک در این فاصله دستی پاسخ داده،</text>
+  <text x="1030" y="1057" text-anchor="middle" class="mf-box-s">یا ارسال تکراری باشد → ارسال نشود</text>
+  <path d="M1030 1073 V1106" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+
+  <rect x="820" y="1108" width="420" height="84" rx="12" class="mf-send"/>
+  <text x="1030" y="1138" text-anchor="middle" class="mf-box-t">ارسال پاسخ با Social Command زنیو</text>
+  <text x="1030" y="1163" text-anchor="middle" class="mf-box-s">ثبت پاسخ و زمان ارسال در تاریخچه همان گفتگو</text>
+  <path d="M1030 1192 V1220" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+
+  <rect x="900" y="1222" width="260" height="46" rx="23" class="mf-send"/>
+  <text x="1030" y="1251" text-anchor="middle" class="mf-box-t">پایان: پاسخ ارسال شد</text>
+
+  <!-- no path -->
+  <path d="M800 878 H642" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <text x="721" y="864" text-anchor="middle" class="mf-lbl">خیر</text>
+
+  <!-- silence outcomes -->
+  <rect x="400" y="690" width="240" height="92" rx="12" class="mf-end"/>
+  <text x="520" y="721" text-anchor="middle" class="mf-box-t">پایان: بدون پاسخ</text>
+  <text x="520" y="745" text-anchor="middle" class="mf-box-s">سکوت پیش‌فرض</text>
+  <text x="520" y="765" text-anchor="middle" class="mf-box-s">اگر سؤال باز باشد، مسیر سؤال</text>
+
+  <rect x="40" y="690" width="200" height="92" rx="12" class="mf-end"/>
+  <text x="140" y="724" text-anchor="middle" class="mf-box-t">پایان: بدون پاسخ</text>
+  <text x="140" y="750" text-anchor="middle" class="mf-box-s">اسپم / بی‌ربط</text>
+
+  <!-- human handoff -->
+  <rect x="30" y="810" width="610" height="160" rx="14" class="mf-human"/>
+  <text x="335" y="840" text-anchor="middle" class="mf-box-t">تحویل به پنل Vitreum — کنترل انسانی</text>
+  <text x="335" y="866" text-anchor="middle" class="mf-small">دلیل: پاسخ مطمئن یا مجاز نداریم، درخواست انسان، شکایت یا موضوع حساس</text>
+  <text x="335" y="890" text-anchor="middle" class="mf-small">پنل Vitreum خلاصه گفتگو، دلیل و فایل‌ها را به مالک نشان می‌دهد</text>
+  <text x="335" y="914" text-anchor="middle" class="mf-small">مالک مستقیم با API زنیو پاسخ می‌دهد؛ AI خاموش می‌ماند</text>
+  <text x="335" y="938" text-anchor="middle" class="mf-small">بازگشت به AI فقط با دستور صریح مالک</text>
+  <path d="M335 970 V998" class="mf-arrow" marker-end="url(#mfArrowDm)"/>
+  <rect x="190" y="1000" width="290" height="44" rx="22" class="mf-human"/>
+  <text x="335" y="1028" text-anchor="middle" class="mf-box-t">پایان: پاسخ انسانی</text>
+</svg>`;
+  }
+
+  function flowSvgComments() {
+    return `
+<svg viewBox="0 0 1440 1280" role="img" aria-labelledby="mf-cm-title mf-cm-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="mf-cm-title">فلوچارت جریان کامنت اینستاگرام</title>
+  <desc id="mf-cm-desc">کامنت جدید دریافت می‌شود، نود تشخیص نوع کامنت شاخه‌های ایموجی، تشکر، کلمه کلیدی CTA پست، قیمت، سؤال فنی، شکایت و اسپم را جدا می‌کند و هر شاخه به پاسخ عمومی، سکوت یا تحویل به پنل Vitreum می‌رسد.</desc>
+  <defs>
+    <marker id="mfArrowCm" markerWidth="11" markerHeight="11" refX="9" refY="5.5" orient="auto">
+      <path d="M0,0 L10,5.5 L0,11 z" fill="#5c687b"/>
+    </marker>
+  </defs>
+
+  <text x="720" y="34" text-anchor="middle" class="mf-title">فلوچارت کامنت اینستاگرام</text>
+  <text x="720" y="58" text-anchor="middle" class="mf-sub">جریان پیشنهادی محصول — پاسخ عمومی امن، سکوت یا تحویل به انسان</text>
+
+  <rect x="520" y="76" width="400" height="60" rx="30" class="mf-start"/>
+  <text x="720" y="102" text-anchor="middle" class="mf-box-t">کامنت جدید اینستاگرام</text>
+  <text x="720" y="124" text-anchor="middle" class="mf-box-s">زیر پست یا پاسخ به کامنت</text>
+  <path d="M720 136 V152" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+
+  <polygon points="720,155 1020,255 720,355 420,255" class="mf-dec"/>
+  <text x="720" y="240" text-anchor="middle" class="mf-dec-t">تشخیص نوع کامنت</text>
+  <text x="720" y="266" text-anchor="middle" class="mf-box-s">یک فراخوانی مدل روی متن کامنت،</text>
+  <text x="720" y="288" text-anchor="middle" class="mf-box-s">پست مرجع و زمینه گفتگو</text>
+
+  <rect x="30" y="142" width="350" height="190" rx="12" class="mf-note"/>
+  <text x="205" y="174" text-anchor="middle" class="mf-note-t">ورودی‌های تشخیص (همیشه)</text>
+  <text x="205" y="200" text-anchor="middle" class="mf-small">• متن کامنت (یا خالی / ایموجی)</text>
+  <text x="205" y="223" text-anchor="middle" class="mf-small">• نویسنده کانونیک: IG User ID</text>
+  <text x="205" y="246" text-anchor="middle" class="mf-small">• پست مرجع: کپشن، نوع پست و CTA</text>
+  <text x="205" y="269" text-anchor="middle" class="mf-small">• خلاصه رسانه همان پست</text>
+  <text x="205" y="292" text-anchor="middle" class="mf-small">• اگر پاسخ به کامنت است: متن والد</text>
+  <text x="205" y="315" text-anchor="middle" class="mf-small">• راهنمای تأییدشده و سیاست پاسخ عمومی</text>
+
+  <rect x="1060" y="142" width="350" height="190" rx="12" class="mf-note"/>
+  <text x="1235" y="174" text-anchor="middle" class="mf-note-t">قواعد ورود و مرزها</text>
+  <text x="1235" y="200" text-anchor="middle" class="mf-small">• webhook تکراری نادیده؛ کامنت قدیمی فقط تاریخچه</text>
+  <text x="1235" y="223" text-anchor="middle" class="mf-small">• هر کامنت یک تصمیم؛ بدون تایمر</text>
+  <text x="1235" y="246" text-anchor="middle" class="mf-small">• پاسخ عمومی هرگز حاوی اطلاعات دایرکت نیست</text>
+  <text x="1235" y="269" text-anchor="middle" class="mf-small">• دایرکت/پاسخ خصوصی فقط اگر API رسمی و شرایط</text>
+  <text x="1235" y="292" text-anchor="middle" class="mf-small">  پلتفرم اجازه دهد</text>
+  <text x="1235" y="315" text-anchor="middle" class="mf-small">• تشکر و ایموجی: سکوت پیش‌فرض، بدون واکنش ثابت</text>
+
+  <path d="M720 355 V390" class="mf-arrow"/>
+  <path d="M144 390 H1296" class="mf-arrow"/>
+  <path d="M1296 390 V408" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M1104 390 V408" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M912 390 V408" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M720 390 V408" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M528 390 V408" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M336 390 V408" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M144 390 V408" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+
+  <rect x="1206" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="1296" y="438" text-anchor="middle" class="mf-branch-t">فقط ایموجی</text>
+  <text x="1296" y="460" text-anchor="middle" class="mf-branch-t">یا خالی</text>
+  <text x="1296" y="482" text-anchor="middle" class="mf-branch-s">بدون درخواست مشخص</text>
+
+  <rect x="1014" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="1104" y="438" text-anchor="middle" class="mf-branch-t">تشکر /</text>
+  <text x="1104" y="460" text-anchor="middle" class="mf-branch-t">تعریف ساده</text>
+  <text x="1104" y="482" text-anchor="middle" class="mf-branch-s">بدون سؤال جدید</text>
+
+  <rect x="822" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="912" y="438" text-anchor="middle" class="mf-branch-t">کلمه کلیدی</text>
+  <text x="912" y="460" text-anchor="middle" class="mf-branch-t">CTA همان پست</text>
+  <text x="912" y="482" text-anchor="middle" class="mf-branch-s">مثلاً «بژ»</text>
+
+  <rect x="630" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="720" y="438" text-anchor="middle" class="mf-branch-t">قیمت، هزینه</text>
+  <text x="720" y="460" text-anchor="middle" class="mf-branch-t">یا شرایط</text>
+  <text x="720" y="482" text-anchor="middle" class="mf-branch-s">سؤال عمومی خدمات</text>
+
+  <rect x="438" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="528" y="438" text-anchor="middle" class="mf-branch-t">سؤال فنی، تجربه</text>
+  <text x="528" y="460" text-anchor="middle" class="mf-branch-t">یا جزئیات</text>
+  <text x="528" y="482" text-anchor="middle" class="mf-branch-s">نیاز به بررسی بیشتر</text>
+
+  <rect x="246" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="336" y="438" text-anchor="middle" class="mf-branch-t">شکایت یا</text>
+  <text x="336" y="460" text-anchor="middle" class="mf-branch-t">موضوع حساس</text>
+  <text x="336" y="482" text-anchor="middle" class="mf-branch-s">دلخوری، تعهد، حقوقی</text>
+
+  <rect x="54" y="410" width="180" height="86" rx="12" class="mf-type"/>
+  <text x="144" y="438" text-anchor="middle" class="mf-branch-t">اسپم، تبلیغ</text>
+  <text x="144" y="460" text-anchor="middle" class="mf-branch-t">یا نامربوط</text>
+  <text x="144" y="482" text-anchor="middle" class="mf-branch-s">پیام بی‌ربط</text>
+
+  <path d="M1296 496 V540" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M1104 496 V540" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M912 496 V540" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M720 496 V540" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M528 496 V540" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M336 496 V540" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M144 496 V540" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+
+  <rect x="1206" y="542" width="180" height="92" rx="12" class="mf-end"/>
+  <text x="1296" y="576" text-anchor="middle" class="mf-box-t">سکوت</text>
+  <text x="1296" y="602" text-anchor="middle" class="mf-box-s">بدون پاسخ</text>
+
+  <rect x="1014" y="542" width="180" height="92" rx="12" class="mf-end"/>
+  <text x="1104" y="574" text-anchor="middle" class="mf-box-t">سکوت پیش‌فرض</text>
+  <text x="1104" y="600" text-anchor="middle" class="mf-box-s">پاسخ کوتاه فقط اگر</text>
+  <text x="1104" y="620" text-anchor="middle" class="mf-box-s">سیاست اجازه دهد</text>
+
+  <rect x="822" y="542" width="180" height="92" rx="12" class="mf-step"/>
+  <text x="912" y="570" text-anchor="middle" class="mf-box-t">پاسخ کوتاه</text>
+  <text x="912" y="590" text-anchor="middle" class="mf-box-t">تعریف‌شده پست</text>
+  <text x="912" y="614" text-anchor="middle" class="mf-box-s">متن ثابت همان پست/CTA</text>
+
+  <rect x="630" y="542" width="180" height="92" rx="12" class="mf-step"/>
+  <text x="720" y="574" text-anchor="middle" class="mf-box-t">پاسخ عمومی از راهنما</text>
+  <text x="720" y="602" text-anchor="middle" class="mf-box-s">فقط اطلاعات عمومی مجاز</text>
+
+  <rect x="438" y="542" width="180" height="92" rx="12" class="mf-step"/>
+  <text x="528" y="570" text-anchor="middle" class="mf-box-t">بررسی کپشن و</text>
+  <text x="528" y="590" text-anchor="middle" class="mf-box-t">رسانه پست + راهنما</text>
+  <text x="528" y="614" text-anchor="middle" class="mf-box-s">در صورت نیاز: دایرکت یا تحویل</text>
+
+  <rect x="246" y="542" width="180" height="92" rx="12" class="mf-human"/>
+  <text x="336" y="570" text-anchor="middle" class="mf-box-t">تحویل فوری</text>
+  <text x="336" y="590" text-anchor="middle" class="mf-box-t">به پنل Vitreum</text>
+  <text x="336" y="614" text-anchor="middle" class="mf-box-s">با خلاصه، پست و دلیل</text>
+
+  <rect x="54" y="542" width="180" height="92" rx="12" class="mf-end"/>
+  <text x="144" y="576" text-anchor="middle" class="mf-box-t">سکوت</text>
+  <text x="144" y="602" text-anchor="middle" class="mf-box-s">بدون پاسخ</text>
+
+  <path d="M1296 634 V688" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M1104 634 V688" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M912 634 V688" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M720 634 V688" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M528 634 V688" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M336 634 V808" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <path d="M144 634 V688" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+
+  <rect x="420" y="690" width="540" height="78" rx="12" class="mf-step"/>
+  <text x="690" y="723" text-anchor="middle" class="mf-box-t">ساخت پاسخ عمومی مجاز</text>
+  <text x="690" y="748" text-anchor="middle" class="mf-box-s">راهنمای تأییدشده + کپشن/CTA پست + زمینه کامنت والد</text>
+  <path d="M690 768 V810" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+
+  <polygon points="690,812 910,878 690,944 470,878" class="mf-dec"/>
+  <text x="690" y="870" text-anchor="middle" class="mf-dec-t">پاسخ عمومی مطمئن،</text>
+  <text x="690" y="893" text-anchor="middle" class="mf-dec-t">مجاز و بی‌خطر است؟</text>
+
+  <path d="M690 944 V983" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <text x="724" y="968" text-anchor="middle" class="mf-lbl">بله</text>
+
+  <rect x="500" y="985" width="380" height="88" rx="12" class="mf-step"/>
+  <text x="690" y="1014" text-anchor="middle" class="mf-box-t">کنترل نهایی ارسال</text>
+  <text x="690" y="1037" text-anchor="middle" class="mf-box-s">اگر مالک دستی پاسخ داده یا ارسال</text>
+  <text x="690" y="1057" text-anchor="middle" class="mf-box-s">تکراری باشد → ارسال نشود</text>
+  <path d="M690 1073 V1106" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+
+  <rect x="480" y="1108" width="420" height="84" rx="12" class="mf-send"/>
+  <text x="690" y="1138" text-anchor="middle" class="mf-box-t">ارسال پاسخ عمومی با Social Command زنیو</text>
+  <text x="690" y="1163" text-anchor="middle" class="mf-box-s">ثبت پاسخ عمومی در تاریخچه همان پست</text>
+  <path d="M690 1192 V1220" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+
+  <rect x="570" y="1222" width="240" height="46" rx="23" class="mf-send"/>
+  <text x="690" y="1251" text-anchor="middle" class="mf-box-t">پایان: پاسخ عمومی ثبت شد</text>
+
+  <path d="M470 878 H402" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <text x="436" y="864" text-anchor="middle" class="mf-lbl">خیر</text>
+
+  <rect x="980" y="690" width="420" height="92" rx="12" class="mf-end"/>
+  <text x="1190" y="721" text-anchor="middle" class="mf-box-t">پایان: بدون پاسخ (سکوت پیش‌فرض)</text>
+  <text x="1190" y="746" text-anchor="middle" class="mf-box-s">ایموجی/خالی یا تشکر خالص</text>
+  <text x="1190" y="766" text-anchor="middle" class="mf-box-s">بدون واکنش ثابت</text>
+
+  <rect x="40" y="690" width="200" height="92" rx="12" class="mf-end"/>
+  <text x="140" y="724" text-anchor="middle" class="mf-box-t">پایان: بدون پاسخ</text>
+  <text x="140" y="750" text-anchor="middle" class="mf-box-s">اسپم / بی‌ربط</text>
+
+  <rect x="20" y="810" width="380" height="160" rx="14" class="mf-human"/>
+  <text x="210" y="840" text-anchor="middle" class="mf-box-t">تحویل به پنل Vitreum — کنترل انسانی</text>
+  <text x="210" y="866" text-anchor="middle" class="mf-small">دلیل: پاسخ مطمئن/مجاز نداریم،</text>
+  <text x="210" y="890" text-anchor="middle" class="mf-small">درخواست انسان، شکایت یا موضوع حساس</text>
+  <text x="210" y="914" text-anchor="middle" class="mf-small">مالک مستقیم با API زنیو پاسخ می‌دهد؛</text>
+  <text x="210" y="938" text-anchor="middle" class="mf-small">AI تا بازگشت صریح خاموش می‌ماند</text>
+  <path d="M210 970 V998" class="mf-arrow" marker-end="url(#mfArrowCm)"/>
+  <rect x="90" y="1000" width="240" height="44" rx="22" class="mf-human"/>
+  <text x="210" y="1028" text-anchor="middle" class="mf-box-t">پایان: پاسخ انسانی</text>
+</svg>`;
+  }
+
+  function flowKeyPointsHtml(kind) {
+    const points = kind === "dm"
+      ? [
+          ["backfill و تکراری نود تصمیم نیستند", "پیام تکراری webhook اصلاً رکورد دوم یا پاسخ نمی‌گیرد. backfill یا تاریخچه فقط یک‌بار برای کامل‌شدن سابقه ذخیره می‌شود و پاسخ خودکار ندارد. به همین دلیل نود اول بعد از دریافت پیام، «تشخیص نوع پیام» است."],
+          ["کنترل انسانی فقط در نقطه شکست", "تا وقتی پاسخ مطمئن و مجاز داریم، مسیر عادی است. فقط وقتی پاسخ مطمئن یا مجاز نداریم، مشتری انسان می‌خواهد، یا پیام شکایت/موضوع حساس است، به پنل Vitreum تحویل می‌دهیم؛ سپس مالک مستقیم با API زنیو پاسخ می‌دهد و AI تا بازگشت صریح خاموش می‌ماند."],
+          ["نوع پیام، سکوت و رفتار چت‌باتی", "تشخیص نوع پیام در یک نود و روی متن، تصویر، ویس و زمینه گفتگو انجام می‌شود؛ نه فهرست کلمات. خالی، فقط ایموجی و تشکر خالص پیش‌فرض سکوت دارند و واکنش ثابت نمی‌سازیم. اگر همان پیام سؤال یا درخواست واقعی دارد، مسیر همان نوع اجرا می‌شود. پاسخ کوتاه طبیعی فقط وقتی ارزش گفتگو دارد و سیاست اجازه می‌دهد."],
+          ["تصویر و ویس همیشه پشتیبانی می‌شوند", "هر تصویر یا ویس ذخیره و تحلیل می‌شود (بینایی/OCR و رونویسی صدا)؛ شرط «اگر قابلیت فعال باشد» وجود ندارد. تحلیل رسانه بخشی از ورودی هر شاخه، به‌ویژه مشاوره، است."],
+          ["قوانین و لحن از دستور صریح مالک", "لحن، قوانین و پاسخ‌های مجاز از راهنمای تأییدشده و دستورالعمل صریح کسب‌وکار می‌آیند. در نسخه اول از روی پاسخ‌های قبلی یاد نمی‌گیریم؛ یادگیری خودکار می‌تواند بعداً با تصمیم صریح مالک اضافه شود."],
+          ["پیام‌های پشت‌سرهم بدون تایمر", "تا وقتی پاسخ اول ارسال نشده، پیام‌های پیوسته یک متن واحد حساب می‌شوند. بعد از ارسال پاسخ، پیام بعدی نوبت تازه خودش است. مفهوم «متن پیام‌های حل‌نشده تا revision جاری» حذف شد."],
+        ]
+      : [
+          ["اول نوع کامنت، بعد مسیر", "با یک نود «تشخیص نوع کامنت» متن کامنت، پست مرجع، در صورت پاسخ‌بودن کامنت والد و سیاست پاسخ عمومی بررسی می‌شود؛ هر نوع شاخه مسیر خودش را دارد."],
+          ["پاسخ عمومی امن", "پاسخ عمومی فقط از راهنمای مجاز عمومی، کپشن و زمینه همان پست ساخته می‌شود و هرگز اطلاعات خصوصی دایرکت در آن نمی‌آید. دعوت به دایرکت یا پاسخ خصوصی فقط وقتی مجاز است که API رسمی و شرایط پلتفرم تأیید شده باشد."],
+          ["کلمه کلیدی CTA همان پست", "کلمه‌ای مثل «بژ» یک اقدام تعریف‌شده برای همان پست است (پاسخ کوتاه یا مسیر مجاز دایرکت)، نه فهرست کلیدواژه جهانی."],
+          ["سکوت پیش‌فرض برای بی‌درخواست‌ها", "ایموجی/خالی، تشکر خالص و اسپم بدون پاسخ می‌مانند؛ واکنش ثابت نمی‌سازیم. اگر کامنت هم تشکر و هم سؤال داشته باشد، مسیر سؤال اجرا می‌شود."],
+          ["کمبود قطعیت → تحویل", "سؤال فنی/تجربه‌ای که پاسخ مطمئن عمومی ندارد یا به تصویر و سابقه مشتری نیاز دارد، حدس زده نمی‌شود؛ به پنل Vitreum تحویل می‌شود یا اگر سیاست و API اجازه دهد به دایرکت هدایت می‌شود."],
+          ["زمینه واقعی کامنت", "خروجی تشخیص فقط از داده‌های موجود همان کانال است: متن کامنت، نویسنده کانونیک با IG User ID، کپشن/نوع پست/CTA/خلاصه رسانه همان پست و در پاسخ به کامنت، متن کامنت والد. جاسازی همه کامنت‌ها لازم نیست."],
+        ];
+    return (
+      '<div class="mf-points">' +
+      points
+        .map(
+          (p) =>
+            '<article class="mf-point"><h3>' +
+            esc(p[0]) +
+            "</h3><p>" +
+            esc(p[1]) +
+            "</p></article>"
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function flowSharedNotesHtml() {
+    const core = [
+      ["مخاطب کانونیک", "یک هویت برای هر کاربر اینستاگرام با Provider + ProviderCustomerId (IG User ID)، نام کاربری و نام نمایشی. اتصال بین کامنت و دایرکت فقط وقتی معتبر است که ارائه‌دهنده شناسه رسمی یکسان بدهد."],
+      ["ثبت یک‌باره و ترتیب", "هر پیام یا کامنت زنده یک بار ثبت می‌شود. تکرار webhook نادیده گرفته می‌شود و تاریخچه/backfill پاسخ خودکار نمی‌گیرد. پیام‌های پیوسته تا ارسال پاسخ، یک متن‌اند؛ بعد از ارسال، پیام بعدی نوبت تازه است."],
+      ["تشخیص و تصمیم", "یک فراخوانی مدل برای تشخیص نوع و اقدام روی متن، تصویر/ویس تحلیل‌شده، تاریخچه همین گفتگو، پست/استوری مرجع و راهنمای تأییدشده. خروجی فقط یکی از این‌هاست: پاسخ، درخواست اطلاعات لازم، تحویل به انسان، یا سکوت."],
+      ["ارسال و گارد نهایی", "ارسال با Social Command زنیو انجام می‌شود. پیش از ارسال بررسی می‌شود مالک در این فاصله دستی پاسخ نداده باشد، ارسال تکراری نباشد و حساب اجازه ارسال داشته باشد. پاسخ ارسالی در همان تاریخچه ثبت می‌شود."],
+      ["تحویل انسان", "پنل Vitreum خلاصه گفتگو/کامنت، دلیل تحویل و فایل‌ها را نشان می‌دهد. مالک مستقیم با API زنیو پاسخ می‌دهد؛ AI تا بازگشت صریح مالک خاموش می‌ماند."],
+      ["قوانین، لحن و راهنما", "راهنمای تأییدشده نسخه‌دار و دستورالعمل صریح مالک. در نسخه اول یادگیری خودکار از پاسخ‌های قبلی وجود ندارد؛ موارد تأییدنشده پاسخ داده نمی‌شوند و تحویل می‌شوند."],
+    ];
+    const rows = [
+      ["پیام/کامنت زنده", "AdminMessages: ProviderMessageId، ProviderEventId، متن، زمان رخداد، Source، گفتگو و مخاطب", "یک‌بار ذخیره؛ تکرار webhook نادیده گرفته می‌شود."],
+      ["backfill / تاریخچه", "همان AdminMessages با Source = provider-history و نشانه Historical در رویداد", "فقط برای کامل‌شدن سابقه ذخیره می‌شود؛ پاسخ خودکار ندارد."],
+      ["مخاطب کانونیک", "Conversation: CounterpartyNamespace + CounterpartyNativeId و ConversationMessage: AuthorIdentityNamespace + AuthorNativeId", "یک هویت تأییدشده در محدوده مالک، پلتفرم و حساب؛ اتصال کامنت به دایرکت فقط با برابری شناسه بومی همان حساب."],
+      ["تاریخچه گفتگو", "AdminMessages همان گفتگو به ترتیب زمان", "فقط زمینه است؛ «متن حل‌نشده تا revision جاری» حذف شد."],
+      ["تصویر و ویس", "پیوست رویداد + فایل ذخیره‌شده + خروجی تحلیل (بینایی/OCR/رونویسی)", "همیشه بخشی از ورودی؛ در کد فعلی AdminMessage فقط متن دارد و ستون/جدول پیوست باید اضافه شود."],
+      ["راهنما، قوانین و لحن", "BusinessKnowledgeItems تأییدشده و نسخه‌دار + دستورالعمل صریح tenant", "در نسخه اول مالک می‌نویسد؛ یادگیری خودکار از پاسخ‌های قبلی وجود ندارد."],
+      ["زمینه استوری/پست", "استوری مرجع در پاسخ استوری؛ برای کامنت: کپشن، نوع پست، CTA، خلاصه رسانه و در پاسخ، کامنت والد", "فقط زمینه همان پیام یا کامنت؛ جاسازی همه کامنت‌ها لازم نیست."],
+      ["تحویل انسان", "AdminConversation.Ownership = human + پنل Vitreum + Social SendMessage زنیو", "مالک مستقیم پاسخ می‌دهد؛ AI تا بازگشت صریح خاموش است."],
+      ["فکت‌های ذخیره‌شده", "E06 MemoryItem فعلی + MemoryItemMedia", "CRM/RelationshipFacts حذف شده است؛ دانش فعلی از تدریس و ویرایش مالک نگهداری می‌شود."],
+    ];
+    return (
+      '<section class="flow-shared" aria-label="هسته مشترک و داده‌های واقعی">' +
+      '<div class="section-heading"><h2>هسته مشترک دایرکت و کامنت</h2><span class="hint">قواعد یکسان برای هر دو کانال؛ فقط کانال و زمینه مرجع فرق می‌کند.</span></div>' +
+      '<div class="mf-core-grid">' +
+      core
+        .map(
+          (c) =>
+            '<article class="mf-core"><h3>' + esc(c[0]) + "</h3><p>" + esc(c[1]) + "</p></article>"
+        )
+        .join("") +
+      "</div>" +
+      '<div class="section-heading"><h2>داده‌های واقعی و شکاف‌های پیاده‌سازی</h2><span class="hint">این جدول نشان می‌دهد هر ورودی از کدام مدل فعلی می‌آید و کدام بخش هنوز پیاده نشده است.</span></div>' +
+      '<div class="flow-table-wrap"><table class="flow-data-table"><thead><tr><th>مورد</th><th>منبع واقعی در کد فعلی</th><th>نکته عملیاتی</th></tr></thead><tbody>' +
+      rows
+        .map(
+          (r) =>
+            "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>"
+        )
+        .join("") +
+      "</tbody></table></div>" +
+      '<div class="notice notice--warn">این دو فلوچارت جریان محصول پیشنهادی و اصلاح‌شده است، نه ادعای پیاده‌سازی کامل. بخش تصویر/ویس و تحلیل رسانه باید در مدل پیام و پردازش رویداد اضافه شود؛ پاسخ‌های ارسالی همچنان فقط از راهنمای تأییدشده و دستور مالک تولید می‌شوند.</div>' +
+      "</section>"
+    );
+  }
+
+  function messageFlowBlock(kind, includeShared) {
+    const dm = kind === "dm";
+    const title = dm ? "فلوچارت جریان دایرکت (DM)" : "فلوچارت جریان کامنت";
+    const anchor = dm ? "flow-dm" : "flow-comments";
+    return (
+      '<section class="flow-section" id="' + anchor + '" aria-label="' + esc(title) + '">' +
+      '<div class="section-heading"><h2>' + esc(title) + '</h2><span class="hint">بر پایه مدل واقعی پیام‌ها، مخاطب کانونیک و راهنمای تأییدشده؛ بدون تصویر تولیدشده.</span></div>' +
+      flowLegendHtml() +
+      '<div class="msg-flow-card">' + (dm ? flowSvgDm() : flowSvgComments()) + "</div>" +
+      flowKeyPointsHtml(kind) +
+      (includeShared ? flowSharedNotesHtml() : "") +
+      "</section>"
+    );
+  }
+
+  function renderFlows() {
+    setTitle("جریان پیام‌ها");
+    viewRoot.innerHTML =
+      crumb([{ label: "مدار کل", href: "#/master" }, { label: "جریان پیام‌ها" }]) +
+      '<header class="page-head"><h1>جریان پیام‌ها — دایرکت و کامنت</h1><p class="lede">فلوچارت HTML جریان پیشنهادی برای هر دو کانال: پیام یا کامنت دریافت می‌شود، نود «تشخیص نوع» شاخه‌ها را جدا می‌کند و هر شاخه به پاسخ، سکوت یا تحویل به انسان می‌رسد.</p></header>' +
+      '<div class="notice">این سند جای تصویر فلوچارت را می‌گیرد و داخل همان نقشه قابلیت‌هاست. برای دیدن همان نمودار در بخش قرارداد، به <a href="#/section/inbox">صندوق ورودی</a> یا <a href="#/section/comments">نظرات</a> بروید. وجود کنترل انسانی در ابتدای مسیر، backfill/تکراری به‌عنوان نود تصمیم، فکت‌های مبهم، و قید «اگر قابلیت فعال باشد» حذف شدند.</div>' +
+      '<div class="btn-row"><a class="btn btn--primary" href="#/section/inbox">بخش صندوق ورودی</a><a class="btn" href="#/section/comments">بخش نظرات</a><a class="btn" href="#/ops?area=inbox">عملیات دایرکت</a></div>' +
+      messageFlowBlock("dm", false) +
+      messageFlowBlock("comments", false) +
+      flowSharedNotesHtml() +
+      '<div class="btn-row"><a class="btn btn--primary" href="#/master">مدار کل</a><a class="btn" href="#/sections">همه بخش‌ها</a><a class="btn" href="#/lineage">داده و مبدأ</a></div>';
+  }
+
   function formatCommentTime(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return String(value || "");
@@ -1754,6 +2258,13 @@
       ? areaEvents.map((e) => eventDetailsHtml(e, true)).join("")
       : '<div class="notice">برای این گروه رویداد تایپ‌شده‌ای در Registry وب‌هوک فعلی ثبت نشده است.</div>';
 
+    const messageFlowSection =
+      area.id === "inbox"
+        ? messageFlowBlock("dm", true)
+        : area.id === "comments"
+          ? messageFlowBlock("comments", true)
+          : "";
+
     const relations = [];
     const relSeen = new Set();
     ops.forEach((o) => {
@@ -1813,6 +2324,7 @@
       ' رویداد</span><span class="badge badge--wrap">' +
       esc(area.basisFa) +
       "</span></div></header>" +
+      messageFlowSection +
       ownerHtml(area.owner, {}) +
       '<section aria-label="مدار بخش">' +
       circuitHtml("section", triggerLane + opsLane + dataLane + resultLane, edges) +
@@ -2662,6 +3174,8 @@
       renderMaster();
     } else if (first === "sections") {
       renderSections();
+    } else if (first === "flows") {
+      renderFlows();
     } else if (first === "section") {
       if (route.parts[1]) renderSection(route.parts[1]);
       else renderSections();

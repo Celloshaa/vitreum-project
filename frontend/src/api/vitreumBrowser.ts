@@ -8,6 +8,13 @@ export function getVitreumBrowserStatus() {
   );
 }
 
+export function checkVitreumBrowserStatus() {
+  return requireData(
+    api.POST("/api/social/vitreum-browser/viewer/check"),
+    "Advanced Coaching status could not be checked."
+  );
+}
+
 type BrandVersion = { brand: string; version: string };
 type UserAgentDataDescriptor = {
   brands?: BrandVersion[];

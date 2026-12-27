@@ -5,71 +5,6 @@
     "version": "v1"
   },
   "paths": {
-    "/api/business/assistant-style": {
-      "get": {
-        "tags": [
-          "BusinessAssistantStyle"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "BusinessAssistantStyle"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Admin.UpdateBusinessAssistantStyleRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Admin.BusinessAssistantStyleDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/business-memory/conversation": {
       "get": {
         "tags": [
@@ -249,6 +184,493 @@
         }
       }
     },
+    "/api/calendar/status": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/recover": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.RecoverCalendarRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.RecoverCalendarRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.RecoverCalendarRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarStatusDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarStatusDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/events": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "timeMin",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timeMax",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventListDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CreateCalendarEventRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CreateCalendarEventRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CreateCalendarEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/events/{eventId}": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/events/{eventId}/reschedule": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.RescheduleCalendarEventRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.RescheduleCalendarEventRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.RescheduleCalendarEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/events/{eventId}/note": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.UpdateCalendarEventNoteRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.UpdateCalendarEventNoteRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.UpdateCalendarEventNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/events/{eventId}/reminders": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.UpdateCalendarEventRemindersRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.UpdateCalendarEventRemindersRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.UpdateCalendarEventRemindersRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/events/{eventId}/cancel": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CancelCalendarEventRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CancelCalendarEventRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CancelCalendarEventRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarOperationResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar/events/cancel-bulk": {
+      "post": {
+        "tags": [
+          "Calendar"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CancelBulkCalendarEventsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CancelBulkCalendarEventsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.CancelBulkCalendarEventsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarBulkCancelResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarBulkCancelResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.CalendarBulkCancelResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/google/start": {
       "get": {
         "tags": [
@@ -292,6 +714,134 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/handoffs": {
+      "get": {
+        "tags": [
+          "Handoffs"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffListDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffListDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/handoffs/{conversationId}/messages": {
+      "post": {
+        "tags": [
+          "Handoffs"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.HandoffReplyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.HandoffReplyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.HandoffReplyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffReplyDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffReplyDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffReplyDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/handoffs/{conversationId}/resume": {
+      "post": {
+        "tags": [
+          "Handoffs"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffResumeDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffResumeDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.HandoffResumeDto"
+                }
+              }
+            }
           }
         }
       }
@@ -4374,6 +4924,71 @@
         }
       }
     },
+    "/api/personalization": {
+      "get": {
+        "tags": [
+          "Personalization"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Personalization"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Vitreum.Admin.UpdatePersonalizationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/media/{mediaId}/content": {
       "get": {
         "tags": [
@@ -4419,141 +5034,6 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Vitreum.Host.SystemStatusResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/vitreum-browser/viewer/status": {
-      "get": {
-        "tags": [
-          "VitreumBrowser"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/vitreum-browser/viewer/start": {
-      "post": {
-        "tags": [
-          "VitreumBrowser"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStartRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStartRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStartRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/vitreum-browser/viewer/stop": {
-      "post": {
-        "tags": [
-          "VitreumBrowser"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/social/vitreum-browser/viewer/disconnect": {
-      "post": {
-        "tags": [
-          "VitreumBrowser"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserStatus"
                 }
               }
             }
@@ -4676,20 +5156,49 @@
           }
         }
       }
+    },
+    "/api/zernio/webhook/{alias}": {
+      "post": {
+        "tags": [
+          "ZernioWebhook"
+        ],
+        "parameters": [
+          {
+            "name": "alias",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialWebhookResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialWebhookResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitreum.Social.SocialWebhookResult"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
-      "Vitreum.Admin.BusinessAssistantStyleDto": {
-        "type": "object",
-        "properties": {
-          "style": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "Vitreum.Admin.BusinessMemoryConversationDto": {
         "type": "object",
         "properties": {
@@ -4814,6 +5323,424 @@
           },
           "memoryChanged": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarBulkCancelItemDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarBulkCancelResultDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.CalendarBulkCancelItemDto"
+            },
+            "nullable": true
+          },
+          "resultReferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarEventDateTimeDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "nullable": true
+          },
+          "dateTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarEventDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "nullable": true
+          },
+          "calendarId": {
+            "type": "string",
+            "nullable": true
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "start": {
+            "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventDateTimeDto"
+          },
+          "end": {
+            "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventDateTimeDto"
+          },
+          "reminders": {
+            "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventRemindersDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarEventListDto": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "nullable": true
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarEventReminderDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "nullable": true
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarEventRemindersDto": {
+        "type": "object",
+        "properties": {
+          "useDefault": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "overrides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventReminderDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarOperationResultDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "recovery": {
+            "type": "string",
+            "nullable": true
+          },
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "eventId": {
+            "type": "string",
+            "nullable": true
+          },
+          "event": {
+            "$ref": "#/components/schemas/Vitreum.Admin.CalendarEventDto"
+          },
+          "resultReferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CalendarStatusDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "calendarGranted": {
+            "type": "boolean"
+          },
+          "appCalendarId": {
+            "type": "string",
+            "nullable": true
+          },
+          "recoveryAction": {
+            "type": "string",
+            "nullable": true
+          },
+          "grantedScopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CancelBulkCalendarEventsRequest": {
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "eventIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "timeMin": {
+            "type": "string",
+            "nullable": true
+          },
+          "timeMax": {
+            "type": "string",
+            "nullable": true
+          },
+          "summaryContains": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CancelCalendarEventRequest": {
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.CreateCalendarEventRequest": {
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDateTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDateTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "reminderMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "clearReminders": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.HandoffItemDto": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "platform": {
+            "type": "string",
+            "nullable": true
+          },
+          "interactionType": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "handedOffAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "latestCustomerMessage": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.HandoffListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.HandoffItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.HandoffReplyDto": {
+        "type": "object",
+        "properties": {
+          "commandIdentity": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "nullable": true
+          },
+          "providerResourceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "conversationRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.HandoffReplyRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.HandoffResumeDto": {
+        "type": "object",
+        "properties": {
+          "automationMode": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -8309,11 +9236,310 @@
         },
         "additionalProperties": false
       },
-      "Vitreum.Admin.UpdateBusinessAssistantStyleRequest": {
+      "Vitreum.Admin.PersonalizationChannelDto": {
         "type": "object",
         "properties": {
-          "style": {
+          "channelKey": {
             "type": "string",
+            "nullable": true
+          },
+          "historyScope": {
+            "type": "string",
+            "nullable": true
+          },
+          "allowedCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "serverCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "responsePolicy": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsePolicyOverridden": {
+            "type": "boolean"
+          },
+          "toneKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "effectiveToneKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "effectiveToneText": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PersonalizationDto": {
+        "type": "object",
+        "properties": {
+          "responseInstruction": {
+            "type": "string",
+            "nullable": true
+          },
+          "toneKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "toneText": {
+            "type": "string",
+            "nullable": true
+          },
+          "warmth": {
+            "type": "string",
+            "nullable": true
+          },
+          "enthusiasm": {
+            "type": "string",
+            "nullable": true
+          },
+          "headersAndLists": {
+            "type": "string",
+            "nullable": true
+          },
+          "emoji": {
+            "type": "string",
+            "nullable": true
+          },
+          "tones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationToneDto"
+            },
+            "nullable": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationChannelDto"
+            },
+            "nullable": true
+          },
+          "nodeInstructions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.PersonalizationNodeInstructionDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PersonalizationNodeInstructionDto": {
+        "type": "object",
+        "properties": {
+          "nodeKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayNameFa": {
+            "type": "string",
+            "nullable": true
+          },
+          "defaultText": {
+            "type": "string",
+            "nullable": true
+          },
+          "overrideText": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.PersonalizationToneDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true
+          },
+          "displayNameFa": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "overridden": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.RecoverCalendarRequest": {
+        "type": "object",
+        "properties": {
+          "calendarId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.RescheduleCalendarEventRequest": {
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "startDateTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDateTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "timeZone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.UpdateCalendarEventNoteRequest": {
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.UpdateCalendarEventRemindersRequest": {
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "popupMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.UpdatePersonalizationChannelRequest": {
+        "type": "object",
+        "properties": {
+          "channelKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsePolicy": {
+            "type": "string",
+            "nullable": true
+          },
+          "toneKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "allowedCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.UpdatePersonalizationNodeInstructionRequest": {
+        "type": "object",
+        "properties": {
+          "nodeKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Vitreum.Admin.UpdatePersonalizationRequest": {
+        "type": "object",
+        "properties": {
+          "responseInstruction": {
+            "type": "string",
+            "nullable": true
+          },
+          "toneKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "toneText": {
+            "type": "string",
+            "nullable": true
+          },
+          "warmth": {
+            "type": "string",
+            "nullable": true
+          },
+          "enthusiasm": {
+            "type": "string",
+            "nullable": true
+          },
+          "headersAndLists": {
+            "type": "string",
+            "nullable": true
+          },
+          "emoji": {
+            "type": "string",
+            "nullable": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.UpdatePersonalizationChannelRequest"
+            },
+            "nullable": true
+          },
+          "nodeInstructions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vitreum.Admin.UpdatePersonalizationNodeInstructionRequest"
+            },
             "nullable": true
           }
         },
@@ -8642,6 +9868,10 @@
             "nullable": true
           },
           "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
             "type": "string",
             "nullable": true
           }
@@ -9765,180 +10995,21 @@
           }
         },
         "additionalProperties": false
-      },
-      "Vitreum.Social.VitreumBrowserBrandVersion": {
-        "type": "object",
-        "properties": {
-          "brand": {
-            "type": "string",
-            "nullable": true
-          },
-          "version": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Social.VitreumBrowserDeviceDescriptor": {
-        "type": "object",
-        "properties": {
-          "userAgent": {
-            "type": "string",
-            "nullable": true
-          },
-          "userAgentData": {
-            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserUserAgentData"
-          },
-          "platform": {
-            "type": "string",
-            "nullable": true
-          },
-          "languages": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "nullable": true
-          },
-          "screen": {
-            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserSize"
-          },
-          "viewport": {
-            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserSize"
-          },
-          "devicePixelRatio": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
-          },
-          "orientation": {
-            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserOrientation"
-          },
-          "pointerCoarse": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "maxTouchPoints": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Social.VitreumBrowserOrientation": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "nullable": true
-          },
-          "angle": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Social.VitreumBrowserSize": {
-        "type": "object",
-        "properties": {
-          "width": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "height": {
-            "type": "integer",
-            "format": "int32"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Social.VitreumBrowserStartRequest": {
-        "type": "object",
-        "properties": {
-          "deviceDescriptor": {
-            "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserDeviceDescriptor"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Social.VitreumBrowserStatus": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "nullable": true
-          },
-          "viewerActive": {
-            "type": "boolean"
-          },
-          "profileStored": {
-            "type": "boolean"
-          },
-          "projectionPath": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
-      "Vitreum.Social.VitreumBrowserUserAgentData": {
-        "type": "object",
-        "properties": {
-          "brands": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserBrandVersion"
-            },
-            "nullable": true
-          },
-          "fullVersionList": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Vitreum.Social.VitreumBrowserBrandVersion"
-            },
-            "nullable": true
-          },
-          "mobile": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "platform": {
-            "type": "string",
-            "nullable": true
-          },
-          "platformVersion": {
-            "type": "string",
-            "nullable": true
-          },
-          "architecture": {
-            "type": "string",
-            "nullable": true
-          },
-          "bitness": {
-            "type": "string",
-            "nullable": true
-          },
-          "model": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
       }
     }
   },
   "tags": [
     {
-      "name": "BusinessAssistantStyle"
-    },
-    {
       "name": "BusinessMemory"
     },
     {
+      "name": "Calendar"
+    },
+    {
       "name": "GoogleAuth"
+    },
+    {
+      "name": "Handoffs"
     },
     {
       "name": "InstagramAccountHealth"
@@ -9986,13 +11057,13 @@
       "name": "InstagramTracking"
     },
     {
+      "name": "Personalization"
+    },
+    {
       "name": "PrivateMemoryMedia"
     },
     {
       "name": "SystemStatus"
-    },
-    {
-      "name": "VitreumBrowser"
     },
     {
       "name": "VitreumSession"

@@ -80,7 +80,13 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
             Assert.Null(pending.ProviderInvoked);
             return ChatResponseWithUsage();
         });
-        using var metered = new MeteredChatClient(provider, accessor, trace, meter, recorder);
+        using var metered = new MeteredChatClient(
+            provider,
+            accessor,
+            meter,
+            recorder,
+            AiRuntimeOptions.CloudflareProvider,
+            "provider-chat");
         using var execution = accessor.Begin(VitreumAiExecutionContext.User(
             tenantId, userId, flow, AiLogicalModels.ChatPrimary, cachePolicy: AiCachePolicy.None));
 
@@ -120,7 +126,13 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
                 ModelId = "provider-chat",
                 ResponseId = "request-no-usage"
             }));
-        using var metered = new MeteredChatClient(provider, accessor, trace, meter, recorder);
+        using var metered = new MeteredChatClient(
+            provider,
+            accessor,
+            meter,
+            recorder,
+            AiRuntimeOptions.CloudflareProvider,
+            "provider-chat");
         using var execution = accessor.Begin(VitreumAiExecutionContext.System(
             Guid.NewGuid(), flow, AiLogicalModels.ChatPrimary));
 
@@ -138,16 +150,13 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
     }
 
     [Fact]
-    public async Task ExactChatCacheHitsAndNonePolicyBypassesCache()
+    public async Task ChatNeverUsesAnAnswerCache()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var exactFlow = $"test.chat.cache.exact.{Guid.NewGuid():N}";
-        var bypassFlow = $"test.chat.cache.none.{Guid.NewGuid():N}";
+        var flow = $"test.chat.nocache.{Guid.NewGuid():N}";
         var accessor = GetRequiredService<VitreumAiExecutionContextAccessor>();
         var recorder = GetRequiredService<AiUsageRecorder>();
         var meter = GetRequiredService<VstV1Meter>();
-        var trace = GetRequiredService<AiCacheTraceAccessor>();
-        var cache = new DictionaryDistributedCache();
         var providerCalls = 0;
 
         using var provider = new CallbackChatClient((_, _, _) =>
@@ -155,41 +164,39 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
             Interlocked.Increment(ref providerCalls);
             return Task.FromResult(ChatResponseWithUsage());
         });
-        using var cached = new VitreumDistributedCachingChatClient(provider, cache, accessor, trace);
-        using var metered = new MeteredChatClient(cached, accessor, trace, meter, recorder);
+        using var metered = new MeteredChatClient(
+            provider,
+            accessor,
+            meter,
+            recorder,
+            AiRuntimeOptions.CloudflareProvider,
+            "provider-chat");
         var messages = new[] { new ChatMessage(ChatRole.User, "cache me") };
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
 
         using (accessor.Begin(VitreumAiExecutionContext.User(
-                   tenantId, userId, exactFlow, AiLogicalModels.ChatPrimary, cachePolicy: AiCachePolicy.Exact)))
+                   tenantId, userId, flow, AiLogicalModels.ChatPrimary, cachePolicy: AiCachePolicy.Exact)))
         {
             await metered.GetResponseAsync(messages, cancellationToken: cancellationToken);
         }
 
         using (accessor.Begin(VitreumAiExecutionContext.User(
-                   tenantId, userId, exactFlow, AiLogicalModels.ChatPrimary, cachePolicy: AiCachePolicy.Exact)))
-        {
-            await metered.GetResponseAsync(messages, cancellationToken: cancellationToken);
-        }
-
-        Assert.Equal(1, providerCalls);
-        var exactLedgers = await GetLedgersAsync(exactFlow, cancellationToken);
-        Assert.Equal(2, exactLedgers.Count);
-        Assert.Contains(exactLedgers, item => item.ExecutionSource == AiExecutionSource.Provider && item.ProviderInvoked == true && item.CacheMissCount > 0);
-        Assert.Contains(exactLedgers, item => item.ExecutionSource == AiExecutionSource.VitreumCache && item.ProviderInvoked == false && item.CacheHitCount > 0);
-
-        using (accessor.Begin(VitreumAiExecutionContext.User(
-                   tenantId, userId, bypassFlow, AiLogicalModels.ChatPrimary, cachePolicy: AiCachePolicy.None)))
+                   tenantId, userId, flow, AiLogicalModels.ChatPrimary, cachePolicy: AiCachePolicy.Exact)))
         {
             await metered.GetResponseAsync(messages, cancellationToken: cancellationToken);
         }
 
         Assert.Equal(2, providerCalls);
-        var bypass = await GetSingleLedgerAsync(bypassFlow, cancellationToken);
-        Assert.True(bypass.ProviderInvoked == true);
-        Assert.Equal(0, bypass.CacheHitCount);
-        Assert.Equal(0, bypass.CacheMissCount);
+        var ledgers = await GetLedgersAsync(flow, cancellationToken);
+        Assert.Equal(2, ledgers.Count);
+        Assert.All(ledgers, item =>
+        {
+            Assert.Equal(AiExecutionSource.Provider, item.ExecutionSource);
+            Assert.True(item.ProviderInvoked == true);
+            Assert.Equal(0, item.CacheHitCount);
+            Assert.Equal(0, item.CacheMissCount);
+        });
     }
 
     [Fact]
@@ -240,7 +247,7 @@ public sealed class AiMeteringTests : AbpIntegratedTest<AiTestModule>
         var recorder = GetRequiredService<AiUsageRecorder>();
         var meter = GetRequiredService<VstV1Meter>();
         var options = new AiRuntimeOptions(
-            AiRuntimeOptions.RequiredProvider,
+            AiRuntimeOptions.CloudflareProvider,
             "account",
             "token",
             "chat-model",

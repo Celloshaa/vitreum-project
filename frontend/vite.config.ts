@@ -8,6 +8,18 @@ import { defineConfig } from "vite";
 const root = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  envDir: process.env.VITREUM_LOCAL_LOOP === "1" ? false : undefined,
+  // Source observation only; production builds and the deployed origin are unchanged.
+  server: process.env.VITREUM_LOCAL_LOOP === "1" ? {
+    host: "127.0.0.1",
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      "/api": { target: "http://127.0.0.1:5056", changeOrigin: false },
+      "/health": { target: "http://127.0.0.1:5056", changeOrigin: false },
+      "/swagger": { target: "http://127.0.0.1:5056", changeOrigin: false }
+    }
+  } : undefined,
   plugins: [
     react(),
     babel({

@@ -41,10 +41,10 @@ const mocks = vi.hoisted(() => ({
   session: { isPending: false, data: { authenticated: true } },
   getConversation: vi.fn(),
   getItems: vi.fn(),
-  getStyle: vi.fn(),
+  getPersonalization: vi.fn(),
   send: vi.fn(),
   transcribe: vi.fn(),
-  updateStyle: vi.fn(),
+  updatePersonalization: vi.fn(),
   logout: vi.fn()
 }));
 
@@ -56,15 +56,52 @@ vi.mock("@/api/queries", () => ({
 
 vi.mock("@/api/businessMemory", () => ({
   businessMemoryQueryKey: ["business-memory"],
-  businessMemoryStyles: ["match", "formal", "casual", "concise"],
+  personalizationQueryKey: ["personalization"],
   getBusinessMemoryConversation: mocks.getConversation,
   getBusinessMemoryItems: mocks.getItems,
-  getBusinessAssistantStyle: mocks.getStyle,
+  getPersonalization: mocks.getPersonalization,
   sendBusinessMemoryMessage: mocks.send,
   transcribeBusinessMemoryAudio: mocks.transcribe,
-  updateBusinessAssistantStyle: (style: string) => mocks.updateStyle(style),
+  updatePersonalization: mocks.updatePersonalization,
   privateMediaContentUrl: (mediaId: string) => `/api/media/${mediaId}/content`
 }));
+
+const defaultPersonalization = {
+  responseInstruction: null,
+  toneKey: "match",
+  toneText: "Warm tone",
+  warmth: null,
+  enthusiasm: null,
+  headersAndLists: null,
+  emoji: null,
+  tones: [
+    { key: "match", displayNameFa: "مثل خودم", text: "Warm tone", overridden: false },
+    { key: "formal", displayNameFa: "رسمی", text: "Formal tone", overridden: false },
+    { key: "casual", displayNameFa: "خودمانی", text: "Casual tone", overridden: false },
+    { key: "concise", displayNameFa: "کوتاه و مستقیم", text: "Short tone", overridden: false }
+  ],
+  channels: [
+    {
+      channelKey: "internal.kb_chat",
+      historyScope: "kb_chat",
+      allowedCapabilities: ["knowledge.read", "knowledge.update", "calendar", "settings"],
+      serverCapabilities: ["knowledge.read", "knowledge.update", "calendar", "settings"],
+      responsePolicy: null,
+      responsePolicyOverridden: false,
+      toneKey: null,
+      effectiveToneKey: "match",
+      effectiveToneText: "Warm tone"
+    }
+  ],
+  nodeInstructions: [
+    {
+      nodeKey: "knowledge.read",
+      displayNameFa: "خواندن دانش",
+      defaultText: "Default read",
+      overrideText: null
+    }
+  ]
+};
 
 function messageResult(input: SendInput, options: MessageOptions = {}): MemoryMessageResult {
   const turn: MemoryTurn = {
@@ -178,10 +215,10 @@ beforeEach(() => {
   mocks.session = { isPending: false, data: { authenticated: true } };
   mocks.getConversation.mockReset().mockResolvedValue(emptyConversation);
   mocks.getItems.mockReset().mockResolvedValue([]);
-  mocks.getStyle.mockReset().mockResolvedValue("match");
+  mocks.getPersonalization.mockReset().mockResolvedValue(defaultPersonalization);
   mocks.send.mockReset();
   mocks.transcribe.mockReset();
-  mocks.updateStyle.mockReset();
+  mocks.updatePersonalization.mockReset();
   mocks.logout.mockReset().mockResolvedValue(undefined);
 
   let preview = 0;
@@ -382,9 +419,17 @@ describe("BusinessMemoryPage", () => {
     expect(tracks[1]?.stop).toHaveBeenCalledTimes(1);
   });
 
-  it("persists a selected tone and retains the committed tone when PATCH fails", async () => {
-    mocks.getStyle.mockResolvedValue("casual");
-    mocks.updateStyle.mockResolvedValueOnce("formal");
+  it("persists a selected tone and reports a failed PATCH", async () => {
+    mocks.getPersonalization.mockResolvedValue({
+      ...defaultPersonalization,
+      toneKey: "casual",
+      toneText: "Casual tone"
+    });
+    mocks.updatePersonalization.mockResolvedValueOnce({
+      ...defaultPersonalization,
+      toneKey: "formal",
+      toneText: "Formal tone"
+    });
     renderPage();
     await screen.findByRole("textbox", { name: "Message the assistant" });
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
@@ -393,16 +438,18 @@ describe("BusinessMemoryPage", () => {
     const casual = await screen.findByRole("radio", { name: "Casual" });
     expect(casual).toHaveAttribute("aria-checked", "true");
     fireEvent.click(screen.getByRole("radio", { name: "Formal" }));
-    await waitFor(() => expect(mocks.updateStyle).toHaveBeenCalledWith("formal"));
-    await waitFor(() => expect(screen.getByRole("radio", { name: "Formal" })).toHaveAttribute("aria-checked", "true"));
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() => expect(mocks.updatePersonalization).toHaveBeenCalledWith({ toneKey: "formal" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    mocks.updateStyle.mockRejectedValueOnce(
+    fireEvent.click(screen.getByRole("button", { name: "Assistant tone" }));
+    mocks.updatePersonalization.mockRejectedValueOnce(
       new AppError("business.provider_unavailable", "unavailable", 503)
     );
     fireEvent.click(screen.getByRole("radio", { name: "Short and direct" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
     expect(await screen.findByText("The AI service is unavailable right now. Please try again.")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Formal" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Short and direct" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("renders Persian RTL labels from the browser locale", async () => {

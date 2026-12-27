@@ -153,6 +153,63 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
     }
 
     [Fact]
+    public async Task AliasWebhookUsesOnlyItsKeySecretAndBindingScope()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var identity = GetRequiredService<VitreumIdentityService>();
+        var principal = await identity.CreateUserAsync(ct);
+        var profileId = $"profile-{Guid.NewGuid():N}";
+        var accountId = $"account-{Guid.NewGuid():N}";
+
+        using (GetRequiredService<ICurrentTenant>().Change(principal.TenantId))
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            var connection = new UserProviderConnection(
+                Guid.NewGuid(),
+                principal.TenantId,
+                principal.UserId,
+                ProviderApiKeyDefaults.SecondId,
+                ProviderApiKeyDefaults.Provider,
+                ProviderApiKeyDefaults.Platform);
+            db.UserProviderConnections.Add(connection);
+            db.AccountBindings.Add(new AccountBinding(
+                Guid.NewGuid(),
+                principal.TenantId,
+                principal.UserId,
+                connection.Id,
+                profileId,
+                accountId,
+                $"platform-{Guid.NewGuid():N}"));
+            await db.SaveChangesAsync(ct);
+            await uow.CompleteAsync(ct);
+        }
+
+        var payload = BuildMessageEvent("evt-second-key", accountId, "hello second key");
+        var ingress = GetRequiredService<IZernioWebhookIngress>();
+        var wrongSecret = await ingress.AcceptAsync(
+            ProviderApiKeyDefaults.SecondAlias,
+            payload,
+            Sign(payload),
+            ct);
+        Assert.Equal(SocialWebhookDisposition.InvalidSignature, wrongSecret.Disposition);
+
+        var correctSecret = await ingress.AcceptAsync(
+            ProviderApiKeyDefaults.SecondAlias,
+            payload,
+            Sign(payload, "test-webhook-secret-2"),
+            ct);
+        Assert.Equal(SocialWebhookDisposition.Accepted, correctSecret.Disposition);
+        Assert.Equal(principal.TenantId, correctSecret.Event!.TenantId);
+
+        var legacyRoute = await ingress.AcceptAsync(
+            payload,
+            Sign(payload),
+            ct);
+        Assert.Equal(SocialWebhookDisposition.Ignored, legacyRoute.Disposition);
+    }
+
+    [Fact]
     public async Task RoutingUsesCanonicalProviderBindingNotAmbientTenant()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -284,6 +341,180 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(account.TenantId,ambiguous,account.AccountId,command,_ => { calls++; throw new SocialProviderException("provider_unavailable"); },ct));
         var replay = await executor.ExecuteAsync(account.TenantId,ambiguous,account.AccountId,command,Send,ct);
         Assert.Equal("ambiguous",replay.State); Assert.Equal(2,calls);
+    }
+
+    [Fact]
+    public async Task SendMessageReconciliationRequiresOneExactOutgoingProviderMessage()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var account = await CreateConnectedAccountAsync(ct);
+        var executor = GetRequiredService<SocialCommandExecutor>();
+        var conversationId = $"conversation-{Guid.NewGuid():N}";
+        const string text = "Exact outgoing message";
+        var command = new SendMessage(conversationId, text);
+        var identity = Guid.NewGuid().ToString();
+
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(
+            account.TenantId,
+            identity,
+            account.AccountId,
+            command,
+            _ => throw new SocialProviderException("provider_unavailable"),
+            ct));
+
+        var reconciled = await executor.ResolveAsync(
+            account.TenantId,
+            identity,
+            string.Empty,
+            (request, _) =>
+            {
+                var messages = Assert.IsType<Messages>(request);
+                Assert.Equal(conversationId, messages.ConversationId);
+                return MessagePage(
+                    account.AccountId,
+                    conversationId,
+                    OutgoingMessage("message-match", account.AccountId, conversationId, text));
+            },
+            ct);
+        Assert.Equal("reconciled", reconciled.State);
+        Assert.Equal("message-match", reconciled.ResourceId);
+
+        var duplicateIdentity = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(
+            account.TenantId, duplicateIdentity, account.AccountId, command,
+            _ => throw new SocialProviderException("provider_unavailable"), ct));
+        var duplicate = await Assert.ThrowsAsync<SocialProviderException>(() => executor.ResolveAsync(
+            account.TenantId,
+            duplicateIdentity,
+            string.Empty,
+            (_, _) => MessagePage(
+                account.AccountId,
+                conversationId,
+                OutgoingMessage("message-one", account.AccountId, conversationId, text),
+                OutgoingMessage("message-two", account.AccountId, conversationId, text)),
+            ct));
+        Assert.Equal("reconciliation_unproven", duplicate.Code);
+
+        var attachmentCommand = command with { AttachmentUrl = "https://media.example/item.jpg" };
+        var attachmentIdentity = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(
+            account.TenantId, attachmentIdentity, account.AccountId, attachmentCommand,
+            _ => throw new SocialProviderException("provider_unavailable"), ct));
+        var attachment = await Assert.ThrowsAsync<SocialProviderException>(() => executor.ResolveAsync(
+            account.TenantId,
+            attachmentIdentity,
+            string.Empty,
+            (_, _) => MessagePage(
+                account.AccountId,
+                conversationId,
+                OutgoingMessage("attachment-match", account.AccountId, conversationId, text)),
+            ct));
+        Assert.Equal("reconciliation_unproven", attachment.Code);
+
+        var autoIdentity = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(
+            account.TenantId, autoIdentity, account.AccountId, command,
+            _ => throw new SocialProviderException("provider_unavailable"), ct));
+        var replay = await executor.ExecuteAsync(
+            account.TenantId,
+            null,
+            null,
+            autoIdentity,
+            account.AccountId,
+            command,
+            _ => throw new InvalidOperationException("A recoverable command must not send again."),
+            ct,
+            (_, _) => MessagePage(
+                account.AccountId,
+                conversationId,
+                OutgoingMessage("message-auto", account.AccountId, conversationId, text)));
+        Assert.Equal("reconciled", replay.State);
+        Assert.Equal("message-auto", replay.ResourceId);
+    }
+
+    [Fact]
+    public async Task ReplyCommentReconciliationRequiresUniqueOwnedReplyUnderExactParent()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var account = await CreateConnectedAccountAsync(ct);
+        var executor = GetRequiredService<SocialCommandExecutor>();
+        const string postId = "post-reconcile";
+        const string parentLeaf = "parent-reconcile";
+        var parentId = $"{account.AccountId}:{postId}:{parentLeaf}";
+        var command = new ReplyComment(parentId, "Exact public reply");
+        var identity = Guid.NewGuid().ToString();
+
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(
+            account.TenantId,
+            identity,
+            account.AccountId,
+            command,
+            _ => throw new SocialProviderException("provider_unavailable"),
+            ct));
+
+        var reconciled = await executor.ResolveAsync(
+            account.TenantId,
+            identity,
+            string.Empty,
+            (request, _) =>
+            {
+                var comments = Assert.IsType<Comments>(request);
+                Assert.Equal(postId, comments.PostId);
+                Assert.Null(comments.ParentCommentId);
+                return CommentPage(
+                    postId,
+                    CommentNode(
+                        account.AccountId,
+                        postId,
+                        parentLeaf,
+                        "Original customer comment",
+                        owner: false,
+                        CommentNode(account.AccountId, postId, "reply-match", command.Text, owner: true)));
+            },
+            ct);
+        Assert.Equal("reconciled", reconciled.State);
+        Assert.Equal($"{account.AccountId}:{postId}:reply-match", reconciled.ResourceId);
+
+        var duplicateIdentity = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(
+            account.TenantId, duplicateIdentity, account.AccountId, command,
+            _ => throw new SocialProviderException("provider_unavailable"), ct));
+        var duplicate = await Assert.ThrowsAsync<SocialProviderException>(() => executor.ResolveAsync(
+            account.TenantId,
+            duplicateIdentity,
+            string.Empty,
+            (_, _) => CommentPage(
+                postId,
+                CommentNode(
+                    account.AccountId,
+                    postId,
+                    parentLeaf,
+                    "Original customer comment",
+                    owner: false,
+                    CommentNode(account.AccountId, postId, "reply-one", command.Text, owner: true),
+                    CommentNode(account.AccountId, postId, "reply-two", command.Text, owner: true))),
+            ct));
+        Assert.Equal("reconciliation_unproven", duplicate.Code);
+
+        var missingIdentity = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<SocialProviderException>(() => executor.ExecuteAsync(
+            account.TenantId, missingIdentity, account.AccountId, command,
+            _ => throw new SocialProviderException("provider_unavailable"), ct));
+        var missing = await Assert.ThrowsAsync<SocialProviderException>(() => executor.ResolveAsync(
+            account.TenantId,
+            missingIdentity,
+            string.Empty,
+            (_, _) => CommentPage(
+                postId,
+                CommentNode(
+                    account.AccountId,
+                    postId,
+                    parentLeaf,
+                    "Original customer comment",
+                    owner: false,
+                    CommentNode(account.AccountId, postId, "reply-other", "Different reply", owner: true))),
+            ct));
+        Assert.Equal("reconciliation_unproven", missing.Code);
     }
 
     [Fact]
@@ -694,11 +925,74 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
         });
     }
 
-    private static string Sign(ReadOnlySpan<byte> payload)
+    private static string Sign(ReadOnlySpan<byte> payload, string secret = Secret)
     {
         return Convert.ToHexStringLower(
-            HMACSHA256.HashData(Encoding.UTF8.GetBytes(Secret), payload));
+            HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), payload));
     }
+
+    private static InstagramProviderResult MessagePage(
+        string accountId,
+        string conversationId,
+        params InstagramProviderMessageOutput[] messages) =>
+        new(
+            "listConversationMessages",
+            new InstagramProviderListConversationMessagesResponse
+            {
+                Data = [.. messages],
+                Pagination = new() { HasMore = false, NextCursor = null },
+                SortApplied = InstagramProviderListConversationMessagesResponseSortAppliedValue.SentAsc
+            });
+
+    private static InstagramProviderMessageOutput OutgoingMessage(
+        string id,
+        string accountId,
+        string conversationId,
+        string text) => new()
+    {
+        Id = id,
+        AccountId = accountId,
+        ConversationId = conversationId,
+        Platform = "instagram",
+        Direction = InstagramProviderMessageOutputDirectionValue.Outgoing,
+        Message = text,
+        SentVia = InstagramProviderMessageOutputSentViaValue.Api,
+        CreatedAt = "2026-12-27T10:00:00Z"
+    };
+
+    private static InstagramProviderResult CommentPage(
+        string postId,
+        params InstagramProviderComment[] comments) =>
+        new(
+            "listPostComments",
+            new InstagramProviderListPostCommentsResponse
+            {
+                Data = [.. comments],
+                Pagination = new() { HasMore = false, NextCursor = null },
+                Meta = new() { Platform = "instagram", PostId = postId }
+            });
+
+    private static InstagramProviderComment CommentNode(
+        string accountId,
+        string postId,
+        string leafId,
+        string text,
+        bool owner,
+        params InstagramProviderComment[] replies) => new()
+    {
+        Id = $"{accountId}:{postId}:{leafId}",
+        PlatformCommentId = leafId,
+        Platform = "instagram",
+        Message = text,
+        CreatedTime = "2026-12-27T10:00:00Z",
+        FromValue = new InstagramProviderCommentFromValue
+        {
+            Id = owner ? accountId : "customer-comment-author",
+            IsOwner = owner
+        },
+        Replies = replies.Length == 0 ? null : [.. replies],
+        RepliesHasMore = false
+    };
 
     private sealed record ConnectedAccount(Guid TenantId, string AccountId);
 }

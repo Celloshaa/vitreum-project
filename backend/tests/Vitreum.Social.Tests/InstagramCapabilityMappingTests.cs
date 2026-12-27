@@ -70,7 +70,6 @@ public sealed class InstagramCapabilityMappingTests
         foreach (var operation in readOperations.Concat(commandOperations))
         {
             Assert.NotNull(InstagramProviderResponseRegistry.ResponseType(operation));
-            Assert.True(ZernioOperationCosts.Get(operation) > 0);
         }
     }
 

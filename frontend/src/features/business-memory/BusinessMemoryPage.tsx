@@ -38,7 +38,10 @@ export default function BusinessMemoryPage() {
   const switchingDisabled = memory.sending || voice.state !== "idle";
 
   return (
-    <ProductShell onAssistantTone={() => setToneOpen(true)}>
+    <ProductShell onAssistantTone={() => {
+      memory.clearPersonalizationError();
+      setToneOpen(true);
+    }}>
       <div
         className="mx-auto flex min-h-[calc(100dvh-9rem)] max-w-[430px] flex-col overflow-hidden bg-[#08080a] text-white shadow-2xl sm:rounded-[2rem] sm:border sm:border-white/10"
         dir={locale === "fa" ? "rtl" : "ltr"}
@@ -130,13 +133,13 @@ export default function BusinessMemoryPage() {
       </div>
       <MemoryToneSheet
         direction={locale === "fa" ? "rtl" : "ltr"}
-        error={memory.styleError}
+        error={memory.personalizationError}
         onClose={() => setToneOpen(false)}
-        onSelect={(style) => void memory.selectStyle(style)}
+        onSave={memory.savePersonalization}
         open={toneOpen}
-        saving={memory.stylePending || memory.styleSaving}
+        personalization={memory.personalization.data}
+        saving={memory.personalizationSaving}
         strings={strings}
-        style={memory.style}
       />
     </ProductShell>
   );

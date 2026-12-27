@@ -190,16 +190,11 @@ The projection authorization endpoint is validated as a loopback HTTP(S) URL wit
 
 Stopping or disconnecting a customer stops the shared browser/projection and revokes that customer's projection authorization immediately through the authenticated internal control route. The backend has no push channel for revoking an already-open WebSocket; for an operator-revoked session, authorization revalidation is the security bound and closes the socket on the next check. This is a security bound, not product readiness logic. Projection lease authorization is principal-scoped: every page of the same customer is authorized against the same single browser projection path, and independent customers cannot authorize or reuse each other's path.
 
-Backend HTTP clients and OAuth flow lifetime use validated positive integer-second configuration instead of fixed code constants:
-
-- `VITREUM_BROWSER_BRIDGE_TIMEOUT_SECONDS` (default `45`);
-- `ZERNIO_HTTP_TIMEOUT_SECONDS` (default `30`);
-- `GoogleAuth__HttpTimeoutSeconds` / `GoogleAuth:HttpTimeoutSeconds` (default `30`);
-- `GoogleAuth__FlowLifetimeSeconds` / `GoogleAuth:FlowLifetimeSeconds` (default `600`).
+Backend HTTP clients use the native `HttpClient` timeout, and the Google OAuth state cookie is a session cookie protected by ASP.NET Data Protection; Vitreum adds no custom timeout or flow TTL fallback.
 
 The frontend query client uses TanStack Query defaults; live status queries explicitly request `staleTime: 0` and state-changing mutations update or invalidate their affected query keys. No custom global cache duration, retry count or focus-refetch override is imposed.
 
-Instagram exposes no official browser-login session event API. The bridge's DOM selectors for the real username/password form, challenge markers and the current-user endpoint used for username verification are isolated, fail-closed site qualifiers in `poc/instagram_connection/vitreum_browser_bridge.py`; login itself remains the real Instagram page, and session presence/clearing uses native CDP cookie storage operations. If Instagram's page markup changes, these qualifiers fail closed instead of guessing another site surface.
+Instagram exposes no official browser-login session event API. The bridge's DOM selectors for the real username/password form, challenge markers and the current-user endpoint used for username verification are isolated, fail-closed site qualifiers in `backend/src/Vitreum.Social/VitreumBrowserCdpViewer.cs`; login itself remains the real Instagram page, and session presence/clearing uses native CDP cookie storage operations. If Instagram's page markup changes, these qualifiers fail closed instead of guessing another site surface.
 
 ## Checkpoint deployment
 

@@ -8,7 +8,9 @@ namespace Vitreum.Admin;
 
 internal sealed record ResolvedMessageContent(
     string Text,
-    IReadOnlyList<ChannelConversationMedia> Media);
+    string? Transcript,
+    IReadOnlyList<ChannelConversationMedia> Media,
+    IReadOnlyList<ConversationMediaWrite> Writes);
 
 internal sealed class AdminInstagramMediaResolver(
     AdminInstagramOperations operations,
@@ -24,14 +26,12 @@ internal sealed class AdminInstagramMediaResolver(
             "Instagram inbound voice transcription failed for message {ProviderMessageId}.");
 
     public async Task<ResolvedMessageContent> ResolveAsync(
-        VitreumAdminDbContext db,
         Guid tenantId,
-        Guid conversationId,
         string providerConversationId,
         InstagramProviderMessageOutput message,
         string? storedText,
         string? storedTranscript,
-        Dictionary<(string ProviderMessageId, int Ordinal), AdminMessageMedia> cache,
+        IReadOnlyList<ConversationMediaSnapshot> storedMedia,
         string labelPrefix,
         CancellationToken cancellationToken = default)
     {
@@ -48,41 +48,31 @@ internal sealed class AdminInstagramMediaResolver(
             ? storedTranscript?.Trim()
             : providerTranscript;
         text = AppendTranscript(text, transcript);
+        var messageTranscript = string.IsNullOrWhiteSpace(transcript) ? null : transcript;
 
         var media = new List<ChannelConversationMedia>();
+        var writes = new List<ConversationMediaWrite>();
         var attachments = message.Attachments ?? [];
         for (var ordinal = 0; ordinal < attachments.Count; ordinal++)
         {
             var attachment = attachments[ordinal];
-            var key = (message.Id, ordinal);
-            if (!cache.TryGetValue(key, out var row))
+            var existing = storedMedia.FirstOrDefault(item => item.Ordinal == ordinal);
+            var id = existing?.Id ?? Guid.NewGuid();
+            var kind = existing?.Kind ?? Classify(attachment);
+            var contentType = existing?.ContentType ?? NormalizeContentType(attachment.MimeType);
+            var bytes = existing?.Bytes;
+            var providerAttachmentId = existing?.ProviderAttachmentId ?? attachment.Id;
+            var unavailableReason = existing?.UnavailableReason;
+            string? audioTranscript = null;
+            if (unavailableReason is null && bytes is null)
             {
-                var kind = Classify(attachment);
-                row = new AdminMessageMedia(
-                    Guid.NewGuid(),
-                    tenantId,
-                    conversationId,
-                    message.Id,
-                    ordinal,
-                    attachment.Id,
-                    kind,
-                    NormalizeContentType(attachment.MimeType),
-                    bytes: null,
-                    transcription: null,
-                    unavailableReason: null);
-                db.MessageMedia.Add(row);
-                cache[key] = row;
-            }
-
-            if (row.UnavailableReason is null && row.Bytes is null)
-            {
-                if (row.Kind is not ("image" or "audio"))
+                if (kind is not ("image" or "audio"))
                 {
-                    row.SetUnavailable("unsupported_media");
+                    unavailableReason = "unsupported_media";
                 }
                 else if (attachment.RequiresExternalView == true)
                 {
-                    row.SetUnavailable("external_view_only");
+                    unavailableReason = "external_view_only";
                 }
                 else
                 {
@@ -98,26 +88,27 @@ internal sealed class AdminInstagramMediaResolver(
                             address.Scheme != Uri.UriSchemeHttps ||
                             address.UserInfo.Length != 0)
                         {
-                            row.SetUnavailable("attachment_url_invalid");
+                            unavailableReason = "attachment_url_invalid";
                         }
                         else
                         {
                             var downloaded = await DownloadAsync(address, cancellationToken);
                             if (downloaded is null)
                             {
-                                row.SetUnavailable("attachment_download_failed");
+                                unavailableReason = "attachment_download_failed";
                             }
                             else
                             {
-                                var contentType = NormalizeContentType(downloaded.Value.ContentType) ?? row.ContentType;
-                                if (row.Kind == "image" &&
-                                    contentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true)
+                                var downloadedType = NormalizeContentType(downloaded.Value.ContentType) ?? contentType;
+                                if (kind == "image" &&
+                                    downloadedType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true)
                                 {
-                                    row.SetUnavailable("attachment_download_failed");
+                                    unavailableReason = "attachment_download_failed";
                                 }
                                 else
                                 {
-                                    row.SetContent(contentType, downloaded.Value.Bytes);
+                                    contentType = downloadedType;
+                                    bytes = downloaded.Value.Bytes;
                                 }
                             }
                         }
@@ -128,7 +119,7 @@ internal sealed class AdminInstagramMediaResolver(
                     }
                     catch (SocialProviderException exception) when (IsMissingAttachment(exception.Code))
                     {
-                        row.SetUnavailable("attachment_unavailable");
+                        unavailableReason = "attachment_unavailable";
                     }
                     catch (SocialProviderException)
                     {
@@ -136,50 +127,73 @@ internal sealed class AdminInstagramMediaResolver(
                     }
                     catch (HttpRequestException)
                     {
-                        row.SetUnavailable("attachment_download_failed");
+                        unavailableReason = "attachment_download_failed";
                     }
                 }
             }
 
-            if (row.Kind == "audio" &&
-                row.Bytes is { Length: > 0 } audioBytes &&
-                string.IsNullOrWhiteSpace(row.Transcription) &&
-                row.UnavailableReason is null)
+            if (kind == "audio" &&
+                bytes is { Length: > 0 } audioBytes &&
+                string.IsNullOrWhiteSpace(messageTranscript) &&
+                unavailableReason is null)
             {
-                await TranscribeAsync(row, tenantId, message.Id, audioBytes, cancellationToken);
+                var transcription = await TranscribeAsync(
+                    contentType,
+                    tenantId,
+                    message.Id,
+                    audioBytes,
+                    cancellationToken);
+                audioTranscript = transcription.Transcript;
+                unavailableReason = transcription.UnavailableReason;
+                if (!string.IsNullOrWhiteSpace(audioTranscript))
+                {
+                    messageTranscript = string.IsNullOrWhiteSpace(messageTranscript)
+                        ? audioTranscript
+                        : messageTranscript + "\n" + audioTranscript;
+                }
             }
 
-            if (row.Kind == "image")
+            writes.Add(new ConversationMediaWrite(
+                id,
+                ordinal,
+                kind,
+                contentType,
+                bytes,
+                providerAttachmentId,
+                existing?.SourceReference,
+                unavailableReason));
+
+            if (kind == "image")
             {
                 media.Add(new ChannelConversationMedia(
-                    row.ProviderAttachmentId ?? ordinal.ToString(CultureInfo.InvariantCulture),
+                    providerAttachmentId ?? ordinal.ToString(CultureInfo.InvariantCulture),
                     $"{labelPrefix}:{message.Id}:{ordinal}",
-                    row.ContentType,
-                    row.Bytes));
+                    contentType,
+                    bytes));
             }
-            else if (row.Kind == "audio")
+            else if (kind == "audio")
             {
-                text = AppendTranscript(text, row.Transcription);
-                if (string.IsNullOrWhiteSpace(row.Transcription))
+                text = AppendTranscript(text, audioTranscript);
+                if (string.IsNullOrWhiteSpace(audioTranscript))
                 {
                     media.Add(new ChannelConversationMedia(
-                        row.ProviderAttachmentId ?? ordinal.ToString(CultureInfo.InvariantCulture),
+                        providerAttachmentId ?? ordinal.ToString(CultureInfo.InvariantCulture),
                         $"{labelPrefix}-audio:{message.Id}:{ordinal}",
-                        row.ContentType,
+                        contentType,
                         null));
                 }
             }
             else
             {
                 media.Add(new ChannelConversationMedia(
-                    row.ProviderAttachmentId ?? ordinal.ToString(CultureInfo.InvariantCulture),
-                    $"{labelPrefix}-{row.Kind}:{message.Id}:{ordinal}",
-                    row.ContentType,
+                    providerAttachmentId ?? ordinal.ToString(CultureInfo.InvariantCulture),
+                    $"{labelPrefix}-{kind}:{message.Id}:{ordinal}",
+                    contentType,
                     null));
             }
         }
 
-        return new(text, media);
+        return new(text, messageTranscript, media, writes);
     }
 
     public async Task<IReadOnlyList<ChannelConversationMedia>> ResolvePostMediaAsync(
@@ -256,18 +270,17 @@ internal sealed class AdminInstagramMediaResolver(
         return string.IsNullOrWhiteSpace(value) ? storedQuotedMessageId : value.Trim();
     }
 
-    private async Task TranscribeAsync(
-        AdminMessageMedia row,
+    private async Task<(string? Transcript, string? UnavailableReason)> TranscribeAsync(
+        string? rowContentType,
         Guid tenantId,
         string providerMessageId,
         byte[] audio,
         CancellationToken cancellationToken)
     {
-        var contentType = NormalizeContentType(row.ContentType);
+        var contentType = NormalizeContentType(rowContentType);
         if (string.IsNullOrWhiteSpace(contentType))
         {
-            row.SetUnavailable("audio_type_missing");
-            return;
+            return (null, "audio_type_missing");
         }
 
         try
@@ -283,12 +296,10 @@ internal sealed class AdminInstagramMediaResolver(
                 cancellationToken);
             if (string.IsNullOrWhiteSpace(result))
             {
-                row.SetUnavailable("transcription_empty");
+                return (null, "transcription_empty");
             }
-            else
-            {
-                row.SetTranscription(result.Trim());
-            }
+
+            return (result.Trim(), null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -296,8 +307,8 @@ internal sealed class AdminInstagramMediaResolver(
         }
         catch (Exception exception)
         {
-            row.SetUnavailable("transcription_failed");
             LogTranscriptionFailed(logger, providerMessageId, exception);
+            return (null, "transcription_failed");
         }
     }
 
@@ -380,7 +391,7 @@ internal sealed class AdminInstagramMediaResolver(
         return null;
     }
 
-    private static string AppendTranscript(string text, string? transcript)
+    internal static string AppendTranscript(string text, string? transcript)
     {
         if (string.IsNullOrWhiteSpace(transcript))
         {

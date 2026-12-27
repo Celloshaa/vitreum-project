@@ -11,6 +11,8 @@ internal partial interface IZernioGateway
     InstagramConnectionSession SelectInstagramConnection(string profileId, string connectionId, IReadOnlyList<string> optionIds);
     InstagramConnectionSession SubmitInstagramConnectionCode(string profileId, string connectionId, string code, string state);
     string CreateProfile(string name, string idempotencyKey);
+    void DeleteProfile(string profileId);
+    bool HasConnectCapacity();
 
     string GetInstagramAuthorizationUrl(
         string profileId,
@@ -101,6 +103,24 @@ internal sealed partial class ZernioRestV2Gateway : IZernioGateway, IZernioConne
         return !string.IsNullOrWhiteSpace(profile.Id)
             ? profile.Id
             : throw new ZernioGatewayException("provider_contract", providerCode: "missing_profile_id");
+    }
+
+    public bool HasConnectCapacity()
+    {
+        var usage = _client.Send<InstagramProviderUsage>(HttpMethod.Get, "/usage", "getUsage");
+        return usage.Limits?.Profiles is null ||
+               usage.ProfilesUsed is null ||
+               usage.ProfilesUsed < usage.Limits.Profiles;
+    }
+
+    public void DeleteProfile(string profileId)
+    {
+        if (string.IsNullOrWhiteSpace(profileId) || profileId.Length > 256)
+        {
+            throw new ZernioGatewayException("profile_id_invalid");
+        }
+
+        _client.SendNoContent(HttpMethod.Delete, $"/profiles/{Uri.EscapeDataString(profileId)}", "deleteProfile");
     }
 
     public string GetInstagramAuthorizationUrl(

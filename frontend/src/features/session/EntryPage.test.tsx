@@ -40,8 +40,9 @@ describe("EntryPage", () => {
     expect(googleLink.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy");
     expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
-    expect(screen.getByText(/Normal sign-in requests only basic identity information/)).toBeInTheDocument();
-    expect(screen.getByText(/create and manage a secondary Google Calendar/)).toBeInTheDocument();
+    expect(screen.getByText(/Normal sign-in also requests the limited calendar\.app\.created permission/)).toBeInTheDocument();
+    expect(screen.getByText(/If you deny Calendar permission, you can still sign in to Vitreum/)).toBeInTheDocument();
+    expect(screen.getByText(/does not access your primary or other calendars/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Username")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
   });

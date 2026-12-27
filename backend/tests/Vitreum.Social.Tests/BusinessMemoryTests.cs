@@ -70,21 +70,36 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var owner = await CreateOwnerAsync(ct);
         var core = GetRequiredService<ConversationCore>();
         var store = GetRequiredService<BusinessMemoryStore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
         var state = GetRequiredService<TestAiState>();
         var mediaId = Guid.NewGuid();
         var mediaBytes = new byte[] { 1, 2, 3, 4 };
         var clientMessageId = Guid.NewGuid();
 
-        state.Chats.EnqueueJson(AiChatActions.OwnerDecision, new OwnerMemoryDecision
-        {
-            Kind = OwnerMemoryDecisionKinds.Apply,
-            Reply = "I saved the short haircut price and its reference image.",
-            Additions = [new OwnerMemoryAddition
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                clientMessageId.ToString("D"),
+                "A short haircut is 50 dollars; use this photo as the example.",
+                ConversationCapabilities.KnowledgeUpdate));
+        EnqueueSearchMemory(
+            state,
+            AiChatActions.KnowledgeUpdate,
+            "A short haircut is 50 dollars; use this photo as the example.");
+        EnqueueApplyMemory(
+            state,
+            AiChatActions.KnowledgeUpdate,
+            [],
+            [new MemoryChangeInput
             {
+                Operation = MemoryChangeOperations.Create,
                 Statement = "A short haircut costs 50 dollars.",
-                ImageMediaIds = [mediaId]
-            }]
-        });
+                MediaIds = [mediaId]
+            }]);
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeUpdate,
+            KnowledgeResult(
+                "I saved the short haircut price and its reference image."));
         var firstRequest = new OwnerConversationRequest(
             owner.TenantId,
             owner.UserId,
@@ -96,7 +111,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var first = await core.RunOwnerAsync(firstRequest, ct);
 
         Assert.Null(first.ErrorCode);
-        Assert.Equal(0, state.QueryEmbeddings.CallCount);
+        Assert.Equal(1, state.QueryEmbeddings.CallCount);
         Assert.True(first.MemoryChanged);
         Assert.False(first.Replayed);
         Assert.Equal(1, first.Head);
@@ -105,12 +120,12 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             .SelectMany(message => message.Contents)
             .OfType<TextContent>()
             .Select(content => content.Text));
-        Assert.Contains($"mediaId={mediaId:D}", prompt);
-        Assert.DoesNotContain($"mediaId={mediaId:N}", prompt);
+        Assert.Contains(mediaId.ToString("D"), prompt);
+        Assert.DoesNotContain(mediaId.ToString("N"), prompt);
         var item = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
         Assert.Equal("A short haircut costs 50 dollars.", item.Statement);
         Assert.Equal(mediaId, Assert.Single(item.Images).MediaId);
-        Assert.Equal(mediaBytes, (await store.ReadMediaBatchAsync(
+        Assert.Equal(mediaBytes, (await conversationStore.ReadMediaBatchAsync(
             owner.TenantId,
             owner.UserId,
             [mediaId],
@@ -119,30 +134,52 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             owner.TenantId,
             [mediaId],
             ct))[mediaId].Bytes);
-        Assert.Empty(await store.ReadMediaBatchAsync(owner.TenantId, Guid.NewGuid(), [mediaId], ct));
+        Assert.Empty(await conversationStore.ReadMediaBatchAsync(owner.TenantId, Guid.NewGuid(), [mediaId], ct));
         Assert.Empty(await store.ReadActiveReferenceMediaBatchAsync(Guid.NewGuid(), [mediaId], ct));
 
         var replay = await core.RunOwnerAsync(firstRequest, ct);
         Assert.True(replay.Replayed);
         Assert.Equal(1, replay.Head);
-        Assert.Equal(1, state.Chats.CallCount(AiChatActions.OwnerDecision));
+        Assert.Equal(1, state.Chats.CallCount(AiChatActions.ActionNeed));
+        await Assert.ThrowsAsync<BusinessMemoryConflictException>(() => core.RunOwnerAsync(
+            firstRequest with { Text = "A different message with the same source identity." },
+            ct));
+        Assert.Equal(1, state.Chats.CallCount(AiChatActions.ActionNeed));
 
-        state.Chats.EnqueueJson(AiChatActions.OwnerDecision, new OwnerMemoryDecision
-        {
-            Kind = OwnerMemoryDecisionKinds.Apply,
-            Reply = "The short haircut price is now 55 dollars.",
-            Revisions = [new OwnerMemoryRevision
+        var reviseId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                reviseId.ToString("D"),
+                "The short haircut is 55 dollars now.",
+                ConversationCapabilities.KnowledgeUpdate));
+        EnqueueSearchMemory(
+            state,
+            AiChatActions.KnowledgeUpdate,
+            "The short haircut is 55 dollars now.",
+            "revise-search");
+        EnqueueApplyMemory(
+            state,
+            AiChatActions.KnowledgeUpdate,
+            Relevant(item.ItemId),
+            [new MemoryChangeInput
             {
+                Operation = MemoryChangeOperations.Update,
                 ItemId = item.ItemId,
-                ObservedVersionId = item.VersionId,
                 Statement = "A short haircut costs 55 dollars."
-            }]
-        });
+            }],
+            "revise-apply");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeUpdate,
+            KnowledgeResult(
+                "The short haircut price is now 55 dollars.",
+                [item.ItemId],
+                Relevant(item.ItemId)));
         var revised = await core.RunOwnerAsync(
             new OwnerConversationRequest(
                 owner.TenantId,
                 owner.UserId,
-                Guid.NewGuid(),
+                reviseId,
                 1,
                 "The short haircut is 55 dollars now.",
                 []),
@@ -154,9 +191,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var active = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
         Assert.Equal("A short haircut costs 55 dollars.", active.Statement);
         Assert.Equal(mediaId, Assert.Single(active.Images).MediaId);
-        Assert.Equal(2, state.Chats.CallCount(AiChatActions.OwnerDecision));
+        Assert.Equal(2, state.Chats.CallCount(AiChatActions.ActionNeed));
         var followUpImage = Assert.Single(state.Chats.Calls
-            .Last(call => call.Action == AiChatActions.OwnerDecision)
+            .Last(call => call.Action == AiChatActions.KnowledgeUpdate)
             .Messages
             .SelectMany(message => message.Contents)
             .OfType<DataContent>());
@@ -174,32 +211,57 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
 
-        state.Chats.EnqueueJson(AiChatActions.OwnerDecision, new OwnerMemoryDecision
-        {
-            Kind = OwnerMemoryDecisionKinds.Apply,
-            Reply = "Saved.",
-            Additions = [new OwnerMemoryAddition { Statement = "The salon opens at 9." }]
-        });
+        var firstId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(firstId.ToString("D"), "We open at 9.", ConversationCapabilities.KnowledgeUpdate));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeUpdate, "We open at 9.");
+        EnqueueApplyMemory(
+            state,
+            AiChatActions.KnowledgeUpdate,
+            [],
+            [new MemoryChangeInput
+            {
+                Operation = MemoryChangeOperations.Create,
+                Statement = "The salon opens at 9."
+            }]);
+        state.Chats.EnqueueJson(AiChatActions.KnowledgeUpdate, KnowledgeResult("Saved."));
         await core.RunOwnerAsync(
             new OwnerConversationRequest(
                 owner.TenantId,
                 owner.UserId,
-                Guid.NewGuid(),
+                firstId,
                 0,
                 "We open at 9.",
                 []),
             ct);
 
-        state.Chats.EnqueueJson(AiChatActions.OwnerDecision, new OwnerMemoryDecision
-        {
-            Kind = OwnerMemoryDecisionKinds.Clarify,
-            Reply = "Do you mean all weekdays?"
-        });
+        var item = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
+        var clarifyId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                clarifyId.ToString("D"),
+                "We open at 9 on weekdays except holidays.",
+                ConversationCapabilities.KnowledgeUpdate));
+        EnqueueSearchMemory(
+            state,
+            AiChatActions.KnowledgeUpdate,
+            "We open at 9 on weekdays except holidays.",
+            "clarify-search");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeUpdate,
+            KnowledgeResult(
+                "Do you mean all weekdays?",
+                judgments: Relevant(item.ItemId),
+                outcome: SelectedNodeOutcomes.AwaitingInput,
+                missingFields: [UnresolvedNeedKinds.Scope],
+                disposition: NodeResponseDispositions.Clarify));
         var clarification = await core.RunOwnerAsync(
             new OwnerConversationRequest(
                 owner.TenantId,
                 owner.UserId,
-                Guid.NewGuid(),
+                clarifyId,
                 1,
                 "We open at 9 on weekdays except holidays.",
                 []),
@@ -209,7 +271,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal("Do you mean all weekdays?", clarification.Turn.Reply);
         Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
 
-        var calls = state.Chats.CallCount(AiChatActions.OwnerDecision);
+        var calls = state.Chats.CallCount(AiChatActions.ActionNeed);
         await Assert.ThrowsAsync<BusinessMemoryConflictException>(() => core.RunOwnerAsync(
             new OwnerConversationRequest(
                 owner.TenantId,
@@ -219,9 +281,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 "This was based on an old head.",
                 []),
             ct));
-        Assert.Equal(calls, state.Chats.CallCount(AiChatActions.OwnerDecision));
+        Assert.Equal(calls, state.Chats.CallCount(AiChatActions.ActionNeed));
 
-        state.Chats.EnqueueFailure(AiChatActions.OwnerDecision);
+        state.Chats.EnqueueFailure(AiChatActions.ActionNeed);
         var failedRequest = new OwnerConversationRequest(
             owner.TenantId,
             owner.UserId,
@@ -238,7 +300,718 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var failedReplay = await core.RunOwnerAsync(failedRequest, ct);
         Assert.True(failedReplay.Replayed);
         Assert.Equal("business.provider_unavailable", failedReplay.ErrorCode);
-        Assert.Equal(calls + 1, state.Chats.CallCount(AiChatActions.OwnerDecision));
+        Assert.Equal(calls + 1, state.Chats.CallCount(AiChatActions.ActionNeed));
+    }
+
+    [Fact]
+    public async Task MissingA1UsageCompactsPriorSegmentOnceAndContinues()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply." });
+        var first = await core.RunOwnerAsync(
+            new OwnerConversationRequest(
+                owner.TenantId,
+                owner.UserId,
+                Guid.NewGuid(),
+                0,
+                "First topic message",
+                []),
+            ct);
+        Assert.Null(first.ErrorCode);
+
+        state.Chats.EnqueueJsonWithoutUsage(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "CONTINUITY-SUMMARY" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second reply." });
+        var second = await core.RunOwnerAsync(
+            new OwnerConversationRequest(
+                owner.TenantId,
+                owner.UserId,
+                Guid.NewGuid(),
+                1,
+                "Second topic message",
+                []),
+            ct);
+
+        Assert.Null(second.ErrorCode);
+        Assert.Equal(1, state.Chats.CallCount(AiChatActions.Compaction));
+        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal("CONTINUITY-SUMMARY", snapshot.CompactionSummary);
+        Assert.Equal(1, snapshot.CompactedThroughSequence);
+        var compactionCall = state.Chats.Calls.Last(call => call.Action == AiChatActions.Compaction);
+        var compactionPrompt = string.Join("\n", compactionCall.Messages
+            .SelectMany(message => message.Contents)
+            .OfType<TextContent>()
+            .Select(content => content.Text));
+        Assert.Contains("First topic message", compactionPrompt);
+        var responseCall = state.Chats.Calls.Last(call => call.Action == AiChatActions.Response);
+        var responsePrompt = string.Join("\n", responseCall.Messages
+            .SelectMany(message => message.Contents)
+            .OfType<TextContent>()
+            .Select(content => content.Text));
+        Assert.Contains("CONTINUITY-SUMMARY", responsePrompt);
+        Assert.Contains("Second topic message", responsePrompt);
+        Assert.DoesNotContain("First topic message", responsePrompt);
+    }
+
+    [Fact]
+    public async Task NewTopicCompactsOnceEvenWhenUsageIsUnknown()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Start reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "Start topic", []),
+            ct);
+
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "TOPIC-SUMMARY" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "New topic reply." });
+        var changed = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "New topic", []),
+            ct);
+        Assert.Null(changed.ErrorCode);
+        Assert.Equal(1, state.Chats.CallCount(AiChatActions.Compaction));
+        Assert.Equal(
+            5000,
+            state.Chats.Calls.Single(call => call.Action == AiChatActions.Compaction)
+                .Options?.MaxOutputTokens);
+        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal("TOPIC-SUMMARY", snapshot.CompactionSummary);
+        Assert.Equal(1, snapshot.CompactedThroughSequence);
+
+        state.Chats.EnqueueJsonWithoutUsage(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "MERGED-SUMMARY" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Third reply." });
+        var third = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Another topic", []),
+            ct);
+        Assert.Null(third.ErrorCode);
+        Assert.Equal(2, state.Chats.CallCount(AiChatActions.Compaction));
+        var compactionCalls = state.Chats.Calls
+            .Where(call => call.Action == AiChatActions.Compaction)
+            .ToArray();
+        Assert.All(compactionCalls, call => Assert.Equal(5000, call.Options?.MaxOutputTokens ?? 0));
+        Assert.Equal(
+            "TOPIC-SUMMARY",
+            CompactionInput(compactionCalls[1]).GetProperty("previousSummary").GetString());
+        var finalSnapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal("MERGED-SUMMARY", finalSnapshot.CompactionSummary);
+        Assert.Equal(2, finalSnapshot.CompactedThroughSequence);
+    }
+
+    [Fact]
+    public async Task KbHistoryTokenLimitUsesPerOwnerOverrideForEachMergedTopicCompaction()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        await SetKbHistoryTokenLimitAsync(owner.UserId, 321, ct);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First topic", []),
+            ct);
+
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "FIRST-LIMITED-SUMMARY" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second reply." });
+        var second = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Second topic", []),
+            ct);
+        Assert.Null(second.ErrorCode);
+
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "MERGED-LIMITED-SUMMARY" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Third reply." });
+        var third = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Third topic", []),
+            ct);
+        Assert.Null(third.ErrorCode);
+
+        var compactionCalls = state.Chats.Calls
+            .Where(call => call.Action == AiChatActions.Compaction)
+            .ToArray();
+        Assert.Equal(2, compactionCalls.Length);
+        Assert.All(compactionCalls, call => Assert.Equal(321, call.Options?.MaxOutputTokens ?? 0));
+        Assert.Equal(
+            "FIRST-LIMITED-SUMMARY",
+            CompactionInput(compactionCalls[1]).GetProperty("previousSummary").GetString());
+    }
+
+    [Fact]
+    public async Task ContinueTopicKeepsRawHistoryUncompactedEvenWithSmallSummaryLimit()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        await SetKbHistoryTokenLimitAsync(owner.UserId, 1, ct);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First raw reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First raw topic message", []),
+            ct);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second raw reply." });
+        var continued = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Second raw topic message", []),
+            ct);
+
+        Assert.Null(continued.ErrorCode);
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
+        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Null(snapshot.CompactionSummary);
+        Assert.Null(snapshot.CompactedThroughSequence);
+        var responsePrompt = PromptText(state.Chats.Calls.Last(call => call.Action == AiChatActions.Response));
+        Assert.Contains("First raw topic message", responsePrompt);
+        Assert.Contains("First raw reply.", responsePrompt);
+        Assert.Equal(1, responsePrompt.Split("Second raw topic message").Length - 1);
+    }
+
+    [Fact]
+    public async Task CompactionOutputAboveProviderLimitPreservesPublishedState()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Base reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "Base topic", []),
+            ct);
+
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "BASE-SUMMARY" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "New topic reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "New topic message", []),
+            ct);
+        await SetKbHistoryTokenLimitAsync(owner.UserId, 321, ct);
+
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJsonWithUsage(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "TOO-LARGE-SUMMARY" },
+            322);
+        var failed = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Overflow topic", []),
+            ct);
+
+        Assert.Equal("business.output_incomplete", failed.ErrorCode);
+        Assert.Null(failed.Turn.Reply);
+        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal("BASE-SUMMARY", snapshot.CompactionSummary);
+        Assert.Equal(1, snapshot.CompactedThroughSequence);
+        Assert.Contains(snapshot.Turns, turn => turn.Text == "Base topic");
+        Assert.Contains(snapshot.Turns, turn => turn.Text == "New topic message");
+        Assert.DoesNotContain("TOO-LARGE-SUMMARY", snapshot.CompactionSummary ?? string.Empty);
+        var failedCompaction = state.Chats.Calls.Last(call => call.Action == AiChatActions.Compaction);
+        Assert.Equal(321, failedCompaction.Options?.MaxOutputTokens);
+    }
+
+    [Fact]
+    public async Task TruncatedCompactionOutputNeverPublishesSummaryAndPreservesRawHistory()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First raw message", []),
+            ct);
+
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJsonWithUsage(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "TRUNCATED-SUMMARY" },
+            10,
+            ChatFinishReason.Length);
+        var failed = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Next topic", []),
+            ct);
+
+        Assert.Equal("business.output_incomplete", failed.ErrorCode);
+        Assert.Null(failed.Turn.Reply);
+        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Null(snapshot.CompactionSummary);
+        Assert.Null(snapshot.CompactedThroughSequence);
+        Assert.Contains(snapshot.Turns, turn => turn.Text == "First raw message");
+        Assert.Contains(snapshot.Turns, turn => turn.Text == "Next topic");
+    }
+
+    [Fact]
+    public async Task CompactionPartitionsBySourceAndResumesPersistedCoverage()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First topic message", []),
+            ct);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Second topic message", []),
+            ct);
+
+        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueException(
+            AiChatActions.Compaction,
+            new AiInputCapacityException("The complete source batch does not fit."));
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "FIRST-HALF" });
+        state.Chats.EnqueueException(
+            AiChatActions.Compaction,
+            new InvalidOperationException("Scripted second-half failure."));
+        var failed = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Trigger compaction", []),
+            ct);
+
+        Assert.Equal("business.provider_unavailable", failed.ErrorCode);
+        Assert.Null(failed.Turn.Reply);
+        var afterFailure = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Null(afterFailure.CompactionSummary);
+        Assert.Null(afterFailure.CompactedThroughSequence);
+        Assert.NotNull(afterFailure.CompactionProgressState);
+        Assert.Equal(3, afterFailure.Head);
+
+        var failedCalls = state.Chats.Calls
+            .Where(call => call.Action == AiChatActions.Compaction)
+            .ToArray();
+        Assert.Equal(3, failedCalls.Length);
+        Assert.Equal(4, CompactionSources(failedCalls[0]).Length);
+        Assert.Equal(2, CompactionSources(failedCalls[1]).Length);
+        Assert.Equal(2, CompactionSources(failedCalls[2]).Length);
+        Assert.Contains("First topic message", PromptText(failedCalls[0]));
+        Assert.Contains("First topic message", PromptText(failedCalls[1]));
+        Assert.DoesNotContain("First topic message", PromptText(failedCalls[2]));
+
+        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "RESUMED-SUMMARY" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Final reply." });
+        var resumed = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 3, "Fourth message", []),
+            ct);
+
+        Assert.Null(resumed.ErrorCode);
+        var resumedCall = state.Chats.Calls.Last(call => call.Action == AiChatActions.Compaction);
+        var resumedSources = CompactionSources(resumedCall);
+        Assert.Equal(3, resumedSources.Length);
+        Assert.Equal(
+            "FIRST-HALF",
+            CompactionInput(resumedCall).GetProperty("previousSummary").GetString());
+        var resumedPrompt = PromptText(resumedCall);
+        Assert.DoesNotContain("First topic message", resumedPrompt);
+        Assert.DoesNotContain("First reply.", resumedPrompt);
+        Assert.Contains("Second topic message", resumedPrompt);
+        Assert.Contains("Trigger compaction", resumedPrompt);
+
+        var finalSnapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal("RESUMED-SUMMARY", finalSnapshot.CompactionSummary);
+        Assert.Equal(3, finalSnapshot.CompactedThroughSequence);
+        Assert.Null(finalSnapshot.CompactionProgressState);
+    }
+
+    [Fact]
+    public async Task CompactionSplitsOversizedSourceAtUnicodeScalarBoundariesWithExactOffsets()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        const string sourceText = "😀a😀b😀c";
+
+        state.Chats.EnqueueException(
+            AiChatActions.ActionNeed,
+            new AiInputCapacityException("The current message does not fit."));
+        var first = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, sourceText, []),
+            ct);
+        Assert.Equal("business.input_capacity", first.ErrorCode);
+        Assert.Null(first.Turn.Reply);
+
+        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueException(
+            AiChatActions.Compaction,
+            new AiInputCapacityException("The complete old source does not fit."));
+        state.Chats.EnqueueException(
+            AiChatActions.Compaction,
+            new AiInputCapacityException("The first half does not fit."));
+        state.Chats.EnqueueJson(AiChatActions.Compaction, new CompactionResult { Summary = "PART-1" });
+        state.Chats.EnqueueJson(AiChatActions.Compaction, new CompactionResult { Summary = "PART-2" });
+        state.Chats.EnqueueJson(AiChatActions.Compaction, new CompactionResult { Summary = "PART-3" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Done." });
+        var second = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Second message", []),
+            ct);
+
+        Assert.Null(second.ErrorCode);
+        var calls = state.Chats.Calls
+            .Where(call => call.Action == AiChatActions.Compaction)
+            .ToArray();
+        Assert.Equal(5, calls.Length);
+
+        var original = Assert.Single(CompactionSources(calls[0]));
+        Assert.Equal(sourceText, original.GetProperty("text").GetString());
+        Assert.False(original.TryGetProperty("start", out _));
+
+        var firstHalf = Assert.Single(CompactionSources(calls[1]));
+        Assert.Equal("text", firstHalf.GetProperty("textField").GetString());
+        Assert.Equal(0, firstHalf.GetProperty("start").GetInt32());
+        Assert.Equal(3, firstHalf.GetProperty("end").GetInt32());
+        Assert.Equal("😀a", firstHalf.GetProperty("text").GetString());
+
+        var leadingScalar = Assert.Single(CompactionSources(calls[2]));
+        Assert.Equal(0, leadingScalar.GetProperty("start").GetInt32());
+        Assert.Equal(2, leadingScalar.GetProperty("end").GetInt32());
+        Assert.Equal("😀", leadingScalar.GetProperty("text").GetString());
+
+        var trailingText = Assert.Single(CompactionSources(calls[3]));
+        Assert.Equal(2, trailingText.GetProperty("start").GetInt32());
+        Assert.Equal(3, trailingText.GetProperty("end").GetInt32());
+        Assert.Equal("a", trailingText.GetProperty("text").GetString());
+
+        var secondHalf = Assert.Single(CompactionSources(calls[4]));
+        Assert.Equal(3, secondHalf.GetProperty("start").GetInt32());
+        Assert.Equal(sourceText.Length, secondHalf.GetProperty("end").GetInt32());
+        Assert.Equal("😀b😀c", secondHalf.GetProperty("text").GetString());
+
+        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal("PART-3", snapshot.CompactionSummary);
+        Assert.Equal(1, snapshot.CompactedThroughSequence);
+        Assert.Null(snapshot.CompactionProgressState);
+    }
+
+    [Fact]
+    public async Task CompactionFailurePreservesPublishedSummaryBoundaryAndRawHistory()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Base reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "Base message", []),
+            ct);
+
+        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "BASE-SUMMARY" });
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Published reply." });
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Published message", []),
+            ct);
+
+        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueException(
+            AiChatActions.Compaction,
+            new AiInputCapacityException("The complete new segment does not fit."));
+        state.Chats.EnqueueJson(
+            AiChatActions.Compaction,
+            new CompactionResult { Summary = "UNPUBLISHED-PREFIX" });
+        state.Chats.EnqueueException(
+            AiChatActions.Compaction,
+            new InvalidOperationException("Scripted interruption."));
+        var failed = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Failing segment", []),
+            ct);
+
+        Assert.Equal("business.provider_unavailable", failed.ErrorCode);
+        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal("BASE-SUMMARY", snapshot.CompactionSummary);
+        Assert.Equal(1, snapshot.CompactedThroughSequence);
+        Assert.Equal(3, snapshot.Turns.Count);
+        Assert.Equal("Published message", snapshot.Turns[1].Text);
+        Assert.Equal("Published reply.", snapshot.Turns[1].Reply);
+        Assert.NotNull(snapshot.CompactionProgressState);
+        Assert.DoesNotContain("UNPUBLISHED-PREFIX", snapshot.CompactionSummary ?? string.Empty);
+    }
+
+    [Fact]
+    public async Task MalformedOrContradictoryActionNeedFailsSafelyWithoutKnowledgeWrite()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var core = GetRequiredService<ConversationCore>();
+        var store = GetRequiredService<BusinessMemoryStore>();
+        var state = GetRequiredService<TestAiState>();
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var owner = await CreateOwnerAsync(ct);
+            var clientMessageId = Guid.NewGuid();
+            ActionNeedDecision malformed = attempt == 0
+                ? new ActionNeedDecision
+                {
+                    PendingRelation = ActionNeedPendingRelations.None,
+                    TopicRelation = ActionNeedTopicRelations.Continue,
+                    KnowledgeAnswer = true,
+                    Occurrences = []
+                }
+                : new ActionNeedDecision
+                {
+                    PendingRelation = ActionNeedPendingRelations.None,
+                    TopicRelation = ActionNeedTopicRelations.Continue,
+                    KnowledgeAnswer = true,
+                    Occurrences =
+                    [
+                        new ActionNeedOccurrence
+                        {
+                            Capability = ConversationCapabilities.KnowledgeAnswer,
+                            SourceRefs =
+                            [
+                                new ConversationSourceReference
+                                {
+                                    MessageId = clientMessageId.ToString("D"),
+                                    TextField = ConversationTextFields.Text,
+                                    Start = 0,
+                                    End = "When do you open?".Length
+                                }
+                            ],
+                            DependsOn = [0]
+                        }
+                    ]
+                };
+            state.Chats.EnqueueJson(AiChatActions.ActionNeed, malformed);
+            using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+            var outcome = await core.RunOwnerAsync(
+                new OwnerConversationRequest(
+                    owner.TenantId,
+                    owner.UserId,
+                    clientMessageId,
+                    0,
+                    "When do you open?",
+                    []),
+                ct);
+
+            Assert.Equal("business.invalid_model_response", outcome.ErrorCode);
+            Assert.Equal(502, outcome.FailureStatus);
+            Assert.False(outcome.MemoryChanged);
+            Assert.Null(outcome.Turn.Reply);
+            Assert.Empty(await store.ReadActiveItemsAsync(owner.TenantId, ct));
+        }
+
+        Assert.Equal(2, state.Chats.CallCount(AiChatActions.ActionNeed));
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.KnowledgeRead));
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.KnowledgeUpdate));
+    }
+
+    [Fact]
+    public async Task MultiplePendingClarificationsRequireExplicitSourceTurn()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+
+        var firstId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(firstId.ToString("D"), "We open on weekdays.", ConversationCapabilities.KnowledgeAnswer));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "We open on weekdays.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "Which weekdays?",
+                outcome: SelectedNodeOutcomes.AwaitingInput,
+                missingFields: [UnresolvedNeedKinds.Scope],
+                disposition: NodeResponseDispositions.Clarify));
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, firstId, 0, "We open on weekdays.", []),
+            ct);
+
+        var secondId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedWithPending(
+                ActionNeedPendingRelations.Unrelated,
+                null,
+                ActionNeedFor(secondId.ToString("D"), "Our prices vary.", ConversationCapabilities.KnowledgeAnswer)));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "Our prices vary.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "Which service do you mean?",
+                outcome: SelectedNodeOutcomes.AwaitingInput,
+                missingFields: [UnresolvedNeedKinds.Scope],
+                disposition: NodeResponseDispositions.Clarify));
+        await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, secondId, 1, "Our prices vary.", []),
+            ct);
+
+        var twoPending = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.NotNull(twoPending.PendingState);
+        using (var pendingDocument = JsonDocument.Parse(twoPending.PendingState!))
+        {
+            Assert.Equal(2, pendingDocument.RootElement.GetArrayLength());
+        }
+
+        var answerId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(
+                pendingRelation: ActionNeedPendingRelations.Answer));
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Clarify, Text = "Which question do you mean?" });
+        var ambiguous = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, answerId, 2, "Every weekday.", []),
+            ct);
+
+        Assert.Null(ambiguous.ErrorCode);
+        Assert.Equal("Which question do you mean?", ambiguous.Turn.Reply);
+        Assert.Equal(2, state.Chats.CallCount(AiChatActions.KnowledgeRead));
+        var stillPending = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        using (var pendingDocument = JsonDocument.Parse(stillPending.PendingState!))
+        {
+            Assert.Equal(2, pendingDocument.RootElement.GetArrayLength());
+        }
+
+        Guid firstSourceTurnId;
+        Guid secondSourceTurnId;
+        using (var pendingDocument = JsonDocument.Parse(stillPending.PendingState!))
+        {
+            firstSourceTurnId = Guid.Parse(
+                pendingDocument.RootElement[0].GetProperty("sourceTurnId").GetString()!);
+            secondSourceTurnId = Guid.Parse(
+                pendingDocument.RootElement[1].GetProperty("sourceTurnId").GetString()!);
+        }
+
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            NoCapabilityActionNeed(
+                pendingRelation: ActionNeedPendingRelations.Answer,
+                pendingSourceTurnId: firstSourceTurnId.ToString("D")));
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Noted for every weekday." });
+        var answered = await core.RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 3, "Every weekday.", []),
+            ct);
+
+        Assert.Null(answered.ErrorCode);
+        var remaining = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.NotNull(remaining.PendingState);
+        using (var pendingDocument = JsonDocument.Parse(remaining.PendingState!))
+        {
+            var entry = Assert.Single(pendingDocument.RootElement.EnumerateArray());
+            Assert.Equal(secondSourceTurnId, Guid.Parse(entry.GetProperty("sourceTurnId").GetString()!));
+        }
     }
 
     [Fact]
@@ -247,6 +1020,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var ct = TestContext.Current.CancellationToken;
         var first = await CreateOwnerAsync(ct);
         var second = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var store = GetRequiredService<BusinessMemoryStore>();
         var now = DateTimeOffset.UtcNow;
         var supersededId = Guid.NewGuid();
         var currentId = Guid.NewGuid();
@@ -266,16 +1041,24 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         }
 
         Assert.Equal(0, await BusinessMemoryBackfill.RunAsync(ServiceProvider, ct));
+        var queryVector = (await state.Embeddings.GenerateAsync(
+            ["short haircut price"],
+            cancellationToken: ct))[0].Vector.ToArray();
         using (GetRequiredService<ICurrentTenant>().Change(first.TenantId))
         {
-            var active = Assert.Single(await GetRequiredService<BusinessMemoryStore>()
-                .ReadActiveItemsAsync(first.TenantId, ct));
+            var active = Assert.Single(await store.ReadActiveItemsAsync(first.TenantId, ct));
             Assert.Equal("Short haircut price is 50 dollars.", active.Statement);
             Assert.Equal("services", active.LegacyKey);
-            Assert.Equal(2, active.VersionNo);
-            var evidence = Assert.Single(await GetRequiredService<BusinessKnowledgeService>()
-                .SearchAsync(first.TenantId, "short haircut price", cancellationToken: ct));
-            Assert.Equal(active.Statement, evidence.Content);
+            Assert.Equal("approved", active.LegacyStatus);
+            var page = await store.ReadCandidatePageAsync(
+                first.TenantId,
+                queryVector,
+                BusinessMemoryStore.EmbeddingProfile(state.Options),
+                [],
+                null,
+                1,
+                ct);
+            Assert.Equal(active.Statement, Assert.Single(page.Items).Statement);
         }
 
         Assert.Equal(0, await BusinessMemoryBackfill.RunAsync(ServiceProvider, ct));
@@ -291,51 +1074,81 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(2, await BusinessMemoryBackfill.RunAsync(ServiceProvider, ct));
         using (GetRequiredService<ICurrentTenant>().Change(second.TenantId))
         {
-            Assert.Empty(await GetRequiredService<BusinessMemoryStore>()
-                .ReadActiveItemsAsync(second.TenantId, ct));
+            Assert.Empty(await store.ReadActiveItemsAsync(second.TenantId, ct));
         }
     }
 
     [Fact]
-    public async Task StyleAndPrivateMediaUseTheAuthenticatedOwnerScope()
+    public async Task PersonalizationAndPrivateMediaUseTheAuthenticatedOwnerScope()
     {
         var ct = TestContext.Current.CancellationToken;
         var owner = await CreateOwnerAsync(ct);
         var other = await CreateOwnerAsync(ct);
         var sessions = GetRequiredService<VitreumRequestSession>();
-        var store = GetRequiredService<BusinessMemoryStore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
         var mediaId = Guid.NewGuid();
         var bytes = new byte[] { 7, 8, 9 };
 
         using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
         {
-            await store.CommitTurnAsync(
+            await conversationStore.CommitKbTurnAsync(
                 new BusinessMemoryCommitRequest(
                     owner.TenantId,
                     owner.UserId,
                     Guid.NewGuid(),
                     0,
-                    0,
+                    null,
                     "Reference photo",
                     [new BusinessMemoryMediaInput(mediaId, "image/jpeg", bytes)],
                     "Saved the photo.",
                     null,
                     null),
-                ct);
+                cancellationToken: ct);
         }
 
-        var style = new BusinessAssistantStyleController(sessions, store)
+        var personalization = new PersonalizationController(
+            sessions,
+            GetRequiredService<PersonalizationStore>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
-        Assert.IsType<UnauthorizedResult>((await style.Get(ct)).Result);
-        style.Request.Headers.Cookie = $"vitreum_session={owner.Session:N}";
-        style.Request.Headers["Sec-Fetch-Site"] = "same-origin";
-        Assert.Equal(BusinessMemoryStyles.Match, (await style.Get(ct)).Value!.Style);
-        Assert.Equal(BusinessMemoryStyles.Formal, (await style.Update(new("formal"), ct)).Value!.Style);
-        Assert.Equal(400, Assert.IsType<ObjectResult>((await style.Update(new("loud"), ct)).Result).StatusCode);
+        Assert.IsType<UnauthorizedResult>((await personalization.Read(ct)).Result);
+        personalization.Request.Headers.Cookie = $"vitreum_session={owner.Session:N}";
+        personalization.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        var initial = (await personalization.Read(ct)).Value!;
+        Assert.Equal("match", initial.ToneKey);
+        Assert.Contains(initial.Tones, tone => tone.Key == "match" && tone.Text.Length > 0);
+        Assert.Contains(
+            PersonalizationCapabilities.Handoff,
+            initial.Channels.Single(item =>
+                item.ChannelKey == PersonalizationChannelRegistry.InstagramDmKey).ServerCapabilities);
+        Assert.Contains(
+            PersonalizationCapabilities.Handoff,
+            initial.Channels.Single(item =>
+                item.ChannelKey == PersonalizationChannelRegistry.InstagramCommentKey).ServerCapabilities);
+        Assert.DoesNotContain(
+            PersonalizationCapabilities.Handoff,
+            initial.Channels.Single(item =>
+                item.ChannelKey == PersonalizationChannelRegistry.KbChatKey).ServerCapabilities);
+        Assert.Contains(initial.NodeInstructions, node =>
+            node.NodeKey == PersonalizationInstructionKeys.Handoff);
+        var formal = new UpdatePersonalizationRequest { ToneKey = "formal" };
+        formal.Present.Add(nameof(UpdatePersonalizationRequest.ToneKey));
+        Assert.Equal("formal", (await personalization.Update(formal, ct)).Value!.ToneKey);
+        var invalidTone = new UpdatePersonalizationRequest { ToneKey = "loud" };
+        invalidTone.Present.Add(nameof(UpdatePersonalizationRequest.ToneKey));
+        Assert.Equal(400, Assert.IsType<ObjectResult>((await personalization.Update(invalidTone, ct)).Result).StatusCode);
+        var operatorPatch = new UpdatePersonalizationRequest
+        {
+            NodeInstructions = [new UpdatePersonalizationNodeInstructionRequest
+            {
+                NodeKey = PersonalizationInstructionKeys.ActionNeed,
+                Text = "replace operator"
+            }]
+        };
+        Assert.Equal(400, Assert.IsType<ObjectResult>((await personalization.Update(operatorPatch, ct)).Result).StatusCode);
 
-        var media = new PrivateMemoryMediaController(sessions, store)
+        var media = new PrivateMemoryMediaController(sessions, conversationStore)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -350,16 +1163,693 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
     }
 
     [Fact]
+    public async Task PersonalizationPatchSemanticsAndTokenLimitResolution()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var other = await CreateOwnerAsync(ct);
+        var controller = CreatePersonalizationController(owner);
+        var store = GetRequiredService<PersonalizationStore>();
+
+        var initialPatch = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {
+              "responseInstruction": "initial preference",
+              "toneKey": "formal",
+              "toneText": "custom formal tone",
+              "warmth": "",
+              "channels": [
+                {
+                  "channelKey": "instagram.dm",
+                  "responsePolicy": "DM policy",
+                  "toneKey": "formal",
+                  "allowedCapabilities": ["knowledge.read"]
+                },
+                {
+                  "channelKey": "instagram.comment",
+                  "responsePolicy": "Comment policy"
+                }
+              ]
+            }
+            """)!;
+        var updated = (await controller.Update(initialPatch, ct)).Value!;
+        Assert.Equal("initial preference", updated.ResponseInstruction);
+        Assert.Equal("formal", updated.ToneKey);
+        Assert.Equal("custom formal tone", updated.ToneText);
+        Assert.Equal(string.Empty, updated.Warmth);
+        var dm = updated.Channels.Single(item =>
+            item.ChannelKey == PersonalizationChannelRegistry.InstagramDmKey);
+        Assert.Equal("DM policy", dm.ResponsePolicy);
+        Assert.True(dm.ResponsePolicyOverridden);
+        Assert.Equal("formal", dm.ToneKey);
+        Assert.Equal(new[] { "knowledge.read" }, dm.AllowedCapabilities);
+        Assert.Equal(
+            "Comment policy",
+            updated.Channels.Single(item =>
+                item.ChannelKey == PersonalizationChannelRegistry.InstagramCommentKey).ResponsePolicy);
+
+        var kbPatch = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {"channels":[{"channelKey":"internal.kb_chat","responsePolicy":"KB policy"}]}
+            """)!;
+        var merged = (await controller.Update(kbPatch, ct)).Value!;
+        Assert.Equal("initial preference", merged.ResponseInstruction);
+        Assert.Equal("DM policy", merged.Channels.Single(item =>
+            item.ChannelKey == PersonalizationChannelRegistry.InstagramDmKey).ResponsePolicy);
+        Assert.Equal("Comment policy", merged.Channels.Single(item =>
+            item.ChannelKey == PersonalizationChannelRegistry.InstagramCommentKey).ResponsePolicy);
+        Assert.Equal("KB policy", merged.Channels.Single(item =>
+            item.ChannelKey == PersonalizationChannelRegistry.KbChatKey).ResponsePolicy);
+
+        var emptyInstruction = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {"responseInstruction":""}
+            """)!;
+        var emptied = (await controller.Update(emptyInstruction, ct)).Value!;
+        Assert.Equal(string.Empty, emptied.ResponseInstruction);
+        var emojiOnly = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {"emoji":"none"}
+            """)!;
+        var afterEmoji = (await controller.Update(emojiOnly, ct)).Value!;
+        Assert.Equal(string.Empty, afterEmoji.ResponseInstruction);
+        Assert.Equal("none", afterEmoji.Emoji);
+
+        var emptyNode = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {"nodeInstructions":[{"nodeKey":"knowledge.read","text":""}]}
+            """)!;
+        var nodeEmptied = (await controller.Update(emptyNode, ct)).Value!;
+        Assert.Equal(string.Empty, nodeEmptied.NodeInstructions.Single(item =>
+            item.NodeKey == PersonalizationInstructionKeys.KnowledgeRead).OverrideText);
+        var omittedNodeText = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {"nodeInstructions":[{"nodeKey":"knowledge.read"}]}
+            """)!;
+        var nodeUnchanged = (await controller.Update(omittedNodeText, ct)).Value!;
+        Assert.Equal(string.Empty, nodeUnchanged.NodeInstructions.Single(item =>
+            item.NodeKey == PersonalizationInstructionKeys.KnowledgeRead).OverrideText);
+        var clearedNode = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {"nodeInstructions":[{"nodeKey":"knowledge.read","text":null}]}
+            """)!;
+        var nodeCleared = (await controller.Update(clearedNode, ct)).Value!;
+        Assert.Null(nodeCleared.NodeInstructions.Single(item =>
+            item.NodeKey == PersonalizationInstructionKeys.KnowledgeRead).OverrideText);
+
+        var resetChannel = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {"channels":[{"channelKey":"instagram.dm","toneKey":null,"responsePolicy":null}]}
+            """)!;
+        var reset = (await controller.Update(resetChannel, ct)).Value!;
+        var resetDm = reset.Channels.Single(item =>
+            item.ChannelKey == PersonalizationChannelRegistry.InstagramDmKey);
+        Assert.Null(resetDm.ToneKey);
+        Assert.Equal("formal", resetDm.EffectiveToneKey);
+        Assert.Null(resetDm.ResponsePolicy);
+        Assert.False(resetDm.ResponsePolicyOverridden);
+        Assert.Contains("Instagram DM", resetDm.ResponsePolicy ?? string.Empty);
+        Assert.Equal("Comment policy", reset.Channels.Single(item =>
+            item.ChannelKey == PersonalizationChannelRegistry.InstagramCommentKey).ResponsePolicy);
+
+        Assert.Equal(5000, await store.ResolveChatHistoryTokenLimitAsync(owner.UserId, ct));
+        Assert.Equal(5000, await store.ResolveChatHistoryTokenLimitAsync(other.UserId, ct));
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumAiDbContext>>().GetDbContextAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "VitreumOperatorSetting" ("Id", "Key", "UserId", "Value")
+                VALUES ({Guid.NewGuid()}, {OperatorSettingKeys.KbChatHistoryTokenLimit}, {owner.UserId}, {"321"})
+                """, ct);
+            await uow.CompleteAsync(ct);
+        }
+
+        Assert.Equal(321, await store.ResolveChatHistoryTokenLimitAsync(owner.UserId, ct));
+        Assert.Equal(5000, await store.ResolveChatHistoryTokenLimitAsync(other.UserId, ct));
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumAiDbContext>>().GetDbContextAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE "VitreumOperatorSetting"
+                SET "Value" = {"0"}
+                WHERE "Key" = {OperatorSettingKeys.KbChatHistoryTokenLimit}
+                  AND "UserId" = {owner.UserId}
+                """, ct);
+            await uow.CompleteAsync(ct);
+        }
+
+        await Assert.ThrowsAsync<PersonalizationConfigurationException>(() =>
+            store.ResolveChatHistoryTokenLimitAsync(owner.UserId, ct));
+    }
+
+    [Fact]
+    public async Task VitreumUserSalonFixtureAppliesSampleKnowledgeAndPersonalization()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var fixturePath = Path.Combine(
+            AppContext.BaseDirectory,
+            "Fixtures",
+            "vitreum_1-salon.json");
+        using var fixture = JsonDocument.Parse(await File.ReadAllTextAsync(fixturePath, ct));
+        var root = fixture.RootElement;
+        Assert.Equal("vitreum_1", root.GetProperty("account").GetProperty("username").GetString());
+
+        var personalization = JsonSerializer.Deserialize<UpdatePersonalizationRequest>(
+            root.GetProperty("personalization").GetRawText())!;
+        var updated = (await CreatePersonalizationController(owner).Update(personalization, ct)).Value!;
+        Assert.Equal("match", updated.ToneKey);
+        Assert.Contains("عزیزم", updated.ToneText);
+        Assert.Contains("عکس واضح از پشت سر مو", updated.ResponseInstruction);
+        Assert.Contains("بدون تیتر", updated.HeadersAndLists);
+        Assert.Contains("🪷", updated.Emoji);
+
+        var dm = updated.Channels.Single(item =>
+            item.ChannelKey == PersonalizationChannelRegistry.InstagramDmKey);
+        Assert.Contains(PersonalizationCapabilities.Handoff, dm.ServerCapabilities);
+        Assert.Contains(PersonalizationCapabilities.Handoff, dm.AllowedCapabilities);
+        Assert.Contains("عکس واضح از پشت سر مو", dm.ResponsePolicy);
+        Assert.Contains("تست مو", dm.ResponsePolicy);
+
+        var comment = updated.Channels.Single(item =>
+            item.ChannelKey == PersonalizationChannelRegistry.InstagramCommentKey);
+        Assert.Contains("قیمت عمومی اعلام نکن", comment.ResponsePolicy);
+        Assert.Contains("دایرکت", comment.ResponsePolicy);
+
+        var handoff = updated.NodeInstructions.Single(item =>
+            item.NodeKey == PersonalizationInstructionKeys.Handoff);
+        Assert.Contains("request_handoff", handoff.OverrideText ?? string.Empty);
+        Assert.Contains("حدس نزن", handoff.OverrideText ?? string.Empty);
+        Assert.Contains("ادعا نکن", handoff.OverrideText ?? string.Empty);
+
+        var statements = root.GetProperty("knowledgeBase")
+            .EnumerateArray()
+            .Select(item => item.GetString()!)
+            .ToArray();
+        Assert.NotEmpty(statements);
+        long head = 0;
+        foreach (var statement in statements)
+        {
+            var commit = await CommitMemoryAsync(owner, statement, head, ct);
+            head = commit.Head;
+        }
+
+        var store = GetRequiredService<BusinessMemoryStore>();
+        var active = await store.ReadActiveItemsAsync(owner.TenantId, ct);
+        Assert.Equal(statements.Length, active.Count);
+        Assert.All(statements, statement =>
+            Assert.Contains(active, item => item.Statement == statement));
+        Assert.Contains(active, item => item.Statement.Contains("عمارت طوبی"));
+        Assert.Contains(active, item => item.Statement.Contains("امبره اسکاتلندی"));
+        Assert.Contains(active, item => item.Statement.Contains("کامنت‌ها قیمت اعلام نکن"));
+        Assert.Contains(active, item => item.Statement.Contains("فرمول و ترکیب دقیق رنگ"));
+
+        var forbidden = root.GetProperty("forbiddenPhrases")
+            .EnumerateArray()
+            .Select(item => item.GetString()!)
+            .ToArray();
+        Assert.NotEmpty(forbidden);
+        Assert.All(statements, statement =>
+            Assert.DoesNotContain(forbidden, phrase => statement.Contains(phrase)));
+        var personalizationText = root.GetProperty("personalization").GetRawText();
+        Assert.All(forbidden, phrase =>
+            Assert.DoesNotContain(phrase, personalizationText));
+
+        var scenarios = root.GetProperty("scenarios");
+        Assert.Contains("عکس واضح از پشت سر مو", scenarios.GetProperty("dmColorPrice").GetRawText());
+        Assert.Contains("دایرکت", scenarios.GetProperty("commentPriceInquiry").GetRawText());
+        Assert.Contains("request_handoff", scenarios.GetProperty("handoffColorFormula").GetRawText());
+    }
+
+    [Fact]
+    public async Task SettingsChatUsesSharedWriterAndCommittedPolicyInSameAttempt()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var state = GetRequiredService<TestAiState>();
+        var clientMessageId = Guid.NewGuid();
+        var message = "From now on be concise and start with Bonjour.";
+        var reference = new ConversationSourceReference
+        {
+            MessageId = clientMessageId.ToString("D"),
+            TextField = ConversationTextFields.Text,
+            Start = 0,
+            End = message.Length
+        };
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            new ActionNeedDecision
+            {
+                PendingRelation = ActionNeedPendingRelations.None,
+                TopicRelation = ActionNeedTopicRelations.Continue,
+                KnowledgeAnswer = true,
+                Settings = true,
+                Occurrences =
+                [
+                    new ActionNeedOccurrence
+                    {
+                        Capability = ConversationCapabilities.Settings,
+                        SourceRefs = [reference],
+                        DependsOn = []
+                    },
+                    new ActionNeedOccurrence
+                    {
+                        Capability = ConversationCapabilities.KnowledgeAnswer,
+                        SourceRefs = [reference],
+                        DependsOn = []
+                    }
+                ]
+            });
+        state.Chats.EnqueueFunctionCall(
+            AiChatActions.Settings,
+            "settings-1",
+            "apply_settings",
+            new Dictionary<string, object?>
+            {
+                ["changes"] = new[]
+                {
+                    new SettingsChangeInput
+                    {
+                        Field = "responseInstruction",
+                        Value = "Be concise and start with Bonjour."
+                    }
+                }
+            });
+        state.Chats.EnqueueJson(
+            AiChatActions.Settings,
+            new SelectedNodeResult
+            {
+                Outcome = SelectedNodeOutcomes.Succeeded,
+                Response = new NodeResponse
+                {
+                    Disposition = NodeResponseDispositions.Answer,
+                    Text = "Saved the response preference."
+                }
+            });
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "What is the rule?");
+        state.Chats.EnqueueJson(AiChatActions.KnowledgeRead, KnowledgeResult("No confirmed facts found."));
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse
+            {
+                Disposition = NodeResponseDispositions.Answer,
+                Text = "Bonjour — no confirmed fact was found."
+            });
+
+        using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        {
+            var result = await core.RunOwnerAsync(
+                new OwnerConversationRequest(
+                    owner.TenantId,
+                    owner.UserId,
+                    clientMessageId,
+                    0,
+                    message,
+                    []),
+                ct);
+            Assert.Null(result.ErrorCode);
+            Assert.Equal("Bonjour — no confirmed fact was found.", result.Turn.Reply);
+            var personalization = (await CreatePersonalizationController(owner).Read(ct)).Value!;
+            Assert.Equal("Be concise and start with Bonjour.", personalization.ResponseInstruction);
+            var responsePrompt = string.Join("\n", state.Chats.Calls
+                .Last(call => call.Action == AiChatActions.Response)
+                .Messages
+                .SelectMany(item => item.Contents)
+                .OfType<TextContent>()
+                .Select(content => content.Text));
+            Assert.Contains("Be concise and start with Bonjour.", responsePrompt);
+        }
+    }
+
+    [Fact]
+    public async Task PendingClarificationReloadsRelatedItemsBeforeSearch()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var store = GetRequiredService<BusinessMemoryStore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var state = GetRequiredService<TestAiState>();
+        await CommitMemoryAsync(owner, "We open at 9.", 0, ct);
+        await CommitMemoryAsync(owner, "Prices vary by service.", 1, ct);
+        var active = await store.ReadActiveItemsAsync(owner.TenantId, ct);
+        var related = active.Single(item => item.Statement == "We open at 9.");
+        var other = active.Single(item => item.Statement == "Prices vary by service.");
+
+        var firstId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                firstId.ToString("D"),
+                "We open at 9.",
+                ConversationCapabilities.KnowledgeAnswer));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "We open at 9.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "Which weekdays?",
+                judgments: Relevant(related.ItemId),
+                outcome: SelectedNodeOutcomes.AwaitingInput,
+                missingFields: [UnresolvedNeedKinds.Scope],
+                disposition: NodeResponseDispositions.Clarify));
+        using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        {
+            var clarification = await core.RunOwnerAsync(
+                new OwnerConversationRequest(
+                    owner.TenantId,
+                    owner.UserId,
+                    firstId,
+                    2,
+                    "We open at 9.",
+                    []),
+                ct);
+            Assert.Null(clarification.ErrorCode);
+        }
+
+        var pendingSnapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.NotNull(pendingSnapshot.PendingState);
+        string sourceTurnId;
+        using (var pendingDocument = JsonDocument.Parse(pendingSnapshot.PendingState!))
+        {
+            var entry = Assert.Single(pendingDocument.RootElement.EnumerateArray());
+            sourceTurnId = entry.GetProperty("sourceTurnId").GetString()!;
+            Assert.Contains(
+                related.ItemId,
+                entry.GetProperty("relatedItemIds").EnumerateArray().Select(item => item.GetGuid()));
+        }
+
+        var secondId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedWithPending(
+                ActionNeedPendingRelations.Answer,
+                sourceTurnId,
+                ActionNeedFor(
+                    secondId.ToString("D"),
+                    "Prices vary by service.",
+                    ConversationCapabilities.KnowledgeAnswer)));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "Prices vary by service.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "We open weekdays at 9.",
+                [related.ItemId],
+                [
+                    new SearchMemoryJudgment
+                    {
+                        ItemId = related.ItemId,
+                        Relevance = SearchRelevance.Relevant
+                    },
+                    new SearchMemoryJudgment
+                    {
+                        ItemId = other.ItemId,
+                        Relevance = SearchRelevance.Irrelevant
+                    }
+                ]));
+        using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        {
+            var answered = await core.RunOwnerAsync(
+                new OwnerConversationRequest(
+                    owner.TenantId,
+                    owner.UserId,
+                    secondId,
+                    3,
+                    "Prices vary by service.",
+                    []),
+                ct);
+            Assert.Null(answered.ErrorCode);
+            Assert.Equal("We open weekdays at 9.", answered.Turn.Reply);
+        }
+
+        var cleared = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Null(cleared.PendingState);
+    }
+
+    [Fact]
+    public async Task SemanticCandidatePagingStampsAndForceOrdering()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var store = GetRequiredService<BusinessMemoryStore>();
+        var state = GetRequiredService<TestAiState>();
+        await CommitMemoryAsync(owner, "First semantic item.", 0, ct);
+        await CommitMemoryAsync(owner, "Second semantic item.", 1, ct);
+        var active = await store.ReadActiveItemsAsync(owner.TenantId, ct);
+        Assert.Equal(2, active.Count);
+        var queryVector = (await state.QueryEmbeddings.GenerateAsync(
+            ["semantic query"],
+            cancellationToken: ct))[0].Vector.ToArray();
+        var profile = BusinessMemoryStore.EmbeddingProfile(state.Options);
+        using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        {
+            var first = await store.ReadCandidatePageAsync(
+                owner.TenantId,
+                queryVector,
+                profile,
+                [],
+                null,
+                1,
+                ct);
+            Assert.Single(first.Items);
+            Assert.True(first.HasMore);
+            Assert.NotNull(first.LastCursor);
+            Assert.NotNull(first.ReadStamp);
+            var second = await store.ReadCandidatePageAsync(
+                owner.TenantId,
+                queryVector,
+                profile,
+                [],
+                first.LastCursor,
+                1,
+                ct);
+            Assert.Single(second.Items);
+            Assert.False(second.HasMore);
+            Assert.Equal(first.ReadStamp, second.ReadStamp);
+            var delivered = first.Items.Concat(second.Items).Select(item => item.ItemId).ToHashSet();
+            Assert.True(active.Select(item => item.ItemId).ToHashSet().SetEquals(delivered));
+
+            var forcedId = second.Items[0].ItemId;
+            var forced = await store.ReadCandidatePageAsync(
+                owner.TenantId,
+                queryVector,
+                profile,
+                [forcedId],
+                null,
+                1,
+                ct);
+            Assert.Equal(forcedId, forced.Items[0].ItemId);
+            Assert.Contains(first.Items[0].ItemId, forced.Items.Select(item => item.ItemId));
+            Assert.Equal(2, forced.Items.Count);
+
+            await CommitMemoryAsync(owner, "Third semantic item.", 2, ct);
+            var rejectedVector = (await state.Embeddings.GenerateAsync(
+                ["Should not commit"],
+                cancellationToken: ct))[0].Vector.ToArray();
+            using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(
+                requiresNew: true,
+                isTransactional: true);
+            await Assert.ThrowsAsync<BusinessMemoryConflictException>(() =>
+                store.ApplyChangesInCurrentUnitAsync(
+                    owner.TenantId,
+                    owner.UserId,
+                    Guid.NewGuid(),
+                    first.ReadStamp,
+                    [new BusinessMemoryCreate("Should not commit.", rejectedVector, profile, [])],
+                    [],
+                    DateTimeOffset.UtcNow,
+                    ct));
+        }
+
+        var finalItems = await store.ReadActiveItemsAsync(owner.TenantId, ct);
+        Assert.Equal(3, finalItems.Count);
+        Assert.DoesNotContain(finalItems, item => item.Statement == "Should not commit.");
+    }
+
+    [Fact]
+    public async Task MissingVectorAndInvalidJudgmentsFailWithoutMutation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var emptyOwner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var store = GetRequiredService<BusinessMemoryStore>();
+        var state = GetRequiredService<TestAiState>();
+        await CommitMemoryAsync(owner, "The salon opens at 9.", 0, ct);
+        var item = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
+        var queryVector = (await state.QueryEmbeddings.GenerateAsync(
+            ["opening time"],
+            cancellationToken: ct))[0].Vector.ToArray();
+        var profile = BusinessMemoryStore.EmbeddingProfile(state.Options);
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumKnowledgeDbContext>>().GetDbContextAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE "MemoryTextVector"
+                SET "Profile" = {"wrong:8"}
+                WHERE "TenantId" = {owner.TenantId}
+                """, ct);
+            await uow.CompleteAsync(ct);
+        }
+
+        await Assert.ThrowsAsync<BusinessMemoryValidationException>(() =>
+            store.ReadCandidatePageAsync(owner.TenantId, queryVector, profile, [], null, 1, ct));
+        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var db = await GetRequiredService<IDbContextProvider<VitreumKnowledgeDbContext>>().GetDbContextAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                DELETE FROM "MemoryTextVector"
+                WHERE "TenantId" = {owner.TenantId}
+                """, ct);
+            await uow.CompleteAsync(ct);
+        }
+
+        await Assert.ThrowsAsync<BusinessMemoryValidationException>(() =>
+            store.ReadCandidatePageAsync(owner.TenantId, queryVector, profile, [], null, 1, ct));
+        var emptyPage = await store.ReadCandidatePageAsync(
+            emptyOwner.TenantId,
+            queryVector,
+            profile,
+            [],
+            null,
+            1,
+            ct);
+        Assert.Empty(emptyPage.Items);
+        Assert.False(emptyPage.HasMore);
+
+        var invalidId = Guid.NewGuid();
+        var judgmentOwner = await CreateOwnerAsync(ct);
+        await CommitMemoryAsync(judgmentOwner, "The salon opens at 9.", 0, ct);
+        Assert.Single(await store.ReadActiveItemsAsync(judgmentOwner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(invalidId.ToString("D"), "When do you open?", ConversationCapabilities.KnowledgeAnswer));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "When do you open?");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "Answer",
+                judgments: [new SearchMemoryJudgment
+                {
+                    ItemId = Guid.NewGuid(),
+                    Relevance = SearchRelevance.Relevant
+                }]));
+        using (GetRequiredService<ICurrentTenant>().Change(judgmentOwner.TenantId))
+        {
+            var failed = await core.RunOwnerAsync(
+                new OwnerConversationRequest(
+                    judgmentOwner.TenantId,
+                    judgmentOwner.UserId,
+                    invalidId,
+                    1,
+                    "When do you open?",
+                    []),
+                ct);
+            Assert.NotNull(failed.ErrorCode);
+            Assert.False(failed.MemoryChanged);
+        }
+
+        Assert.Single(await store.ReadActiveItemsAsync(judgmentOwner.TenantId, ct));
+    }
+
+    [Fact]
+    public async Task KnowledgeCommitFailureRollsBackAndUnchangedVectorIsReused()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var store = GetRequiredService<BusinessMemoryStore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var personalizations = GetRequiredService<PersonalizationStore>();
+        var state = GetRequiredService<TestAiState>();
+
+        var failedVector = (await state.Embeddings.GenerateAsync(
+            ["Atomic failure item."],
+            cancellationToken: ct))[0].Vector.ToArray();
+        using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        {
+            await Assert.ThrowsAsync<PersonalizationValidationException>(() =>
+                conversationStore.CommitKbTurnAsync(
+                    new BusinessMemoryCommitRequest(
+                        owner.TenantId,
+                        owner.UserId,
+                        Guid.NewGuid(),
+                        0,
+                        null,
+                        "Atomic failure teaching.",
+                        [],
+                        "Saved.",
+                        null,
+                        [new BusinessMemoryCreate(
+                            "Atomic failure item.",
+                            failedVector,
+                            BusinessMemoryStore.EmbeddingProfile(state.Options),
+                            [])]),
+                    [new PersonalizationPatch
+                    {
+                        ToneKeySpecified = true,
+                        ToneKey = "missing-tone"
+                    }],
+                    cancellationToken: ct));
+            var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+            Assert.Equal(0, snapshot.Head);
+            Assert.Empty(snapshot.Turns);
+            Assert.Empty(await store.ReadActiveItemsAsync(owner.TenantId, ct));
+            Assert.Null((await personalizations.ReadAsync(owner.TenantId, owner.UserId, ct)).ToneKey);
+        }
+
+        await CommitMemoryAsync(owner, "Short haircut costs 50 dollars.", 0, ct);
+        var item = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
+        var approvedBefore = state.Embeddings.CallCount;
+        var queryBefore = state.QueryEmbeddings.CallCount;
+        var updateId = Guid.NewGuid();
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                updateId.ToString("D"),
+                "Short haircut costs 50 dollars.",
+                ConversationCapabilities.KnowledgeUpdate));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeUpdate, "Short haircut costs 50 dollars.");
+        EnqueueApplyMemory(
+            state,
+            AiChatActions.KnowledgeUpdate,
+            Relevant(item.ItemId),
+            [new MemoryChangeInput
+            {
+                Operation = MemoryChangeOperations.Update,
+                ItemId = item.ItemId,
+                Statement = "Short haircut costs 50 dollars."
+            }]);
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeUpdate,
+            KnowledgeResult(
+                "The current statement is unchanged.",
+                [item.ItemId],
+                Relevant(item.ItemId)));
+        using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        {
+            var updated = await core.RunOwnerAsync(
+                new OwnerConversationRequest(
+                    owner.TenantId,
+                    owner.UserId,
+                    updateId,
+                    1,
+                    "Short haircut costs 50 dollars.",
+                    []),
+                ct);
+            Assert.Null(updated.ErrorCode);
+            Assert.True(updated.MemoryChanged);
+            Assert.Equal(approvedBefore, state.Embeddings.CallCount);
+            Assert.Equal(queryBefore + 1, state.QueryEmbeddings.CallCount);
+        }
+    }
+
+    [Fact]
     public async Task DmDryRunUsesOwnerKnowledgeAndConversationMediaWithoutWriting()
     {
         var ct = TestContext.Current.CancellationToken;
         var owner = await CreateOwnerAsync(ct);
         var state = GetRequiredService<TestAiState>();
         var store = GetRequiredService<BusinessMemoryStore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
         var evidence = GetRequiredService<InstagramDryRunEvidenceStore>();
         var conversations = GetRequiredService<ConversationCore>();
+        var bindings = GetRequiredService<IAccountBindingReader>();
         var tenant = GetRequiredService<ICurrentTenant>();
         var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
         var conversationId = "conversation-fixture";
         var mediaBytes = new byte[] { 10, 11, 12 };
 
@@ -368,27 +1858,23 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             var generated = await state.Embeddings.GenerateAsync(
                 ["Short haircut costs 50 dollars."],
                 cancellationToken: ct);
-            await store.CommitTurnAsync(
+            await conversationStore.CommitKbTurnAsync(
                 new BusinessMemoryCommitRequest(
                     owner.TenantId,
                     owner.UserId,
                     Guid.NewGuid(),
                     0,
-                    0,
+                    null,
                     "Teach the haircut price.",
                     [],
                     "Saved.",
                     null,
-                    new BusinessMemoryProposal(
-                        [new BusinessMemoryVersionWrite(
-                            null,
-                            null,
-                            "Short haircut costs 50 dollars.",
-                            generated[0].Vector.ToArray(),
-                            BusinessMemoryStore.EmbeddingProfile(state.Options),
-                            [])],
-                        [])),
-                ct);
+                    [new BusinessMemoryCreate(
+                        "Short haircut costs 50 dollars.",
+                        generated[0].Vector.ToArray(),
+                        BusinessMemoryStore.EmbeddingProfile(state.Options),
+                        [])]),
+                cancellationToken: ct);
         }
 
         evidence.SeedDmMedia(
@@ -478,13 +1964,25 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                     })
                 : throw new InvalidOperationException("Unexpected read.")
         };
-        state.Chats.EnqueueText(
-            AiChatActions.DmDraft,
-            "For that short haircut, the price is 50 dollars.");
+        var active = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                "current-message",
+                "How much is this short haircut?",
+                kbChat: false));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "How much is this short haircut?");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "For that short haircut, the price is 50 dollars.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
         var dryRun = new InstagramDmDryRun(
             new AdminInstagramOperations(tenant, plane),
             conversations,
-            evidence);
+            evidence,
+            bindings);
         var message = new SocialMessageReceivedEto(
             owner.TenantId,
             bindingId,
@@ -500,19 +1998,20 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
 
         var result = await dryRun.RunAsync(message, ct);
         Assert.Equal(InstagramDryRunOutcome.Draft, result.Outcome);
-        Assert.Equal(0, state.QueryEmbeddings.CallCount);
+        Assert.Equal(1, state.QueryEmbeddings.CallCount);
         Assert.Equal("For that short haircut, the price is 50 dollars.", result.Draft);
         Assert.Equal(0, plane.WriteCalls);
         var stored = Assert.Single(evidence.DmDrafts, item => item.Key.TenantId == owner.TenantId);
         Assert.Equal("current-message", stored.MessageId);
-        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.DmDraft);
-        Assert.NotEmpty(call.Messages.SelectMany(item => item.Contents).OfType<DataContent>());
-        var prompt = string.Join("\n", call.Messages
-            .SelectMany(item => item.Contents)
-            .OfType<TextContent>()
-            .Select(item => item.Text));
-        Assert.Contains("Short haircut costs 50 dollars.", prompt);
-        Assert.Contains("This is the length I mean.", prompt);
+        var actionCall = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.ActionNeed);
+        Assert.NotEmpty(actionCall.Messages.SelectMany(item => item.Contents).OfType<DataContent>());
+        var knowledgePrompt = string.Join(
+            "\n",
+            state.Chats.Calls
+                .Where(item => item.Action == AiChatActions.KnowledgeRead)
+                .Select(PromptText));
+        Assert.Contains("Short haircut costs 50 dollars.", knowledgePrompt);
+        Assert.Contains("This is the length I mean.", PromptText(actionCall));
 
         var readCount = plane.ReadCalls;
         var duplicate = await dryRun.RunAsync(message, ct);
@@ -522,11 +2021,17 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var echo = await dryRun.RunAsync(message with { ProviderMessageId = "page-message" }, ct);
         Assert.Equal("page_echo", echo.ReasonCode);
         Assert.Equal(readCount + 1, plane.ReadCalls);
-        Assert.Equal(1, state.Chats.CallCount(AiChatActions.DmDraft));
+        var callsAfterFirst = state.Chats.Calls.Count;
+        Assert.Equal(3, callsAfterFirst);
 
-        state.Chats.EnqueueText(
-            AiChatActions.DmDraft,
-            "Please share that photo again so I can help.");
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse
+            {
+                Disposition = NodeResponseDispositions.Answer,
+                Text = "Please share that photo again so I can help."
+            });
         var missing = await dryRun.RunAsync(
             message with
             {
@@ -538,7 +2043,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(InstagramDryRunOutcome.Draft, missing.Outcome);
         Assert.Equal("Please share that photo again so I can help.", missing.Draft);
         Assert.Equal(readCount + 2, plane.ReadCalls);
-        var missingCall = state.Chats.Calls.Last(item => item.Action == AiChatActions.DmDraft);
+        var missingCall = state.Chats.Calls.Last(item => item.Action == AiChatActions.ActionNeed);
         var missingPrompt = string.Join("\n", missingCall.Messages
             .SelectMany(item => item.Contents)
             .OfType<TextContent>()
@@ -555,10 +2060,13 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var owner = await CreateOwnerAsync(ct);
         var state = GetRequiredService<TestAiState>();
         var store = GetRequiredService<BusinessMemoryStore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
         var evidence = GetRequiredService<InstagramDryRunEvidenceStore>();
         var conversations = GetRequiredService<ConversationCore>();
+        var bindings = GetRequiredService<IAccountBindingReader>();
         var tenant = GetRequiredService<ICurrentTenant>();
         var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
         var postId = "post-fixture";
         var mediaBytes = new byte[] { 21, 22, 23 };
         var postImage = CreatePostFixture(postId, "Winter haircut examples.");
@@ -574,42 +2082,45 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             var generated = await state.Embeddings.GenerateAsync(
                 ["Public comments do not announce prices; ask customers to send a photo by DM."],
                 cancellationToken: ct);
-            await store.CommitTurnAsync(
+            await conversationStore.CommitKbTurnAsync(
                 new BusinessMemoryCommitRequest(
                     owner.TenantId,
                     owner.UserId,
                     Guid.NewGuid(),
                     0,
-                    0,
+                    null,
                     "Teach the public-price rule.",
                     [],
                     "Saved.",
                     null,
-                    new BusinessMemoryProposal(
-                        [new BusinessMemoryVersionWrite(
-                            null,
-                            null,
-                            "Public comments do not announce prices; ask customers to send a photo by DM.",
-                            generated[0].Vector.ToArray(),
-                            BusinessMemoryStore.EmbeddingProfile(state.Options),
-                            [])],
-                        [])),
-                ct);
+                    [new BusinessMemoryCreate(
+                        "Public comments do not announce prices; ask customers to send a photo by DM.",
+                        generated[0].Vector.ToArray(),
+                        BusinessMemoryStore.EmbeddingProfile(state.Options),
+                        [])]),
+                cancellationToken: ct);
         }
 
         evidence.SeedPostMedia(
             new InstagramCommentPostFixtureMediaKey(owner.TenantId, bindingId, postId, 0),
             "image/png",
             mediaBytes);
-        state.Chats.EnqueueJson(AiChatActions.CommentDecision, new PublicCommentDecision
-        {
-            Kind = PublicCommentDecisionKinds.Draft,
-            Reply = "Please send a clear photo by DM so we can help."
-        });
+        var active = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor("current-comment", "Can you confirm here?", kbChat: false));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "Can you confirm here?");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "Please send a clear photo by DM so we can help.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
         var dryRun = new InstagramCommentDryRun(
             new AdminInstagramOperations(tenant, plane),
             conversations,
-            evidence);
+            evidence,
+            bindings);
         var current = new SocialCommentReceivedEto(
             new SocialEventContext(owner.TenantId, bindingId, "delivery-fixture", DateTimeOffset.UtcNow),
             "current-comment",
@@ -621,23 +2132,25 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
 
         var draft = await dryRun.RunAsync(current, ct);
         Assert.Equal(InstagramDryRunOutcome.Draft, draft.Outcome);
-        Assert.Equal(0, state.QueryEmbeddings.CallCount);
+        Assert.Equal(1, state.QueryEmbeddings.CallCount);
         Assert.Equal("Please send a clear photo by DM so we can help.", draft.Decision!.Reply);
         Assert.Equal(0, plane.WriteCalls);
         var record = Assert.Single(evidence.CommentDecisions, item => item.Key.TenantId == owner.TenantId);
         Assert.Equal("root-comment", record.Key.RootThreadId);
-        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.CommentDecision);
-        Assert.NotEmpty(call.Messages.SelectMany(item => item.Contents).OfType<DataContent>());
-        var prompt = string.Join("\n", call.Messages
-            .SelectMany(item => item.Contents)
-            .OfType<TextContent>()
-            .Select(item => item.Text));
+        var actionCall = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.ActionNeed);
+        Assert.NotEmpty(actionCall.Messages.SelectMany(item => item.Contents).OfType<DataContent>());
+        var prompt = PromptText(actionCall);
         Assert.Contains("Winter haircut examples.", prompt);
         Assert.Contains("What is the public price for this?", prompt);
-        Assert.Contains("Public comments do not announce prices", prompt);
         Assert.Equal(
             1,
             prompt.Split("Can you confirm here?", StringSplitOptions.None).Length - 1);
+        var knowledgePrompt = string.Join(
+            "\n",
+            state.Chats.Calls
+                .Where(item => item.Action == AiChatActions.KnowledgeRead)
+                .Select(PromptText));
+        Assert.Contains("Public comments do not announce prices", knowledgePrompt);
         Assert.Equal(2, plane.ReadCalls);
 
         var readsBeforeSkip = plane.ReadCalls;
@@ -649,29 +2162,32 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(readsBeforeSkip, plane.ReadCalls);
         Assert.Equal(callsBeforeSkip, state.Chats.Calls.Count);
 
-        state.Chats.EnqueueJson(AiChatActions.CommentDecision, new PublicCommentDecision
-        {
-            Kind = PublicCommentDecisionKinds.NoReply,
-            Reply = string.Empty
-        });
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.NoReply });
         var noReply = await dryRun.RunAsync(current with { CommentId = "no-reply-current" }, ct);
         Assert.Equal(InstagramDryRunOutcome.NoReply, noReply.Outcome);
-        Assert.Equal(PublicCommentDecisionKinds.NoReply, noReply.Decision!.Kind);
+        Assert.True(noReply.Decision!.NoReply);
+        Assert.Null(noReply.Decision.Reply);
 
         var failureOwner = await CreateOwnerAsync(ct);
+        var failureBindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(failureOwner.TenantId, failureOwner.UserId, failureBindingId, ct);
         var failurePlane = new CommentPlane(tenant, failureOwner.TenantId)
         {
             PostResponse = CreatePostFixture(postId, "Failure post."),
             CommentRows = [CreateCommentThreadFixture("failure-root")]
         };
-        state.Chats.EnqueueFailure(AiChatActions.CommentDecision);
+        state.Chats.EnqueueFailure(AiChatActions.ActionNeed);
         var failureDryRun = new InstagramCommentDryRun(
             new AdminInstagramOperations(tenant, failurePlane),
             conversations,
-            evidence);
+            evidence,
+            bindings);
         var failed = await failureDryRun.RunAsync(
             new SocialCommentReceivedEto(
-                new SocialEventContext(failureOwner.TenantId, bindingId, "delivery-failure", DateTimeOffset.UtcNow),
+                new SocialEventContext(failureOwner.TenantId, failureBindingId, "delivery-failure", DateTimeOffset.UtcNow),
                 "failure-root",
                 postId,
                 "customer-fixture",
@@ -694,7 +2210,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         var tenant = GetRequiredService<ICurrentTenant>();
         var bindingId = Guid.NewGuid();
-        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
         await TeachMemoryAsync(owner, "Short haircut costs 50 dollars.", ct);
 
         var providerConversationId = $"conversation-{Guid.NewGuid():N}";
@@ -774,9 +2290,24 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };
-        state.Chats.EnqueueText(
-            AiChatActions.DmDraft,
-            "For that short haircut, the price is 50 dollars.");
+        var active = Assert.Single(
+            await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                "current-message",
+                "I would like the short haircut shown here.",
+                kbChat: false));
+        EnqueueSearchMemory(
+            state,
+            AiChatActions.KnowledgeRead,
+            "I would like the short haircut shown here.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "For that short haircut, the price is 50 dollars.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
         var coordinator = CreateCoordinator(plane, new StaticHttpClientFactory(imageBytes, "image/png"));
         var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
 
@@ -786,34 +2317,45 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var send = Assert.IsType<SendMessage>(write.Command);
         Assert.Equal(providerConversationId, send.ConversationId);
         Assert.Equal("For that short haircut, the price is 50 dollars.", send.Text);
-        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.DmDraft);
-        var prompt = PromptText(call);
-        Assert.Contains("Short haircut costs 50 dollars.", prompt);
+        var actionCall = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.ActionNeed);
+        var prompt = PromptText(actionCall);
         Assert.Contains("I would like the short haircut shown here.", prompt);
         Assert.Contains("This is the length I mean.", prompt);
-        var images = call.Messages
+        var images = actionCall.Messages
             .SelectMany(item => item.Contents)
             .OfType<DataContent>()
             .ToArray();
         Assert.Equal(2, images.Length);
         Assert.All(images, item => Assert.Equal("image/png", item.MediaType));
+        var knowledgePrompt = string.Join(
+            "\n",
+            state.Chats.Calls
+                .Where(item => item.Action == AiChatActions.KnowledgeRead)
+                .Select(PromptText));
+        Assert.Contains("Short haircut costs 50 dollars.", knowledgePrompt);
 
         var stored = await ReadAdminAsync(
             owner.TenantId,
             async (db, token) => new
             {
-                Outbound = await db.Messages.AsNoTracking().SingleAsync(
+                Outbound = await db.ConversationMessages.AsNoTracking().SingleAsync(
                     item => item.TenantId == owner.TenantId &&
                             item.ConversationId == conversationId &&
-                            item.Direction == "outbound",
+                            item.Actor == ConversationActors.Assistant,
                     token),
-                Media = await db.MessageMedia.AsNoTracking()
-                    .Where(item => item.TenantId == owner.TenantId && item.ConversationId == conversationId)
+                Media = await (
+                        from media in db.ConversationMedia.AsNoTracking()
+                        join message in db.ConversationMessages.AsNoTracking()
+                            on media.MessageId equals message.Id
+                        where media.TenantId == owner.TenantId &&
+                              message.TenantId == owner.TenantId &&
+                              message.ConversationId == conversationId
+                        select media)
                     .ToListAsync(token)
             },
             ct);
         Assert.Equal("For that short haircut, the price is 50 dollars.", stored.Outbound.Text);
-        Assert.Equal("ai", stored.Outbound.Actor);
+        Assert.Equal(ConversationActors.Assistant, stored.Outbound.Actor);
         Assert.Equal("provider-1", stored.Outbound.ProviderMessageId);
         Assert.Equal(2, stored.Media.Count);
         Assert.All(stored.Media, row =>
@@ -823,12 +2365,17 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         });
 
         var readsBeforeReplay = plane.ReadCalls;
-        var replay = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
+        var replay = await RunCoordinatorAsync(
+            coordinator,
+            owner.TenantId,
+            conversationId,
+            result.ConversationRevision,
+            ct);
         Assert.Equal("already_sent", replay.State);
         Assert.True(replay.Sent);
         Assert.Equal(readsBeforeReplay, plane.ReadCalls);
         Assert.Single(plane.Writes);
-        Assert.Equal(1, state.Chats.CallCount(AiChatActions.DmDraft));
+        Assert.Equal(1, state.Chats.CallCount(AiChatActions.ActionNeed));
     }
 
     [Fact]
@@ -839,12 +2386,24 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         var tenant = GetRequiredService<ICurrentTenant>();
         var bindingId = Guid.NewGuid();
-        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
 
         var providerConversationId = $"split-{Guid.NewGuid():N}";
         var imageAt = new DateTimeOffset(2026, 12, 24, 2, 10, 32, 804, TimeSpan.Zero);
         var captionAt = imageAt.AddMilliseconds(-554);
         var (conversationId, _) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-split",
+            providerConversationId,
+            "caption-message",
+            "Please check this photo.",
+            captionAt,
+            transcript: null,
+            replyToProviderMessageId: null,
+            cancellationToken: ct);
+        long revision;
+        (_, revision) = await SeedDmConversationAsync(
             owner.TenantId,
             bindingId,
             "customer-split",
@@ -855,32 +2414,6 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             transcript: null,
             replyToProviderMessageId: null,
             cancellationToken: ct);
-        long revision;
-        using (tenant.Change(owner.TenantId))
-        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
-        {
-            var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
-            var conversation = await db.Conversations.SingleAsync(item => item.Id == conversationId, ct);
-            revision = conversation.RecordInbound(captionAt);
-            db.Messages.Add(new AdminMessage(
-                Guid.NewGuid(),
-                owner.TenantId,
-                conversation.Id,
-                conversation.CustomerId,
-                "caption-message",
-                providerEventId: null,
-                commandIdentity: null,
-                conversationRevision: revision,
-                "inbound",
-                "customer",
-                "Please check this photo.",
-                captionAt,
-                "provider-live",
-                transcript: null,
-                replyToProviderMessageId: null));
-            await db.SaveChangesAsync(ct);
-            await uow.CompleteAsync(ct);
-        }
 
         var imageBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x01 };
         var plane = new LiveChannelPlane(tenant, owner.TenantId)
@@ -935,7 +2468,14 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };
-        state.Chats.EnqueueText(AiChatActions.DmDraft, "I can see the photo.");
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse
+            {
+                Disposition = NodeResponseDispositions.Answer,
+                Text = "I can see the photo."
+            });
         var userAgents = new List<string>();
         var coordinator = CreateCoordinator(
             plane,
@@ -945,7 +2485,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.True(result.Sent);
         Assert.Single(plane.Writes);
         Assert.Contains("Vitreum-Instagram-Media/1.0", Assert.Single(userAgents));
-        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.DmDraft);
+        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.ActionNeed);
         var prompt = PromptText(call);
         Assert.Contains("Please check this photo.", prompt);
         var image = Assert.Single(call.Messages.SelectMany(item => item.Contents).OfType<DataContent>());
@@ -958,8 +2498,15 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             {
                 LastInboundAt = (await db.Conversations.AsNoTracking()
                     .SingleAsync(item => item.Id == conversationId, token)).LastInboundAt,
-                Media = await db.MessageMedia.AsNoTracking()
-                    .SingleAsync(item => item.TenantId == owner.TenantId && item.ConversationId == conversationId, token)
+                Media = await (
+                        from media in db.ConversationMedia.AsNoTracking()
+                        join message in db.ConversationMessages.AsNoTracking()
+                            on media.MessageId equals message.Id
+                        where media.TenantId == owner.TenantId &&
+                              message.TenantId == owner.TenantId &&
+                              message.ConversationId == conversationId
+                        select media)
+                    .SingleAsync(token)
             },
             ct);
         Assert.Equal(imageAt, stored.LastInboundAt.GetValueOrDefault());
@@ -975,12 +2522,12 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         var workerPlane = GetRequiredService<WorkerOperatingPlaneState>();
         var bindingId = Guid.NewGuid();
-        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
         await TeachMemoryAsync(owner, "Short haircut costs 50 dollars.", ct);
 
         var providerConversationId = $"worker-{Guid.NewGuid():N}";
         var observedAt = DateTimeOffset.UtcNow;
-        var (conversationId, revision) = await SeedDmConversationAsync(
+        var (conversationId, _) = await SeedDmConversationAsync(
             owner.TenantId,
             bindingId,
             "customer-worker",
@@ -990,20 +2537,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             observedAt,
             transcript: null,
             replyToProviderMessageId: null,
-            ct);
-
-        using (var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
-        using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
-        {
-            var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
-            var conversation = await db.Conversations.SingleAsync(
-                item => item.Id == conversationId && item.TenantId == owner.TenantId,
-                ct);
-            conversation.SetOwnership("ai");
-            conversation.ScheduleAi(revision, observedAt);
-            await db.SaveChangesAsync(ct);
-            await uow.CompleteAsync(ct);
-        }
+            ct,
+            scheduleWork: true);
 
         workerPlane.ReadAsync = (request, _, _) => request switch
         {
@@ -1029,9 +2564,18 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 })),
             _ => throw new InvalidOperationException("Unexpected worker read.")
         };
-        state.Chats.EnqueueText(
-            AiChatActions.DmDraft,
-            "A short haircut costs 50 dollars.");
+        var active = Assert.Single(
+            await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor("worker-message", "How much is a short haircut?", kbChat: false));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "How much is a short haircut?");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "A short haircut costs 50 dollars.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
 
         var worker = new AdminAiWorker(
             GetRequiredService<IServiceScopeFactory>(),
@@ -1040,7 +2584,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
 
         Assert.NotNull(claim);
         Assert.Equal(conversationId, claim.ConversationId);
-        await worker.ProcessAsync(claim, ct);
+        Assert.True(await worker.ProcessAsync(claim, ct));
 
         var write = Assert.Single(workerPlane.Writes);
         var send = Assert.IsType<SendMessage>(write.Command);
@@ -1051,10 +2595,10 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             owner.TenantId,
             async (db, token) => new
             {
-                Outbound = await db.Messages.AsNoTracking().SingleAsync(
+                Outbound = await db.ConversationMessages.AsNoTracking().SingleAsync(
                     item => item.TenantId == owner.TenantId &&
                             item.ConversationId == conversationId &&
-                            item.Direction == "outbound",
+                            item.Actor == ConversationActors.Assistant,
                     token),
                 Conversation = await db.Conversations.AsNoTracking().SingleAsync(
                     item => item.Id == conversationId && item.TenantId == owner.TenantId,
@@ -1062,8 +2606,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             },
             ct);
         Assert.Equal("A short haircut costs 50 dollars.", stored.Outbound.Text);
-        Assert.Null(stored.Conversation.PendingAiRevision);
-        Assert.Null(stored.Conversation.ProcessingAiRevision);
+        Assert.Null(stored.Conversation.Transient);
+        Assert.Null(stored.Conversation.AutomationBlockedAt);
     }
 
     [Fact]
@@ -1076,7 +2620,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var transcription = Assert.IsType<StubTranscriptionService>(GetRequiredService<IAiTranscriptionService>());
         transcription.Result = "I would like the short haircut.";
         var bindingId = Guid.NewGuid();
-        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
         await TeachMemoryAsync(owner, "Short haircut costs 50 dollars.", ct);
 
         var providerConversationId = $"voice-{Guid.NewGuid():N}";
@@ -1135,25 +2679,50 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };
-        state.Chats.EnqueueText(AiChatActions.DmDraft, "The short haircut is 50 dollars.");
+        var active = Assert.Single(
+            await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor("voice-message", "I would like the short haircut.", kbChat: false));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "I would like the short haircut.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "The short haircut is 50 dollars.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
         var coordinator = CreateCoordinator(plane, new StaticHttpClientFactory(audioBytes, "audio/ogg"));
         var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
 
         Assert.True(result.Sent);
         Assert.Equal(1, transcription.Calls);
-        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.DmDraft);
+        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.ActionNeed);
         Assert.Contains("I would like the short haircut.", PromptText(call));
         Assert.Empty(call.Messages.SelectMany(item => item.Contents).OfType<DataContent>());
         var stored = await ReadAdminAsync(
             owner.TenantId,
-            (db, token) => db.MessageMedia.AsNoTracking()
-                .SingleAsync(
-                    item => item.TenantId == owner.TenantId && item.ConversationId == conversationId,
-                    token),
+            async (db, token) => new
+            {
+                Media = await (
+                        from media in db.ConversationMedia.AsNoTracking()
+                        join message in db.ConversationMessages.AsNoTracking()
+                            on media.MessageId equals message.Id
+                        where media.TenantId == owner.TenantId &&
+                              message.TenantId == owner.TenantId &&
+                              message.ConversationId == conversationId
+                        select media)
+                    .SingleAsync(token),
+                Transcript = await db.ConversationMessages.AsNoTracking()
+                    .Where(item => item.TenantId == owner.TenantId &&
+                                   item.ConversationId == conversationId &&
+                                   item.ProviderMessageId == "voice-message")
+                    .Select(item => item.Transcript)
+                    .SingleAsync(token)
+            },
             ct);
-        Assert.Equal("audio", stored.Kind);
-        Assert.Equal(audioBytes, stored.Bytes);
-        Assert.Equal("I would like the short haircut.", stored.Transcription);
+        Assert.Equal("audio", stored.Media.Kind);
+        Assert.Equal(audioBytes, stored.Media.Bytes);
+        Assert.Equal("I would like the short haircut.", stored.Transcript);
     }
 
     [Fact]
@@ -1164,7 +2733,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         var tenant = GetRequiredService<ICurrentTenant>();
         var bindingId = Guid.NewGuid();
-        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
 
         var providerConversationId = $"photo-{Guid.NewGuid():N}";
         var (conversationId, revision) = await SeedDmConversationAsync(
@@ -1215,12 +2784,19 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };
-        state.Chats.EnqueueText(AiChatActions.DmDraft, "Please share the photo again by DM.");
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse
+            {
+                Disposition = NodeResponseDispositions.Answer,
+                Text = "Please share the photo again by DM."
+            });
         var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
         var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
 
         Assert.True(result.Sent);
-        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.DmDraft);
+        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.ActionNeed);
         var prompt = PromptText(call);
         Assert.Contains("current:photo-message:0", prompt);
         Assert.Contains("\"available\":false", prompt);
@@ -1228,10 +2804,15 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(1, plane.ReadCalls);
         var stored = await ReadAdminAsync(
             owner.TenantId,
-            (db, token) => db.MessageMedia.AsNoTracking()
-                .SingleAsync(
-                    item => item.TenantId == owner.TenantId && item.ConversationId == conversationId,
-                    token),
+            (db, token) => (
+                    from media in db.ConversationMedia.AsNoTracking()
+                    join message in db.ConversationMessages.AsNoTracking()
+                        on media.MessageId equals message.Id
+                    where media.TenantId == owner.TenantId &&
+                          message.TenantId == owner.TenantId &&
+                          message.ConversationId == conversationId
+                    select media)
+                .SingleAsync(token),
             ct);
         Assert.Null(stored.Bytes);
         Assert.Equal("external_view_only", stored.UnavailableReason);
@@ -1246,18 +2827,41 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         var tenant = GetRequiredService<ICurrentTenant>();
         var foreignBinding = Guid.NewGuid();
-        await SeedConnectedBindingAsync(other.TenantId, foreignBinding, ct);
-        var (mismatchedConversationId, mismatchedRevision) = await SeedDmConversationAsync(
-            owner.TenantId,
-            foreignBinding,
-            "customer-mismatch",
-            $"mismatch-{Guid.NewGuid():N}",
-            "mismatch-message",
-            "How much is the haircut?",
-            DateTimeOffset.UtcNow,
-            transcript: null,
-            replyToProviderMessageId: null,
-            cancellationToken: ct);
+        await SeedConnectedBindingAsync(other.TenantId, other.UserId, foreignBinding, ct);
+        var mismatched = await GetRequiredService<ConversationStore>().AppendNativeMessageAsync(
+            new ConversationAppendRequest(
+                owner.TenantId,
+                owner.UserId,
+                foreignBinding,
+                1,
+                "instagram",
+                "instagram:platform-fixture",
+                "customer-mismatch",
+                ConversationInteractionTypes.Dm,
+                Guid.NewGuid(),
+                "provider-message:mismatch-message",
+                ConversationActors.Customer,
+                "instagram:platform-fixture",
+                "customer-mismatch",
+                "How much is the haircut?",
+                Transcript: null,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow,
+                $"mismatch-{Guid.NewGuid():N}",
+                "mismatch-message",
+                postId: null,
+                parentProviderMessageId: null,
+                replyToMessageId: null,
+                ContentState: ConversationContentStates.Observed,
+                Visibility: ConversationVisibilities.Visible,
+                SourceUpdatedAt: null,
+                ResultReferences: null,
+                Media: null,
+                ScheduleWork: false,
+                CompareMedia: false),
+            ct);
+        var mismatchedConversationId = mismatched.Conversation.Id;
+        var mismatchedRevision = mismatched.Conversation.Revision;
         var rejectedPlane = new LiveChannelPlane(tenant, owner.TenantId)
         {
             ReadHandler = (_, _, _) => throw new InvalidOperationException("Unconnected binding must not read.")
@@ -1275,7 +2879,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(0, rejectedPlane.WriteCalls);
 
         var bindingId = Guid.NewGuid();
-        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
         var providerConversationId = $"challenge-{Guid.NewGuid():N}";
         var (conversationId, revision) = await SeedDmConversationAsync(
             owner.TenantId,
@@ -1330,7 +2934,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         var tenant = GetRequiredService<ICurrentTenant>();
         var bindingId = Guid.NewGuid();
-        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
         await TeachMemoryAsync(
             owner,
             "Public comments do not announce prices; ask customers to send a photo by DM.",
@@ -1340,21 +2944,34 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         const string postId = "post-comment-live";
         const string platformCommentId = "current-comment";
         const string providerCommentId = "account-fixture:post-comment-live:current-comment";
-        var customerId = await SeedCustomerAsync(owner.TenantId, "customer-fixture", observedAt, ct);
-        var (conversationId, revision) = await SeedCommentConversationAsync(
+        _ = await SeedCommentMessageAsync(
             owner.TenantId,
             bindingId,
-            customerId,
+            "customer-fixture",
+            postId,
+            "root-comment",
+            "What is the public price for this?",
+            ConversationActors.Customer,
+            observedAt.AddMinutes(-2),
+            ct);
+        _ = await SeedCommentMessageAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-fixture",
+            postId,
+            "page-reply",
+            "Please send a photo by DM.",
+            ConversationActors.Page,
+            observedAt.AddMinutes(-1),
+            ct);
+        var (conversationId, revision) = await SeedCommentMessageAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-fixture",
             postId,
             platformCommentId,
-            observedAt,
-            ct);
-        var (noReplyConversationId, noReplyRevision) = await SeedCommentConversationAsync(
-            owner.TenantId,
-            bindingId,
-            customerId,
-            postId,
-            "no-reply-current",
+            string.Empty,
+            ConversationActors.Customer,
             observedAt,
             ct);
         _ = await SeedDmConversationAsync(
@@ -1434,11 +3051,18 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };
-        state.Chats.EnqueueJson(AiChatActions.CommentDecision, new PublicCommentDecision
-        {
-            Kind = PublicCommentDecisionKinds.Draft,
-            Reply = "Please send a clear photo by DM so we can help."
-        });
+        var active = Assert.Single(
+            await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(providerCommentId, "Can you confirm here?", kbChat: false));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "Can you confirm here?");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "Please send a clear photo by DM so we can help.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
         var coordinator = CreateCoordinator(plane, new StaticHttpClientFactory(postImageBytes, "image/png"));
         var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
 
@@ -1448,32 +3072,47 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(providerCommentId, reply.CommentId);
         Assert.Equal(postId, reply.PostId);
         Assert.Equal("Please send a clear photo by DM so we can help.", reply.Text);
-        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.CommentDecision);
+        var call = Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.ActionNeed);
         var prompt = PromptText(call);
         Assert.Contains("Winter haircut examples.", prompt);
         Assert.Contains("What is the public price for this?", prompt);
         Assert.Contains("Can you confirm here?", prompt);
-        Assert.Contains("Public comments do not announce prices", prompt);
         Assert.DoesNotContain("PRIVATE DM SENTINEL", prompt, StringComparison.Ordinal);
+        var knowledgePrompt = string.Join(
+            "\n",
+            state.Chats.Calls
+                .Where(item => item.Action == AiChatActions.KnowledgeRead)
+                .Select(PromptText));
+        Assert.Contains("Public comments do not announce prices", knowledgePrompt);
         Assert.Single(call.Messages.SelectMany(item => item.Contents).OfType<DataContent>());
 
         var stored = await ReadAdminAsync(
             owner.TenantId,
-            (db, token) => db.Messages.AsNoTracking()
+            (db, token) => db.ConversationMessages.AsNoTracking()
                 .SingleAsync(
                     item => item.TenantId == owner.TenantId &&
                             item.ConversationId == conversationId &&
-                            item.Direction == "outbound",
+                            item.Actor == ConversationActors.Assistant,
                     token),
             ct);
-        Assert.Equal("ai-comment", stored.Source);
+        Assert.StartsWith("admin.ai.comment:", stored.SourceIdentity, StringComparison.Ordinal);
         Assert.Equal("Please send a clear photo by DM so we can help.", stored.Text);
 
-        state.Chats.EnqueueJson(AiChatActions.CommentDecision, new PublicCommentDecision
-        {
-            Kind = PublicCommentDecisionKinds.NoReply,
-            Reply = string.Empty
-        });
+        var (noReplyConversationId, noReplyRevision) = await SeedCommentMessageAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-fixture",
+            postId,
+            "no-reply-current",
+            string.Empty,
+            ConversationActors.Customer,
+            observedAt.AddMinutes(1),
+            ct);
+
+        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueJson(
+            AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.NoReply });
         var noReply = await RunCoordinatorAsync(
             coordinator,
             owner.TenantId,
@@ -1485,39 +3124,52 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Single(plane.Writes);
 
         const string lateCommentId = "late-comment";
-        var (lateConversationId, lateRevision) = await SeedCommentConversationAsync(
+        var (lateConversationId, lateRevision) = await SeedCommentMessageAsync(
             owner.TenantId,
             bindingId,
-            customerId,
+            "customer-fixture",
             postId,
             lateCommentId,
-            observedAt,
+            string.Empty,
+            ConversationActors.Customer,
+            observedAt.AddMinutes(2),
             ct);
         await SeedCommentActivityAsync(
             owner.TenantId,
             bindingId,
-            customerId,
             postId,
             lateCommentId,
             "What is the keratin treatment timeline?",
-            observedAt,
+            observedAt.AddMinutes(2),
             ct);
         hideProviderComment = true;
-        state.Chats.EnqueueJson(AiChatActions.CommentDecision, new PublicCommentDecision
-        {
-            Kind = PublicCommentDecisionKinds.Draft,
-            Reply = "Please send a photo by DM and we will confirm the timeline."
-        });
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                lateCommentId,
+                "What is the keratin treatment timeline?",
+                kbChat: false));
+        EnqueueSearchMemory(
+            state,
+            AiChatActions.KnowledgeRead,
+            "What is the keratin treatment timeline?",
+            "fallback-search");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "Please send a photo by DM and we will confirm the timeline.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
         var fallback = await RunCoordinatorAsync(coordinator, owner.TenantId, lateConversationId, lateRevision, ct);
         Assert.True(fallback.Sent);
         Assert.Equal(2, plane.Writes.Count);
         var fallbackReply = Assert.IsType<ReplyComment>(plane.Writes[1].Command);
         Assert.Equal(lateCommentId, fallbackReply.CommentId);
         Assert.Equal(postId, fallbackReply.PostId);
-        var fallbackPrompt = PromptText(state.Chats.Calls.Last(item => item.Action == AiChatActions.CommentDecision));
+        var fallbackPrompt = PromptText(state.Chats.Calls.Last(item => item.Action == AiChatActions.ActionNeed));
         Assert.Contains("What is the keratin treatment timeline?", fallbackPrompt);
         Assert.Contains("Winter haircut examples.", fallbackPrompt);
-        Assert.Equal(3, state.Chats.CallCount(AiChatActions.CommentDecision));
+        Assert.Equal(3, state.Chats.CallCount(AiChatActions.ActionNeed));
     }
 
     [Fact]
@@ -1527,12 +3179,13 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var owner = await CreateOwnerAsync(ct);
         var tenant = GetRequiredService<ICurrentTenant>();
         var bindingId = Guid.NewGuid();
-        await SeedConnectedBindingAsync(owner.TenantId, bindingId, ct);
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
         var observedAt = DateTimeOffset.UtcNow;
         var handler = new AdminSocialActivityHandler(
             GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>(),
             GetRequiredService<ICancellationTokenProvider>(),
-            GetRequiredService<IInstagramBindingReader>());
+            GetRequiredService<IAccountBindingReader>(),
+            GetRequiredService<ConversationStore>());
 
         using (tenant.Change(owner.TenantId))
         using (var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
@@ -1570,12 +3223,1152 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             {
                 Conversations = await db.Conversations.AsNoTracking()
                     .CountAsync(item => item.TenantId == owner.TenantId, token),
+                Messages = await db.ConversationMessages.AsNoTracking()
+                    .CountAsync(item => item.TenantId == owner.TenantId, token),
                 Activities = await db.SocialActivities.AsNoTracking()
                     .CountAsync(item => item.TenantId == owner.TenantId, token)
             },
             ct);
         Assert.Equal(0, counts.Conversations);
+        Assert.Equal(0, counts.Messages);
         Assert.Equal(2, counts.Activities);
+    }
+
+    [Fact]
+    public async Task DmDeliverySplitsReservesPartsReplaysAndRecordsPartReads()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        var binding = await ReadBindingAsync(owner.TenantId, bindingId, ct);
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var providerConversationId = $"conversation-split-{Guid.NewGuid():N}";
+        var (conversationId, _) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-split",
+            providerConversationId,
+            "incoming-split",
+            "Please send me the long answer.",
+            DateTimeOffset.UtcNow,
+            transcript: null,
+            replyToProviderMessageId: null,
+            ct);
+        var longText = string.Join(" ", Enumerable.Repeat("word", 300));
+        var plane = new LiveChannelPlane(tenant, owner.TenantId);
+        var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
+        var identity = $"admin.human.reply:{conversationId:N}:request-1";
+
+        var sent = await coordinator.DirectHumanSendAsync(
+            owner.TenantId,
+            conversationId,
+            "request-1",
+            longText,
+            ct);
+
+        Assert.True(sent.Sent);
+        Assert.Equal("confirmed", sent.State);
+        Assert.Equal("provider-1", sent.ProviderResourceId);
+        Assert.Equal(identity, sent.CommandIdentity);
+        Assert.Equal(2, plane.WriteCalls);
+        var parts = plane.Writes.Select(item => Assert.IsType<SendMessage>(item.Command)).ToArray();
+        Assert.Equal(longText, string.Concat(parts.Select(item => item.Text)));
+        Assert.Equal($"{identity}:part:0", plane.Writes[0].CommandIdentity);
+        Assert.Equal($"{identity}:part:1", plane.Writes[1].CommandIdentity);
+        Assert.All(parts, item => Assert.True(item.Text.Length <= InstagramNativeLimits.DirectMessageCharacters));
+
+        var stored = await conversationStore.FindDeliveryAsync(owner.TenantId, conversationId, identity, ct);
+        Assert.NotNull(stored?.Message);
+        var message = stored!.Message!;
+        Assert.Equal(ConversationActors.Human, message.Actor);
+        Assert.Equal(longText, message.Text);
+        Assert.Equal("provider-1", message.ProviderMessageId);
+        Assert.NotNull(message.OccurredAt);
+        Assert.Equal("confirmed", DeliveryPart(message.ResultReferences, 0).GetProperty("state").GetString());
+        Assert.Equal("provider-1", DeliveryPart(message.ResultReferences, 0).GetProperty("resourceId").GetString());
+        Assert.Equal("confirmed", DeliveryPart(message.ResultReferences, 1).GetProperty("state").GetString());
+        Assert.Equal("provider-2", DeliveryPart(message.ResultReferences, 1).GetProperty("resourceId").GetString());
+        var linkCount = await ReadAdminAsync(
+            owner.TenantId,
+            (db, token) => db.ConversationEffectLinks.AsNoTracking()
+                .CountAsync(item => item.MessageId == message.Id, token),
+            ct);
+        Assert.Equal(2, linkCount);
+
+        var callsBeforeReplay = state.Chats.Calls.Count;
+        var replay = await coordinator.DirectHumanSendAsync(
+            owner.TenantId,
+            conversationId,
+            "request-1",
+            longText,
+            ct);
+        Assert.True(replay.Sent);
+        Assert.Equal("already_sent", replay.State);
+        Assert.Equal("provider-1", replay.ProviderResourceId);
+        Assert.Equal(2, plane.WriteCalls);
+        Assert.Equal(callsBeforeReplay, state.Chats.Calls.Count);
+
+        var readAt = DateTimeOffset.UtcNow.AddMinutes(1);
+        Assert.True(await conversationStore.RecordProviderReadAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            providerConversationId,
+            "provider-2",
+            readAt,
+            ct));
+        var afterRead = await conversationStore.FindDeliveryAsync(owner.TenantId, conversationId, identity, ct);
+        Assert.Equal(JsonValueKind.Null, DeliveryPart(afterRead!.Message!.ResultReferences, 0).GetProperty("providerReadAt").ValueKind);
+        Assert.Equal(JsonValueKind.String, DeliveryPart(afterRead.Message.ResultReferences, 1).GetProperty("providerReadAt").ValueKind);
+        Assert.False(await conversationStore.RecordProviderReadAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            providerConversationId,
+            "provider-2",
+            readAt.AddHours(-2),
+            ct));
+        Assert.True(await conversationStore.RecordProviderReadAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            providerConversationId,
+            "provider-2",
+            readAt,
+            ct));
+
+        var conflict = await Assert.ThrowsAsync<SocialProviderException>(() => conversationStore.ReserveDeliveryAsync(
+            owner.TenantId,
+            new ConversationDeliveryRequest(
+                conversationId,
+                bindingId,
+                binding.AuthorizationGeneration,
+                binding.ProviderAccountId,
+                Guid.NewGuid(),
+                identity,
+                ConversationActors.Human,
+                AdminSocialInboundConsumer.CounterpartyNamespace(binding),
+                binding.VerifiedNativeAccountId,
+                longText + " changed",
+                providerConversationId,
+                null,
+                null,
+                null,
+                null,
+                [new SocialOutboundIntent($"{identity}:part:0", new SendMessage(providerConversationId, longText + " changed"))]),
+            ct));
+        Assert.Equal("command_intent_conflict", conflict.Code);
+
+        var fewerParts = await Assert.ThrowsAsync<SocialProviderException>(() => conversationStore.ReserveDeliveryAsync(
+            owner.TenantId,
+            new ConversationDeliveryRequest(
+                conversationId,
+                bindingId,
+                binding.AuthorizationGeneration,
+                binding.ProviderAccountId,
+                Guid.NewGuid(),
+                identity,
+                ConversationActors.Human,
+                AdminSocialInboundConsumer.CounterpartyNamespace(binding),
+                binding.VerifiedNativeAccountId,
+                longText,
+                providerConversationId,
+                null,
+                null,
+                null,
+                null,
+                [new SocialOutboundIntent($"{identity}:part:0", new SendMessage(providerConversationId, longText))]),
+            ct));
+        Assert.Equal("command_intent_conflict", fewerParts.Code);
+    }
+
+    [Fact]
+    public async Task ProviderSuccessLocalFailureReconcilesWithoutResendOrInference()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        var binding = await ReadBindingAsync(owner.TenantId, bindingId, ct);
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var providerConversationId = $"conversation-reconcile-{Guid.NewGuid():N}";
+        var (conversationId, revision) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-reconcile",
+            providerConversationId,
+            "incoming-reconcile",
+            "Do you have availability?",
+            DateTimeOffset.UtcNow,
+            transcript: null,
+            replyToProviderMessageId: null,
+            ct);
+        var source = (await conversationStore.ReadProjectedMessagesAsync(
+                owner.TenantId,
+                conversationId,
+                cancellationToken: ct))
+            .Single(item => item.Actor == ConversationActors.Customer);
+        var identity = $"admin.ai.reply:{conversationId:N}:{source.Id:N}";
+        const string replyText = "Yes, we can help with that.";
+        var command = new SendMessage(providerConversationId, replyText);
+        await ReserveAssistantDeliveryAsync(
+            owner.TenantId,
+            binding,
+            conversationId,
+            revision,
+            identity,
+            replyText,
+            providerConversationId,
+            source.Id,
+            [new SocialOutboundIntent(identity, command)],
+            ct);
+        var providerWrites = 0;
+        var executed = await GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            identity,
+            binding.ProviderAccountId,
+            command,
+            _ =>
+            {
+                providerWrites++;
+                return new InstagramWriteResult("ig-reply-reconciled", "confirmed");
+            },
+            ct);
+        Assert.Equal("confirmed", executed.State);
+        Assert.Equal(1, providerWrites);
+
+        var plane = new LiveChannelPlane(tenant, owner.TenantId);
+        var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
+        var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
+
+        Assert.True(result.Sent);
+        Assert.Equal("confirmed", result.State);
+        Assert.Equal("ig-reply-reconciled", result.ProviderResourceId);
+        Assert.Equal(1, providerWrites);
+        Assert.Equal(0, plane.WriteCalls);
+        Assert.Empty(state.Chats.Calls);
+        var replay = await conversationStore.FindDeliveryAsync(owner.TenantId, conversationId, identity, ct);
+        Assert.NotNull(replay?.Message);
+        Assert.Equal("ig-reply-reconciled", replay!.Message!.ProviderMessageId);
+        Assert.NotNull(replay.Message.OccurredAt);
+        Assert.Equal("confirmed", DeliveryPart(replay.Message.ResultReferences, 0).GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task AmbiguousDeliveryReconcilesThroughBoundCommandWithoutResend()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        var binding = await ReadBindingAsync(owner.TenantId, bindingId, ct);
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var providerConversationId = $"conversation-ambiguous-{Guid.NewGuid():N}";
+        var (conversationId, revision) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-ambiguous",
+            providerConversationId,
+            "incoming-ambiguous",
+            "Please confirm the appointment.",
+            DateTimeOffset.UtcNow,
+            transcript: null,
+            replyToProviderMessageId: null,
+            ct);
+        var source = (await conversationStore.ReadProjectedMessagesAsync(
+                owner.TenantId,
+                conversationId,
+                cancellationToken: ct))
+            .Single(item => item.Actor == ConversationActors.Customer);
+        var identity = $"admin.ai.reply:{conversationId:N}:{source.Id:N}";
+        const string replyText = "The appointment is confirmed.";
+        var command = new SendMessage(providerConversationId, replyText);
+        await ReserveAssistantDeliveryAsync(
+            owner.TenantId,
+            binding,
+            conversationId,
+            revision,
+            identity,
+            replyText,
+            providerConversationId,
+            source.Id,
+            [new SocialOutboundIntent(identity, command)],
+            ct);
+        var attempts = 0;
+        await Assert.ThrowsAsync<SocialProviderException>(() => GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            identity,
+            binding.ProviderAccountId,
+            command,
+            _ =>
+            {
+                attempts++;
+                throw new SocialProviderException("provider_unavailable");
+            },
+            ct));
+        Assert.Equal(1, attempts);
+
+        var plane = new LiveChannelPlane(tenant, owner.TenantId)
+        {
+            ResolveHandler = async (commandIdentity, _, token) =>
+            {
+                Assert.Equal(identity, commandIdentity);
+                var resolved = new InstagramWriteResult("ig-reply-reconciled", "reconciled");
+                await GetRequiredService<ISocialOutboundCommandLedger>()
+                    .UpdateResultInCurrentUnitAsync(owner.TenantId, commandIdentity, resolved, null, token);
+                return resolved;
+            }
+        };
+        var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
+        var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
+
+        Assert.True(result.Sent);
+        Assert.Equal("reconciled", result.State);
+        Assert.Equal("ig-reply-reconciled", result.ProviderResourceId);
+        Assert.Equal(1, attempts);
+        Assert.Equal(0, plane.WriteCalls);
+        Assert.Equal(1, plane.ResolveCalls);
+        Assert.Empty(state.Chats.Calls);
+        var replay = await conversationStore.FindDeliveryAsync(owner.TenantId, conversationId, identity, ct);
+        Assert.NotNull(replay?.Message);
+        Assert.Equal("ig-reply-reconciled", replay!.Message!.ProviderMessageId);
+        Assert.Equal("reconciled", DeliveryPart(replay.Message.ResultReferences, 0).GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task EarlyReadReceiptWaitsForAssociationAndReconcilesAfterDelivery()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        var binding = await ReadBindingAsync(owner.TenantId, bindingId, ct);
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var providerConversationId = $"conversation-receipt-{Guid.NewGuid():N}";
+        var (conversationId, revision) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-receipt",
+            providerConversationId,
+            "incoming-receipt",
+            "Any update?",
+            DateTimeOffset.UtcNow,
+            transcript: null,
+            replyToProviderMessageId: null,
+            ct);
+        var source = (await conversationStore.ReadProjectedMessagesAsync(
+                owner.TenantId,
+                conversationId,
+                cancellationToken: ct))
+            .Single(item => item.Actor == ConversationActors.Customer);
+        var identity = $"admin.ai.reply:{conversationId:N}:{source.Id:N}";
+        const string replyText = "Here is the update.";
+        var command = new SendMessage(providerConversationId, replyText);
+        await ReserveAssistantDeliveryAsync(
+            owner.TenantId,
+            binding,
+            conversationId,
+            revision,
+            identity,
+            replyText,
+            providerConversationId,
+            source.Id,
+            [new SocialOutboundIntent(identity, command)],
+            ct);
+        var executed = await GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            identity,
+            binding.ProviderAccountId,
+            command,
+            _ => new InstagramWriteResult("ig-receipt-reply", "confirmed"),
+            ct);
+        Assert.Equal("confirmed", executed.State);
+
+        var eventId = $"evt-read-{Guid.NewGuid():N}";
+        var statusAt = DateTimeOffset.UtcNow.AddMinutes(1);
+        var payload = BuildReadReceiptWebhook(
+            eventId,
+            binding.ProviderAccountId,
+            providerConversationId,
+            "ig-receipt-reply",
+            statusAt);
+        var accepted = await GetRequiredService<IZernioWebhookIngress>().AcceptAsync(
+            payload,
+            SignWebhook(payload),
+            ct);
+        Assert.Equal(SocialWebhookDisposition.Accepted, accepted.Disposition);
+        using (var scope = ServiceProvider.CreateScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<SocialInboundProcessor>();
+            while (await processor.ProcessOneAsync(ct)) { }
+        }
+
+        var waiting = await ReadSocialAsync(
+            owner.TenantId,
+            (db, token) => db.InboundEvents.AsNoTracking()
+                .SingleAsync(item => item.ProviderEventId == eventId, token),
+            ct);
+        Assert.Equal("awaiting_match", waiting.ProcessingState);
+        Assert.NotNull(waiting.PayloadBody);
+
+        var plane = new LiveChannelPlane(tenant, owner.TenantId);
+        var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
+        var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
+
+        Assert.True(result.Sent);
+        Assert.Equal("confirmed", result.State);
+        Assert.Equal("ig-receipt-reply", result.ProviderResourceId);
+        Assert.Equal(0, plane.WriteCalls);
+        Assert.Empty(state.Chats.Calls);
+        var processed = await ReadSocialAsync(
+            owner.TenantId,
+            (db, token) => db.InboundEvents.AsNoTracking()
+                .SingleAsync(item => item.ProviderEventId == eventId, token),
+            ct);
+        Assert.Equal("processed", processed.ProcessingState);
+        Assert.Null(processed.PayloadBody);
+        var replay = await conversationStore.FindDeliveryAsync(owner.TenantId, conversationId, identity, ct);
+        var part = DeliveryPart(replay!.Message!.ResultReferences, 0);
+        Assert.Equal("confirmed", part.GetProperty("state").GetString());
+        Assert.Equal(
+            statusAt.ToUniversalTime(),
+            DateTimeOffset.Parse(part.GetProperty("providerReadAt").GetString()!).ToUniversalTime());
+    }
+
+    [Fact]
+    public async Task FreshDmIngressMarksReadBeforeSchedulingAndSurvivesProviderFailure()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        var binding = await ReadBindingAsync(owner.TenantId, bindingId, ct);
+        var providerConversationId = $"conversation-ingress-{Guid.NewGuid():N}";
+        const string providerMessageId = "ig-customer-ingress-1";
+        var cancellationTokens = GetRequiredService<ICancellationTokenProvider>();
+        var plane = new LiveChannelPlane(tenant, owner.TenantId) { FailWrites = true };
+        var consumer = new AdminSocialInboundConsumer(
+            cancellationTokens,
+            GetRequiredService<IAccountBindingReader>(),
+            GetRequiredService<ConversationStore>(),
+            new AdminInstagramOperations(tenant, plane),
+            GetRequiredService<ILogger<AdminSocialInboundConsumer>>());
+        using var cancellationScope = cancellationTokens.Use(ct);
+        await consumer.HandleEventAsync(new SocialMessageReceivedEto(
+            owner.TenantId,
+            bindingId,
+            "zernio",
+            $"event-ingress-{Guid.NewGuid():N}",
+            providerConversationId,
+            providerMessageId,
+            "customer-ingress",
+            "Hello, are you open?",
+            DateTimeOffset.UtcNow,
+            Historical: false,
+            Actionable: true));
+
+        await plane.WriteObserved.WaitAsync(ct);
+        Assert.Equal(1, plane.WriteCalls);
+        var write = Assert.Single(plane.Writes);
+        Assert.Equal($"admin.ingress.mark-read:{bindingId:N}:{providerMessageId}", write.CommandIdentity);
+        var markRead = Assert.IsType<MarkRead>(write.Command);
+        Assert.Equal(providerConversationId, markRead.ConversationId);
+        var stored = await GetRequiredService<ConversationStore>().FindProviderMessageAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            providerConversationId,
+            providerMessageId,
+            ct);
+        Assert.NotNull(stored);
+        Assert.Equal("Hello, are you open?", stored!.Projection.Text);
+        var continuation = Assert.Single(stored.Conversation.ReadTransient().Continuations);
+        Assert.Equal(ConversationContinuationStatuses.Pending, continuation.Status);
+    }
+
+    [Fact]
+    public async Task DmPublicHistoryJoinUsesExactIdentityAndCachedPostObservation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        var binding = await ReadBindingAsync(owner.TenantId, bindingId, ct);
+        const string customerId = "customer-public";
+        const string otherCustomerId = "other-public";
+        const string postId = "post-public";
+        const string postCaption = "POST-CAPTION-SENTINEL";
+        var observedAt = DateTimeOffset.UtcNow;
+        _ = await SeedCommentMessageAsync(
+            owner.TenantId,
+            bindingId,
+            customerId,
+            postId,
+            "public-comment-1",
+            "PUBLIC-COMMENT-SENTINEL",
+            ConversationActors.Customer,
+            observedAt.AddMinutes(-5),
+            ct);
+        _ = await SeedCommentMessageAsync(
+            owner.TenantId,
+            bindingId,
+            customerId,
+            postId,
+            "public-comment-2",
+            "PUBLIC-PAGE-REPLY-SENTINEL",
+            ConversationActors.Page,
+            observedAt.AddMinutes(-4),
+            ct);
+        _ = await SeedCommentMessageAsync(
+            owner.TenantId,
+            bindingId,
+            otherCustomerId,
+            postId,
+            "other-comment-1",
+            "OTHER-COMMENT-SENTINEL",
+            ConversationActors.Customer,
+            observedAt.AddMinutes(-3),
+            ct);
+        var providerConversationId = $"conversation-public-{Guid.NewGuid():N}";
+        var (conversationId, revision) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            customerId,
+            providerConversationId,
+            "dm-current",
+            "DM question about the post.",
+            observedAt,
+            transcript: null,
+            replyToProviderMessageId: null,
+            ct);
+        await TeachMemoryAsync(owner, "Public DM facts.", ct);
+        var active = Assert.Single(
+            await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
+
+        var postObservationStore = GetRequiredService<InstagramPostObservationStore>();
+        var seedPlane = new LiveChannelPlane(tenant, owner.TenantId)
+        {
+            ReadHandler = (request, _, _) => request is CommentedPosts
+                ? new InstagramProviderResult(
+                    "listCommentedPosts",
+                    new InstagramProviderListCommentedPostsResponse
+                    {
+                        Data =
+                        [
+                            new InstagramProviderCommentedPost
+                            {
+                                Id = postId,
+                                AccountId = binding.ProviderAccountId,
+                                AccountUsername = "connected-account",
+                                Platform = "instagram",
+                                Content = postCaption,
+                                CreatedTime = "2026-12-23T10:00:00Z",
+                                Permalink = null,
+                                CommentCount = 1,
+                                LikeCount = 0
+                            }
+                        ],
+                        Pagination = new() { HasMore = false, NextCursor = null },
+                        Meta = new() { AccountsQueried = 1, AccountsFailed = 0, FailedAccounts = [] }
+                    })
+                : throw new InvalidOperationException("Unexpected seed read.")
+        };
+        var seedEvidence = new InstagramChannelEvidenceReader(
+            new AdminInstagramOperations(tenant, seedPlane),
+            postObservationStore);
+        var seededPost = await seedEvidence.ReadSourcePostAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            owner.UserId,
+            binding.Platform,
+            postId,
+            false,
+            ct);
+        Assert.NotNull(seededPost);
+        Assert.Equal(postCaption, seededPost!.Content);
+
+        var plane = new LiveChannelPlane(tenant, owner.TenantId)
+        {
+            ReadHandler = (request, _, _) => request switch
+            {
+                Messages => new InstagramProviderResult(
+                    "listConversationMessages",
+                    new InstagramProviderListConversationMessagesResponse
+                    {
+                        Data =
+                        [
+                            new InstagramProviderMessageOutput
+                            {
+                                Id = "dm-current",
+                                ConversationId = providerConversationId,
+                                AccountId = binding.ProviderAccountId,
+                                Platform = "instagram",
+                                Direction = InstagramProviderMessageOutputDirectionValue.Incoming,
+                                Message = "DM question about the post.",
+                                SenderId = customerId,
+                                CreatedAt = "2026-12-23T10:02:00Z",
+                                Attachments = []
+                            }
+                        ],
+                        Pagination = new() { HasMore = false }
+                    }),
+                CommentedPosts => throw new InvalidOperationException("Cached post observation must be reused."),
+                _ => throw new InvalidOperationException("Unexpected read.")
+            }
+        };
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor("dm-current", "DM question about the post.", kbChat: false));
+        EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "DM question about the post.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult("Public DM reply.", [active.ItemId], Relevant(active.ItemId)));
+        var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
+        var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
+
+        Assert.True(result.Sent);
+        Assert.Equal(1, plane.WriteCalls);
+        var prompt = PromptText(Assert.Single(state.Chats.Calls, item => item.Action == AiChatActions.ActionNeed));
+        Assert.Contains("PUBLIC-COMMENT-SENTINEL", prompt);
+        Assert.Contains("PUBLIC-PAGE-REPLY-SENTINEL", prompt);
+        Assert.Contains(postCaption, prompt);
+        Assert.DoesNotContain("OTHER-COMMENT-SENTINEL", prompt, StringComparison.Ordinal);
+
+        var cancellationTokens = GetRequiredService<ICancellationTokenProvider>();
+        using var cancellationScope = cancellationTokens.Use(ct);
+        var activityHandler = new AdminSocialActivityHandler(
+            GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>(),
+            cancellationTokens,
+            GetRequiredService<IAccountBindingReader>(),
+            GetRequiredService<ConversationStore>(),
+            postObservationStore);
+        await activityHandler.HandleEventAsync(new SocialPublishingEventEto(
+            new SocialEventContext(owner.TenantId, bindingId, "delivery-external-updated", DateTimeOffset.UtcNow),
+            "internal-post-1",
+            postId,
+            SocialPublishingChange.ExternalUpdated));
+        Assert.Null(await postObservationStore.GetAsync(
+            owner.TenantId,
+            owner.UserId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            binding.Platform,
+            postId,
+            ct));
+
+        await activityHandler.HandleEventAsync(new SocialPublishingEventEto(
+            new SocialEventContext(owner.TenantId, bindingId, "delivery-external-deleted", DateTimeOffset.UtcNow),
+            "internal-post-1",
+            postId,
+            SocialPublishingChange.ExternalDeleted));
+        var unavailable = await postObservationStore.GetAsync(
+            owner.TenantId,
+            owner.UserId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            binding.Platform,
+            postId,
+            ct);
+        Assert.NotNull(unavailable);
+        Assert.True(unavailable!.Unavailable);
+        Assert.Equal(nameof(SocialPublishingChange.ExternalDeleted), unavailable.UnavailableReason);
+        Assert.Null(await seedEvidence.ReadCachedSourcePostAsync(
+            owner.TenantId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            owner.UserId,
+            binding.Platform,
+            postId,
+            ct));
+
+        await activityHandler.HandleEventAsync(new SocialPublishingEventEto(
+            new SocialEventContext(owner.TenantId, bindingId, "delivery-platform-deleted", DateTimeOffset.UtcNow),
+            "internal-post-1",
+            postId,
+            SocialPublishingChange.PlatformDeleted));
+        var platformDeleted = await postObservationStore.GetAsync(
+            owner.TenantId,
+            owner.UserId,
+            bindingId,
+            binding.AuthorizationGeneration,
+            binding.Platform,
+            postId,
+            ct);
+        Assert.NotNull(platformDeleted);
+        Assert.True(platformDeleted!.Unavailable);
+        Assert.Equal(nameof(SocialPublishingChange.PlatformDeleted), platformDeleted.UnavailableReason);
+    }
+
+    [Fact]
+    public async Task HumanReplyReservesOnceAndReplays()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        var providerConversationId = $"conversation-human-{Guid.NewGuid():N}";
+        var (conversationId, _) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-human",
+            providerConversationId,
+            "incoming-human",
+            "Can I book?",
+            DateTimeOffset.UtcNow,
+            transcript: null,
+            replyToProviderMessageId: null,
+            ct);
+        var plane = new LiveChannelPlane(tenant, owner.TenantId);
+        var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
+        var first = await coordinator.DirectHumanSendAsync(
+            owner.TenantId,
+            conversationId,
+            "request-1",
+            "Sure, what time works?",
+            ct);
+        Assert.True(first.Sent);
+        Assert.Equal("confirmed", first.State);
+        var replay = await coordinator.DirectHumanSendAsync(
+            owner.TenantId,
+            conversationId,
+            "request-1",
+            "Sure, what time works?",
+            ct);
+        Assert.True(replay.Sent);
+        Assert.Equal("already_sent", replay.State);
+        Assert.Equal(1, plane.WriteCalls);
+        var second = await coordinator.DirectHumanSendAsync(
+            owner.TenantId,
+            conversationId,
+            "request-2",
+            "We are open tomorrow.",
+            ct);
+        Assert.True(second.Sent);
+        Assert.Equal("confirmed", second.State);
+        Assert.Equal(2, plane.WriteCalls);
+        var stored = await ReadAdminAsync(
+            owner.TenantId,
+            (db, token) => db.ConversationMessages.AsNoTracking()
+                .Where(item => item.TenantId == owner.TenantId &&
+                               item.ConversationId == conversationId &&
+                               item.Actor == ConversationActors.Human)
+                .OrderBy(item => item.Sequence)
+                .Select(item => item.Text)
+                .ToListAsync(token),
+            ct);
+        Assert.Equal(2, stored.Count);
+        var mode = await ReadAdminAsync(
+            owner.TenantId,
+            (db, token) => db.Conversations.AsNoTracking()
+                .Where(item => item.TenantId == owner.TenantId && item.Id == conversationId)
+                .Select(item => item.AutomationMode)
+                .SingleAsync(token),
+            ct);
+        Assert.Equal(ConversationAutomationModes.Human, mode);
+    }
+
+    [Fact]
+    public async Task HandoffRecordsPanelItemAllowsDirectHumanReplyAndBlocksAiUntilResumed()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var other = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        await TeachMemoryAsync(
+            owner,
+            "When a contact asks for an unconfirmed color formula, refer the request to the Vitreum user and tell the contact it will be followed up.",
+            ct);
+
+        var providerConversationId = $"handoff-dm-{Guid.NewGuid():N}";
+        var observedAt = DateTimeOffset.UtcNow;
+        var (conversationId, revision) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-handoff",
+            providerConversationId,
+            "handoff-message-1",
+            "ترکیب رنگ ۹.۱۲ چیه؟",
+            observedAt,
+            transcript: null,
+            replyToProviderMessageId: null,
+            cancellationToken: ct);
+        var providerMessages = new List<InstagramProviderMessageOutput>
+        {
+            new()
+            {
+                Id = "handoff-message-1",
+                ConversationId = providerConversationId,
+                AccountId = "account-live",
+                Platform = "instagram",
+                Direction = InstagramProviderMessageOutputDirectionValue.Incoming,
+                Message = "ترکیب رنگ ۹.۱۲ چیه؟",
+                SenderId = "customer-handoff",
+                CreatedAt = "2026-12-27T10:00:00Z"
+            }
+        };
+        var plane = new LiveChannelPlane(tenant, owner.TenantId)
+        {
+            ReadHandler = (request, _, _) => request switch
+            {
+                Messages => new InstagramProviderResult(
+                    "listConversationMessages",
+                    new InstagramProviderListConversationMessagesResponse
+                    {
+                        Data = providerMessages,
+                        Pagination = new() { HasMore = false }
+                    }),
+                _ => throw new InvalidOperationException("Unexpected read.")
+            }
+        };
+        var active = Assert.Single(
+            await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                "handoff-message-1",
+                "ترکیب رنگ ۹.۱۲ چیه؟",
+                ConversationCapabilities.Handoff,
+                kbChat: false));
+        EnqueueSearchMemory(
+            state,
+            AiChatActions.KnowledgeRead,
+            "ترکیب رنگ ۹.۱۲ چیه؟");
+        EnqueueRequestHandoff(
+            state,
+            AiChatActions.KnowledgeRead,
+            "پرسش ترکیب رنگ تأییدشده نیست و باید به کاربر ویترئوم ارجاع شود.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "این مورد رو برای بررسی به کاربر ویترئوم ارجاع می‌دم و پیگیری می‌شه.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
+        var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
+        var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
+
+        Assert.True(result.Sent);
+        var assistantWrite = Assert.IsType<SendMessage>(Assert.Single(plane.Writes).Command);
+        Assert.Equal(providerConversationId, assistantWrite.ConversationId);
+        Assert.Equal("این مورد رو برای بررسی به کاربر ویترئوم ارجاع می‌دم و پیگیری می‌شه.", assistantWrite.Text);
+        var knowledgeCalls = state.Chats.Calls
+            .Where(call => call.Action == AiChatActions.KnowledgeRead)
+            .ToArray();
+        Assert.Contains(
+            knowledgeCalls.SelectMany(call => call.Options?.Tools ?? Array.Empty<AITool>()),
+            tool => tool.Name == "request_handoff");
+        Assert.All(knowledgeCalls, call => Assert.Null(call.Options?.ResponseFormat));
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
+
+        var stored = await ReadAdminAsync(
+            owner.TenantId,
+            (db, token) => db.Conversations.AsNoTracking()
+                .Where(item => item.TenantId == owner.TenantId && item.Id == conversationId)
+                .Select(item => new
+                {
+                    item.AutomationMode,
+                    item.HandoffState,
+                    item.HandoffReason,
+                    item.HandoffSourceMessageId,
+                    SourceMessageId = db.ConversationMessages.AsNoTracking()
+                        .Where(message => message.TenantId == owner.TenantId &&
+                                          message.ConversationId == conversationId &&
+                                          message.Actor == ConversationActors.Assistant)
+                        .Select(message => message.ReplyToMessageId)
+                        .Single()
+                })
+                .SingleAsync(token),
+            ct);
+        Assert.Equal(ConversationAutomationModes.Human, stored.AutomationMode);
+        Assert.Equal(ConversationHandoffStates.Open, stored.HandoffState);
+        Assert.Equal(
+            "پرسش ترکیب رنگ تأییدشده نیست و باید به کاربر ویترئوم ارجاع شود.",
+            stored.HandoffReason);
+        Assert.Equal(stored.SourceMessageId, stored.HandoffSourceMessageId);
+
+        var controller = CreateHandoffsController(owner);
+        var listed = (await controller.List(ct)).Value;
+        var item = Assert.Single(listed!.Items);
+        Assert.Equal(conversationId, item.ConversationId);
+        Assert.Equal(ConversationInteractionTypes.Dm, item.InteractionType);
+        Assert.Equal("customer-handoff", item.ContactId);
+        Assert.Equal(stored.HandoffReason, item.Reason);
+        Assert.Equal("ترکیب رنگ ۹.۱۲ چیه؟", item.LatestCustomerMessage);
+
+        var reply = (await controller.Reply(
+            conversationId,
+            new HandoffReplyRequest("panel-reply-1", "سلام، خودم پیگیری می‌کنم."),
+            ct)).Value;
+        Assert.NotNull(reply);
+        Assert.True(reply!.Sent);
+        Assert.Equal("confirmed", reply.State);
+        Assert.Equal(2, plane.WriteCalls);
+        var panelWrite = Assert.IsType<SendMessage>(plane.Writes[1].Command);
+        Assert.Equal(providerConversationId, panelWrite.ConversationId);
+        Assert.Equal("سلام، خودم پیگیری می‌کنم.", panelWrite.Text);
+        Assert.Equal(1, state.Chats.CallCount(AiChatActions.ActionNeed));
+        var replay = (await controller.Reply(
+            conversationId,
+            new HandoffReplyRequest("panel-reply-1", "سلام، خودم پیگیری می‌کنم."),
+            ct)).Value;
+        Assert.True(replay!.Sent);
+        Assert.Equal("already_sent", replay.State);
+        Assert.Equal(2, plane.WriteCalls);
+
+        var otherController = CreateHandoffsController(other);
+        Assert.Empty((await otherController.List(ct)).Value!.Items);
+        var denied = await otherController.Reply(
+            conversationId,
+            new HandoffReplyRequest("other-reply", "نباید ارسال شود."),
+            ct);
+        Assert.Equal(404, Assert.IsType<ObjectResult>(denied.Result).StatusCode);
+
+        providerMessages.Add(new InstagramProviderMessageOutput
+        {
+            Id = "handoff-message-2",
+            ConversationId = providerConversationId,
+            AccountId = "account-live",
+            Platform = "instagram",
+            Direction = InstagramProviderMessageOutputDirectionValue.Incoming,
+            Message = "پیگیری شد؟",
+            SenderId = "customer-handoff",
+            CreatedAt = "2026-12-27T10:01:00Z"
+        });
+        var (ongoingConversationId, ongoingRevision) = await SeedDmConversationAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-handoff",
+            providerConversationId,
+            "handoff-message-2",
+            "پیگیری شد؟",
+            observedAt.AddMinutes(1),
+            transcript: null,
+            replyToProviderMessageId: null,
+            cancellationToken: ct);
+        Assert.Equal(conversationId, ongoingConversationId);
+        var aiCallsBefore = state.Chats.Calls.Count;
+        var humanOwned = await RunCoordinatorAsync(
+            coordinator,
+            owner.TenantId,
+            ongoingConversationId,
+            ongoingRevision,
+            ct);
+        Assert.Equal("human_owned", humanOwned.State);
+        Assert.Equal(aiCallsBefore, state.Chats.Calls.Count);
+
+        var resumed = (await controller.Resume(conversationId, ct)).Value;
+        Assert.Equal(ConversationAutomationModes.Ai, resumed!.AutomationMode);
+        Assert.Empty((await controller.List(ct)).Value!.Items);
+        var resolved = await ReadAdminAsync(
+            owner.TenantId,
+            (db, token) => db.Conversations.AsNoTracking()
+                .Where(item => item.TenantId == owner.TenantId && item.Id == conversationId)
+                .Select(item => new { item.AutomationMode, item.HandoffState })
+                .SingleAsync(token),
+            ct);
+        Assert.Equal(ConversationAutomationModes.Ai, resolved.AutomationMode);
+        Assert.Equal(ConversationHandoffStates.Resolved, resolved.HandoffState);
+    }
+
+    [Fact]
+    public async Task CommentKnowledgeAnswerCanHandoffAndPanelReplyRepliesToSameComment()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var tenant = GetRequiredService<ICurrentTenant>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+        await TeachMemoryAsync(
+            owner,
+            "When a public comment asks for an unconfirmed color formula, refer it to the Vitreum user and ask the contact to continue in DM.",
+            ct);
+
+        var observedAt = DateTimeOffset.UtcNow;
+        const string postId = "post-handoff-comment";
+        const string platformCommentId = "handoff-comment";
+        const string providerCommentId = "account-fixture:post-handoff-comment:handoff-comment";
+        var (conversationId, revision) = await SeedCommentMessageAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-fixture",
+            postId,
+            providerCommentId,
+            "ترکیب این رنگ چیه؟",
+            ConversationActors.Customer,
+            observedAt,
+            ct);
+        var plane = new LiveChannelPlane(tenant, owner.TenantId)
+        {
+            ReadHandler = (request, _, _) => request switch
+            {
+                Vitreum.Social.Comments => new InstagramProviderResult(
+                    "listPostComments",
+                    new InstagramProviderListPostCommentsResponse
+                    {
+                        Data =
+                        [
+                            CreateCommentThreadFixture(
+                                "root-handoff",
+                                providerCommentId,
+                                "root-handoff",
+                                platformCommentId)
+                        ],
+                        Pagination = new() { HasMore = false },
+                        Meta = new() { Platform = "instagram" }
+                    }),
+                Vitreum.Social.CommentedPosts => new InstagramProviderResult(
+                    "listCommentedPosts",
+                    new InstagramProviderListCommentedPostsResponse
+                    {
+                        Data =
+                        [
+                            new InstagramProviderCommentedPost
+                            {
+                                Id = postId,
+                                AccountId = "account-fixture",
+                                AccountUsername = "page-fixture",
+                                Platform = "instagram",
+                                Content = "Color formula post.",
+                                CreatedTime = "2026-12-27T10:00:00Z",
+                                Permalink = "https://example.invalid/post",
+                                CommentCount = 1,
+                                LikeCount = 0
+                            }
+                        ],
+                        Pagination = new() { HasMore = false },
+                        Meta = new() { AccountsFailed = 0 }
+                    }),
+                _ => throw new InvalidOperationException("Unexpected read.")
+            }
+        };
+        var active = Assert.Single(
+            await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                providerCommentId,
+                "ترکیب این رنگ چیه؟",
+                ConversationCapabilities.KnowledgeAnswer,
+                kbChat: false));
+        EnqueueSearchMemory(
+            state,
+            AiChatActions.KnowledgeRead,
+            "ترکیب این رنگ چیه؟");
+        EnqueueRequestHandoff(
+            state,
+            AiChatActions.KnowledgeRead,
+            "پرسش ترکیب رنگ در کامنت پاسخ تأییدشده ندارد و باید به کاربر ویترئوم ارجاع شود.");
+        state.Chats.EnqueueJson(
+            AiChatActions.KnowledgeRead,
+            KnowledgeResult(
+                "این مورد رو به کاربر ویترئوم ارجاع می‌دم؛ لطفاً در دایرکت ادامه بدید.",
+                [active.ItemId],
+                Relevant(active.ItemId)));
+        var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
+        var result = await RunCoordinatorAsync(coordinator, owner.TenantId, conversationId, revision, ct);
+
+        Assert.True(result.Sent);
+        var assistantWrite = Assert.IsType<ReplyComment>(Assert.Single(plane.Writes).Command);
+        Assert.Equal(providerCommentId, assistantWrite.CommentId);
+        Assert.Equal(postId, assistantWrite.PostId);
+        Assert.Equal(
+            "این مورد رو به کاربر ویترئوم ارجاع می‌دم؛ لطفاً در دایرکت ادامه بدید.",
+            assistantWrite.Text);
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
+
+        var controller = CreateHandoffsController(owner);
+        var listed = (await controller.List(ct)).Value;
+        var item = Assert.Single(listed!.Items);
+        Assert.Equal(conversationId, item.ConversationId);
+        Assert.Equal(ConversationInteractionTypes.Comment, item.InteractionType);
+        Assert.Equal("customer-fixture", item.ContactId);
+        Assert.Equal("ترکیب این رنگ چیه؟", item.LatestCustomerMessage);
+        var handoff = await ReadAdminAsync(
+            owner.TenantId,
+            (db, token) => db.Conversations.AsNoTracking()
+                .Where(row => row.TenantId == owner.TenantId && row.Id == conversationId)
+                .Select(row => new { row.AutomationMode, row.HandoffState })
+                .SingleAsync(token),
+            ct);
+        Assert.Equal(ConversationAutomationModes.Human, handoff.AutomationMode);
+        Assert.Equal(ConversationHandoffStates.Open, handoff.HandoffState);
+
+        var reply = (await controller.Reply(
+            conversationId,
+            new HandoffReplyRequest("comment-panel-reply-1", "سلام، خودم پاسخ می‌دم."),
+            ct)).Value;
+        Assert.NotNull(reply);
+        Assert.True(reply!.Sent);
+        Assert.Equal(2, plane.WriteCalls);
+        var panelWrite = Assert.IsType<ReplyComment>(plane.Writes[1].Command);
+        Assert.Equal(providerCommentId, panelWrite.CommentId);
+        Assert.Equal(postId, panelWrite.PostId);
+        Assert.Equal("سلام، خودم پاسخ می‌دم.", panelWrite.Text);
+        Assert.Equal(1, state.Chats.CallCount(AiChatActions.ActionNeed));
+
+        var resumed = (await controller.Resume(conversationId, ct)).Value;
+        Assert.Equal(ConversationAutomationModes.Ai, resumed!.AutomationMode);
+        Assert.Empty((await controller.List(ct)).Value!.Items);
+    }
+
+    [Fact]
+    public async Task KnowledgeBaseChatRejectsHandoffDecision()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var state = GetRequiredService<TestAiState>();
+        var clientMessageId = Guid.NewGuid();
+        const string text = "این را به کاربر ویترئوم ارجاع بده.";
+        state.Chats.EnqueueJson(
+            AiChatActions.ActionNeed,
+            ActionNeedFor(
+                clientMessageId.ToString("D"),
+                text,
+                ConversationCapabilities.Handoff,
+                kbChat: true));
+
+        using (GetRequiredService<ICurrentTenant>().Change(owner.TenantId))
+        {
+            var failed = await core.RunOwnerAsync(
+                new OwnerConversationRequest(
+                    owner.TenantId,
+                    owner.UserId,
+                    clientMessageId,
+                    0,
+                    text,
+                    []),
+                ct);
+            Assert.Equal("business.invalid_model_response", failed.ErrorCode);
+            Assert.Null(failed.Turn.Reply);
+            Assert.False(failed.MemoryChanged);
+        }
+
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.KnowledgeRead));
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
     }
 
     private async Task<TestOwner> CreateOwnerAsync(CancellationToken cancellationToken)
@@ -1586,35 +4379,151 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         return new TestOwner(principal.TenantId, principal.UserId, session);
     }
 
+    private async Task SetKbHistoryTokenLimitAsync(
+        Guid userId,
+        int value,
+        CancellationToken cancellationToken)
+    {
+        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
+        var db = await GetRequiredService<IDbContextProvider<VitreumAiDbContext>>().GetDbContextAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "VitreumOperatorSetting" ("Id", "Key", "UserId", "Value")
+            VALUES ({Guid.NewGuid()}, {OperatorSettingKeys.KbChatHistoryTokenLimit}, {userId}, {value.ToString()})
+            """, cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
+    }
+
+    private PersonalizationController CreatePersonalizationController(TestOwner owner)
+    {
+        var controller = new PersonalizationController(
+            GetRequiredService<VitreumRequestSession>(),
+            GetRequiredService<PersonalizationStore>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Request.Headers.Cookie = $"vitreum_session={owner.Session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        return controller;
+    }
+
+    private HandoffsController CreateHandoffsController(TestOwner owner)
+    {
+        var controller = new HandoffsController(
+            GetRequiredService<VitreumRequestSession>(),
+            GetRequiredService<IHandoffService>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+        controller.Request.Headers.Cookie = $"vitreum_session={owner.Session:N}";
+        controller.Request.Headers["Sec-Fetch-Site"] = "same-origin";
+        return controller;
+    }
+
+    private async Task<VitreumAccountBinding> ReadBindingAsync(
+        Guid tenantId,
+        Guid bindingId,
+        CancellationToken cancellationToken) =>
+        await GetRequiredService<IAccountBindingReader>().GetByBindingAsync(
+            tenantId,
+            bindingId,
+            cancellationToken)
+        ?? throw new InvalidOperationException("A connected binding is required.");
+
+    private async Task ReserveAssistantDeliveryAsync(
+        Guid tenantId,
+        VitreumAccountBinding binding,
+        Guid conversationId,
+        long revision,
+        string identity,
+        string text,
+        string providerConversationId,
+        Guid replyToMessageId,
+        IReadOnlyList<SocialOutboundIntent> intents,
+        CancellationToken cancellationToken)
+    {
+        var reservation = await GetRequiredService<ConversationStore>().ReserveDeliveryAsync(
+            tenantId,
+            new ConversationDeliveryRequest(
+                conversationId,
+                binding.Id,
+                binding.AuthorizationGeneration,
+                binding.ProviderAccountId,
+                Guid.NewGuid(),
+                identity,
+                ConversationActors.Assistant,
+                AdminSocialInboundConsumer.CounterpartyNamespace(binding),
+                binding.VerifiedNativeAccountId,
+                text,
+                providerConversationId,
+                null,
+                null,
+                replyToMessageId,
+                revision,
+                intents),
+            cancellationToken);
+        Assert.False(reservation.Replayed);
+        Assert.NotNull(reservation.Message);
+    }
+
     private async Task TeachMemoryAsync(TestOwner owner, string statement, CancellationToken cancellationToken)
     {
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
         var state = GetRequiredService<TestAiState>();
         var store = GetRequiredService<BusinessMemoryStore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
         var generated = await state.Embeddings.GenerateAsync(
             [statement],
             cancellationToken: cancellationToken);
-        await store.CommitTurnAsync(
+        await conversationStore.CommitKbTurnAsync(
             new BusinessMemoryCommitRequest(
                 owner.TenantId,
                 owner.UserId,
                 Guid.NewGuid(),
                 0,
-                0,
+                null,
                 "Teach business memory.",
                 [],
                 "Saved.",
                 null,
-                new BusinessMemoryProposal(
-                    [new BusinessMemoryVersionWrite(
-                        null,
-                        null,
-                        statement,
-                        generated[0].Vector.ToArray(),
-                        BusinessMemoryStore.EmbeddingProfile(state.Options),
-                        [])],
-                    [])),
-            cancellationToken);
+                [new BusinessMemoryCreate(
+                    statement,
+                    generated[0].Vector.ToArray(),
+                    BusinessMemoryStore.EmbeddingProfile(state.Options),
+                    [])]),
+            cancellationToken: cancellationToken);
+    }
+
+    private async Task<BusinessMemoryCommitResult> CommitMemoryAsync(
+        TestOwner owner,
+        string statement,
+        long observedHead,
+        CancellationToken cancellationToken)
+    {
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        var state = GetRequiredService<TestAiState>();
+        var store = GetRequiredService<BusinessMemoryStore>();
+        var conversationStore = GetRequiredService<ConversationStore>();
+        var readStamp = (await store.ReadStateAsync(owner.TenantId, cancellationToken)).ReadStamp;
+        var generated = await state.Embeddings.GenerateAsync(
+            [statement],
+            cancellationToken: cancellationToken);
+        return await conversationStore.CommitKbTurnAsync(
+            new BusinessMemoryCommitRequest(
+                owner.TenantId,
+                owner.UserId,
+                Guid.NewGuid(),
+                observedHead,
+                readStamp,
+                "Teach business memory.",
+                [],
+                "Saved.",
+                null,
+                [new BusinessMemoryCreate(
+                    statement,
+                    generated[0].Vector.ToArray(),
+                    BusinessMemoryStore.EmbeddingProfile(state.Options),
+                    [])]),
+            cancellationToken: cancellationToken);
     }
 
     private AdminConversationCoordinator CreateCoordinator(
@@ -1634,10 +4543,14 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             tenant,
             GetRequiredService<ConversationCore>(),
             operations,
-            GetRequiredService<IInstagramBindingReader>(),
-            new InstagramChannelEvidenceReader(operations),
+            GetRequiredService<IAccountBindingReader>(),
+            GetRequiredService<ConversationStore>(),
+            new InstagramChannelEvidenceReader(
+                operations,
+                GetRequiredService<InstagramPostObservationStore>()),
             media,
-            GetRequiredService<ILogger<AdminConversationCoordinator>>());
+            GetRequiredService<ILogger<AdminConversationCoordinator>>(),
+            GetRequiredService<ISocialReadReceiptReconciler>());
     }
 
     private async Task<AdminSendResult> RunCoordinatorAsync(
@@ -1652,6 +4565,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             tenantId,
             conversationId,
             revision,
+            sourceTurnId: null,
             cancellationToken);
         await uow.CompleteAsync(cancellationToken);
         return result;
@@ -1670,47 +4584,46 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         return result;
     }
 
+    private async Task<T> ReadSocialAsync<T>(
+        Guid tenantId,
+        Func<VitreumSocialDbContext, CancellationToken, Task<T>> read,
+        CancellationToken cancellationToken)
+    {
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
+        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
+        var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+        var result = await read(db, cancellationToken);
+        await uow.CompleteAsync(cancellationToken);
+        return result;
+    }
+
     private async Task SeedConnectedBindingAsync(
         Guid tenantId,
+        Guid ownerUserId,
         Guid bindingId,
         CancellationToken cancellationToken)
     {
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
         using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
         var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
-        db.InstagramAccounts.Add(new InstagramAccountBinding(
+        var connection = new UserProviderConnection(
+            Guid.NewGuid(),
+            tenantId,
+            ownerUserId,
+            ProviderApiKeyDefaults.FirstId,
+            ProviderApiKeyDefaults.Provider,
+            ProviderApiKeyDefaults.Platform);
+        db.UserProviderConnections.Add(connection);
+        db.AccountBindings.Add(new AccountBinding(
             bindingId,
             tenantId,
+            ownerUserId,
+            connection.Id,
             $"profile-{bindingId:N}",
             $"account-{bindingId:N}",
             $"platform-{bindingId:N}"));
         await db.SaveChangesAsync(cancellationToken);
         await uow.CompleteAsync(cancellationToken);
-    }
-
-    private async Task<Guid> SeedCustomerAsync(
-        Guid tenantId,
-        string providerCustomerId,
-        DateTimeOffset observedAt,
-        CancellationToken cancellationToken)
-    {
-        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
-        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
-        var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
-        var customer = await db.Customers.SingleOrDefaultAsync(
-            item => item.TenantId == tenantId &&
-                    item.Provider == "zernio" &&
-                    item.ProviderCustomerId == providerCustomerId,
-            cancellationToken);
-        if (customer is null)
-        {
-            customer = new AdminCustomer(Guid.NewGuid(), tenantId, "zernio", providerCustomerId, observedAt);
-            db.Customers.Add(customer);
-            await db.SaveChangesAsync(cancellationToken);
-        }
-
-        await uow.CompleteAsync(cancellationToken);
-        return customer.Id;
     }
 
     private async Task<(Guid ConversationId, long Revision)> SeedDmConversationAsync(
@@ -1723,57 +4636,54 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         DateTimeOffset observedAt,
         string? transcript,
         string? replyToProviderMessageId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool scheduleWork = false)
     {
-        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
-        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
-        var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
-        var customer = await db.Customers.SingleOrDefaultAsync(
-            item => item.TenantId == tenantId &&
-                    item.Provider == "zernio" &&
-                    item.ProviderCustomerId == providerCustomerId,
+        var binding = await GetRequiredService<IAccountBindingReader>().GetByBindingAsync(
+            tenantId,
+            bindingId,
+            cancellationToken) ?? throw new InvalidOperationException("A connected binding is required.");
+        var namespaceId = AdminSocialInboundConsumer.CounterpartyNamespace(binding);
+        var result = await GetRequiredService<ConversationStore>().AppendNativeMessageAsync(
+            new ConversationAppendRequest(
+                tenantId,
+                binding.OwnerUserId,
+                binding.Id,
+                binding.AuthorizationGeneration,
+                binding.Platform,
+                namespaceId,
+                providerCustomerId,
+                ConversationInteractionTypes.Dm,
+                Guid.NewGuid(),
+                string.IsNullOrWhiteSpace(providerMessageId)
+                    ? $"provider-event:{Guid.NewGuid():N}"
+                    : $"provider-message:{providerMessageId}",
+                ConversationActors.Customer,
+                namespaceId,
+                providerCustomerId,
+                text,
+                transcript,
+                observedAt,
+                DateTimeOffset.UtcNow,
+                providerConversationId,
+                providerMessageId,
+                postId: null,
+                parentProviderMessageId: replyToProviderMessageId,
+                replyToMessageId: null,
+                ContentState: ConversationContentStates.Observed,
+                Visibility: ConversationVisibilities.Visible,
+                SourceUpdatedAt: null,
+                ResultReferences: null,
+                Media: null,
+                ScheduleWork: scheduleWork,
+                CompareMedia: false),
             cancellationToken);
-        if (customer is null)
-        {
-            customer = new AdminCustomer(Guid.NewGuid(), tenantId, "zernio", providerCustomerId, observedAt);
-            db.Customers.Add(customer);
-        }
-
-        var conversation = new AdminConversation(
-            Guid.NewGuid(),
-            tenantId,
-            customer.Id,
-            providerConversationId,
-            observedAt,
-            accountBindingId: bindingId,
-            channel: "dm");
-        var revision = conversation.RecordInbound(observedAt);
-        db.Conversations.Add(conversation);
-        db.Messages.Add(new AdminMessage(
-            Guid.NewGuid(),
-            tenantId,
-            conversation.Id,
-            customer.Id,
-            providerMessageId,
-            providerEventId: null,
-            commandIdentity: null,
-            conversationRevision: revision,
-            "inbound",
-            "customer",
-            text,
-            observedAt,
-            "provider-live",
-            transcript,
-            replyToProviderMessageId));
-        await db.SaveChangesAsync(cancellationToken);
-        await uow.CompleteAsync(cancellationToken);
-        return (conversation.Id, revision);
+        return (result.Conversation.Id, result.Conversation.Revision);
     }
 
     private async Task SeedCommentActivityAsync(
         Guid tenantId,
         Guid bindingId,
-        Guid customerId,
         string postId,
         string commentId,
         string text,
@@ -1787,7 +4697,6 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         {
             TenantId = tenantId,
             AccountBindingId = bindingId,
-            CustomerId = customerId,
             DeliveryId = $"delivery-{Guid.NewGuid():N}",
             Kind = SocialActivityKind.Comment,
             ResourceId = commentId,
@@ -1799,33 +4708,57 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         await uow.CompleteAsync(cancellationToken);
     }
 
-    private async Task<(Guid ConversationId, long Revision)> SeedCommentConversationAsync(
+    private async Task<(Guid ConversationId, long Revision)> SeedCommentMessageAsync(
         Guid tenantId,
         Guid bindingId,
-        Guid customerId,
+        string counterpartNativeId,
         string postId,
-        string commentId,
+        string providerMessageId,
+        string text,
+        string actor,
         DateTimeOffset observedAt,
         CancellationToken cancellationToken)
     {
-        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
-        using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
-        var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
-        var conversation = new AdminConversation(
-            Guid.NewGuid(),
+        var binding = await GetRequiredService<IAccountBindingReader>().GetByBindingAsync(
             tenantId,
-            customerId,
-            $"comment:{Guid.NewGuid():N}",
-            observedAt,
-            accountBindingId: bindingId,
-            channel: "public_comment",
-            platformPostId: postId,
-            platformCommentId: commentId);
-        var revision = conversation.RecordInbound(observedAt);
-        db.Conversations.Add(conversation);
-        await db.SaveChangesAsync(cancellationToken);
-        await uow.CompleteAsync(cancellationToken);
-        return (conversation.Id, revision);
+            bindingId,
+            cancellationToken) ?? throw new InvalidOperationException("A connected binding is required.");
+        var namespaceId = AdminSocialInboundConsumer.CounterpartyNamespace(binding);
+        var result = await GetRequiredService<ConversationStore>().AppendNativeMessageAsync(
+            new ConversationAppendRequest(
+                tenantId,
+                binding.OwnerUserId,
+                binding.Id,
+                binding.AuthorizationGeneration,
+                binding.Platform,
+                namespaceId,
+                counterpartNativeId,
+                ConversationInteractionTypes.Comment,
+                Guid.NewGuid(),
+                $"comment:{providerMessageId}",
+                actor,
+                namespaceId,
+                actor == ConversationActors.Customer
+                    ? counterpartNativeId
+                    : binding.VerifiedNativeAccountId,
+                text,
+                Transcript: null,
+                observedAt,
+                DateTimeOffset.UtcNow,
+                providerThreadId: null,
+                providerMessageId,
+                postId,
+                parentProviderMessageId: null,
+                replyToMessageId: null,
+                ContentState: ConversationContentStates.Observed,
+                Visibility: ConversationVisibilities.Visible,
+                SourceUpdatedAt: null,
+                ResultReferences: null,
+                Media: null,
+                ScheduleWork: false,
+                CompareMedia: false),
+            cancellationToken);
+        return (result.Conversation.Id, result.Conversation.Revision);
     }
 
     private static string PromptText(RecordedChatCall call) =>
@@ -1835,6 +4768,223 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 .SelectMany(item => item.Contents)
                 .OfType<TextContent>()
                 .Select(item => item.Text));
+
+    private static JsonElement CompactionInput(RecordedChatCall call)
+    {
+        const string open = "<compaction_input>\n";
+        const string close = "\n</compaction_input>";
+        var prompt = PromptText(call);
+        var start = prompt.IndexOf(open, StringComparison.Ordinal);
+        var end = prompt.LastIndexOf(close, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        using var document = JsonDocument.Parse(prompt[(start + open.Length)..end]);
+        return document.RootElement.Clone();
+    }
+
+    private static JsonElement[] CompactionSources(RecordedChatCall call) =>
+        CompactionInput(call)
+            .GetProperty("sources")
+            .EnumerateArray()
+            .Select(item => item.Clone())
+            .ToArray();
+
+    private static JsonElement DeliveryPart(string? references, int partIndex)
+    {
+        using var document = JsonDocument.Parse(references ?? "{}");
+        return document.RootElement
+            .GetProperty("delivery")
+            .GetProperty("parts")
+            .EnumerateArray()
+            .Single(item => item.GetProperty("partIndex").GetInt32() == partIndex)
+            .Clone();
+    }
+
+    private static byte[] BuildReadReceiptWebhook(
+        string eventId,
+        string accountId,
+        string conversationId,
+        string platformMessageId,
+        DateTimeOffset statusAt)
+    {
+        var timestamp = statusAt.ToUniversalTime().ToString("O");
+        return JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            id = eventId,
+            @event = "message.read",
+            account = new
+            {
+                id = accountId,
+                accountId,
+                platform = "instagram",
+                username = "connected-account"
+            },
+            timestamp,
+            conversation = new
+            {
+                id = conversationId,
+                platformConversationId = "customer",
+                status = "active"
+            },
+            message = new
+            {
+                id = "provider-message-read",
+                conversationId,
+                platform = "instagram",
+                platformMessageId,
+                direction = "outgoing",
+                text = (string?)null,
+                attachments = Array.Empty<object>(),
+                sender = new { id = "connected-account" },
+                sentAt = timestamp,
+                isRead = true
+            },
+            statusAt = timestamp
+        });
+    }
+
+    private static string SignWebhook(ReadOnlySpan<byte> payload, string secret = "test-webhook-secret") =>
+        Convert.ToHexStringLower(
+            HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), payload));
+
+    private static ActionNeedDecision SocialActionNeed() =>
+        new()
+        {
+            PendingRelation = ActionNeedPendingRelations.None,
+            Occurrences = []
+        };
+
+    private static ActionNeedDecision ActionNeedFor(
+        string messageId,
+        string text,
+        string capability = ConversationCapabilities.KnowledgeAnswer,
+        bool newTopic = false,
+        bool kbChat = true)
+    {
+        var reference = new ConversationSourceReference
+        {
+            MessageId = messageId,
+            TextField = string.IsNullOrEmpty(text) ? null : ConversationTextFields.Text,
+            Start = string.IsNullOrEmpty(text) ? null : 0,
+            End = string.IsNullOrEmpty(text) ? null : text.Length
+        };
+        return new ActionNeedDecision
+        {
+            PendingRelation = ActionNeedPendingRelations.None,
+            TopicRelation = kbChat
+                ? newTopic ? ActionNeedTopicRelations.NewTopic : ActionNeedTopicRelations.Continue
+                : null,
+            KnowledgeAnswer = capability == ConversationCapabilities.KnowledgeAnswer,
+            KnowledgeUpdate = capability == ConversationCapabilities.KnowledgeUpdate,
+            Calendar = capability == ConversationCapabilities.Calendar,
+            Settings = capability == ConversationCapabilities.Settings,
+            Handoff = capability == ConversationCapabilities.Handoff,
+            Occurrences =
+            [
+                new ActionNeedOccurrence
+                {
+                    Capability = capability,
+                    SourceRefs = [reference],
+                    DependsOn = []
+                }
+            ]
+        };
+    }
+
+    private static ActionNeedDecision NoCapabilityActionNeed(
+        string topicRelation = ActionNeedTopicRelations.Continue,
+        string pendingRelation = ActionNeedPendingRelations.None,
+        string? pendingSourceTurnId = null) =>
+        new()
+        {
+            PendingRelation = pendingRelation,
+            PendingSourceTurnId = pendingSourceTurnId,
+            TopicRelation = topicRelation,
+            Occurrences = []
+        };
+
+    private static ActionNeedDecision ActionNeedWithPending(
+        string pendingRelation,
+        string? pendingSourceTurnId,
+        ActionNeedDecision decision)
+    {
+        decision.PendingRelation = pendingRelation;
+        decision.PendingSourceTurnId = pendingSourceTurnId;
+        return decision;
+    }
+
+    private static SelectedNodeResult KnowledgeResult(
+        string text,
+        Guid[]? evidenceIds = null,
+        SearchMemoryJudgment[]? judgments = null,
+        string outcome = SelectedNodeOutcomes.Succeeded,
+        string[]? missingFields = null,
+        string disposition = NodeResponseDispositions.Answer) =>
+        new()
+        {
+            Outcome = outcome,
+            Response = new NodeResponse
+            {
+                Disposition = disposition,
+                Text = text,
+                EvidenceIds = evidenceIds?.ToList() ?? [],
+                ResultReferences = []
+            },
+            LastPageJudgments = judgments?.ToList() ?? [],
+            MissingFields = missingFields?.ToList()
+        };
+
+    private static SearchMemoryJudgment[] Relevant(params Guid[] itemIds) =>
+        itemIds.Select(itemId => new SearchMemoryJudgment
+        {
+            ItemId = itemId,
+            Relevance = SearchRelevance.Relevant
+        }).ToArray();
+
+    private static void EnqueueSearchMemory(
+        TestAiState state,
+        string action,
+        string query,
+        string callId = "search-1") =>
+        state.Chats.EnqueueFunctionCall(
+            action,
+            callId,
+            "search_memory",
+            new Dictionary<string, object?>
+            {
+                ["query"] = query,
+                ["requestMore"] = false,
+                ["previousJudgments"] = null
+            });
+
+    private static void EnqueueApplyMemory(
+        TestAiState state,
+        string action,
+        SearchMemoryJudgment[] judgments,
+        MemoryChangeInput[] changes,
+        string callId = "apply-1") =>
+        state.Chats.EnqueueFunctionCall(
+            action,
+            callId,
+            "apply_memory_change",
+            new Dictionary<string, object?>
+            {
+                ["lastPageJudgments"] = judgments,
+                ["changes"] = changes
+            });
+
+    private static void EnqueueRequestHandoff(
+        TestAiState state,
+        string action,
+        string reason,
+        string callId = "handoff-1") =>
+        state.Chats.EnqueueFunctionCall(
+            action,
+            callId,
+            "request_handoff",
+            new Dictionary<string, object?>
+            {
+                ["reason"] = reason
+            });
 
     private static InstagramProviderPost CreatePostFixture(string postId, string content) =>
         new()
@@ -1947,7 +5097,7 @@ internal sealed class TestAiState
         {
             var model = "test-chat";
             Options = new AiRuntimeOptions(
-                AiRuntimeOptions.RequiredProvider,
+                AiRuntimeOptions.CloudflareProvider,
                 "account-fixture",
                 "token-fixture",
                 model,
@@ -1972,9 +5122,11 @@ internal sealed class TestAiState
                 },
                 ChatRoutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    [AiChatActions.OwnerDecision + AiChatActions.ImageSuffix] = "vision",
-                    [AiChatActions.DmDraft + AiChatActions.ImageSuffix] = "vision",
-                    [AiChatActions.CommentDecision + AiChatActions.ImageSuffix] = "vision"
+                    [AiChatActions.ActionNeed + AiChatActions.ImageSuffix] = "vision",
+                    [AiChatActions.KnowledgeRead + AiChatActions.ImageSuffix] = "vision",
+                    [AiChatActions.KnowledgeUpdate + AiChatActions.ImageSuffix] = "vision",
+                    [AiChatActions.Response + AiChatActions.ImageSuffix] = "vision",
+                    [AiChatActions.Settings + AiChatActions.ImageSuffix] = "vision"
                 }
             };
             Embeddings = new DeterministicEmbeddingGenerator(Options.EmbeddingDimensions);
@@ -2016,8 +5168,66 @@ internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChat
             EnqueueText(action, json);
         }
 
+        public void EnqueueJsonWithoutUsage<T>(string action, T value)
+        {
+            var json = JsonSerializer.Serialize(value, JsonOptions);
+            Enqueue(action, (_, _) => new ChatResponse(
+                new ChatMessage(ChatRole.Assistant, json))
+            {
+                ModelId = profile.Model
+            });
+        }
+
+        public void EnqueueJsonWithUsage<T>(
+            string action,
+            T value,
+            long outputTokens,
+            ChatFinishReason? finishReason = null)
+        {
+            var json = JsonSerializer.Serialize(value, JsonOptions);
+            Enqueue(action, (_, _) =>
+            {
+                var response = new ChatResponse(
+                    new ChatMessage(ChatRole.Assistant, json))
+                {
+                    ModelId = profile.Model,
+                    Usage = new UsageDetails
+                    {
+                        InputTokenCount = 10,
+                        OutputTokenCount = outputTokens,
+                        TotalTokenCount = 10 + outputTokens
+                    }
+                };
+                if (finishReason is not null)
+                {
+                    response.FinishReason = finishReason;
+                }
+
+                return response;
+            });
+        }
+
+        public void EnqueueFunctionCall(
+            string action,
+            string callId,
+            string functionName,
+            IDictionary<string, object?>? arguments = null)
+        {
+            Enqueue(action, (_, _) => new ChatResponse(
+                new ChatMessage(
+                    ChatRole.Assistant,
+                    [new FunctionCallContent(callId, functionName, arguments ?? new Dictionary<string, object?>())]))
+            {
+                ModelId = profile.Model,
+                Usage = new UsageDetails { InputTokenCount = 10, OutputTokenCount = 5, TotalTokenCount = 15 }
+            });
+        }
+
         public void EnqueueFailure(string action) =>
             Enqueue(action, (_, _) => throw new InvalidOperationException("Scripted provider failure."));
+
+        public void EnqueueException(string action, Exception exception) =>
+            Enqueue(action, (_, _) => throw exception);
 
         public int CallCount(string action) => _calls.Count(item => item.Action == action);
 
@@ -2140,6 +5350,14 @@ internal sealed class WorkerOperatingPlane(
         CancellationToken cancellationToken = default) =>
         state.ReadAsync(request, page, cancellationToken);
 
+    public Task<InstagramProviderResult> ReadBoundAsync(
+        Guid bindingId,
+        long bindingGeneration,
+        InstagramRead request,
+        SocialPageRequest? page = null,
+        CancellationToken cancellationToken = default) =>
+        ReadAsync(request, page, cancellationToken);
+
     public Task<InstagramWriteResult> ExecuteAsync(
         string commandIdentity,
         InstagramCommand command,
@@ -2152,11 +5370,27 @@ internal sealed class WorkerOperatingPlane(
             "confirmed"));
     }
 
+    public Task<InstagramWriteResult> ExecuteBoundAsync(
+        Guid bindingId,
+        long bindingGeneration,
+        string commandIdentity,
+        InstagramCommand command,
+        CancellationToken cancellationToken = default) =>
+        ExecuteAsync(commandIdentity, command, cancellationToken);
+
     public Task<InstagramWriteResult> ResolveCommandAsync(
         string commandIdentity,
         string resourceId,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(new InstagramWriteResult(resourceId, "confirmed"));
+
+    public Task<InstagramWriteResult> ResolveBoundCommandAsync(
+        Guid bindingId,
+        long bindingGeneration,
+        string commandIdentity,
+        string resourceId,
+        CancellationToken cancellationToken = default) =>
+        ResolveCommandAsync(commandIdentity, resourceId, cancellationToken);
 
     public Task<SocialPage<InstagramResource>> ListPostsAsync(
         Posts request,
@@ -2204,6 +5438,14 @@ internal sealed class ScriptedOperatingPlane(ICurrentTenant currentTenant, Guid 
             return Task.FromResult(ReadHandler(request, page, cancellationToken));
         }
 
+        public Task<InstagramProviderResult> ReadBoundAsync(
+            Guid bindingId,
+            long bindingGeneration,
+            InstagramRead request,
+            SocialPageRequest? page = null,
+            CancellationToken cancellationToken = default) =>
+            ReadAsync(request, page, cancellationToken);
+
         public Task<InstagramWriteResult> ExecuteAsync(
             string commandIdentity,
             InstagramCommand command,
@@ -2213,6 +5455,14 @@ internal sealed class ScriptedOperatingPlane(ICurrentTenant currentTenant, Guid 
             throw new InvalidOperationException("Dry runs cannot write Instagram data.");
         }
 
+        public Task<InstagramWriteResult> ExecuteBoundAsync(
+            Guid bindingId,
+            long bindingGeneration,
+            string commandIdentity,
+            InstagramCommand command,
+            CancellationToken cancellationToken = default) =>
+            ExecuteAsync(commandIdentity, command, cancellationToken);
+
         public Task<InstagramWriteResult> ResolveCommandAsync(
             string commandIdentity,
             string resourceId,
@@ -2221,6 +5471,14 @@ internal sealed class ScriptedOperatingPlane(ICurrentTenant currentTenant, Guid 
             WriteCalls++;
             throw new InvalidOperationException("Dry runs cannot resolve Instagram writes.");
         }
+
+        public Task<InstagramWriteResult> ResolveBoundCommandAsync(
+            Guid bindingId,
+            long bindingGeneration,
+            string commandIdentity,
+            string resourceId,
+            CancellationToken cancellationToken = default) =>
+            ResolveCommandAsync(commandIdentity, resourceId, cancellationToken);
 
         public Task<SocialPage<InstagramResource>> ListPostsAsync(
             Posts request,
@@ -2268,6 +5526,14 @@ internal sealed class CommentPlane(ICurrentTenant currentTenant, Guid tenantId)
             };
         }
 
+        public Task<InstagramProviderResult> ReadBoundAsync(
+            Guid bindingId,
+            long bindingGeneration,
+            InstagramRead request,
+            SocialPageRequest? page = null,
+            CancellationToken cancellationToken = default) =>
+            ReadAsync(request, page, cancellationToken);
+
         public Task<InstagramWriteResult> ExecuteAsync(
             string commandIdentity,
             InstagramCommand command,
@@ -2277,6 +5543,14 @@ internal sealed class CommentPlane(ICurrentTenant currentTenant, Guid tenantId)
             throw new InvalidOperationException("Dry runs cannot write Instagram data.");
         }
 
+        public Task<InstagramWriteResult> ExecuteBoundAsync(
+            Guid bindingId,
+            long bindingGeneration,
+            string commandIdentity,
+            InstagramCommand command,
+            CancellationToken cancellationToken = default) =>
+            ExecuteAsync(commandIdentity, command, cancellationToken);
+
         public Task<InstagramWriteResult> ResolveCommandAsync(
             string commandIdentity,
             string resourceId,
@@ -2285,6 +5559,14 @@ internal sealed class CommentPlane(ICurrentTenant currentTenant, Guid tenantId)
             WriteCalls++;
             throw new InvalidOperationException("Dry runs cannot resolve Instagram writes.");
         }
+
+        public Task<InstagramWriteResult> ResolveBoundCommandAsync(
+            Guid bindingId,
+            long bindingGeneration,
+            string commandIdentity,
+            string resourceId,
+            CancellationToken cancellationToken = default) =>
+            ResolveCommandAsync(commandIdentity, resourceId, cancellationToken);
 
         public Task<SocialPage<InstagramResource>> ListPostsAsync(
             Posts request,
@@ -2308,13 +5590,19 @@ internal sealed class LiveChannelPlane(ICurrentTenant currentTenant, Guid tenant
     : IInstagramOperatingPlane
 {
     private readonly List<LiveChannelWrite> writes = [];
+    private readonly TaskCompletionSource writeObserved = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public Func<InstagramRead, SocialPageRequest?, CancellationToken, InstagramProviderResult> ReadHandler { get; set; } =
         (_, _, _) => throw new InvalidOperationException("Unexpected read.");
+    public Func<string, string, CancellationToken, Task<InstagramWriteResult>>? ResolveHandler { get; set; }
+
+    public bool FailWrites { get; set; }
 
     public IReadOnlyList<LiveChannelWrite> Writes => writes;
+    public Task WriteObserved => writeObserved.Task;
     public int ReadCalls { get; private set; }
     public int WriteCalls => writes.Count;
+    public int ResolveCalls { get; private set; }
 
     public Task<InstagramProviderResult> ReadAsync(
         InstagramRead request,
@@ -2326,6 +5614,14 @@ internal sealed class LiveChannelPlane(ICurrentTenant currentTenant, Guid tenant
         return Task.FromResult(ReadHandler(request, page, cancellationToken));
     }
 
+    public Task<InstagramProviderResult> ReadBoundAsync(
+        Guid bindingId,
+        long bindingGeneration,
+        InstagramRead request,
+        SocialPageRequest? page = null,
+        CancellationToken cancellationToken = default) =>
+        ReadAsync(request, page, cancellationToken);
+
     public Task<InstagramWriteResult> ExecuteAsync(
         string commandIdentity,
         InstagramCommand command,
@@ -2333,14 +5629,42 @@ internal sealed class LiveChannelPlane(ICurrentTenant currentTenant, Guid tenant
     {
         Assert.Equal(tenantId, currentTenant.Id);
         writes.Add(new LiveChannelWrite(commandIdentity, command));
+        writeObserved.TrySetResult();
+        if (FailWrites)
+        {
+            throw new SocialProviderException("rate_limited");
+        }
+
         return Task.FromResult(new InstagramWriteResult($"provider-{writes.Count}", "confirmed"));
     }
+
+    public Task<InstagramWriteResult> ExecuteBoundAsync(
+        Guid bindingId,
+        long bindingGeneration,
+        string commandIdentity,
+        InstagramCommand command,
+        CancellationToken cancellationToken = default) =>
+        ExecuteAsync(commandIdentity, command, cancellationToken);
 
     public Task<InstagramWriteResult> ResolveCommandAsync(
         string commandIdentity,
         string resourceId,
+        CancellationToken cancellationToken = default)
+    {
+        Assert.Equal(tenantId, currentTenant.Id);
+        ResolveCalls++;
+        return ResolveHandler is null
+            ? throw new InvalidOperationException("Unexpected resolve.")
+            : ResolveHandler(commandIdentity, resourceId, cancellationToken);
+    }
+
+    public Task<InstagramWriteResult> ResolveBoundCommandAsync(
+        Guid bindingId,
+        long bindingGeneration,
+        string commandIdentity,
+        string resourceId,
         CancellationToken cancellationToken = default) =>
-        throw new InvalidOperationException("Unexpected resolve.");
+        ResolveCommandAsync(commandIdentity, resourceId, cancellationToken);
 
     public Task<SocialPage<InstagramResource>> ListPostsAsync(
         Posts request,

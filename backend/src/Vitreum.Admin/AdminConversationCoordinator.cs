@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Volo.Abp.EntityFrameworkCore;
@@ -18,10 +19,12 @@ internal sealed class AdminConversationCoordinator(
     ICurrentTenant currentTenant,
     ConversationCore conversations,
     AdminInstagramOperations instagram,
-    IInstagramBindingReader bindings,
+    IAccountBindingReader bindings,
+    ConversationStore conversationStore,
     InstagramChannelEvidenceReader evidence,
     AdminInstagramMediaResolver media,
-    ILogger<AdminConversationCoordinator> logger)
+    ILogger<AdminConversationCoordinator> logger,
+    ISocialReadReceiptReconciler? readReceipts = null)
 {
     private static readonly Action<ILogger, Guid, string, Exception?> LogDmBlocked =
         LoggerMessage.Define<Guid, string>(
@@ -77,71 +80,90 @@ internal sealed class AdminConversationCoordinator(
             new EventId(9, nameof(LogDeliveryException)),
             "Instagram delivery failed for conversation {ConversationId} ({ExceptionType}).");
 
+    private static readonly Action<ILogger, Guid, string, Exception?> LogReceiptReconcileFailed =
+        LoggerMessage.Define<Guid, string>(
+            LogLevel.Warning,
+            new EventId(10, nameof(LogReceiptReconcileFailed)),
+            "Instagram read receipt reconciliation failed for binding {BindingId} ({ExceptionType}).");
+
     public async Task<AdminSendResult> DraftAndSendAsync(
         Guid tenantId,
         Guid conversationId,
         long? expectedRevision = null,
+        Guid? sourceTurnId = null,
         CancellationToken cancellationToken = default)
     {
         using var tenantScope = currentTenant.Change(tenantId);
-        var db = await contexts.GetDbContextAsync();
-
-        var conversation = await db.Conversations.SingleAsync(
-            x => x.Id == conversationId && x.TenantId == tenantId,
+        var root = await conversationStore.GetConversationAsync(tenantId, conversationId, cancellationToken)
+                   ?? throw new InvalidOperationException("Conversation was not found.");
+        var revision = expectedRevision ?? root.Revision;
+        var projections = await conversationStore.ReadProjectedMessagesAsync(
+            tenantId,
+            conversationId,
+            maxSequence: revision,
+            postId: null,
             cancellationToken);
+        var source = sourceTurnId is Guid requested
+            ? projections.SingleOrDefault(item => item.Id == requested)
+            : projections.LastOrDefault(item =>
+                item.Actor == ConversationActors.Customer &&
+                item.ContentState != ConversationContentStates.Deleted);
+        var commandIdentity = CommandIdentity(root, source?.Id ?? sourceTurnId ?? Guid.Empty);
 
-        var revision = expectedRevision ?? conversation.Revision;
-        var commandIdentity = CommandIdentity(conversation, revision);
+        var reservedReplay = await conversationStore.FindDeliveryAsync(
+            tenantId,
+            conversationId,
+            commandIdentity,
+            cancellationToken);
+        if (reservedReplay is not null)
+        {
+            return await ResumeDeliveryAsync(reservedReplay, cancellationToken);
+        }
 
-        if (conversation.Revision != revision)
+        if (root.Revision != revision)
         {
             return Terminal(commandIdentity, "stale", revision);
         }
 
-        if (conversation.AutomationBlockedAt is not null)
+        if (root.AutomationBlockedAt is not null)
         {
             return Terminal(commandIdentity, "blocked", revision);
         }
 
-        if (conversation.AccountBindingId is not Guid bindingId ||
-            !await bindings.IsConnectedAsync(tenantId, bindingId, cancellationToken))
+        var binding = await ResolveBindingAsync(root, cancellationToken);
+        if (binding is null)
         {
             return Terminal(commandIdentity, "identity_unresolved", revision);
         }
 
-        if (conversation.ProviderStandby ||
-            !string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
+        if (root.ProviderStandby ||
+            !string.Equals(root.AutomationMode, ConversationAutomationModes.Ai, StringComparison.Ordinal))
         {
             return Terminal(commandIdentity, "human_owned", revision);
         }
 
-        var existing = await db.Messages.AsNoTracking().SingleOrDefaultAsync(
-            x => x.TenantId == tenantId && x.CommandIdentity == commandIdentity,
-            cancellationToken);
-
-        if (existing is not null)
+        if (source is null ||
+            source.Actor != ConversationActors.Customer ||
+            source.ContentState == ConversationContentStates.Deleted)
         {
-            return new(
-                commandIdentity,
-                "already_sent",
-                existing.ProviderMessageId,
-                revision,
-                Sent: true);
+            return Terminal(commandIdentity, "no_message", revision);
         }
 
-        return conversation.Channel switch
+        return root.InteractionType switch
         {
-            "dm" => await ProcessDirectMessageAsync(
-                db,
-                conversation,
-                bindingId,
+            ConversationInteractionTypes.Dm => await ProcessDirectMessageAsync(
+                root,
+                binding,
+                projections,
+                source,
                 revision,
                 commandIdentity,
                 cancellationToken),
-            "public_comment" => await ProcessPublicCommentAsync(
-                db,
-                conversation,
-                bindingId,
+            ConversationInteractionTypes.Comment => await ProcessPublicCommentAsync(
+                root,
+                binding,
+                projections,
+                source,
                 revision,
                 commandIdentity,
                 cancellationToken),
@@ -167,83 +189,109 @@ internal sealed class AdminConversationCoordinator(
         }
 
         using var tenantScope = currentTenant.Change(tenantId);
-        var db = await contexts.GetDbContextAsync();
-
-        var conversation = await db.Conversations.SingleAsync(
-            x => x.Id == conversationId && x.TenantId == tenantId,
+        var root = await conversationStore.GetConversationAsync(tenantId, conversationId, cancellationToken)
+                   ?? throw new InvalidOperationException("Conversation was not found.");
+        var commandIdentity = $"admin.human.reply:{root.Id:N}:{requestId.Trim()}";
+        var replay = await conversationStore.FindDeliveryAsync(
+            tenantId,
+            conversationId,
+            commandIdentity,
             cancellationToken);
-
-        conversation.SetOwnership("human");
-        var revision = conversation.Revision;
-        var commandIdentity = $"admin.human.reply:{conversation.Id:N}:{requestId.Trim()}";
-
-        var existing = await db.Messages.AsNoTracking().SingleOrDefaultAsync(
-            x => x.TenantId == tenantId && x.CommandIdentity == commandIdentity,
-            cancellationToken);
-
-        if (existing is not null)
+        if (replay is not null)
         {
-            return new(
-                commandIdentity,
-                "already_sent",
-                existing.ProviderMessageId,
-                revision,
-                Sent: true);
+            return await ResumeDeliveryAsync(replay, cancellationToken);
         }
 
-        var providerResult = await instagram.ExecuteAsync(
+        var binding = await ResolveBindingAsync(root, cancellationToken)
+                      ?? throw new InvalidOperationException("A connected verified account binding is required.");
+        var projections = await conversationStore.ReadProjectedMessagesAsync(
             tenantId,
-            commandIdentity,
-            new SendMessage(conversation.ProviderConversationId, text),
-            cancellationToken);
+            conversationId,
+            cancellationToken: cancellationToken);
+        var source = projections.LastOrDefault(item =>
+            item.Actor == ConversationActors.Customer &&
+            item.ContentState != ConversationContentStates.Deleted);
+        if (string.Equals(root.InteractionType, ConversationInteractionTypes.Dm, StringComparison.Ordinal))
+        {
+            var providerConversationId = projections
+                .Where(item => !string.IsNullOrWhiteSpace(item.ProviderThreadId))
+                .OrderByDescending(item => item.Sequence)
+                .Select(item => item.ProviderThreadId)
+                .FirstOrDefault()
+                ?? throw new InvalidOperationException("A provider conversation id is required for human send.");
 
-        var sentAt = DateTimeOffset.UtcNow;
-        db.Messages.Add(new AdminMessage(
-            Guid.NewGuid(),
-            tenantId,
-            conversation.Id,
-            conversation.CustomerId,
-            providerResult.ResourceId,
-            providerEventId: null,
-            commandIdentity,
-            revision,
-            "outbound",
-            "human",
-            text,
-            sentAt,
-            "direct-human"));
+            await conversationStore.SetAutomationModeAsync(
+                tenantId,
+                conversationId,
+                ConversationAutomationModes.Human,
+                resumePending: false,
+                cancellationToken);
+            return await DeliverAsync(
+                root,
+                binding,
+                expectedRevision: null,
+                commandIdentity,
+                text,
+                ConversationActors.Human,
+                part => new SendMessage(providerConversationId, part),
+                providerThreadId: providerConversationId,
+                postId: null,
+                parentProviderMessageId: null,
+                replyToMessageId: null,
+                maximumCharacters: InstagramNativeLimits.DirectMessageCharacters,
+                cancellationToken);
+        }
 
-        conversation.RecordOutbound(sentAt);
-        await db.SaveChangesAsync(cancellationToken);
+        if (string.Equals(root.InteractionType, ConversationInteractionTypes.Comment, StringComparison.Ordinal))
+        {
+            if (source is null ||
+                string.IsNullOrWhiteSpace(source.ProviderMessageId) ||
+                string.IsNullOrWhiteSpace(source.PostId))
+            {
+                throw new InvalidOperationException("A provider comment and post id are required for human reply.");
+            }
 
-        return new(
-            commandIdentity,
-            providerResult.State,
-            providerResult.ResourceId,
-            revision,
-            Sent: true);
+            await conversationStore.SetAutomationModeAsync(
+                tenantId,
+                conversationId,
+                ConversationAutomationModes.Human,
+                resumePending: false,
+                cancellationToken);
+            return await DeliverAsync(
+                root,
+                binding,
+                expectedRevision: null,
+                commandIdentity,
+                text,
+                ConversationActors.Human,
+                part => new ReplyComment(source.ProviderMessageId, part, source.PostId),
+                providerThreadId: null,
+                postId: source.PostId,
+                parentProviderMessageId: source.ProviderMessageId,
+                replyToMessageId: source.Id,
+                maximumCharacters: InstagramNativeLimits.CommentCharacters,
+                cancellationToken);
+        }
+
+        throw new InvalidOperationException("Human send is only supported for DM and comment conversations.");
     }
 
-    public async Task SetAiOwnershipAsync(
+    public Task SetAiOwnershipAsync(
         Guid tenantId,
         Guid conversationId,
-        CancellationToken cancellationToken = default)
-    {
-        using var tenantScope = currentTenant.Change(tenantId);
-        var db = await contexts.GetDbContextAsync();
-        var conversation = await db.Conversations.SingleAsync(
-            x => x.Id == conversationId && x.TenantId == tenantId,
+        CancellationToken cancellationToken = default) =>
+        conversationStore.SetAutomationModeAsync(
+            tenantId,
+            conversationId,
+            ConversationAutomationModes.Ai,
+            resumePending: true,
             cancellationToken);
 
-        conversation.SetOwnership("ai");
-        conversation.ScheduleAi(conversation.Revision, DateTimeOffset.UtcNow);
-        await db.SaveChangesAsync(cancellationToken);
-    }
-
     private async Task<AdminSendResult> ProcessDirectMessageAsync(
-        VitreumAdminDbContext db,
-        AdminConversation conversation,
-        Guid bindingId,
+        Conversation root,
+        VitreumAccountBinding binding,
+        IReadOnlyList<ConversationMessageProjection> projections,
+        ConversationMessageProjection source,
         long revision,
         string commandIdentity,
         CancellationToken cancellationToken)
@@ -252,22 +300,23 @@ internal sealed class AdminConversationCoordinator(
         try
         {
             prepared = await PrepareDirectMessageAsync(
-                db,
-                conversation,
-                bindingId,
+                root,
+                binding,
+                projections,
+                source,
                 revision,
                 commandIdentity,
                 cancellationToken);
         }
         catch (SocialProviderException exception) when (IsAutomationBlocking(exception))
         {
-            await BlockAsync(db, conversation, cancellationToken);
-            LogDmBlocked(logger, conversation.Id, exception.Code, null);
+            await BlockAsync(root, binding, cancellationToken);
+            LogDmBlocked(logger, root.Id, exception.Code, null);
             return Terminal(commandIdentity, "blocked", revision);
         }
         catch (InstagramChannelReadException exception)
         {
-            LogDmEvidenceFailed(logger, conversation.Id, exception.Code, null);
+            LogDmEvidenceFailed(logger, root.Id, exception.Code, null);
             return Terminal(commandIdentity, "failed", revision);
         }
 
@@ -277,126 +326,112 @@ internal sealed class AdminConversationCoordinator(
         }
 
         var draft = await conversations.RunDmDraftAsync(prepared.Request!, cancellationToken);
-        if (draft.ErrorCode is not null || string.IsNullOrWhiteSpace(draft.Text))
+        if (draft.HandoffReason is not null)
         {
-            LogDmDraftFailed(logger, conversation.Id, draft.ErrorCode ?? "empty_draft", null);
-            return Terminal(commandIdentity, "failed", revision);
+            await conversationStore.RecordHandoffAsync(
+                root.TenantId!.Value,
+                root.Id,
+                source.Id,
+                draft.HandoffReason,
+                cancellationToken);
         }
 
+        if (draft.ErrorCode is not null || string.IsNullOrWhiteSpace(draft.Text))
+        {
+            LogDmDraftFailed(logger, root.Id, draft.ErrorCode ?? "empty_draft", null);
+            return Terminal(
+                commandIdentity,
+                draft.HandoffReason is not null && draft.ErrorCode == "business.no_reply"
+                    ? "no_reply"
+                    : "failed",
+                revision);
+        }
+
+        var request = prepared.Request!;
         return await DeliverAsync(
-            db,
-            conversation,
+            root,
+            binding,
             revision,
             commandIdentity,
             draft.Text,
-            "ai",
-            new SendMessage(conversation.ProviderConversationId, draft.Text),
+            ConversationActors.Assistant,
+            part => new SendMessage(request.ConversationId, part),
+            request.ConversationId,
+            postId: null,
+            parentProviderMessageId: null,
+            replyToMessageId: source.Id,
+            maximumCharacters: InstagramNativeLimits.DirectMessageCharacters,
             cancellationToken);
     }
 
     private async Task<DmPreparation> PrepareDirectMessageAsync(
-        VitreumAdminDbContext db,
-        AdminConversation conversation,
-        Guid bindingId,
+        Conversation root,
+        VitreumAccountBinding binding,
+        IReadOnlyList<ConversationMessageProjection> projections,
+        ConversationMessageProjection source,
         long revision,
         string commandIdentity,
         CancellationToken cancellationToken)
     {
-        var messages = await evidence.ReadMessagesAsync(
-            conversation.TenantId!.Value,
-            conversation.ProviderConversationId,
-            cancellationToken);
-        var inboundMessages = await db.Messages
-            .AsNoTracking()
-            .Where(x => x.TenantId == conversation.TenantId &&
-                        x.ConversationId == conversation.Id &&
-                        x.ProviderDeletedAt == null &&
-                        x.Direction == "inbound" &&
-                        x.ConversationRevision <= revision)
-            .ToListAsync(cancellationToken);
-        var inboundIds = inboundMessages
-            .Where(x => !string.IsNullOrWhiteSpace(x.ProviderMessageId))
-            .Select(x => x.ProviderMessageId!)
-            .ToHashSet(StringComparer.Ordinal);
-        var targetMatches = messages
-            .Select((row, index) => new { Row = row, Index = index })
-            .Where(item => !string.IsNullOrWhiteSpace(item.Row.Id) && inboundIds.Contains(item.Row.Id))
-            .ToArray();
-        if (targetMatches.Length == 0)
+        var providerConversationId = source.ProviderThreadId
+            ?? projections.Where(item => item.Sequence <= source.Sequence)
+                .OrderByDescending(item => item.Sequence)
+                .Select(item => item.ProviderThreadId)
+                .FirstOrDefault(item => !string.IsNullOrWhiteSpace(item));
+        if (string.IsNullOrWhiteSpace(providerConversationId) ||
+            string.IsNullOrWhiteSpace(source.ProviderMessageId))
         {
             return DmFailed(Terminal(commandIdentity, "no_message", revision));
         }
 
-        var target = targetMatches[^1];
-        if (messages.Count(item => string.Equals(item.Id, target.Row.Id, StringComparison.Ordinal)) != 1)
+        var providerMessages = await evidence.ReadMessagesAsync(
+            root.TenantId!.Value,
+            binding.Id,
+            binding.AuthorizationGeneration,
+            providerConversationId,
+            cancellationToken);
+        var providerById = providerMessages
+            .Where(item => !string.IsNullOrWhiteSpace(item.Id))
+            .GroupBy(item => item.Id!, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
+        if (!providerById.TryGetValue(source.ProviderMessageId, out var targetMatches) ||
+            targetMatches.Length != 1)
         {
-            return DmFailed(Terminal(
-                commandIdentity,
-                "failed",
-                revision));
+            return DmFailed(Terminal(commandIdentity, "no_message", revision));
         }
 
-        var targetProviderMessageId = target.Row.Id;
-        var observedAt = conversation.LastInboundAt ?? inboundMessages.Max(x => x.OccurredAt);
-        if (!string.Equals(target.Row.Direction.Value, "incoming", StringComparison.OrdinalIgnoreCase))
+        var targetProvider = targetMatches[0];
+        if (!string.Equals(
+                targetProvider.Direction.Value,
+                "incoming",
+                StringComparison.OrdinalIgnoreCase))
         {
             return DmFailed(Terminal(commandIdentity, "skipped", revision));
         }
 
-        var customer = await db.Customers.AsNoTracking().SingleOrDefaultAsync(
-            item => item.TenantId == conversation.TenantId && item.Id == conversation.CustomerId,
-            cancellationToken);
-        if (customer is null ||
-            string.IsNullOrWhiteSpace(target.Row.SenderId) ||
-            !string.Equals(target.Row.SenderId, customer.ProviderCustomerId, StringComparison.Ordinal))
+        var counterpartyId = root.CounterpartyNativeId;
+        if (string.IsNullOrWhiteSpace(counterpartyId) ||
+            !string.Equals(targetProvider.SenderId, counterpartyId, StringComparison.Ordinal) ||
+            source.AuthorNativeId is not null &&
+            !string.Equals(source.AuthorNativeId, counterpartyId, StringComparison.Ordinal))
         {
             return DmFailed(Terminal(commandIdentity, "identity_unresolved", revision));
         }
 
-        var stored = (await db.Messages
-                .AsNoTracking()
-                .Where(x => x.TenantId == conversation.TenantId &&
-                            x.ConversationId == conversation.Id &&
-                            x.ProviderMessageId != null)
-                .ToListAsync(cancellationToken))
-            .GroupBy(x => x.ProviderMessageId!, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-        var cacheRows = await db.MessageMedia
-            .Where(x => x.TenantId == conversation.TenantId && x.ConversationId == conversation.Id)
-            .ToListAsync(cancellationToken);
-        var cache = new Dictionary<(string ProviderMessageId, int Ordinal), AdminMessageMedia>();
-        foreach (var row in cacheRows)
-        {
-            cache[(row.ProviderMessageId, row.Ordinal)] = row;
-        }
-
+        var observedAt = root.LastInboundAt ?? source.OccurredAt ?? source.RecordedAt;
         var history = new List<ChannelConversationMessage>();
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (var index = 0; index < target.Index; index++)
+        foreach (var projection in projections.Where(item =>
+                     item.Sequence < source.Sequence &&
+                     item.ContentState != ConversationContentStates.Deleted &&
+                     item.Visibility != ConversationVisibilities.Hidden &&
+                     item.Actor is ConversationActors.Customer or ConversationActors.Page
+                         or ConversationActors.Assistant or ConversationActors.Human))
         {
-            var providerMessage = messages[index];
-            if (providerMessage.IsDeleted == true ||
-                string.IsNullOrWhiteSpace(providerMessage.Id) ||
-                !seen.Add(providerMessage.Id))
-            {
-                continue;
-            }
-
-            stored.TryGetValue(providerMessage.Id, out var storedMessage);
-            if (storedMessage?.ProviderDeletedAt is not null)
-            {
-                continue;
-            }
-
-            var resolved = await media.ResolveAsync(
-                db,
-                conversation.TenantId!.Value,
-                conversation.Id,
-                conversation.ProviderConversationId,
-                providerMessage,
-                storedMessage?.Text,
-                storedMessage?.Transcript,
-                cache,
+            var resolved = await ResolveProjectionAsync(
+                root,
+                providerConversationId,
+                projection,
+                providerById,
                 "history",
                 cancellationToken);
             if (string.IsNullOrWhiteSpace(resolved.Text) && resolved.Media.Count == 0)
@@ -405,27 +440,87 @@ internal sealed class AdminConversationCoordinator(
             }
 
             history.Add(new ChannelConversationMessage(
-                providerMessage.Id,
-                string.Equals(providerMessage.Direction.Value, "incoming", StringComparison.OrdinalIgnoreCase)
-                    ? "customer"
-                    : "page",
+                projection.ProviderMessageId ?? projection.Id.ToString("N"),
+                ProjectionSpeaker(projection.Actor),
                 resolved.Text,
-                InstagramChannelEvidenceReader.ParseTimestamp(
-                    providerMessage.CreatedAt ?? providerMessage.SentAt,
-                    observedAt.AddMilliseconds(index - target.Index)),
+                projection.OccurredAt ?? projection.RecordedAt,
                 resolved.Media));
         }
 
-        stored.TryGetValue(targetProviderMessageId, out var storedTarget);
-        var current = await media.ResolveAsync(
-            db,
-            conversation.TenantId!.Value,
-            conversation.Id,
-            conversation.ProviderConversationId,
-            target.Row,
-            storedTarget?.Text,
-            storedTarget?.Transcript,
-            cache,
+        var publicMessages = await conversationStore.ReadCounterpartyPublicMessagesAsync(
+            root.TenantId!.Value,
+            root.OwnerUserId,
+            binding.Id,
+            binding.AuthorizationGeneration,
+            root.Platform,
+            root.CounterpartyNamespace,
+            root.CounterpartyNativeId,
+            cancellationToken);
+        foreach (var projection in publicMessages.Where(item =>
+                     item.ContentState != ConversationContentStates.Deleted &&
+                     item.Visibility != ConversationVisibilities.Hidden &&
+                     item.Actor is ConversationActors.Customer or ConversationActors.Page
+                         or ConversationActors.Assistant or ConversationActors.Human))
+        {
+            var publicMedia = ToChannelMedia(projection.Media, "public");
+            var publicText = AdminInstagramMediaResolver.AppendTranscript(
+                projection.Text,
+                projection.Transcript);
+            if (string.IsNullOrWhiteSpace(publicText) && publicMedia.Length == 0)
+            {
+                continue;
+            }
+
+            history.Add(new ChannelConversationMessage(
+                "public:" + (projection.ProviderMessageId ?? projection.Id.ToString("N")),
+                ProjectionSpeaker(projection.Actor),
+                publicText,
+                projection.OccurredAt ?? projection.RecordedAt,
+                publicMedia));
+        }
+
+        var postIds = publicMessages
+            .Where(item => !string.IsNullOrWhiteSpace(item.PostId))
+            .Select(item => item.PostId!)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        foreach (var postId in postIds)
+        {
+            var observed = await evidence.ReadCachedSourcePostAsync(
+                root.TenantId!.Value,
+                binding.Id,
+                binding.AuthorizationGeneration,
+                root.OwnerUserId,
+                root.Platform,
+                postId,
+                cancellationToken);
+            if (observed is null || string.IsNullOrWhiteSpace(observed.Content))
+            {
+                continue;
+            }
+
+            var postObservedAt = observed.ObservedAt ?? publicMessages
+                .Where(item => string.Equals(item.PostId, postId, StringComparison.Ordinal))
+                .Select(item => (DateTimeOffset?)(item.OccurredAt ?? item.RecordedAt))
+                .Min() ?? DateTimeOffset.UtcNow;
+            history.Add(new ChannelConversationMessage(
+                "post:" + postId,
+                "context",
+                observed.Content.Trim(),
+                postObservedAt,
+                []));
+        }
+
+        history = history
+            .OrderBy(item => item.OccurredAt)
+            .ThenBy(item => item.MessageId, StringComparer.Ordinal)
+            .ToList();
+
+        var current = await ResolveProjectionAsync(
+            root,
+            providerConversationId,
+            source,
+            providerById,
             "current",
             cancellationToken);
         if (string.IsNullOrWhiteSpace(current.Text) && current.Media.Count == 0)
@@ -433,24 +528,24 @@ internal sealed class AdminConversationCoordinator(
             return DmFailed(Terminal(commandIdentity, "no_message", revision));
         }
 
-        await db.SaveChangesAsync(cancellationToken);
-
         var quotedMessageId = AdminInstagramMediaResolver.ReadQuotedMessageId(
-            target.Row.Metadata,
-            storedTarget?.ReplyToProviderMessageId);
+            targetProvider.Metadata,
+            source.ParentProviderMessageId);
         var referent = !string.IsNullOrWhiteSpace(quotedMessageId)
-            ? history.LastOrDefault(item => string.Equals(item.MessageId, quotedMessageId, StringComparison.Ordinal))?.Text
+            ? history.LastOrDefault(item =>
+                string.Equals(item.MessageId, quotedMessageId, StringComparison.Ordinal))?.Text
             : null;
         referent ??= history.LastOrDefault(item => !string.IsNullOrWhiteSpace(item.Text))?.Text;
 
         return new DmPreparation(
             new ChannelConversationRequest(
-                conversation.TenantId!.Value,
-                bindingId,
+                root.TenantId!.Value,
+                root.OwnerUserId,
+                binding.Id,
                 ConversationChannel.DirectMessage,
-                conversation.ProviderConversationId,
-                customer.ProviderCustomerId,
-                target.Row.Id,
+                providerConversationId,
+                root.CounterpartyNativeId,
+                source.ProviderMessageId,
                 quotedMessageId,
                 current.Text,
                 referent,
@@ -462,9 +557,10 @@ internal sealed class AdminConversationCoordinator(
     }
 
     private async Task<AdminSendResult> ProcessPublicCommentAsync(
-        VitreumAdminDbContext db,
-        AdminConversation conversation,
-        Guid bindingId,
+        Conversation root,
+        VitreumAccountBinding binding,
+        IReadOnlyList<ConversationMessageProjection> projections,
+        ConversationMessageProjection source,
         long revision,
         string commandIdentity,
         CancellationToken cancellationToken)
@@ -473,22 +569,23 @@ internal sealed class AdminConversationCoordinator(
         try
         {
             prepared = await PreparePublicCommentAsync(
-                db,
-                conversation,
-                bindingId,
+                root,
+                binding,
+                projections,
+                source,
                 revision,
                 commandIdentity,
                 cancellationToken);
         }
         catch (SocialProviderException exception) when (IsAutomationBlocking(exception))
         {
-            await BlockAsync(db, conversation, cancellationToken);
-            LogCommentBlocked(logger, conversation.Id, exception.Code, null);
+            await BlockAsync(root, binding, cancellationToken);
+            LogCommentBlocked(logger, root.Id, exception.Code, null);
             return Terminal(commandIdentity, "blocked", revision);
         }
         catch (InstagramChannelReadException exception)
         {
-            LogCommentEvidenceFailed(logger, conversation.Id, exception.Code, null);
+            LogCommentEvidenceFailed(logger, root.Id, exception.Code, null);
             return Terminal(commandIdentity, "failed", revision);
         }
 
@@ -498,69 +595,79 @@ internal sealed class AdminConversationCoordinator(
         }
 
         var request = prepared.Request!;
-        var outcome = await conversations.RunCommentDecisionAsync(
-            request,
-            cancellationToken);
-        if (outcome.ErrorCode is not null || outcome.Decision is null)
+        var outcome = await conversations.RunCommentDecisionAsync(request, cancellationToken);
+        if (outcome.HandoffReason is not null)
         {
-            LogCommentDecisionFailed(logger, conversation.Id, outcome.ErrorCode ?? "invalid_decision", null);
+            await conversationStore.RecordHandoffAsync(
+                root.TenantId!.Value,
+                root.Id,
+                source.Id,
+                outcome.HandoffReason,
+                cancellationToken);
+        }
+
+        if (outcome.ErrorCode is not null ||
+            (!outcome.NoReply && string.IsNullOrWhiteSpace(outcome.Text)))
+        {
+            LogCommentDecisionFailed(logger, root.Id, outcome.ErrorCode ?? "invalid_decision", null);
             return Terminal(commandIdentity, "failed", revision);
         }
 
-        if (outcome.Decision.Kind == PublicCommentDecisionKinds.NoReply)
+        if (outcome.NoReply)
         {
             return Terminal(commandIdentity, "no_reply", revision);
         }
 
         return await DeliverAsync(
-            db,
-            conversation,
+            root,
+            binding,
             revision,
             commandIdentity,
-            outcome.Decision.Reply,
-            "ai-comment",
-            new ReplyComment(request.MessageId, outcome.Decision.Reply, conversation.PlatformPostId),
+            outcome.Text!,
+            ConversationActors.Assistant,
+            part => new ReplyComment(request.MessageId, part, request.ConversationId),
+            providerThreadId: null,
+            postId: request.ConversationId,
+            parentProviderMessageId: request.MessageId,
+            replyToMessageId: source.Id,
+            maximumCharacters: InstagramNativeLimits.CommentCharacters,
             cancellationToken);
     }
 
     private async Task<CommentPreparation> PreparePublicCommentAsync(
-        VitreumAdminDbContext db,
-        AdminConversation conversation,
-        Guid bindingId,
+        Conversation root,
+        VitreumAccountBinding binding,
+        IReadOnlyList<ConversationMessageProjection> projections,
+        ConversationMessageProjection source,
         long revision,
         string commandIdentity,
         CancellationToken cancellationToken)
     {
-        var postId = conversation.PlatformPostId;
-        var commentId = conversation.PlatformCommentId;
+        var postId = source.PostId;
+        var commentId = source.ProviderMessageId;
         if (string.IsNullOrWhiteSpace(postId) || string.IsNullOrWhiteSpace(commentId))
         {
             return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
         }
 
-        var customer = await db.Customers.AsNoTracking().SingleOrDefaultAsync(
-            item => item.TenantId == conversation.TenantId && item.Id == conversation.CustomerId,
-            cancellationToken);
-        if (customer is null || string.IsNullOrWhiteSpace(customer.ProviderCustomerId))
-        {
-            return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
-        }
-
         var threadRead = await evidence.ReadCommentThreadAsync(
-            conversation.TenantId!.Value,
+            root.TenantId!.Value,
+            binding.Id,
+            binding.AuthorizationGeneration,
             postId,
             commentId,
-            conversation.LastInboundAt ?? conversation.CreatedAt,
+            root.LastInboundAt ?? source.OccurredAt ?? source.RecordedAt,
             cancellationToken);
         string replyTargetId;
         string? parentId;
         string message;
         string? parentMessage;
-        IReadOnlyList<ChannelConversationMessage> history;
         if (threadRead.Thread is { } thread)
         {
             var comment = thread.Current.Comment;
-            if (!string.Equals(comment.FromValue?.Id, customer.ProviderCustomerId, StringComparison.Ordinal))
+            if (!string.Equals(comment.FromValue?.Id, root.CounterpartyNativeId, StringComparison.Ordinal) ||
+                source.AuthorNativeId is not null &&
+                !string.Equals(source.AuthorNativeId, root.CounterpartyNativeId, StringComparison.Ordinal))
             {
                 return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
             }
@@ -572,21 +679,34 @@ internal sealed class AdminConversationCoordinator(
 
             replyTargetId = comment.Id;
             parentId = thread.Current.ParentId;
-            message = comment.Message.Trim();
+            message = string.IsNullOrWhiteSpace(source.Text)
+                ? comment.Message.Trim()
+                : source.Text;
             var parent = parentId is not null &&
                          thread.Nodes.TryGetValue(parentId, out var parentNode) &&
                          parentNode.Comment.IsHidden != true
                 ? parentNode
                 : null;
             parentMessage = parent?.Comment.Message.Trim();
-            history = thread.History;
         }
         else if (threadRead.SkipReason == "comment_not_found")
         {
+            replyTargetId = commentId;
+            parentId = source.ParentProviderMessageId;
+            message = source.Text;
+            parentMessage = null;
+        }
+        else
+        {
+            return CommentFailed(Terminal(commandIdentity, "skipped", revision));
+        }
+
+        if (string.IsNullOrWhiteSpace(message) && source.Media.Count == 0)
+        {
+            var db = await contexts.GetDbContextAsync();
             var activity = await db.SocialActivities.AsNoTracking()
-                .Where(item => item.TenantId == conversation.TenantId &&
-                               item.AccountBindingId == bindingId &&
-                               item.CustomerId == conversation.CustomerId &&
+                .Where(item => item.TenantId == root.TenantId &&
+                               item.AccountBindingId == binding.Id &&
                                item.Kind == SocialActivityKind.Comment &&
                                item.ResourceId == commentId &&
                                item.PlatformPostId == postId)
@@ -597,20 +717,51 @@ internal sealed class AdminConversationCoordinator(
                 return CommentFailed(Terminal(commandIdentity, "identity_unresolved", revision));
             }
 
-            replyTargetId = commentId;
-            parentId = null;
             message = activity.Text!.Trim();
-            parentMessage = null;
-            history = [];
-        }
-        else
-        {
-            return CommentFailed(Terminal(commandIdentity, "skipped", revision));
         }
 
-        var post = await evidence.ReadSourcePostAsync(
-            conversation.TenantId!.Value,
+        var postScope = await conversationStore.ReadProjectedMessagesAsync(
+            root.TenantId!.Value,
+            root.Id,
+            maxSequence: source.Sequence,
             postId,
+            cancellationToken);
+        var e05History = postScope
+            .Where(item =>
+                item.Sequence < source.Sequence &&
+                item.ContentState != ConversationContentStates.Deleted &&
+                item.Visibility != ConversationVisibilities.Hidden &&
+                item.Actor is ConversationActors.Customer or ConversationActors.Page
+                    or ConversationActors.Assistant or ConversationActors.Human)
+            .Select(item => new ChannelConversationMessage(
+                item.ProviderMessageId ?? item.Id.ToString("N"),
+                ProjectionSpeaker(item.Actor),
+                AdminInstagramMediaResolver.AppendTranscript(item.Text, item.Transcript),
+                item.OccurredAt ?? item.RecordedAt,
+                ToChannelMedia(item.Media, "history")))
+            .Where(item => !string.IsNullOrWhiteSpace(item.Text) || item.Media.Count > 0)
+            .ToArray();
+        var knownHistoryIds = e05History.Select(item => item.MessageId).ToHashSet(StringComparer.Ordinal);
+        var threadHistory = (threadRead.Thread?.History ?? [])
+            .Where(item =>
+                string.Equals(item.Speaker, "page", StringComparison.Ordinal) ||
+                string.Equals(item.AuthorId, root.CounterpartyNativeId, StringComparison.Ordinal))
+            .Where(item => knownHistoryIds.Add(item.MessageId))
+            .ToArray();
+        var history = e05History
+            .Concat(threadHistory)
+            .OrderBy(item => item.OccurredAt)
+            .ThenBy(item => item.MessageId, StringComparer.Ordinal)
+            .ToArray();
+
+        var post = await evidence.ReadSourcePostAsync(
+            root.TenantId!.Value,
+            binding.Id,
+            binding.AuthorizationGeneration,
+            root.OwnerUserId,
+            root.Platform,
+            postId,
+            forceRefresh: false,
             cancellationToken);
         IReadOnlyList<ChannelConversationMedia> sourceMedia = post is null
             ? []
@@ -618,119 +769,531 @@ internal sealed class AdminConversationCoordinator(
 
         return new CommentPreparation(
             new ChannelConversationRequest(
-                conversation.TenantId!.Value,
-                bindingId,
+                root.TenantId!.Value,
+                root.OwnerUserId,
+                binding.Id,
                 ConversationChannel.PublicComment,
                 postId,
-                customer.ProviderCustomerId,
+                root.CounterpartyNativeId,
                 replyTargetId,
                 parentId,
                 message,
                 parentMessage,
                 SourcePostText: post?.Content?.Trim(),
                 history,
-                CurrentMedia: [],
-                SourceMedia: sourceMedia),
+                CurrentMedia: ToChannelMedia(source.Media, "current"),
+                SourceMedia: sourceMedia,
+                SourcePostObservedAt: post?.ObservedAt),
             null);
     }
 
     private async Task<AdminSendResult> DeliverAsync(
-        VitreumAdminDbContext db,
-        AdminConversation conversation,
-        long revision,
+        Conversation root,
+        VitreumAccountBinding binding,
+        long? expectedRevision,
         string commandIdentity,
         string text,
-        string source,
-        InstagramCommand command,
+        string actor,
+        Func<string, InstagramCommand> commandFactory,
+        string? providerThreadId,
+        string? postId,
+        string? parentProviderMessageId,
+        Guid? replyToMessageId,
+        int maximumCharacters,
         CancellationToken cancellationToken)
     {
-        await db.Entry(conversation).ReloadAsync(cancellationToken);
-        if (conversation.AutomationBlockedAt is not null)
+        var tenantId = root.TenantId!.Value;
+        var fresh = await conversationStore.GetConversationAsync(tenantId, root.Id, cancellationToken);
+        if (fresh is null)
         {
-            return Terminal(commandIdentity, "blocked", revision);
+            return Terminal(commandIdentity, "stale", expectedRevision ?? root.Revision);
         }
 
-        if (conversation.ProviderStandby ||
-            !string.Equals(conversation.Ownership, "ai", StringComparison.Ordinal))
+        var isAssistant = string.Equals(actor, ConversationActors.Assistant, StringComparison.Ordinal);
+        var handoffTriggerReply = isAssistant && IsHandoffTriggerReply(fresh, replyToMessageId);
+        if (isAssistant && fresh.AutomationBlockedAt is not null)
         {
-            return Terminal(commandIdentity, "human_owned", revision);
+            return Terminal(commandIdentity, "blocked", expectedRevision ?? fresh.Revision);
         }
 
-        if (conversation.Revision != revision)
+        if (isAssistant &&
+            (fresh.ProviderStandby ||
+             (!handoffTriggerReply &&
+              !string.Equals(fresh.AutomationMode, ConversationAutomationModes.Ai, StringComparison.Ordinal))))
+        {
+            return Terminal(commandIdentity, "human_owned", expectedRevision ?? fresh.Revision);
+        }
+
+        if (expectedRevision is long revision && fresh.Revision != revision)
         {
             return Terminal(commandIdentity, "stale", revision);
         }
 
-        InstagramWriteResult providerResult;
+        var currentBinding = await ResolveBindingAsync(fresh, cancellationToken);
+        if (currentBinding is null)
+        {
+            return Terminal(commandIdentity, "identity_unresolved", fresh.Revision);
+        }
+
+        var parts = InstagramNativeLimits.SplitText(text, maximumCharacters);
+        var intents = parts
+            .Select((part, index) => new SocialOutboundIntent(
+                parts.Count == 1 ? commandIdentity : $"{commandIdentity}:part:{index}",
+                commandFactory(part)))
+            .ToArray();
+
+        ConversationDeliveryReservation reserved;
         try
         {
-            providerResult = await instagram.ExecuteAsync(
-                conversation.TenantId!.Value,
-                commandIdentity,
-                command,
+            reserved = await conversationStore.ReserveDeliveryAsync(
+                tenantId,
+                new ConversationDeliveryRequest(
+                    fresh.Id,
+                    currentBinding.Id,
+                    currentBinding.AuthorizationGeneration,
+                    currentBinding.ProviderAccountId,
+                    Guid.NewGuid(),
+                    commandIdentity,
+                    actor,
+                    AdminSocialInboundConsumer.CounterpartyNamespace(currentBinding),
+                    currentBinding.VerifiedNativeAccountId,
+                    text,
+                    providerThreadId,
+                    postId,
+                    parentProviderMessageId,
+                    replyToMessageId,
+                    expectedRevision,
+                    intents),
                 cancellationToken);
+        }
+        catch (SocialProviderException exception) when (exception.Code == "instagram_binding_stale")
+        {
+            return Terminal(commandIdentity, "identity_unresolved", fresh.Revision);
+        }
+        catch (SocialProviderException exception) when (exception.Code == "command_intent_conflict")
+        {
+            return Terminal(commandIdentity, "conflict", fresh.Revision);
+        }
+
+        if (reserved.Stale || reserved.Message is null)
+        {
+            return Terminal(commandIdentity, "stale", reserved.Conversation.Revision);
+        }
+
+        var reservedMessage = reserved.Message;
+        return await DispatchReservedAsync(
+            reserved.Conversation,
+            currentBinding,
+            reservedMessage,
+            reserved.Parts,
+            cancellationToken);
+    }
+
+    private async Task<AdminSendResult> ResumeDeliveryAsync(
+        ConversationDeliveryReservation replay,
+        CancellationToken cancellationToken)
+    {
+        var root = replay.Conversation;
+        if (replay.Message is null)
+        {
+            return Terminal(root.Id.ToString("N"), "stale", root.Revision);
+        }
+
+        var message = replay.Message;
+        if (replay.Parts.Count == 0)
+        {
+            return new(
+                message.SourceIdentity,
+                "already_sent",
+                message.ProviderMessageId,
+                root.Revision,
+                Sent: true);
+        }
+
+        var allDelivered = replay.Parts.All(part => ConversationDeliveryStates.IsDelivered(part.Reservation.State));
+        var synced = replay.Parts.All(part =>
+            part.Reservation.State == "pending" ||
+            string.Equals(
+                ConversationDeliveryReferences.ReadPartState(message.ResultReferences, part.PartIndex),
+                part.Reservation.State,
+                StringComparison.Ordinal));
+        if (allDelivered && synced)
+        {
+            return new(
+                message.SourceIdentity,
+                "already_sent",
+                message.ProviderMessageId,
+                root.Revision,
+                Sent: true);
+        }
+
+        var isAssistant = string.Equals(message.Actor, ConversationActors.Assistant, StringComparison.Ordinal);
+        var handoffTriggerReply = isAssistant && IsHandoffTriggerReply(root, message.ReplyToMessageId);
+        if (isAssistant && root.AutomationBlockedAt is not null)
+        {
+            return Terminal(message.SourceIdentity, "blocked", root.Revision);
+        }
+
+        if (isAssistant &&
+            (root.ProviderStandby ||
+             (!handoffTriggerReply &&
+              !string.Equals(root.AutomationMode, ConversationAutomationModes.Ai, StringComparison.Ordinal))))
+        {
+            return Terminal(message.SourceIdentity, "human_owned", root.Revision);
+        }
+
+        var binding = await ResolveBindingAsync(root, cancellationToken);
+        if (binding is null)
+        {
+            return Terminal(message.SourceIdentity, "identity_unresolved", root.Revision);
+        }
+
+        return await DispatchReservedAsync(root, binding, message, replay.Parts, cancellationToken);
+    }
+
+    private async Task<AdminSendResult> DispatchReservedAsync(
+        Conversation root,
+        VitreumAccountBinding binding,
+        ConversationMessage message,
+        IReadOnlyList<ConversationDeliveryPart> parts,
+        CancellationToken cancellationToken)
+    {
+        var tenantId = root.TenantId!.Value;
+        var stopDispatch = false;
+        var delivered = false;
+        foreach (var part in parts.OrderBy(item => item.PartIndex))
+        {
+            var reservation = part.Reservation;
+            InstagramWriteResult result;
+            if (reservation.State == "ambiguous")
+            {
+                try
+                {
+                    result = await instagram.ResolveBoundCommandAsync(
+                        tenantId,
+                        binding.Id,
+                        binding.AuthorizationGeneration,
+                        reservation.CommandIdentity,
+                        reservation.ResourceId ?? string.Empty,
+                        cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    result = StoredWriteResult(reservation);
+                }
+            }
+            else if (reservation.State != "pending" || reservation.ResultJson is not null)
+            {
+                result = StoredWriteResult(reservation);
+            }
+            else if (stopDispatch)
+            {
+                break;
+            }
+            else
+            {
+                InstagramCommand command;
+                try
+                {
+                    command = InstagramCommandCodec.Deserialize(reservation.Operation, reservation.AuthorizedCommand);
+                }
+                catch (Exception exception) when (exception is JsonException or NotSupportedException)
+                {
+                    LogDeliveryException(logger, root.Id, exception.GetType().Name, exception);
+                    return Terminal(message.SourceIdentity, "failed", root.Revision);
+                }
+
+                try
+                {
+                    result = await instagram.ExecuteBoundAsync(
+                        tenantId,
+                        binding.Id,
+                        binding.AuthorizationGeneration,
+                        reservation.CommandIdentity,
+                        command,
+                        cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (SocialProviderException exception) when (exception.Code == "instagram_binding_stale")
+                {
+                    return Terminal(message.SourceIdentity, "identity_unresolved", root.Revision);
+                }
+                catch (SocialProviderException exception) when (exception.Code == "command_intent_conflict")
+                {
+                    return Terminal(message.SourceIdentity, "conflict", root.Revision);
+                }
+                catch (SocialProviderException exception)
+                {
+                    if (IsAutomationBlocking(exception))
+                    {
+                        await BlockAsync(root, binding, cancellationToken);
+                        LogDeliveryBlocked(logger, root.Id, exception.Code, null);
+                        await ReloadAndSyncAsync(tenantId, root.Id, message.SourceIdentity, cancellationToken);
+                        return Terminal(message.SourceIdentity, "blocked", root.Revision);
+                    }
+
+                    LogDeliveryFailed(logger, root.Id, exception.Code, null);
+                    return await ReloadAndSyncAsync(tenantId, root.Id, message.SourceIdentity, cancellationToken);
+                }
+                catch (Exception exception)
+                {
+                    LogDeliveryException(logger, root.Id, exception.GetType().Name, exception);
+                    return await ReloadAndSyncAsync(tenantId, root.Id, message.SourceIdentity, cancellationToken);
+                }
+            }
+
+            var currentState = ConversationDeliveryReferences.ReadPartState(
+                message.ResultReferences,
+                part.PartIndex);
+            if (!string.Equals(currentState, result.State, StringComparison.Ordinal))
+            {
+                await conversationStore.ApplyDeliveryPartResultAsync(
+                    tenantId,
+                    root.Id,
+                    message.Id,
+                    part.PartIndex,
+                    reservation,
+                    result,
+                    reservation.ResultJson is not null || reservation.State != "pending"
+                        ? reservation.UpdatedAt
+                        : DateTimeOffset.UtcNow,
+                    cancellationToken);
+            }
+
+            if (ConversationDeliveryStates.IsDelivered(result.State))
+            {
+                delivered = true;
+            }
+            else
+            {
+                stopDispatch = true;
+            }
+        }
+
+        if (delivered)
+        {
+            await TryReconcileReceiptsAsync(tenantId, binding.Id, cancellationToken);
+        }
+
+        return await ReloadAndSyncAsync(tenantId, root.Id, message.SourceIdentity, cancellationToken);
+    }
+
+    private async Task<AdminSendResult> ReloadAndSyncAsync(
+        Guid tenantId,
+        Guid conversationId,
+        string sourceIdentity,
+        CancellationToken cancellationToken)
+    {
+        var replay = await conversationStore.FindDeliveryAsync(
+            tenantId,
+            conversationId,
+            sourceIdentity,
+            cancellationToken);
+        if (replay is null || replay.Message is null)
+        {
+            return Terminal(sourceIdentity, "failed", 0);
+        }
+
+        var message = replay.Message;
+
+        foreach (var part in replay.Parts.OrderBy(item => item.PartIndex))
+        {
+            var reservation = part.Reservation;
+            if (reservation.State == "pending" && reservation.ResultJson is null)
+            {
+                continue;
+            }
+
+            var current = ConversationDeliveryReferences.ReadPartState(
+                message.ResultReferences,
+                part.PartIndex);
+            if (string.Equals(current, reservation.State, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            await conversationStore.ApplyDeliveryPartResultAsync(
+                tenantId,
+                replay.Conversation.Id,
+                message.Id,
+                part.PartIndex,
+                reservation,
+                StoredWriteResult(reservation),
+                reservation.UpdatedAt,
+                cancellationToken);
+        }
+
+        return AggregateDelivery(replay);
+    }
+
+    private static AdminSendResult AggregateDelivery(ConversationDeliveryReservation replay)
+    {
+        var conversation = replay.Conversation;
+        var message = replay.Message!;
+        var parts = replay.Parts.OrderBy(item => item.PartIndex).ToArray();
+        if (parts.Length == 0)
+        {
+            return new(message.SourceIdentity, "already_sent", message.ProviderMessageId, conversation.Revision, Sent: true);
+        }
+
+        var delivered = parts
+            .Where(item => ConversationDeliveryStates.IsDelivered(item.Reservation.State))
+            .ToArray();
+        if (delivered.Length == parts.Length)
+        {
+            var state = delivered
+                            .Select(item => item.Reservation.State)
+                            .Distinct(StringComparer.Ordinal)
+                            .Count() == 1
+                ? delivered[0].Reservation.State
+                : "succeeded";
+            return new(message.SourceIdentity, state, message.ProviderMessageId, conversation.Revision, Sent: true);
+        }
+
+        if (delivered.Length > 0)
+        {
+            return new(message.SourceIdentity, "partial", message.ProviderMessageId, conversation.Revision, Sent: false);
+        }
+
+        var stateName = parts.Any(item => item.Reservation.State == "ambiguous")
+            ? "ambiguous"
+            : parts.Any(item => item.Reservation.State == "failed")
+                ? "failed"
+                : "pending";
+        return new(message.SourceIdentity, stateName, message.ProviderMessageId, conversation.Revision, Sent: false);
+    }
+
+    private static InstagramWriteResult StoredWriteResult(SocialOutboundReservation reservation) =>
+        !string.IsNullOrWhiteSpace(reservation.ResultJson) &&
+        JsonSerializer.Deserialize<InstagramWriteResult>(reservation.ResultJson!) is { } stored
+            ? stored
+            : new InstagramWriteResult(reservation.ResourceId, reservation.State, RequestId: reservation.ProviderRequestId);
+
+    private async Task TryReconcileReceiptsAsync(
+        Guid tenantId,
+        Guid bindingId,
+        CancellationToken cancellationToken)
+    {
+        if (readReceipts is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await readReceipts.ReconcileAwaitingAsync(tenantId, bindingId, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
-        catch (SocialProviderException exception)
-        {
-            if (IsAutomationBlocking(exception))
-            {
-                await BlockAsync(db, conversation, cancellationToken);
-                LogDeliveryBlocked(logger, conversation.Id, exception.Code, null);
-                return Terminal(commandIdentity, "blocked", revision);
-            }
-
-            LogDeliveryFailed(logger, conversation.Id, exception.Code, null);
-            return Terminal(commandIdentity, "failed", revision);
-        }
         catch (Exception exception)
         {
-            LogDeliveryException(logger, conversation.Id, exception.GetType().Name, exception);
-            return Terminal(commandIdentity, "failed", revision);
+            LogReceiptReconcileFailed(logger, bindingId, exception.GetType().Name, exception);
         }
-
-        var sentAt = DateTimeOffset.UtcNow;
-        db.Messages.Add(new AdminMessage(
-            Guid.NewGuid(),
-            conversation.TenantId!.Value,
-            conversation.Id,
-            conversation.CustomerId,
-            providerResult.ResourceId,
-            providerEventId: null,
-            commandIdentity,
-            revision,
-            "outbound",
-            "ai",
-            text,
-            sentAt,
-            source));
-        conversation.RecordOutbound(sentAt);
-        await db.SaveChangesAsync(cancellationToken);
-
-        return new(
-            commandIdentity,
-            providerResult.State,
-            providerResult.ResourceId,
-            revision,
-            Sent: true);
     }
 
-    private static async Task BlockAsync(
-        VitreumAdminDbContext db,
-        AdminConversation conversation,
+    private async Task<ResolvedMessageContent> ResolveProjectionAsync(
+        Conversation root,
+        string providerConversationId,
+        ConversationMessageProjection projection,
+        Dictionary<string, InstagramProviderMessageOutput[]> providerById,
+        string labelPrefix,
         CancellationToken cancellationToken)
     {
-        conversation.SetAutomationBlocked(true, DateTimeOffset.UtcNow);
-        await db.SaveChangesAsync(cancellationToken);
+        if (!string.IsNullOrWhiteSpace(projection.ProviderMessageId) &&
+            providerById.TryGetValue(projection.ProviderMessageId, out var matches) &&
+            matches.Length == 1)
+        {
+            var resolved = await media.ResolveAsync(
+                root.TenantId!.Value,
+                providerConversationId,
+                matches[0],
+                projection.Text,
+                projection.Transcript,
+                projection.Media,
+                labelPrefix,
+                cancellationToken);
+            await conversationStore.UpsertMediaAsync(
+                root.TenantId!.Value,
+                projection.Id,
+                resolved.Writes,
+                resolved.Transcript,
+                cancellationToken);
+            return resolved;
+        }
+
+        return new ResolvedMessageContent(
+            AdminInstagramMediaResolver.AppendTranscript(projection.Text, projection.Transcript),
+            projection.Transcript,
+            ToChannelMedia(projection.Media, labelPrefix),
+            []);
     }
 
-    private static string CommandIdentity(AdminConversation conversation, long revision) =>
-        conversation.Channel == "public_comment"
-            ? $"admin.ai.comment:{conversation.Id:N}:r{revision}"
-            : $"admin.ai.reply:{conversation.Id:N}:r{revision}";
+    private async Task<VitreumAccountBinding?> ResolveBindingAsync(
+        Conversation root,
+        CancellationToken cancellationToken)
+    {
+        if (root.BindingId is not Guid bindingId ||
+            root.BindingGeneration is not long generation ||
+            root.TenantId is not Guid tenantId)
+        {
+            return null;
+        }
+
+        var binding = await bindings.GetByBindingAsync(tenantId, bindingId, cancellationToken);
+        return binding is not null &&
+               binding.OwnerUserId == root.OwnerUserId &&
+               binding.AuthorizationGeneration == generation &&
+               string.Equals(binding.Platform, root.Platform, StringComparison.Ordinal) &&
+               binding.Connected
+            ? binding
+            : null;
+    }
+
+    private Task<int> BlockAsync(
+        Conversation root,
+        VitreumAccountBinding binding,
+        CancellationToken cancellationToken) =>
+        conversationStore.SetAutomationBlockedForBindingAsync(
+            root.TenantId!.Value,
+            binding.Id,
+            binding.AuthorizationGeneration,
+            blocked: true,
+            DateTimeOffset.UtcNow,
+            cancellationToken);
+
+    private static ChannelConversationMedia[] ToChannelMedia(
+        IReadOnlyList<ConversationMediaSnapshot> media,
+        string labelPrefix) =>
+        media.Select(item => new ChannelConversationMedia(
+                item.Id.ToString("N"),
+                $"{labelPrefix}:{item.MessageId:N}:{item.Ordinal}",
+                item.ContentType,
+                item.Bytes is { Length: > 0 } && !string.IsNullOrWhiteSpace(item.ContentType)
+                    ? item.Bytes
+                    : null))
+            .ToArray();
+
+    private static string ProjectionSpeaker(string actor) =>
+        actor == ConversationActors.Customer ? "customer" : "page";
+
+    private static bool IsHandoffTriggerReply(Conversation root, Guid? replyToMessageId) =>
+        string.Equals(root.HandoffState, ConversationHandoffStates.Open, StringComparison.Ordinal) &&
+        root.HandoffSourceMessageId is Guid sourceMessageId &&
+        replyToMessageId == sourceMessageId;
+
+    private static string CommandIdentity(Conversation conversation, Guid sourceTurnId) =>
+        conversation.InteractionType == ConversationInteractionTypes.Comment
+            ? $"admin.ai.comment:{conversation.Id:N}:{sourceTurnId:N}"
+            : $"admin.ai.reply:{conversation.Id:N}:{sourceTurnId:N}";
 
     private static AdminSendResult Terminal(string commandIdentity, string state, long revision) =>
         new(commandIdentity, state, null, revision, Sent: false);

@@ -14,7 +14,35 @@ internal sealed record ZernioV2Contract(
     string? ConnectDomainHost,
     ZernioConnectionBranding Branding)
 {
-    internal TimeSpan HttpTimeout { get; init; } = TimeSpan.FromSeconds(30);
+    internal string? InstagramProvider2ApiKey { get; init; }
+
+    internal string? WebhookSecret1 { get; init; }
+
+    internal string? WebhookSecret2 { get; init; }
+
+    internal string? ResolveApiKey(string? secretReference)
+    {
+        var reference = NullIfBlank(secretReference) ?? ProviderApiKeyDefaults.FirstSecretReference;
+        return reference switch
+        {
+            ProviderApiKeyDefaults.FirstSecretReference => ApiKey,
+            ProviderApiKeyDefaults.SecondSecretReference => InstagramProvider2ApiKey,
+            _ => null
+        };
+    }
+
+    internal string? ResolveWebhookSecret(string? secretReference)
+    {
+        var reference = NullIfBlank(secretReference) ?? ProviderApiKeyDefaults.FirstWebhookSecretReference;
+        return reference switch
+        {
+            ProviderApiKeyDefaults.FirstWebhookSecretReference or
+                ProviderApiKeyDefaults.FirstSecretReference => WebhookSecret1,
+            ProviderApiKeyDefaults.SecondWebhookSecretReference or
+                ProviderApiKeyDefaults.SecondSecretReference => WebhookSecret2,
+            _ => null
+        };
+    }
 
     internal static ZernioV2Contract FromConfiguration(IConfiguration configuration)
     {
@@ -48,11 +76,38 @@ internal sealed record ZernioV2Contract(
             ReadHostname(configuration, "ZERNIO_CONNECT_DOMAIN"),
             ZernioConnectionBranding.FromConfiguration(configuration))
         {
-            HttpTimeout = HttpTimeoutConfiguration.ReadPositiveSeconds(
+            InstagramProvider2ApiKey = ReadSecret(
                 configuration,
-                "ZERNIO_HTTP_TIMEOUT_SECONDS",
-                30)
+                "ZERNIO_API_KEY_2",
+                "ZERNIO_API_KEY_2_FILE"),
+            WebhookSecret1 = NullIfBlank(configuration["ZERNIO_WEBHOOK_SECRET_1"])
+                ?? NullIfBlank(configuration["ZERNIO_WEBHOOK_SECRET"]),
+            WebhookSecret2 = ReadSecret(
+                configuration,
+                "ZERNIO_WEBHOOK_SECRET_2",
+                "ZERNIO_WEBHOOK_SECRET_2_FILE")
         };
+    }
+
+    private static string? ReadSecret(
+        IConfiguration configuration,
+        string directKey,
+        string fileKey)
+    {
+        var direct = NullIfBlank(configuration[directKey]);
+        if (direct is not null)
+        {
+            return direct;
+        }
+
+        var file = NullIfBlank(configuration[fileKey]);
+        if (file is null || !File.Exists(file))
+        {
+            return null;
+        }
+
+        var content = File.ReadAllText(file).Trim();
+        return content.Length == 0 ? null : content;
     }
 
     private static string? ReadHostname(IConfiguration configuration, string key)
@@ -187,13 +242,10 @@ internal sealed class ZernioV2Client
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ZernioV2Contract _contract;
 
-    private readonly SocialRequestBudget? _budget;
-
-    public ZernioV2Client(IHttpClientFactory httpClientFactory, ZernioV2Contract contract, SocialRequestBudget? budget = null)
+    public ZernioV2Client(IHttpClientFactory httpClientFactory, ZernioV2Contract contract)
     {
         _httpClientFactory = httpClientFactory;
         _contract = contract;
-        _budget = budget;
     }
 
     internal T Send<T>(
@@ -201,15 +253,20 @@ internal sealed class ZernioV2Client
         string relativePath,
         string operationId,
         object? body = null,
-        string? idempotencyKey = null)
+        string? idempotencyKey = null,
+        Guid? apiKeyId = null)
     {
         SocialProviderCallContext.RequestId = null;
-        RequireConfigured();
-        _budget?.Acquire(SocialProviderCallContext.TenantId, ZernioOperationCosts.Get(operationId), DateTimeOffset.UtcNow);
+        var contextApiKeyId = SocialProviderCallContext.ApiKeyId;
+        var resolvedKeyId = apiKeyId ?? contextApiKeyId;
+        var secretReference = apiKeyId is null || apiKeyId == contextApiKeyId
+            ? SocialProviderCallContext.SecretKeyReference
+            : null;
+        var resolvedApiKey = ResolveApiKey(resolvedKeyId, secretReference);
 
         using var client = _httpClientFactory.CreateClient(HttpClientName);
         using var request = new HttpRequestMessage(method, $"{_contract.BaseUrl}{relativePath}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _contract.ApiKey);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", resolvedApiKey);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         request.Headers.TryAddWithoutValidation("User-Agent", "Vitreum-Zernio-v2/1.0");
         if (!string.IsNullOrWhiteSpace(idempotencyKey))
@@ -246,7 +303,6 @@ internal sealed class ZernioV2Client
 
         using (response)
         {
-            _budget?.Observe(response.Headers, DateTimeOffset.UtcNow);
             SocialProviderCallContext.RequestId = response.Headers.TryGetValues("X-Request-Id", out var requestIds) ? requestIds.FirstOrDefault() : response.Headers.TryGetValues("Request-Id", out var requestIdFallback) ? requestIdFallback.FirstOrDefault() : null;
             var payload = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
             if (!response.IsSuccessStatusCode)
@@ -297,17 +353,40 @@ internal sealed class ZernioV2Client
         string relativePath,
         string operationId,
         object? body = null,
-        string? idempotencyKey = null)
+        string? idempotencyKey = null,
+        Guid? apiKeyId = null)
     {
-        _ = Send<ZernioNoContent>(method, relativePath, operationId, body, idempotencyKey);
+        _ = Send<ZernioNoContent>(method, relativePath, operationId, body, idempotencyKey, apiKeyId);
     }
 
-    private void RequireConfigured()
+    internal string? ResolveWebhookSecret(Guid apiKeyId)
     {
-        if (string.IsNullOrWhiteSpace(_contract.ApiKey))
+        return apiKeyId == ProviderApiKeyDefaults.SecondId
+            ? _contract.WebhookSecret2
+            : apiKeyId == ProviderApiKeyDefaults.FirstId
+                ? _contract.WebhookSecret1
+                : null;
+    }
+
+    private string ResolveApiKey(Guid? apiKeyId, string? secretReference)
+    {
+        var resolvedKeyId = apiKeyId ?? ProviderApiKeyDefaults.FirstId;
+        var reference = string.IsNullOrWhiteSpace(secretReference)
+            ? resolvedKeyId == ProviderApiKeyDefaults.SecondId
+                ? ProviderApiKeyDefaults.SecondSecretReference
+                : resolvedKeyId == ProviderApiKeyDefaults.FirstId
+                    ? ProviderApiKeyDefaults.FirstSecretReference
+                    : null
+            : secretReference;
+        var apiKey = _contract.ResolveApiKey(reference);
+        if (string.IsNullOrWhiteSpace(apiKey))
         {
-            throw new ZernioGatewayException("provider_not_configured");
+            throw new ZernioGatewayException(
+                "provider_not_configured",
+                providerCode: $"provider_key_unconfigured:{resolvedKeyId:N}");
         }
+
+        return apiKey;
     }
 
     private static ZernioGatewayException Translate(
@@ -326,9 +405,15 @@ internal sealed class ZernioV2Client
         }
 
         var providerCode = envelope?.Error?.Code;
+        var isCapacity = statusCode == HttpStatusCode.Forbidden &&
+            (string.Equals(providerCode, "usage_limit_reached", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(providerCode, "platform_account_limit", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(providerCode, "profile_limit_exceeded", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(providerCode, "profile_over_limit", StringComparison.OrdinalIgnoreCase));
         var code = statusCode switch
         {
             HttpStatusCode.PaymentRequired => "provider_billing_required",
+            HttpStatusCode.Forbidden when isCapacity => "provider_capacity_exhausted",
             HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "provider_credentials_invalid",
             HttpStatusCode.NotFound => "provider_not_found",
             HttpStatusCode.Conflict => "provider_conflict",

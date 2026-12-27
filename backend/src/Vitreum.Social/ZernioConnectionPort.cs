@@ -13,6 +13,8 @@ internal sealed class ZernioConnectionPort(IZernioGateway gateway) : IInstagramP
     public InstagramConnectionSession SelectInstagramConnection(string profileId, string connectionId, IReadOnlyList<string> optionIds) => Invoke(() => gateway.SelectInstagramConnection(profileId, connectionId, optionIds));
     public InstagramConnectionSession SubmitInstagramConnectionCode(string profileId, string connectionId, string code, string state) => Invoke(() => gateway.SubmitInstagramConnectionCode(profileId, connectionId, code, state));
     public string CreateProfile(string name, string idempotencyKey) => Invoke(() => gateway.CreateProfile(name, idempotencyKey));
+    public void DeleteProfile(string profileId) => Invoke(() => { gateway.DeleteProfile(profileId); return true; });
+    public bool HasConnectCapacity() => Invoke(() => gateway.HasConnectCapacity());
     public string GetInstagramAuthorizationUrl(string profileId, string redirectUrl, string? reconnectAccountId, string? expectedPlatformUserId) =>
         Invoke(() => gateway.GetInstagramAuthorizationUrl(profileId, redirectUrl, reconnectAccountId, expectedPlatformUserId));
     public InstagramConnectedAccount? GetInstagramAccount(string profileId, string accountId) => Invoke(() => gateway.GetInstagramAccount(profileId, accountId));

@@ -684,7 +684,7 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         var original = await ReadMessage(tenant);
         Assert.Equal("original", original.Text);
         Assert.Equal("customer voice transcript", original.Transcript);
-        Assert.Equal("quoted-provider-message", original.ReplyToProviderMessageId);
+        Assert.Equal("quoted-provider-message", original.ParentProviderMessageId);
 
         await Dispatch(tenant, new SocialMessageLifecycleEto(context, "thread", message, SocialMessageChange.Edited, time.AddMinutes(1), "edited"));
         Assert.Equal("edited", await ReadText(tenant));
@@ -701,29 +701,23 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
             await uow.CompleteAsync(ct);
         }
 
-        async Task<string> ReadText(Guid tenantId)
-        {
-            using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
-            using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
-            var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
-            var text = await db.Database.SqlQuery<string>($"""
-                SELECT "Text" AS "Value" FROM "VitreumAdminMessages"
-                WHERE "TenantId" = {tenantId} AND "ProviderMessageId" = {message}
-                """).SingleAsync(ct);
-            await uow.CompleteAsync(ct);
-            return text;
-        }
+        async Task<string> ReadText(Guid tenantId) => (await ReadMessage(tenantId)).Text;
 
-        async Task<AdminMessage> ReadMessage(Guid tenantId)
+        async Task<ConversationMessageProjection> ReadMessage(Guid tenantId)
         {
             using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
             using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: false);
             var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
-            var stored = await db.Messages.AsNoTracking().SingleAsync(
-                item => item.TenantId == tenantId && item.ProviderMessageId == message,
-                ct);
+            var conversationId = await db.ConversationMessages.AsNoTracking()
+                .Where(item => item.TenantId == tenantId && item.ProviderMessageId == message)
+                .Select(item => item.ConversationId)
+                .FirstAsync(ct);
+            var projections = await GetRequiredService<ConversationStore>().ReadProjectedMessagesAsync(
+                tenantId,
+                conversationId,
+                cancellationToken: ct);
             await uow.CompleteAsync(ct);
-            return stored;
+            return projections.Single(item => item.ProviderMessageId == message);
         }
     }
 
@@ -736,9 +730,19 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(tenantId);
         using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
         var db = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
-        db.InstagramAccounts.Add(new InstagramAccountBinding(
+        var connection = new UserProviderConnection(
+            Guid.NewGuid(),
+            tenantId,
+            bindingId,
+            ProviderApiKeyDefaults.FirstId,
+            ProviderApiKeyDefaults.Provider,
+            ProviderApiKeyDefaults.Platform);
+        db.UserProviderConnections.Add(connection);
+        db.AccountBindings.Add(new AccountBinding(
             bindingId,
             tenantId,
+            bindingId,
+            connection.Id,
             $"profile-{suffix}",
             $"account-{suffix}",
             $"platform-{suffix}"));
@@ -766,7 +770,23 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
             return Task.FromResult(Result);
         }
 
+        public Task<InstagramProviderResult> ReadBoundAsync(Guid bindingId, long bindingGeneration, InstagramRead request, SocialPageRequest? page, CancellationToken cancellationToken)
+        {
+            VerifyScope(cancellationToken);
+            Read = request;
+            Page = page;
+            return Task.FromResult(Result);
+        }
+
         public Task<InstagramWriteResult> ExecuteAsync(string commandIdentity, InstagramCommand command, CancellationToken cancellationToken)
+        {
+            VerifyScope(cancellationToken);
+            CommandIdentity = commandIdentity;
+            Command = command;
+            return Task.FromResult(Write);
+        }
+
+        public Task<InstagramWriteResult> ExecuteBoundAsync(Guid bindingId, long bindingGeneration, string commandIdentity, InstagramCommand command, CancellationToken cancellationToken)
         {
             VerifyScope(cancellationToken);
             CommandIdentity = commandIdentity;
@@ -783,6 +803,14 @@ public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramA
         }
 
         public Task<InstagramWriteResult> ResolveCommandAsync(string commandIdentity, string resourceId, CancellationToken cancellationToken)
+        {
+            VerifyScope(cancellationToken);
+            CommandIdentity = commandIdentity;
+            ResourceId = resourceId;
+            return Task.FromResult(Write);
+        }
+
+        public Task<InstagramWriteResult> ResolveBoundCommandAsync(Guid bindingId, long bindingGeneration, string commandIdentity, string resourceId, CancellationToken cancellationToken)
         {
             VerifyScope(cancellationToken);
             CommandIdentity = commandIdentity;

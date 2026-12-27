@@ -49,6 +49,7 @@ public sealed class VitreumAiModule : AbpModule
                 sp.GetRequiredService<IAiUsageLedgerStore>(),
                 sp.GetRequiredService<ILogger<AiUsageRecorder>>()));
         services.AddSingleton<AiUsageReadService>();
+        services.AddTransient<PersonalizationStore>();
 
         services.AddSingleton(sp =>
         {
@@ -57,15 +58,10 @@ public sealed class VitreumAiModule : AbpModule
                 new ApiKeyCredential(options.ApiToken),
                 new OpenAIClientOptions { Endpoint = options.OpenAiEndpoint });
         });
+        services.AddHttpClient(OpenRouterGenerationUsageClient.HttpClientName);
+        services.AddSingleton<IOpenRouterGenerationUsageClient, OpenRouterGenerationUsageClient>();
 
         services.AddSingleton<IAiChatClientFactory, AiChatClientFactory>();
-        services.AddSingleton(sp =>
-        {
-            var resolved = sp.GetRequiredService<IAiChatClientFactory>().DefaultClient;
-            return new ChatClientBuilder(resolved.Client)
-                .UseFunctionInvocation()
-                .Build();
-        });
 
         services.AddKeyedSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
             AiEmbeddingServices.ApprovedFacts,

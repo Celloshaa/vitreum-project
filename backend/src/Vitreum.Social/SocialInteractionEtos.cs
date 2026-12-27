@@ -5,7 +5,8 @@ public sealed record SocialEventContext(
 
 public sealed record SocialCommentReceivedEto(
     SocialEventContext Context, string CommentId, string PlatformPostId, string ActorId,
-    string Text, DateTimeOffset CreatedAt, bool IsOwnAccount);
+    string Text, DateTimeOffset CreatedAt, bool IsOwnAccount,
+    bool Historical = false, bool Actionable = true, string? ParentCommentId = null);
 
 public sealed record SocialMentionReceivedEto(
     SocialEventContext Context, string MentionId, string? MediaId, string? CommentId,
@@ -28,7 +29,9 @@ public sealed record SocialMessageLifecycleEto(
     SocialMessageChange Change, DateTimeOffset ChangedAt, string? EditedText = null);
 
 public sealed record SocialAccountEventEto(
-    SocialEventContext Context, SocialAccountChange Change);
+    SocialEventContext Context,
+    SocialAccountChange Change,
+    string? Username = null);
 
 public sealed record SocialPublishingEventEto(
     SocialEventContext Context, string PostId, string? PlatformPostId, SocialPublishingChange Change);

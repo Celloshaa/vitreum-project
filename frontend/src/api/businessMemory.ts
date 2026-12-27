@@ -3,9 +3,66 @@ import { api, apiUrl } from "./client";
 import type { components, paths } from "./generated/schema";
 import { requireData } from "./requireData";
 
-export const businessMemoryStyles = ["match", "formal", "casual", "concise"] as const;
-export type BusinessMemoryStyle = (typeof businessMemoryStyles)[number];
 export const businessMemoryQueryKey = ["business-memory"] as const;
+export const personalizationQueryKey = ["personalization"] as const;
+
+export type PersonalizationTone = {
+  key: string;
+  displayNameFa: string;
+  text: string;
+  overridden: boolean;
+};
+
+export type PersonalizationChannel = {
+  channelKey: string;
+  historyScope: string;
+  allowedCapabilities: string[];
+  serverCapabilities: string[];
+  responsePolicy: string | null;
+  responsePolicyOverridden: boolean;
+  toneKey: string | null;
+  effectiveToneKey: string;
+  effectiveToneText: string;
+};
+
+export type PersonalizationNodeInstruction = {
+  nodeKey: string;
+  displayNameFa: string;
+  defaultText: string;
+  overrideText: string | null;
+};
+
+export type Personalization = {
+  responseInstruction: string | null;
+  toneKey: string;
+  toneText: string;
+  warmth: string | null;
+  enthusiasm: string | null;
+  headersAndLists: string | null;
+  emoji: string | null;
+  tones: PersonalizationTone[];
+  channels: PersonalizationChannel[];
+  nodeInstructions: PersonalizationNodeInstruction[];
+};
+
+export type UpdatePersonalizationChannel = {
+  channelKey: string;
+  responsePolicy?: string | null;
+  toneKey?: string | null;
+  allowedCapabilities?: string[] | null;
+};
+
+export type UpdatePersonalizationInput = {
+  responseInstruction?: string | null;
+  toneKey?: string | null;
+  toneText?: string | null;
+  warmth?: string | null;
+  enthusiasm?: string | null;
+  headersAndLists?: string | null;
+  emoji?: string | null;
+  channels?: UpdatePersonalizationChannel[];
+  nodeInstructions?: Array<{ nodeKey: string; text?: string | null }>;
+};
 
 export type BusinessMemoryMedia = {
   mediaId: string;
@@ -58,12 +115,6 @@ function invalidResponse(): never {
     "The server returned an incomplete Business Memory response.",
     200
   );
-}
-
-function readStyle(value: string | null | undefined): BusinessMemoryStyle {
-  return businessMemoryStyles.includes(value as BusinessMemoryStyle)
-    ? value as BusinessMemoryStyle
-    : "match";
 }
 
 function readMedia(value: components["schemas"]["Vitreum.Admin.BusinessMemoryMediaDto"]): BusinessMemoryMedia {
@@ -156,18 +207,64 @@ export function getBusinessMemoryItems(signal?: AbortSignal) {
     })));
 }
 
-export function getBusinessAssistantStyle(signal?: AbortSignal) {
-  return requireData(
-    api.GET("/api/business/assistant-style", signal ? { signal } : {}),
-    "The assistant tone could not be loaded."
-  ).then((result) => readStyle(result.style));
+function readPersonalization(
+  value: components["schemas"]["Vitreum.Admin.PersonalizationDto"]
+): Personalization {
+  if (!value.toneKey) invalidResponse();
+  return {
+    responseInstruction: value.responseInstruction ?? null,
+    toneKey: value.toneKey,
+    toneText: value.toneText ?? "",
+    warmth: value.warmth ?? null,
+    enthusiasm: value.enthusiasm ?? null,
+    headersAndLists: value.headersAndLists ?? null,
+    emoji: value.emoji ?? null,
+    tones: (value.tones ?? [])
+      .filter((tone) => Boolean(tone.key))
+      .map((tone) => ({
+        key: tone.key ?? "",
+        displayNameFa: tone.displayNameFa ?? tone.key ?? "",
+        text: tone.text ?? "",
+        overridden: tone.overridden === true
+      })),
+    channels: (value.channels ?? [])
+      .filter((channel) => Boolean(channel.channelKey))
+      .map((channel) => ({
+        channelKey: channel.channelKey ?? "",
+        historyScope: channel.historyScope ?? "",
+        allowedCapabilities: channel.allowedCapabilities ?? [],
+        serverCapabilities: channel.serverCapabilities ?? [],
+        responsePolicy: channel.responsePolicy ?? null,
+        responsePolicyOverridden: channel.responsePolicyOverridden === true,
+        toneKey: channel.toneKey ?? null,
+        effectiveToneKey: channel.effectiveToneKey ?? "",
+        effectiveToneText: channel.effectiveToneText ?? ""
+      })),
+    nodeInstructions: (value.nodeInstructions ?? [])
+      .filter((node) => Boolean(node.nodeKey))
+      .map((node) => ({
+        nodeKey: node.nodeKey ?? "",
+        displayNameFa: node.displayNameFa ?? node.nodeKey ?? "",
+        defaultText: node.defaultText ?? "",
+        overrideText: node.overrideText ?? null
+      }))
+  };
 }
 
-export function updateBusinessAssistantStyle(style: BusinessMemoryStyle) {
+export function getPersonalization(signal?: AbortSignal) {
   return requireData(
-    api.PATCH("/api/business/assistant-style", { body: { style } }),
-    "The assistant tone could not be saved."
-  ).then((result) => readStyle(result.style));
+    api.GET("/api/personalization", signal ? { signal } : {}),
+    "The assistant settings could not be loaded."
+  ).then(readPersonalization);
+}
+
+export function updatePersonalization(input: UpdatePersonalizationInput) {
+  return requireData(
+    api.PATCH("/api/personalization", {
+      body: input as components["schemas"]["Vitreum.Admin.UpdatePersonalizationRequest"]
+    }),
+    "The assistant settings could not be saved."
+  ).then(readPersonalization);
 }
 
 export function privateMediaContentUrl(mediaId: string) {

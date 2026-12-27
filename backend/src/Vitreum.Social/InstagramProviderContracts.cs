@@ -11,6 +11,8 @@ internal interface IInstagramProviderConnectionPort
     InstagramConnectionSession SelectInstagramConnection(string profileId, string connectionId, IReadOnlyList<string> optionIds);
     InstagramConnectionSession SubmitInstagramConnectionCode(string profileId, string connectionId, string code, string state);
     string CreateProfile(string name, string idempotencyKey);
+    void DeleteProfile(string profileId);
+    bool HasConnectCapacity();
     string GetInstagramAuthorizationUrl(string profileId, string redirectUrl, string? reconnectAccountId, string? expectedPlatformUserId);
     InstagramConnectedAccount? GetInstagramAccount(string profileId, string accountId);
     void DisconnectAccount(string accountId);
@@ -119,8 +121,11 @@ public sealed record InstagramWriteResult(string? ResourceId, string State,
 public interface IInstagramOperatingPlane
 {
     Task<InstagramProviderResult> ReadAsync(InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default);
+    Task<InstagramProviderResult> ReadBoundAsync(Guid bindingId, long bindingGeneration, InstagramRead request, SocialPageRequest? page = null, CancellationToken cancellationToken = default);
     Task<InstagramWriteResult> ExecuteAsync(string commandIdentity, InstagramCommand command, CancellationToken cancellationToken = default);
+    Task<InstagramWriteResult> ExecuteBoundAsync(Guid bindingId, long bindingGeneration, string commandIdentity, InstagramCommand command, CancellationToken cancellationToken = default);
     Task<InstagramWriteResult> ResolveCommandAsync(string commandIdentity, string resourceId, CancellationToken cancellationToken = default);
+    Task<InstagramWriteResult> ResolveBoundCommandAsync(Guid bindingId, long bindingGeneration, string commandIdentity, string resourceId, CancellationToken cancellationToken = default);
     Task<SocialPage<InstagramResource>> ListPostsAsync(Posts request, SocialPageRequest page, CancellationToken cancellationToken = default);
     Task<InstagramWriteResult> PublishAsync(string commandIdentity, InstagramPost post, CancellationToken cancellationToken = default);
 }

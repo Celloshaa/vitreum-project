@@ -11,6 +11,8 @@ const InstagramPublishingPage = lazy(() => import("@/features/instagram/Instagra
 const InstagramInboxPage = lazy(() => import("@/features/instagram/InstagramInboxPage"));
 const AdvancedCoachingPage = lazy(() => import("@/features/advanced-coaching/AdvancedCoachingPage"));
 const BusinessMemoryPage = lazy(() => import("@/features/business-memory/BusinessMemoryPage"));
+const CalendarPage = lazy(() => import("@/features/calendar/CalendarPage"));
+const HandoffsPage = lazy(() => import("@/features/handoffs/HandoffsPage"));
 const LegalPage = lazy(() => import("@/features/legal/LegalPage"));
 
 function RouteFallback() {
@@ -30,6 +32,8 @@ export function App() {
             <Route element={<InstagramInboxPage />} path="/instagram/inbox" />
             <Route element={<AdvancedCoachingPage />} path="/instagram-coaching" />
             <Route element={<BusinessMemoryPage />} path="/business-memory" />
+            <Route element={<HandoffsPage />} path="/handoffs" />
+            <Route element={<CalendarPage />} path="/calendar" />
             <Route element={<LegalPage />} path="/privacy" />
             <Route element={<LegalPage />} path="/terms" />
             <Route element={<Navigate replace to="/" />} path="*" />

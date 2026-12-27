@@ -85,7 +85,7 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
             return BadRequest();
         try
         {
-            var result = await operations.ReadAsync(principal.Value.TenantId, new Conversation(conversationId), cancellationToken: cancellationToken);
+            var result = await operations.ReadAsync(principal.Value.TenantId, new Vitreum.Social.Conversation(conversationId), cancellationToken: cancellationToken);
             var thread = result.RequirePayload<InstagramProviderConversationDetail>();
             var referral = thread.Referral is { Platform.Value: "instagram" } source
                 ? new InstagramInboxReferral(source.Kind.Value, source.AdId, source.Ref, source.Source, source.SourceUrl,
@@ -330,7 +330,7 @@ public sealed class InstagramInboxController(VitreumRequestSession sessions, Adm
 
     private static int ProviderStatus(SocialProviderException error) => error.Code switch
     {
-        "command_intent_conflict" or "instagram_connection_required" or "reconnect_required" or "not_thread_owner" => 409,
+        "command_intent_conflict" or "instagram_connection_required" or "instagram_binding_stale" or "reconnect_required" or "not_thread_owner" => 409,
         "instagram_conversation_not_found" or "resource_not_found" or "message_not_found" or "attachment_not_found" => 404,
         "instagram_inbox_scope_mismatch" => 503,
         "instagram_relationship_scope_mismatch" => 503,
