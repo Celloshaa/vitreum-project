@@ -26,6 +26,7 @@ import { signedInGate } from "@/features/session/routeState";
 import { readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
 import { LoadingIndicator, LoadingScreen } from "@/shared/LoadingState";
+import { PageHeader } from "@/shared/PageHeader";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 import { TextField } from "@/shared/TextField";
@@ -441,19 +442,12 @@ export default function CalendarPage() {
   return (
     <ProductShell>
       <div className="mx-auto max-w-2xl space-y-6" dir={locale === "fa" ? "rtl" : "ltr"}>
-        <header className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold tracking-[0.18em] text-accent">VITREUM</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">{strings.title}</h1>
-          </div>
-          <ActionButton
-            disabled={status.isFetching}
-            onClick={() => void status.refetch()}
-            quiet
-          >
-            {strings.refresh}
-          </ActionButton>
-        </header>
+        <PageHeader
+          onRefresh={() => void status.refetch()}
+          refreshLabel={strings.refresh}
+          refreshing={status.isFetching}
+          title={strings.title}
+        />
 
         {displayedError ? (
           <p className="text-sm text-danger" role="alert">

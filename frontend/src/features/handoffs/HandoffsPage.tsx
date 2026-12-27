@@ -13,6 +13,7 @@ import { signedInGate } from "@/features/session/routeState";
 import { readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
 import { LoadingIndicator, LoadingScreen } from "@/shared/LoadingState";
+import { PageHeader } from "@/shared/PageHeader";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
@@ -118,19 +119,12 @@ export default function HandoffsPage() {
   return (
     <ProductShell>
       <div className="mx-auto max-w-2xl space-y-6" dir={locale === "fa" ? "rtl" : "ltr"}>
-        <header className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold tracking-[0.18em] text-accent">VITREUM</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">{strings.title}</h1>
-          </div>
-          <ActionButton
-            disabled={handoffs.isFetching}
-            onClick={() => void handoffs.refetch()}
-            quiet
-          >
-            {strings.refresh}
-          </ActionButton>
-        </header>
+        <PageHeader
+          onRefresh={() => void handoffs.refetch()}
+          refreshLabel={strings.refresh}
+          refreshing={handoffs.isFetching}
+          title={strings.title}
+        />
 
         <p className="vitreum-inset rounded-2xl p-4 text-sm leading-6 text-foreground/75">
           {strings.directReplyNotice}

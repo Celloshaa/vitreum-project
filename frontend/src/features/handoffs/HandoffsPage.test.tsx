@@ -1,10 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HandoffItem, HandoffReplyResult } from "@/api/handoffs";
 import { AppError } from "@/api/errors";
+import { renderRoute } from "@/test/renderRoute";
 
 import HandoffsPage from "./HandoffsPage";
 
@@ -50,16 +49,7 @@ function handoffsQuery(
 }
 
 function renderPage() {
-  return render(
-    <QueryClientProvider client={new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } }
-    })}
-    >
-      <MemoryRouter initialEntries={["/handoffs"]}>
-        <HandoffsPage />
-      </MemoryRouter>
-    </QueryClientProvider>
-  );
+  return renderRoute(<HandoffsPage />, "/handoffs");
 }
 
 afterEach(() => {

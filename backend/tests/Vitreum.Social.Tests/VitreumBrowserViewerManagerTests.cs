@@ -596,8 +596,7 @@ public sealed class VitreumBrowserViewerManagerTests
         var noActive = await harness.Manager.DisconnectAsync("profile-d", PlatformAlice, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("closed", noActive.State);
         Assert.Equal(1, harness.Pool.Created[1].StopCalls);
-        Assert.True(
-            harness.Sink.Events.Any(item => item.Name == "browser.deactivation.noop"));
+        Assert.Contains(harness.Sink.Events, item => item.Name == "browser.deactivation.noop");
     }
 
     [Fact]
