@@ -7,18 +7,20 @@ namespace Vitreum.Social.Tests;
 
 public sealed class VitreumBrowserRuntimeParityTests
 {
+    private static readonly string[] ProxyChromeArgs =
+    [
+        "--proxy-server=socks5://127.0.0.1:10808",
+        "--proxy-bypass-list=localhost;127.0.0.1;[::1]",
+        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+    ];
+
     [Fact]
     public void ProxyBindingKeepsChromeNativeSyntaxGeneric()
     {
         var binding = new VitreumBrowserProxyBinding("socks5://127.0.0.1:10808");
 
         Assert.Equal(
-            new[]
-            {
-                "--proxy-server=socks5://127.0.0.1:10808",
-                "--proxy-bypass-list=localhost;127.0.0.1;[::1]",
-                "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-            },
+            ProxyChromeArgs,
             binding.ChromeArgs());
         Assert.Throws<ArgumentException>(() => new VitreumBrowserProxyBinding("socks5://user:pass@127.0.0.1:1080"));
         Assert.Throws<ArgumentException>(() => new VitreumBrowserProxyBinding("  "));
@@ -201,36 +203,36 @@ public sealed class VitreumBrowserRuntimeParityTests
         var controller = new VitreumBrowserChromeController(directory.Path, backend);
         var proxy = new VitreumBrowserProxyBinding("socks5://127.0.0.1:10808");
 
-        var first = await controller.ActivateAsync("profile-a");
+        var first = await controller.ActivateAsync("profile-a", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(1, backend.StartCalls);
         Assert.Equal(controller.ProfileDir("profile-a"), first.UserDataDir);
         Assert.False(first.ProxyEnabled);
         Assert.Null(first.ProxyServer);
 
-        var reused = await controller.ActivateAsync("profile-a");
+        var reused = await controller.ActivateAsync("profile-a", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(1, backend.StartCalls);
         Assert.Equal(first.StartedAt, reused.StartedAt);
 
-        var proxied = await controller.ActivateAsync("profile-a", proxy);
+        var proxied = await controller.ActivateAsync("profile-a", proxy, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(2, backend.StartCalls);
         Assert.True(proxied.ProxyEnabled);
         Assert.Equal("socks5://127.0.0.1:10808", proxied.ProxyServer);
         Assert.Equal(1, backend.StopCalls);
 
-        var direct = await controller.SetProxyAsync(null);
+        var direct = await controller.SetProxyAsync(null, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(3, backend.StartCalls);
         Assert.False(direct.ProxyEnabled);
         Assert.Equal(2, backend.StopCalls);
 
-        await controller.ActivateAsync("profile-b");
+        await controller.ActivateAsync("profile-b", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(4, backend.StartCalls);
         Assert.Equal(3, backend.StopCalls);
 
         backend.Handles[3].IsAlive = false;
-        Assert.Null(await controller.GetStateAsync());
+        Assert.Null(await controller.GetStateAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal(4, backend.StopCalls);
 
-        Assert.NotNull(await controller.ActivateAsync("profile-b"));
+        Assert.NotNull(await controller.ActivateAsync("profile-b", cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal(5, backend.StartCalls);
     }
 
@@ -240,18 +242,18 @@ public sealed class VitreumBrowserRuntimeParityTests
         using var directory = new TemporaryDirectory();
         var backend = new FakeRuntimeBackend { GracefulResult = true };
         var controller = new VitreumBrowserChromeController(directory.Path, backend);
-        await controller.ActivateAsync("profile-a");
+        await controller.ActivateAsync("profile-a", cancellationToken: TestContext.Current.CancellationToken);
 
-        await controller.StopAsync();
+        await controller.StopAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(backend.GracefulCalled);
         Assert.Equal(0, backend.StopCalls);
         Assert.Equal(1, backend.Handles[0].DisposeCalls);
-        Assert.Null(await controller.GetStateAsync());
+        Assert.Null(await controller.GetStateAsync(cancellationToken: TestContext.Current.CancellationToken));
 
         backend.GracefulResult = false;
-        await controller.ActivateAsync("profile-a");
-        await controller.StopAsync();
+        await controller.ActivateAsync("profile-a", cancellationToken: TestContext.Current.CancellationToken);
+        await controller.StopAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(1, backend.StopCalls);
         Assert.Equal(1, backend.Handles[1].DisposeCalls);
     }
@@ -262,11 +264,11 @@ public sealed class VitreumBrowserRuntimeParityTests
         using var directory = new TemporaryDirectory();
         var backend = new FakeRuntimeBackend();
         var controller = new VitreumBrowserChromeController(directory.Path, backend);
-        await controller.ActivateAsync("profile-a");
+        await controller.ActivateAsync("profile-a", cancellationToken: TestContext.Current.CancellationToken);
         backend.StartShouldFail = true;
 
         var error = await Assert.ThrowsAsync<VitreumBrowserControlException>(
-            () => controller.ActivateAsync("profile-b"));
+            () => controller.ActivateAsync("profile-b", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("failed to activate Chrome profile 'profile-b'", error.Message);
         Assert.Equal(1, backend.StopCalls);
@@ -281,14 +283,14 @@ public sealed class VitreumBrowserRuntimeParityTests
         var session = new VitreumBrowserSession(controller);
         var route = new FakeRoute("socks5://127.0.0.1:10808");
 
-        var activated = await session.ActivateAsync("profile-a", route);
+        var activated = await session.ActivateAsync("profile-a", route, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("socks5://127.0.0.1:10808", activated.RouteEndpoint);
         Assert.Equal("socks5://127.0.0.1:10808", backend.Started[0].Proxy!.Server);
         Assert.Equal(1, route.StartCalls);
 
         route.Alive = false;
-        var error = await Assert.ThrowsAsync<VitreumBrowserControlException>(() => session.GetStateAsync());
+        var error = await Assert.ThrowsAsync<VitreumBrowserControlException>(() => session.GetStateAsync(cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("required browser route exited; browser stopped fail-closed", error.Message);
         Assert.Equal(1, backend.StopCalls);
@@ -303,11 +305,11 @@ public sealed class VitreumBrowserRuntimeParityTests
         var controller = new VitreumBrowserChromeController(directory.Path, backend);
         var session = new VitreumBrowserSession(controller);
         var firstRoute = new FakeRoute("socks5://127.0.0.1:10808");
-        await session.ActivateAsync("profile-a", firstRoute);
+        await session.ActivateAsync("profile-a", firstRoute, cancellationToken: TestContext.Current.CancellationToken);
 
         var failingRoute = new FakeRoute("socks5://127.0.0.1:10809") { FailStart = true };
         var error = await Assert.ThrowsAsync<VitreumBrowserControlException>(
-            () => session.ActivateAsync("profile-b", failingRoute));
+            () => session.ActivateAsync("profile-b", failingRoute, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("Required loopback SOCKS5 listener is unavailable", error.Message);
         Assert.Equal(1, backend.StopCalls);
@@ -325,7 +327,7 @@ public sealed class VitreumBrowserRuntimeParityTests
         var route = new FakeRoute("socks5://192.0.2.10:10808");
 
         var error = await Assert.ThrowsAsync<VitreumBrowserControlException>(
-            () => session.ActivateAsync("profile-a", route));
+            () => session.ActivateAsync("profile-a", route, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("route adapter must listen on a loopback address", error.Message);
         Assert.Equal(0, backend.StartCalls);
@@ -338,17 +340,17 @@ public sealed class VitreumBrowserRuntimeParityTests
         await using var server = new FakeSocks5Server();
         var route = new VitreumBrowserLoopbackSocks5Route(server.Port, TimeSpan.FromSeconds(1));
 
-        var endpoint = await route.StartAsync();
+        var endpoint = await route.StartAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal($"socks5://127.0.0.1:{server.Port}", endpoint);
-        Assert.True(await route.IsAliveAsync());
+        Assert.True(await route.IsAliveAsync(cancellationToken: TestContext.Current.CancellationToken));
         route.Stop();
-        Assert.False(await route.IsAliveAsync());
+        Assert.False(await route.IsAliveAsync(cancellationToken: TestContext.Current.CancellationToken));
 
         var closedPort = server.Port;
         await server.DisposeAsync();
         var unavailable = new VitreumBrowserLoopbackSocks5Route(closedPort, TimeSpan.FromMilliseconds(200));
-        await Assert.ThrowsAsync<VitreumBrowserControlException>(() => unavailable.StartAsync());
+        await Assert.ThrowsAsync<VitreumBrowserControlException>(() => unavailable.StartAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]

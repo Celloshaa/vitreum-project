@@ -67,11 +67,9 @@ export default function HandoffsPage() {
       }
       setLocalError(null);
       setStatusMessage(strings.replySent);
-      setDrafts((current) => {
-        const next = { ...current };
-        delete next[input.conversationId];
-        return next;
-      });
+      setDrafts((current) =>
+        Object.fromEntries(Object.entries(current).filter(([key]) => key !== input.conversationId))
+      );
       attempts.current.delete(input.conversationId);
       void queryClient.invalidateQueries({ queryKey: handoffsQueryKey });
     },
@@ -86,11 +84,9 @@ export default function HandoffsPage() {
     onSuccess: (_, conversationId) => {
       setLocalError(null);
       setStatusMessage(strings.resumed);
-      setDrafts((current) => {
-        const next = { ...current };
-        delete next[conversationId];
-        return next;
-      });
+      setDrafts((current) =>
+        Object.fromEntries(Object.entries(current).filter(([key]) => key !== conversationId))
+      );
       attempts.current.delete(conversationId);
       void queryClient.invalidateQueries({ queryKey: handoffsQueryKey });
     },

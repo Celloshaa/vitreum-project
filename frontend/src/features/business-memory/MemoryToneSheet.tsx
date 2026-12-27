@@ -39,16 +39,7 @@ function buildInitialNodes(personalization: Personalization) {
   ]));
 }
 
-export function MemoryToneSheet({
-  open,
-  personalization,
-  strings,
-  saving,
-  error,
-  direction,
-  onSave,
-  onClose
-}: {
+type MemoryToneSheetProps = {
   open: boolean;
   personalization: Personalization | undefined;
   strings: BusinessMemoryStrings;
@@ -57,49 +48,60 @@ export function MemoryToneSheet({
   direction: "rtl" | "ltr";
   onSave: (input: UpdatePersonalizationInput) => Promise<boolean>;
   onClose: () => void;
-}) {
+};
+
+export function MemoryToneSheet(props: MemoryToneSheetProps) {
+  if (!props.open) return null;
+  return (
+    <MemoryToneSheetDialog
+      key={props.personalization ? "ready" : "loading"}
+      {...props}
+    />
+  );
+}
+
+function MemoryToneSheetDialog({
+  personalization,
+  strings,
+  saving,
+  error,
+  direction,
+  onSave,
+  onClose
+}: Omit<MemoryToneSheetProps, "open">) {
   const sheetRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
-  const [responseInstruction, setResponseInstruction] = useState("");
-  const [toneKey, setToneKey] = useState("match");
-  const [toneText, setToneText] = useState("");
-  const [warmth, setWarmth] = useState("");
-  const [enthusiasm, setEnthusiasm] = useState("");
-  const [headersAndLists, setHeadersAndLists] = useState("");
-  const [emoji, setEmoji] = useState("");
-  const [channels, setChannels] = useState<Record<string, ChannelDraft>>({});
-  const [nodes, setNodes] = useState<Record<string, string>>({});
+  const initialToneKey = personalization?.toneKey ?? "match";
+  const [responseInstruction, setResponseInstruction] = useState(personalization?.responseInstruction ?? "");
+  const [toneKey, setToneKey] = useState(initialToneKey);
+  const [toneText, setToneText] = useState(
+    personalization?.tones.find((tone) => tone.key === initialToneKey)?.text ?? ""
+  );
+  const [warmth, setWarmth] = useState(personalization?.warmth ?? "");
+  const [enthusiasm, setEnthusiasm] = useState(personalization?.enthusiasm ?? "");
+  const [headersAndLists, setHeadersAndLists] = useState(personalization?.headersAndLists ?? "");
+  const [emoji, setEmoji] = useState(personalization?.emoji ?? "");
+  const [channels, setChannels] = useState<Record<string, ChannelDraft>>(() =>
+    personalization ? buildInitialChannels(personalization) : {}
+  );
+  const [nodes, setNodes] = useState<Record<string, string>>(() =>
+    personalization ? buildInitialNodes(personalization) : {}
+  );
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
   useEffect(() => {
-    if (!open || !personalization) return;
-    setResponseInstruction(personalization.responseInstruction ?? "");
-    setToneKey(personalization.toneKey);
-    setToneText(personalization.tones.find((tone) => tone.key === personalization.toneKey)?.text ?? "");
-    setWarmth(personalization.warmth ?? "");
-    setEnthusiasm(personalization.enthusiasm ?? "");
-    setHeadersAndLists(personalization.headersAndLists ?? "");
-    setEmoji(personalization.emoji ?? "");
-    setChannels(buildInitialChannels(personalization));
-    setNodes(buildInitialNodes(personalization));
-  }, [open, personalization]);
-
-  useEffect(() => {
-    if (!open) return;
     function handleKey(event: KeyboardEvent) {
       if (event.key === "Escape") onCloseRef.current();
     }
     document.addEventListener("keydown", handleKey);
     sheetRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
     return () => document.removeEventListener("keydown", handleKey);
-  }, [open]);
+  }, []);
 
-  if (!open) return null;
   const titleId = "business-memory-tone-title";
-  const ready = Boolean(personalization);
 
   function selectTone(nextToneKey: string) {
     setToneKey(nextToneKey);
@@ -227,12 +229,12 @@ export function MemoryToneSheet({
       >
         <div aria-hidden="true" className="mx-auto mb-5 h-1 w-14 rounded-full bg-white/20" />
         <h2 className="mb-4 text-xl font-semibold" id={titleId}>{strings.toneTitle}</h2>
-        {!ready ? (
+        {!personalization ? (
           <p className="text-sm text-white/50">{strings.personalizationSaving}</p>
         ) : (
           <div className="space-y-5">
             <div aria-label={strings.toneTitle} className="space-y-1" role="radiogroup">
-              {personalization!.tones.map((option) => {
+              {personalization.tones.map((option) => {
                 const selected = option.key === toneKey;
                 return (
                   <button
@@ -299,7 +301,7 @@ export function MemoryToneSheet({
 
             <div className="space-y-4">
               <h3 className="text-base font-semibold">{strings.personalizationChannels}</h3>
-              {personalization!.channels.map((channel) => {
+              {personalization.channels.map((channel) => {
                 const draft = channels[channel.channelKey] ?? {
                   responsePolicy: "",
                   toneKey: "",
@@ -319,7 +321,7 @@ export function MemoryToneSheet({
                         value={draft.toneKey}
                       >
                         <option value="">{strings.personalizationInherit}</option>
-                        {personalization!.tones.map((tone) => (
+                        {personalization.tones.map((tone) => (
                           <option key={tone.key} value={tone.key}>
                             {strings.tones[tone.key] ?? tone.displayNameFa}
                           </option>
@@ -363,7 +365,7 @@ export function MemoryToneSheet({
 
             <div className="space-y-3">
               <h3 className="text-base font-semibold">{strings.personalizationNodeInstructions}</h3>
-              {personalization!.nodeInstructions.map((node) => (
+              {personalization.nodeInstructions.map((node) => (
                 <label className="block space-y-1" key={node.nodeKey}>
                   <span className="text-sm text-white/70">{strings.nodes[node.nodeKey] ?? node.displayNameFa}</span>
                   <textarea

@@ -1059,7 +1059,7 @@ public sealed class SocialTransportTests
                 Content = new StringContent("""{"id":"thread","accountId":"other","platform":"instagram"}""")
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var error = Assert.Throws<SocialProviderException>(() =>
             adapter.Execute("mine", "profile", new SendMessage("thread", "Hello"), "stable"));
         Assert.Equal("instagram_conversation_not_found", error.Code);
@@ -1071,7 +1071,7 @@ public sealed class SocialTransportTests
     public void CommentCommandsRefuseUnboundIdentifiersBeforeProviderWrite()
     {
         var handler = new Handler();
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         InstagramCommand[] commands =
         [
             new ReplyComment("other:post:comment", "Reply"), new PrivateReply("other:post:comment", "Reply"),
@@ -1096,7 +1096,7 @@ public sealed class SocialTransportTests
                 Content = new StringContent("""{"id":"mine:post-1:comment-1","platformCommentId":"comment-1","platform":"instagram","isReply":true}""")
             }
         };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var result = adapter.Execute("mine", "profile", new ReplyComment("comment-1", "Reply", "post-1"), "stable");
         Assert.Equal("mine:post-1:comment-1", result.ResourceId);
         Assert.Equal(1, handler.Calls);
@@ -1222,7 +1222,7 @@ public sealed class SocialTransportTests
         var invite = """{"id":"invite","platform":"instagram","profileId":"profile","accountId":"own","loginMethod":"facebook_login","status":"pending","inviteUrl":"https://zernio.com/invite/fictional","expiresAt":"2026-12-20T00:00:00Z","usedAt":null,"createdAt":"2026-12-14T00:00:00Z"}""";
         var response = invite;
         var handler = new Handler { Respond = request => new(HttpStatusCode.OK) { Content = new StringContent(request.Method == HttpMethod.Delete ? "{}" : response) } };
-        var adapter = new ZernioOperatingPort(Client(handler, new(new())));
+        var adapter = new ZernioOperatingPort(Client(handler));
         var created = adapter.Execute("own", "profile", new CreateConnectionInvitation(InstagramConnectionLogin.Facebook, 14, true), "stable-invitation");
         Assert.Equal("invite", created.ResourceId);
         Assert.Equal("stable-invitation", handler.Key);

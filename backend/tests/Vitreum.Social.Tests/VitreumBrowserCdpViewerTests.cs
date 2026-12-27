@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -8,6 +9,8 @@ namespace Vitreum.Social.Tests;
 
 public sealed class VitreumBrowserCdpViewerTests
 {
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
     [Fact]
     public async Task AwaitLoginSurfaceClicksLandingLoginEntryAndAcceptsForm()
     {
@@ -41,7 +44,7 @@ public sealed class VitreumBrowserCdpViewerTests
             },
         };
 
-        await viewer.AwaitLoginSurfaceAsync();
+        await viewer.AwaitLoginSurfaceAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, viewer.Commands.Count);
         Assert.All(viewer.Commands, command => Assert.Equal("Input.dispatchMouseEvent", command.Method));
@@ -49,9 +52,9 @@ public sealed class VitreumBrowserCdpViewerTests
         Assert.Equal("mouseReleased", Assert.IsType<string>(viewer.Commands[1].Parameters!["type"]));
         Assert.Equal("left", Assert.IsType<string>(viewer.Commands[0].Parameters!["button"]));
         Assert.Equal(1, Assert.IsType<int>(viewer.Commands[0].Parameters!["clickCount"]));
-        Assert.Equal(120.5, Convert.ToDouble(viewer.Commands[0].Parameters!["x"]));
-        Assert.Equal(340.25, Convert.ToDouble(viewer.Commands[0].Parameters!["y"]));
-        Assert.Equal(340.25, Convert.ToDouble(viewer.Commands[1].Parameters!["y"]));
+        Assert.Equal(120.5, Convert.ToDouble(viewer.Commands[0].Parameters!["x"], CultureInfo.InvariantCulture));
+        Assert.Equal(340.25, Convert.ToDouble(viewer.Commands[0].Parameters!["y"], CultureInfo.InvariantCulture));
+        Assert.Equal(340.25, Convert.ToDouble(viewer.Commands[1].Parameters!["y"], CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -68,7 +71,7 @@ public sealed class VitreumBrowserCdpViewerTests
                 entry = false,
             }),
         };
-        await direct.AwaitLoginSurfaceAsync();
+        await direct.AwaitLoginSurfaceAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Empty(direct.Commands);
 
         var session = new ScriptedCdpViewer
@@ -82,7 +85,7 @@ public sealed class VitreumBrowserCdpViewerTests
                 entry = false,
             }),
         };
-        await session.AwaitLoginSurfaceAsync();
+        await session.AwaitLoginSurfaceAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Empty(session.Commands);
     }
 
@@ -99,7 +102,7 @@ public sealed class VitreumBrowserCdpViewerTests
             }),
         };
         var incompleteError = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => incomplete.AwaitLoginSurfaceAsync());
+            () => incomplete.AwaitLoginSurfaceAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("navigation_timeout", incompleteError.Code);
         Assert.Equal(503, incompleteError.Status);
 
@@ -113,7 +116,7 @@ public sealed class VitreumBrowserCdpViewerTests
             }),
         };
         var oauthError = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => oauth.AwaitLoginSurfaceAsync());
+            () => oauth.AwaitLoginSurfaceAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("navigation_timeout", oauthError.Code);
 
         var missingForm = new ScriptedCdpViewer
@@ -141,7 +144,7 @@ public sealed class VitreumBrowserCdpViewerTests
             },
         };
         var formError = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => missingForm.AwaitLoginSurfaceAsync());
+            () => missingForm.AwaitLoginSurfaceAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("navigation_timeout", formError.Code);
 
         var timeout = new ScriptedCdpViewer
@@ -149,7 +152,7 @@ public sealed class VitreumBrowserCdpViewerTests
             OnEvaluate = _ => throw new VitreumBrowserViewerException("cdp_timeout", "timed out", 503),
         };
         var timeoutError = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => timeout.AwaitLoginSurfaceAsync());
+            () => timeout.AwaitLoginSurfaceAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("navigation_timeout", timeoutError.Code);
     }
 
@@ -184,8 +187,8 @@ public sealed class VitreumBrowserCdpViewerTests
             return Json(new { instagramUserId = "42", username = "Alice", metaUserId = "meta-1" });
         };
 
-        Assert.True(await viewer.HasInstagramSessionCookieAsync());
-        var identity = await viewer.AuthenticatedIdentityAsync();
+        Assert.True(await viewer.HasInstagramSessionCookieAsync(cancellationToken: TestContext.Current.CancellationToken));
+        var identity = await viewer.AuthenticatedIdentityAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.NotNull(identity);
         Assert.Equal("42", identity!.InstagramUserId);
@@ -198,7 +201,7 @@ public sealed class VitreumBrowserCdpViewerTests
             OnCommand = viewer.OnCommand,
             OnEvaluate = _ => Json(new { instagramUserId = "99", username = "Alice", metaUserId = "" }),
         };
-        Assert.Null(await mismatched.AuthenticatedIdentityAsync());
+        Assert.Null(await mismatched.AuthenticatedIdentityAsync(cancellationToken: TestContext.Current.CancellationToken));
 
         var firstCookieWins = new ScriptedCdpViewer
         {
@@ -215,14 +218,14 @@ public sealed class VitreumBrowserCdpViewerTests
                 : throw new InvalidOperationException(method),
             OnEvaluate = _ => Json(new { instagramUserId = "42", username = "Alice", metaUserId = "" }),
         };
-        Assert.Null(await firstCookieWins.AuthenticatedIdentityAsync());
+        Assert.Null(await firstCookieWins.AuthenticatedIdentityAsync(cancellationToken: TestContext.Current.CancellationToken));
 
         var evaluateFailure = new ScriptedCdpViewer
         {
             OnCommand = viewer.OnCommand,
             OnEvaluate = _ => throw new VitreumBrowserViewerException("cdp_timeout", "timeout", 503),
         };
-        Assert.Null(await evaluateFailure.AuthenticatedIdentityAsync());
+        Assert.Null(await evaluateFailure.AuthenticatedIdentityAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -253,7 +256,7 @@ public sealed class VitreumBrowserCdpViewerTests
             },
         };
 
-        await viewer.ClearInstagramAuthAsync();
+        await viewer.ClearInstagramAuthAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         var deletes = viewer.Commands.Where(command => command.Method == "Network.deleteCookies").ToList();
         Assert.Single(deletes);
@@ -278,9 +281,9 @@ public sealed class VitreumBrowserCdpViewerTests
                 return ViewerCommand(method, parameters);
             },
         };
-        await failing.ClearInstagramAuthAsync(strict: false);
+        await failing.ClearInstagramAuthAsync(strict: false, cancellationToken: TestContext.Current.CancellationToken);
         var strictError = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => failing.ClearInstagramAuthAsync(strict: true));
+            () => failing.ClearInstagramAuthAsync(strict: true, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("auth_clear_failed", strictError.Code);
         Assert.Equal(503, strictError.Status);
     }
@@ -316,7 +319,7 @@ public sealed class VitreumBrowserCdpViewerTests
             };
         };
 
-        Assert.Equal("https://www.instagram.com/", await viewer.CurrentUrlAsync());
+        Assert.Equal("https://www.instagram.com/", await viewer.CurrentUrlAsync(cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(2, connection.Sent.Count);
         var attach = connection.Sent[0];
@@ -341,7 +344,7 @@ public sealed class VitreumBrowserCdpViewerTests
         };
         connection.Sent.Clear();
         await viewer.CloseAsync();
-        var error = await Assert.ThrowsAsync<VitreumBrowserViewerException>(() => viewer.CurrentUrlAsync());
+        var error = await Assert.ThrowsAsync<VitreumBrowserViewerException>(() => viewer.CurrentUrlAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("cdp_error", error.Code);
         Assert.Equal("boom", error.Message);
 
@@ -357,7 +360,7 @@ public sealed class VitreumBrowserCdpViewerTests
             };
         };
         await viewer.CloseAsync();
-        var invalid = await Assert.ThrowsAsync<VitreumBrowserViewerException>(() => viewer.CurrentUrlAsync());
+        var invalid = await Assert.ThrowsAsync<VitreumBrowserViewerException>(() => viewer.CurrentUrlAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("cdp_error", invalid.Code);
         Assert.Equal("Invalid browser response", invalid.Message);
 
@@ -371,7 +374,7 @@ public sealed class VitreumBrowserCdpViewerTests
         };
         connection.OnReceiveEmpty = () => clock.Advance(10);
         await viewer.CloseAsync();
-        var timeout = await Assert.ThrowsAsync<VitreumBrowserViewerException>(() => viewer.CurrentUrlAsync());
+        var timeout = await Assert.ThrowsAsync<VitreumBrowserViewerException>(() => viewer.CurrentUrlAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("cdp_timeout", timeout.Code);
         Assert.Equal("Timed out waiting for CDP command Runtime.evaluate", timeout.Message);
     }
@@ -395,7 +398,7 @@ public sealed class VitreumBrowserCdpViewerTests
             OnConnect = _ => connection,
         };
         var viewer = new VitreumBrowserCdpViewer(port: 9222, transport: transport);
-        var error = await Assert.ThrowsAsync<VitreumBrowserViewerException>(() => viewer.CurrentUrlAsync());
+        var error = await Assert.ThrowsAsync<VitreumBrowserViewerException>(() => viewer.CurrentUrlAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("cdp_unavailable", error.Code);
         Assert.Equal("Browser page target session is unavailable", error.Message);
 
@@ -407,7 +410,7 @@ public sealed class VitreumBrowserCdpViewerTests
         };
         var missing = new VitreumBrowserCdpViewer(port: 9222, transport: emptyTransport);
         var missingError = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => missing.TargetIdAsync());
+            () => missing.TargetIdAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("page_missing", missingError.Code);
     }
 
@@ -449,10 +452,10 @@ public sealed class VitreumBrowserCdpViewerTests
                 return Task.CompletedTask;
             });
 
-        await viewer.WaitReadyAsync();
+        await viewer.WaitReadyAsync(cancellationToken: TestContext.Current.CancellationToken);
         Assert.Single(delays);
         Assert.Equal(TimeSpan.FromMilliseconds(80), delays[0]);
-        Assert.Equal("insta", await viewer.TargetIdAsync());
+        Assert.Equal("insta", await viewer.TargetIdAsync(cancellationToken: TestContext.Current.CancellationToken));
 
         var neverReady = new FakeCdpTransport
         {
@@ -470,7 +473,7 @@ public sealed class VitreumBrowserCdpViewerTests
                 return Task.CompletedTask;
             });
         var error = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => timeoutViewer.WaitReadyAsync());
+            () => timeoutViewer.WaitReadyAsync(cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("cdp_not_ready", error.Code);
     }
 
@@ -500,11 +503,12 @@ public sealed class VitreumBrowserCdpViewerTests
             profileId: "profile-1",
             mode: "desktop",
             deviceProfile: null,
-            correlationId: "corr-1");
+            correlationId: "corr-1",
+            cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal("/vitreum-browser-projection/" + new string('a', 32), projectionPath);
-        await gateway.NavigateAsync(projectionPath, "https://www.instagram.com/accounts/login/");
-        await gateway.StopAsync(projectionPath);
-        await gateway.StopAsync();
+        await gateway.NavigateAsync(projectionPath, "https://www.instagram.com/accounts/login/", cancellationToken: TestContext.Current.CancellationToken);
+        await gateway.StopAsync(projectionPath, cancellationToken: TestContext.Current.CancellationToken);
+        await gateway.StopAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(4, handler.Requests.Count);
         Assert.All(handler.Requests, request =>
@@ -542,24 +546,24 @@ public sealed class VitreumBrowserCdpViewerTests
 
         handler.Responder = (_, _) => (HttpStatusCode.OK, "{\"projectionPath\":\"/wrong\"}");
         var invalidLease = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => gateway.StartAsync(9222, "page-1", "profile-1", "desktop"));
+            () => gateway.StartAsync(9222, "page-1", "profile-1", "desktop", cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("projection_unavailable", invalidLease.Code);
 
         handler.Responder = (_, _) => (HttpStatusCode.OK, "{\"navigated\":false}");
         var invalidNavigation = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => gateway.NavigateAsync(projectionPath, "https://www.instagram.com/"));
+            () => gateway.NavigateAsync(projectionPath, "https://www.instagram.com/", cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("projection_unavailable", invalidNavigation.Code);
 
         handler.Responder = (_, _) => (HttpStatusCode.InternalServerError, "{}");
         var serverError = await Assert.ThrowsAsync<VitreumBrowserViewerException>(
-            () => gateway.StopAsync(projectionPath));
+            () => gateway.StopAsync(projectionPath, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal("projection_unavailable", serverError.Code);
         Assert.Equal(503, serverError.Status);
     }
 
     private static JsonElement Json(object value)
     {
-        return JsonSerializer.SerializeToElement(value, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        return JsonSerializer.SerializeToElement(value, WebJson);
     }
 
     private static JsonElement ViewerCommand(
@@ -700,7 +704,7 @@ public sealed class VitreumBrowserCdpViewerTests
 
         internal Func<string, string, (HttpStatusCode Status, string Body)>? Responder { get; set; }
 
-        internal IReadOnlyList<(string Method, string Path, string Secret, string Body)> Requests => _requests;
+        internal List<(string Method, string Path, string Secret, string Body)> Requests => _requests;
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,

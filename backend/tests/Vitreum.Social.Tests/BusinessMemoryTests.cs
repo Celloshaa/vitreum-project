@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
@@ -58,6 +59,8 @@ public sealed class BusinessMemoryTestModule : AbpModule
 [Collection("Social integration")]
 public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestModule>
 {
+    private static readonly string[] KnowledgeReadCapability = ["knowledge.read"];
+
     protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
     {
         options.UseAutofac();
@@ -1201,7 +1204,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal("DM policy", dm.ResponsePolicy);
         Assert.True(dm.ResponsePolicyOverridden);
         Assert.Equal("formal", dm.ToneKey);
-        Assert.Equal(new[] { "knowledge.read" }, dm.AllowedCapabilities);
+        Assert.Equal(KnowledgeReadCapability, dm.AllowedCapabilities);
         Assert.Equal(
             "Comment policy",
             updated.Channels.Single(item =>
@@ -2849,9 +2852,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 DateTimeOffset.UtcNow,
                 $"mismatch-{Guid.NewGuid():N}",
                 "mismatch-message",
-                postId: null,
-                parentProviderMessageId: null,
-                replyToMessageId: null,
+                PostId: null,
+                ParentProviderMessageId: null,
+                ReplyToMessageId: null,
                 ContentState: ConversationContentStates.Observed,
                 Visibility: ConversationVisibilities.Visible,
                 SourceUpdatedAt: null,
@@ -3647,7 +3650,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal("confirmed", part.GetProperty("state").GetString());
         Assert.Equal(
             statusAt.ToUniversalTime(),
-            DateTimeOffset.Parse(part.GetProperty("providerReadAt").GetString()!).ToUniversalTime());
+            DateTimeOffset.Parse(part.GetProperty("providerReadAt").GetString()!, CultureInfo.InvariantCulture).ToUniversalTime());
     }
 
     [Fact]
@@ -4388,7 +4391,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var db = await GetRequiredService<IDbContextProvider<VitreumAiDbContext>>().GetDbContextAsync();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO "VitreumOperatorSetting" ("Id", "Key", "UserId", "Value")
-            VALUES ({Guid.NewGuid()}, {OperatorSettingKeys.KbChatHistoryTokenLimit}, {userId}, {value.ToString()})
+            VALUES ({Guid.NewGuid()}, {OperatorSettingKeys.KbChatHistoryTokenLimit}, {userId}, {value.ToString(CultureInfo.InvariantCulture)})
             """, cancellationToken);
         await uow.CompleteAsync(cancellationToken);
     }
@@ -4667,9 +4670,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 DateTimeOffset.UtcNow,
                 providerConversationId,
                 providerMessageId,
-                postId: null,
-                parentProviderMessageId: replyToProviderMessageId,
-                replyToMessageId: null,
+                PostId: null,
+                ParentProviderMessageId: replyToProviderMessageId,
+                ReplyToMessageId: null,
                 ContentState: ConversationContentStates.Observed,
                 Visibility: ConversationVisibilities.Visible,
                 SourceUpdatedAt: null,
@@ -4745,11 +4748,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 Transcript: null,
                 observedAt,
                 DateTimeOffset.UtcNow,
-                providerThreadId: null,
+                ProviderThreadId: null,
                 providerMessageId,
                 postId,
-                parentProviderMessageId: null,
-                replyToMessageId: null,
+                ParentProviderMessageId: null,
+                ReplyToMessageId: null,
                 ContentState: ConversationContentStates.Observed,
                 Visibility: ConversationVisibilities.Visible,
                 SourceUpdatedAt: null,

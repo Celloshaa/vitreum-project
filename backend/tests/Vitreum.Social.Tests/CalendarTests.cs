@@ -215,7 +215,18 @@ public sealed class CalendarTests : AbpIntegratedTest<CalendarTestModule>
 
         var missing = await service.CreateEventAsync(
             Owner(principal),
-            new CreateCalendarEventRequest(null, "Title only"),
+            new CreateCalendarEventRequest(
+                CommandId: null,
+                Summary: "Title only",
+                StartDateTime: null,
+                StartDate: null,
+                EndDateTime: null,
+                EndDate: null,
+                DurationMinutes: null,
+                TimeZone: null,
+                Note: null,
+                ReminderMinutes: null,
+                ClearReminders: null),
             ct);
         Assert.Equal(CalendarOutcomes.AwaitingInput, missing.Outcome);
         Assert.Contains("start", missing.MissingFields!);
@@ -274,7 +285,10 @@ public sealed class CalendarTests : AbpIntegratedTest<CalendarTestModule>
             new RescheduleCalendarEventRequest(
                 CommandId: null,
                 StartDateTime: "2026-12-27T12:00:00Z",
+                StartDate: null,
                 EndDateTime: "2026-12-27T13:00:00Z",
+                EndDate: null,
+                DurationMinutes: null,
                 TimeZone: "UTC"),
             ct);
         Assert.Equal(CalendarOutcomes.Succeeded, reschedule.Outcome);
@@ -480,10 +494,14 @@ public sealed class CalendarTests : AbpIntegratedTest<CalendarTestModule>
             CommandId: commandId,
             Summary: summary,
             StartDateTime: "2026-12-27T10:00:00Z",
+            StartDate: null,
             EndDateTime: "2026-12-27T11:00:00Z",
+            EndDate: null,
+            DurationMinutes: null,
             TimeZone: "UTC",
             Note: note,
-            ReminderMinutes: reminderMinutes);
+            ReminderMinutes: reminderMinutes,
+            ClearReminders: null);
 
     private async Task SeedExternalConversationAsync(
         VitreumPrincipal principal,
@@ -498,7 +516,7 @@ public sealed class CalendarTests : AbpIntegratedTest<CalendarTestModule>
         var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
         var now = DateTimeOffset.UtcNow;
         db.Conversations.Add(
-            new Conversation(
+            new Vitreum.Admin.Conversation(
                 conversationId,
                 principal.TenantId,
                 principal.UserId,
