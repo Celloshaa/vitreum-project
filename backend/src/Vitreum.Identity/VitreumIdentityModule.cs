@@ -10,7 +10,7 @@ namespace Vitreum.Identity;
 [DependsOn(typeof(AbpEntityFrameworkCorePostgreSqlModule))]
 public sealed class VitreumIdentityModule : AbpModule
 {
-    private const long IdentityMigrationLockKey = 5_649_545_245_554L;
+    private const long MigrationLockKey = 5_649_545_245_550L;
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
@@ -42,7 +42,7 @@ public sealed class VitreumIdentityModule : AbpModule
 
         try
         {
-            command.CommandText = $"SELECT pg_advisory_lock({IdentityMigrationLockKey})";
+            command.CommandText = $"SELECT pg_advisory_lock({MigrationLockKey})";
             command.ExecuteScalar();
             lockAcquired = true;
             db.Database.Migrate();
@@ -53,7 +53,7 @@ public sealed class VitreumIdentityModule : AbpModule
             {
                 if (lockAcquired)
                 {
-                    command.CommandText = $"SELECT pg_advisory_unlock({IdentityMigrationLockKey})";
+                    command.CommandText = $"SELECT pg_advisory_unlock({MigrationLockKey})";
                     command.ExecuteScalar();
                 }
             }

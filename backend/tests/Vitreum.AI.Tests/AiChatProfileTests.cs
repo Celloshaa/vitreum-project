@@ -322,6 +322,7 @@ public sealed class AiChatProfileTests
             ChatRoutes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
                 [AiChatActions.KnowledgeRead] = "owner",
+                [AiChatActions.KnowledgeUpdate] = "owner",
                 [AiChatActions.KnowledgeRead + AiChatActions.ImageSuffix] = "vision"
             }
         };

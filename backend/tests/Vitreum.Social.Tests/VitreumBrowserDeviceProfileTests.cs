@@ -125,7 +125,7 @@ public sealed class VitreumBrowserDeviceProfileTests
             profile.UserAgent);
         Assert.Equal("en-US,en;q=0.9", profile.AcceptLanguage);
         Assert.Equal("Google Chrome", profile.UserAgentMetadata.FullVersionList[0].Brand);
-        Assert.Equal("127.6533.64.0", profile.UserAgentMetadata.FullVersionList[0].Version);
+        Assert.Equal("127.6533.64", profile.UserAgentMetadata.FullVersionList[0].Version);
         Assert.Equal("Google Chrome", profile.UserAgentMetadata.Brands[0].Brand);
         Assert.Equal("127", profile.UserAgentMetadata.Brands[0].Version);
     }

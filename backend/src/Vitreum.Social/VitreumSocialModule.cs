@@ -14,6 +14,8 @@ namespace Vitreum.Social;
     typeof(VitreumIdentityModule))]
 public sealed class VitreumSocialModule : AbpModule
 {
+    private const long MigrationLockKey = 5_649_545_245_550L;
+
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
         var services = context.Services;
@@ -65,6 +67,31 @@ public sealed class VitreumSocialModule : AbpModule
     {
         using var scope = context.ServiceProvider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<VitreumSocialDbContext>();
-        db.Database.Migrate();
+        db.Database.OpenConnection();
+        var connection = db.Database.GetDbConnection();
+        using var command = connection.CreateCommand();
+        var lockAcquired = false;
+        try
+        {
+            command.CommandText = $"SELECT pg_advisory_lock({MigrationLockKey})";
+            command.ExecuteScalar();
+            lockAcquired = true;
+            db.Database.Migrate();
+        }
+        finally
+        {
+            try
+            {
+                if (lockAcquired)
+                {
+                    command.CommandText = $"SELECT pg_advisory_unlock({MigrationLockKey})";
+                    command.ExecuteScalar();
+                }
+            }
+            finally
+            {
+                db.Database.CloseConnection();
+            }
+        }
     }
 }

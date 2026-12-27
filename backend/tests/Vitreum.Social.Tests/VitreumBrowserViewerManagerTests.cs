@@ -40,6 +40,7 @@ public sealed class VitreumBrowserViewerManagerTests
         "browser.runtime.stopped",
         "browser.profile.promoted",
         "browser.session.closed",
+        "browser.activation.completed",
     ];
     private static readonly string[] LifecycleEvents =
     [

@@ -15,7 +15,7 @@ namespace Vitreum.AI;
 [DependsOn(typeof(AbpEntityFrameworkCorePostgreSqlModule))]
 public sealed class VitreumAiModule : AbpModule
 {
-    private const long AiMigrationLockKey = 5_649_545_245_556L;
+    private const long MigrationLockKey = 5_649_545_245_550L;
 
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
@@ -126,7 +126,7 @@ public sealed class VitreumAiModule : AbpModule
         var lockAcquired = false;
         try
         {
-            command.CommandText = $"SELECT pg_advisory_lock({AiMigrationLockKey})";
+            command.CommandText = $"SELECT pg_advisory_lock({MigrationLockKey})";
             command.ExecuteScalar();
             lockAcquired = true;
             db.Database.Migrate();
@@ -137,7 +137,7 @@ public sealed class VitreumAiModule : AbpModule
             {
                 if (lockAcquired)
                 {
-                    command.CommandText = $"SELECT pg_advisory_unlock({AiMigrationLockKey})";
+                    command.CommandText = $"SELECT pg_advisory_unlock({MigrationLockKey})";
                     command.ExecuteScalar();
                 }
             }

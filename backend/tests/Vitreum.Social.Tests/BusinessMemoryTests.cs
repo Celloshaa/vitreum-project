@@ -2583,7 +2583,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var worker = new AdminAiWorker(
             GetRequiredService<IServiceScopeFactory>(),
             GetRequiredService<ILogger<AdminAiWorker>>());
-        var claim = await worker.TryClaimAsync(ct);
+        await using var claim = await worker.TryClaimAsync(ct);
 
         Assert.NotNull(claim);
         Assert.Equal(conversationId, claim.ConversationId);
@@ -3686,7 +3686,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             Historical: false,
             Actionable: true));
 
-        await plane.WriteObserved.WaitAsync(ct);
+        await plane.WriteObserved.WaitAsync(TimeSpan.FromSeconds(10), ct);
         Assert.Equal(1, plane.WriteCalls);
         var write = Assert.Single(plane.Writes);
         Assert.Equal($"admin.ingress.mark-read:{bindingId:N}:{providerMessageId}", write.CommandIdentity);

@@ -461,15 +461,16 @@ public sealed class VitreumBrowserCdpViewerTests
         {
             OnGet = (_, _) => throw new InvalidOperationException("not ready"),
         };
+        var timeoutClock = new ManualCdpClock();
         var timeoutViewer = new VitreumBrowserCdpViewer(
             port: 9222,
             readyTimeout: TimeSpan.FromMilliseconds(100),
             readyRetry: TimeSpan.FromMilliseconds(80),
             transport: neverReady,
-            clock: new ManualCdpClock(),
+            clock: timeoutClock,
             delay: (delay, _) =>
             {
-                clock.Advance(delay.TotalSeconds);
+                timeoutClock.Advance(delay.TotalSeconds);
                 return Task.CompletedTask;
             });
         var error = await Assert.ThrowsAsync<VitreumBrowserViewerException>(

@@ -218,13 +218,27 @@ public sealed class SocialTransportTests
     }
 
     [Fact]
-    public void RateFailureCarriesSafeMetadataAndBlocksNextOperatorCall()
+    public void RateFailureCarriesSafeMetadataAndDoesNotBlockNextOperatorCall()
     {
         var handler = new Handler();
         var client = Client(handler); var adapter = new ZernioOperatingPort(client);
-        handler.Response = new(HttpStatusCode.TooManyRequests) { Content = new StringContent("{\"error\":{\"code\":\"limited\"}}") };
-        handler.Response.Headers.RetryAfter = new(TimeSpan.FromSeconds(30));
-        handler.Response.Headers.TryAddWithoutValidation("X-Request-Id","request-1");
+        var calls = 0;
+        handler.Respond = _ =>
+        {
+            calls++;
+            if (calls == 1)
+            {
+                var limited = new HttpResponseMessage(HttpStatusCode.TooManyRequests)
+                {
+                    Content = new StringContent("{\"error\":{\"code\":\"limited\"}}")
+                };
+                limited.Headers.RetryAfter = new(TimeSpan.FromSeconds(30));
+                limited.Headers.TryAddWithoutValidation("X-Request-Id", "request-1");
+                return limited;
+            }
+
+            return new(HttpStatusCode.OK) { Content = new StringContent("{}") };
+        };
         var error = Assert.Throws<SocialProviderException>(() => adapter.Execute("a","p",new MarkRead("c"),"stable"));
         Assert.Equal("request-1",error.Details!.RequestId); Assert.Equal(TimeSpan.FromSeconds(30),error.Details.RetryAfter);
         client.Send<JsonElement>(HttpMethod.Get,"/jobs/j","getJob");

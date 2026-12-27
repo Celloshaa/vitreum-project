@@ -681,11 +681,11 @@ public sealed class VitreumBrowserFlowTests : AbpIntegratedTest<VitreumBrowserTe
         using var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken);
         var pending = controller.Start(null, requestCancellation.Token);
-        await entered.Task.WaitAsync(cancellationToken);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
         await requestCancellation.CancelAsync();
         gate.SetResult(true);
 
-        var result = await pending.WaitAsync(cancellationToken);
+        var result = await pending.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
         var status = Assert.IsType<VitreumBrowserStatus>(result.Value);
         Assert.True(status.ViewerActive);
         Assert.Equal("/vitreum-browser-projection/test", status.ProjectionPath);

@@ -40,7 +40,7 @@ internal sealed class AdminAiWorker(
         {
             try
             {
-                var claim = await TryClaimAsync(stoppingToken);
+                await using var claim = await TryClaimAsync(stoppingToken);
                 if (claim is null)
                 {
                     await listener.WaitAsync(stoppingToken);

@@ -85,7 +85,8 @@ describe("HandoffsPage", () => {
       refetch
     }));
     renderPage();
-    expect(screen.getByRole("alert")).toHaveTextContent("We couldn’t load handoffs.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Handoffs are unavailable.");
+    expect(screen.getByText("We couldn’t load handoffs.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
