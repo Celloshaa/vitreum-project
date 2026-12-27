@@ -184,12 +184,7 @@ const fa: CalendarStrings = {
 };
 
 export function readCalendarLocale(): CalendarLocale {
-  const language = typeof navigator !== "undefined"
-    ? navigator.language
-    : typeof document !== "undefined"
-      ? document.documentElement.lang
-      : "en";
-  return language.toLowerCase().startsWith("fa") ? "fa" : "en";
+  return "en";
 }
 
 export function getCalendarStrings(locale: CalendarLocale) {

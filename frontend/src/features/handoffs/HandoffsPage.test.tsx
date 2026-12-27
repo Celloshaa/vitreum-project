@@ -20,6 +20,8 @@ const queries = vi.hoisted(() => ({
   useLogout: vi.fn()
 }));
 
+const languageDescriptor = Object.getOwnPropertyDescriptor(navigator, "language");
+
 vi.mock("@/api/handoffs", () => api);
 vi.mock("@/api/queries", () => queries);
 
@@ -54,6 +56,8 @@ function renderPage() {
 
 afterEach(() => {
   cleanup();
+  if (languageDescriptor) Object.defineProperty(navigator, "language", languageDescriptor);
+  else Reflect.deleteProperty(navigator, "language");
 });
 
 describe("HandoffsPage", () => {
@@ -143,11 +147,11 @@ describe("HandoffsPage", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("The assistant will handle this conversation again.");
   });
 
-  it("renders Persian RTL labels from the browser locale", () => {
+  it("uses the English LTR UI when the browser language is Persian", () => {
     Object.defineProperty(navigator, "language", { configurable: true, value: "fa-IR" });
     renderPage();
-    expect(screen.getByRole("heading", { name: "ارجاع‌ها" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "ارجاع‌ها" }).closest('[dir="rtl"]')).not.toBeNull();
-    expect(screen.getByRole("button", { name: "بازگرداندن به دستیار" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Handoffs" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Handoffs" }).closest('[dir="ltr"]')).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Resume assistant" })).toBeInTheDocument();
   });
 });

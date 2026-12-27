@@ -453,16 +453,16 @@ describe("BusinessMemoryPage", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("renders Persian RTL labels from the browser locale", async () => {
+  it("uses the English LTR UI when the browser language is Persian", async () => {
     Object.defineProperty(navigator, "language", { configurable: true, value: "fa-IR" });
     renderPage();
 
-    const composer = await screen.findByRole("textbox", { name: "پیام به دستیار" });
-    const tabs = screen.getByRole("tablist", { name: "حافظه کسب‌وکار" });
-    expect(tabs.closest('[dir="rtl"]')).not.toBeNull();
-    expect(screen.getByRole("tab", { name: "گفتگو" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "حافظه" })).toBeInTheDocument();
-    fireEvent.change(composer, { target: { value: "سلام" } });
-    expect(screen.getByRole("button", { name: "ارسال" })).toBeInTheDocument();
+    const composer = await screen.findByRole("textbox", { name: "Message the assistant" });
+    const tabs = screen.getByRole("tablist", { name: "Business Memory" });
+    expect(tabs.closest('[dir="ltr"]')).not.toBeNull();
+    expect(screen.getByRole("tab", { name: "Chat" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Memory" })).toBeInTheDocument();
+    fireEvent.change(composer, { target: { value: "Hello" } });
+    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
   });
 });

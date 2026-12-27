@@ -88,12 +88,7 @@ const fa: HandoffsStrings = {
 };
 
 export function readHandoffsLocale(): HandoffsLocale {
-  const language = typeof navigator !== "undefined"
-    ? navigator.language
-    : typeof document !== "undefined"
-      ? document.documentElement.lang
-      : "en";
-  return language.toLowerCase().startsWith("fa") ? "fa" : "en";
+  return "en";
 }
 
 export function getHandoffsStrings(locale: HandoffsLocale) {

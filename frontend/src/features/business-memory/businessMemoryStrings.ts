@@ -221,12 +221,7 @@ const en: BusinessMemoryStrings = {
 };
 
 export function readBusinessMemoryLocale(): BusinessMemoryLocale {
-  const language = typeof navigator !== "undefined"
-    ? navigator.language
-    : typeof document !== "undefined"
-      ? document.documentElement.lang
-      : "en";
-  return language.toLowerCase().startsWith("fa") ? "fa" : "en";
+  return "en";
 }
 
 export function getBusinessMemoryStrings(locale: BusinessMemoryLocale) {

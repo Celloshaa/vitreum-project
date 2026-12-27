@@ -40,6 +40,8 @@ const readyStatus: CalendarStatus = {
   grantedScopes: ["https://www.googleapis.com/auth/calendar.app.created"]
 };
 
+const languageDescriptor = Object.getOwnPropertyDescriptor(navigator, "language");
+
 const sampleEvent: CalendarEvent = {
   eventId: "event-1",
   calendarId: "calendar-1",
@@ -105,6 +107,8 @@ async function waitEnabled(buttonName: string) {
 
 afterEach(() => {
   cleanup();
+  if (languageDescriptor) Object.defineProperty(navigator, "language", languageDescriptor);
+  else Reflect.deleteProperty(navigator, "language");
 });
 
 describe("CalendarPage", () => {
@@ -240,5 +244,13 @@ describe("CalendarPage", () => {
     expect(await screen.findByRole("alert"))
       .toHaveTextContent("Enter a whole number of minutes or leave the reminder blank.");
     expect(api.createCalendarEvent).not.toHaveBeenCalled();
+  });
+
+  it("uses the English LTR UI when the browser language is Persian", () => {
+    Object.defineProperty(navigator, "language", { configurable: true, value: "fa-IR" });
+    renderPage();
+    expect(screen.getByRole("heading", { name: "Calendar" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Calendar" }).closest('[dir="ltr"]')).not.toBeNull();
+    expect(screen.getByText("Live events")).toBeInTheDocument();
   });
 });
