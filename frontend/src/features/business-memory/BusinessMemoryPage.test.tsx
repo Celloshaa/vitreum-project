@@ -442,6 +442,7 @@ describe("BusinessMemoryPage", () => {
     await waitFor(() => expect(mocks.updatePersonalization).toHaveBeenCalledWith({ toneKey: "formal" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Assistant tone" }));
     mocks.updatePersonalization.mockRejectedValueOnce(
       new AppError("business.provider_unavailable", "unavailable", 503)

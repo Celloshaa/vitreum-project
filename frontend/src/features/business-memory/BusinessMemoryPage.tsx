@@ -84,7 +84,7 @@ export default function BusinessMemoryPage() {
             strings={strings}
           />
         ) : memory.conversation.isPending ? (
-          <div className="flex flex-1 items-center justify-center" role="status">
+          <div className="flex flex-1 items-center justify-center">
             <LoadingIndicator message={`${strings.tabs.chat}…`} />
           </div>
         ) : memory.conversation.isError ? (

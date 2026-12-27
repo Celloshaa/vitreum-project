@@ -304,7 +304,7 @@ export default function CalendarPage() {
   const [createFormError, setCreateFormError] = useState<string | null>(null);
 
   const recover = useMutation({
-    mutationFn: recoverCalendar,
+    mutationFn: (calendarId: string) => recoverCalendar(calendarId),
     onSuccess: (nextStatus) => {
       setLocalError(null);
       setOperationMessage(null);
@@ -315,7 +315,7 @@ export default function CalendarPage() {
   });
 
   const create = useMutation({
-    mutationFn: createCalendarEvent,
+    mutationFn: (input: CreateCalendarEventInput) => createCalendarEvent(input),
     onSuccess: (result) => {
       setLocalError(null);
       if (result.outcome === "succeeded") {
@@ -464,7 +464,7 @@ export default function CalendarPage() {
         ) : null}
 
         {status.isPending ? (
-          <div className="vitreum-inset flex justify-center rounded-2xl p-8" role="status">
+          <div className="vitreum-inset flex justify-center rounded-2xl p-8">
             <LoadingIndicator message={strings.loading} />
           </div>
         ) : status.isError ? (
@@ -571,7 +571,7 @@ export default function CalendarPage() {
               </SurfaceCard.Header>
               <SurfaceCard.Content className="space-y-3">
                 {events.isPending ? (
-                  <div className="flex justify-center py-4" role="status">
+                  <div className="flex justify-center py-4">
                     <LoadingIndicator message={strings.eventsLoading} />
                   </div>
                 ) : events.isError ? (

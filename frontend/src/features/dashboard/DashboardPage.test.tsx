@@ -135,7 +135,8 @@ describe("DashboardPage", () => {
     hooks.instagram.mockReturnValue({ isPending: true, data: undefined, error: null });
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
 
-    expect(screen.getByRole("status")).toHaveTextContent("Loading your Instagram connection…");
+    expect(screen.getAllByRole("status").map((element) => element.textContent))
+      .toContain("Loading your Instagram connection…");
     expect(screen.queryByRole("button", { name: "Connect Instagram" })).not.toBeInTheDocument();
   });
 

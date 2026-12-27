@@ -5,6 +5,7 @@ import {
   handoffsQueryKey,
   replyHandoff,
   resumeHandoff,
+  type HandoffReplyInput,
   type HandoffItem
 } from "@/api/handoffs";
 import { getErrorMessage } from "@/api/errors";
@@ -60,7 +61,7 @@ export default function HandoffsPage() {
   const attempts = useRef(new Map<string, { fingerprint: string; requestId: string }>());
 
   const reply = useMutation({
-    mutationFn: replyHandoff,
+    mutationFn: (input: HandoffReplyInput) => replyHandoff(input),
     onSuccess: (result, input) => {
       if (!result.sent) {
         setLocalError(strings.replyFailed);
@@ -81,7 +82,7 @@ export default function HandoffsPage() {
   });
 
   const resume = useMutation({
-    mutationFn: resumeHandoff,
+    mutationFn: (conversationId: string) => resumeHandoff(conversationId),
     onSuccess: (_, conversationId) => {
       setLocalError(null);
       setStatusMessage(strings.resumed);
@@ -145,7 +146,7 @@ export default function HandoffsPage() {
         ) : null}
 
         {handoffs.isPending ? (
-          <div className="flex min-h-40 items-center justify-center" role="status">
+          <div className="flex min-h-40 items-center justify-center">
             <LoadingIndicator message={strings.loading} />
           </div>
         ) : handoffs.isError ? (

@@ -142,7 +142,7 @@ export default function DashboardPage() {
           </SurfaceCard.Header>
           <SurfaceCard.Content className="space-y-6 text-center">
             {instagramLoading ? (
-              <div className="vitreum-inset flex justify-center rounded-xl p-6" role="status">
+              <div className="vitreum-inset flex justify-center rounded-xl p-6">
                 <LoadingIndicator message="Loading your Instagram connection…" />
               </div>
             ) : instagramError ? (
@@ -241,7 +241,7 @@ export default function DashboardPage() {
           </SurfaceCard.Header>
           <SurfaceCard.Content className="space-y-5 text-center">
             {advancedLoading ? (
-              <div className="vitreum-inset flex justify-center rounded-xl p-6" role="status">
+              <div className="vitreum-inset flex justify-center rounded-xl p-6">
                 <LoadingIndicator message="Loading Advanced Coaching…" />
               </div>
             ) : advancedError ? (

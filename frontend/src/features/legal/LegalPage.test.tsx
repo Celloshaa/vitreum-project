@@ -20,7 +20,7 @@ describe("LegalPage", () => {
     expect(screen.getByText(/stable Google account identifier/)).toBeInTheDocument();
     expect(screen.getByText(/same sign-in flow also requests the limited calendar\.app\.created permission/)).toBeInTheDocument();
     expect(screen.getByText(/does not access your primary calendar or unrelated Google Calendars/)).toBeInTheDocument();
-    expect(screen.getByText(/calendar\.app\.created permission/)).toBeInTheDocument();
+    expect(screen.getByText(/Google Calendar uses only the limited calendar\.app\.created permission requested during normal Google Sign-In/)).toBeInTheDocument();
     expect(screen.getByText(/Google API Services User Data Policy/)).toBeInTheDocument();
     expect(screen.queryByText(/does not currently request Calendar permission during normal sign-in/)).not.toBeInTheDocument();
   });
