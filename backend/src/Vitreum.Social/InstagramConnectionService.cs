@@ -832,7 +832,8 @@ internal sealed partial class InstagramConnectionService : IInstagramConnectionS
     {
         var hasBinding = await db.AccountBindings.AnyAsync(
             account => account.TenantId == principal.TenantId &&
-                       account.OwnerUserId == principal.UserId,
+                       account.OwnerUserId == principal.UserId &&
+                       account.Connected,
             cancellationToken);
         if (hasBinding && !await _productOwnerIdentity.IsProductOwnerAsync(principal, cancellationToken))
         {

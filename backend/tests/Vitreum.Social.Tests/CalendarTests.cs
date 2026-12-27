@@ -512,6 +512,30 @@ public sealed class CalendarTests : AbpIntegratedTest<CalendarTestModule>
         CancellationToken cancellationToken)
     {
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(principal.TenantId);
+        using (var socialUow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true))
+        {
+            var socialDb = await GetRequiredService<IDbContextProvider<VitreumSocialDbContext>>().GetDbContextAsync();
+            var connection = new UserProviderConnection(
+                Guid.NewGuid(),
+                principal.TenantId,
+                principal.UserId,
+                ProviderApiKeyDefaults.FirstId,
+                ProviderApiKeyDefaults.Provider,
+                ProviderApiKeyDefaults.Platform);
+            socialDb.UserProviderConnections.Add(connection);
+            socialDb.AccountBindings.Add(new AccountBinding(
+                bindingId,
+                principal.TenantId,
+                principal.UserId,
+                connection.Id,
+                "profile-1",
+                "account-1",
+                "instagram-user-1",
+                "instagram-user-1"));
+            await socialDb.SaveChangesAsync(cancellationToken);
+            await socialUow.CompleteAsync(cancellationToken);
+        }
+
         using var uow = GetRequiredService<IUnitOfWorkManager>().Begin(requiresNew: true, isTransactional: true);
         var db = await GetRequiredService<IDbContextProvider<VitreumAdminDbContext>>().GetDbContextAsync();
         var now = DateTimeOffset.UtcNow;

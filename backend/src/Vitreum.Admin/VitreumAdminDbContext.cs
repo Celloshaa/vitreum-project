@@ -113,6 +113,10 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
                 .HasDatabaseName("IX_VitreumConversationMessages_Parent");
             entity.HasIndex(x => new { x.ConversationId, x.OccurredAt, x.Id })
                 .HasDatabaseName("IX_VitreumConversationMessages_Occurred");
+            entity.HasOne<Conversation>()
+                .WithMany()
+                .HasForeignKey(x => x.ConversationId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ConversationMedia>(entity =>
@@ -126,6 +130,10 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
             entity.HasIndex(x => new { x.TenantId, x.MessageId, x.Ordinal })
                 .IsUnique()
                 .HasDatabaseName("UX_VitreumConversationMedia_Ordinal");
+            entity.HasOne<ConversationMessage>()
+                .WithMany()
+                .HasForeignKey(x => x.MessageId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ConversationEffectLink>(entity =>
@@ -136,6 +144,10 @@ public sealed class VitreumAdminDbContext : AbpDbContext<VitreumAdminDbContext>
             entity.HasIndex(x => x.OperationId)
                 .IsUnique()
                 .HasDatabaseName("UX_VitreumConversationEffectLinks_Operation");
+            entity.HasOne<ConversationMessage>()
+                .WithMany()
+                .HasForeignKey(x => x.MessageId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ConversationPostObservation>(entity =>

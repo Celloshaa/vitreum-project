@@ -348,6 +348,7 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
     {
         var ct = TestContext.Current.CancellationToken;
         var account = await CreateConnectedAccountAsync(ct);
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(account.TenantId);
         var executor = GetRequiredService<SocialCommandExecutor>();
         var conversationId = $"conversation-{Guid.NewGuid():N}";
         const string text = "Exact outgoing message";
@@ -437,6 +438,7 @@ public sealed class ZernioWebhookIngressTests : AbpIntegratedTest<SocialTestModu
     {
         var ct = TestContext.Current.CancellationToken;
         var account = await CreateConnectedAccountAsync(ct);
+        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(account.TenantId);
         var executor = GetRequiredService<SocialCommandExecutor>();
         const string postId = "post-reconcile";
         const string parentLeaf = "parent-reconcile";

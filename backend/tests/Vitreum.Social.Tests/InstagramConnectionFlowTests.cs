@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,6 +39,8 @@ public sealed class SocialTestModule : AbpModule
             ServiceDescriptor.Singleton<IInstagramProviderConnectionPort, FakeInstagramProvider>());
         context.Services.Replace(
             ServiceDescriptor.Singleton<IProductOwnerIdentity, TestProductOwnerIdentity>());
+        context.Services.Replace(
+            ServiceDescriptor.Singleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider()));
         context.Services.Replace(
             ServiceDescriptor.Singleton(new ZernioWebhookContract("test-webhook-secret")
             {

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using System.Text.Json;
 using Volo.Abp;
 using Volo.Abp.Autofac;
@@ -17,7 +18,13 @@ using Xunit;
 namespace Vitreum.Social.Tests;
 
 [DependsOn(typeof(SocialTestModule), typeof(VitreumAdminModule))]
-public sealed class InstagramAdminTestModule : AbpModule { }
+public sealed class InstagramAdminTestModule : AbpModule
+{
+    public override void ConfigureServices(ServiceConfigurationContext context)
+    {
+        context.Services.AddSingleton(new TestAiState().Options);
+    }
+}
 
 [Collection("Social integration")]
 public sealed class AdminInstagramOperationsTests : AbpIntegratedTest<InstagramAdminTestModule>

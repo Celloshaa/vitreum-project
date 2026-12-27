@@ -121,7 +121,7 @@ public sealed class AiChatProfileTests
             factory.Resolve(AiChatActions.KnowledgeUpdate, new AiChatRequirements(ImageCount: 3)));
         Assert.Contains("at most 2 images", allowanceFailure.Message, StringComparison.Ordinal);
 
-        var contextFailure = Assert.Throws<AiChatCapabilityException>(() =>
+        var contextFailure = Assert.Throws<AiInputCapacityException>(() =>
             factory.Resolve(AiChatActions.KnowledgeUpdate, new AiChatRequirements(InputTokens: 262144)));
         Assert.Contains("context window", contextFailure.Message, StringComparison.Ordinal);
     }

@@ -1261,7 +1261,6 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             item.ChannelKey == PersonalizationChannelRegistry.InstagramDmKey);
         Assert.Null(resetDm.ToneKey);
         Assert.Equal("formal", resetDm.EffectiveToneKey);
-        Assert.Null(resetDm.ResponsePolicy);
         Assert.False(resetDm.ResponsePolicyOverridden);
         Assert.Contains("Instagram DM", resetDm.ResponsePolicy ?? string.Empty);
         Assert.Equal("Comment policy", reset.Channels.Single(item =>
