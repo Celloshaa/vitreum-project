@@ -496,7 +496,7 @@ internal sealed class AdminConversationCoordinator(
                     providerMessage.Direction.Value,
                     "incoming",
                     StringComparison.OrdinalIgnoreCase);
-                await conversationStore.AppendNativeMessageAsync(
+                await conversationStore.AppendHistoricalNativeMessageAsync(
                     new ConversationAppendRequest(
                         root.TenantId!.Value,
                         root.OwnerUserId,
@@ -533,8 +533,7 @@ internal sealed class AdminConversationCoordinator(
                         Media: resolved.Writes,
                         ScheduleWork: false,
                         CompareMedia: false),
-                    cancellationToken,
-                    advanceRevision: false);
+                    cancellationToken);
                 knownProviderMessageIds.Add(providerMessage.Id);
                 privateHistory.Add(new ChannelConversationMessage(
                     providerMessage.Id,

@@ -242,10 +242,20 @@ public sealed class ConversationStore(
             cancellationToken);
     }
 
-    internal async Task<ConversationAppendResult> AppendNativeMessageAsync(
+    internal Task<ConversationAppendResult> AppendNativeMessageAsync(
         ConversationAppendRequest request,
-        CancellationToken cancellationToken = default,
-        bool advanceRevision = true)
+        CancellationToken cancellationToken = default) =>
+        AppendNativeMessageCoreAsync(request, true, cancellationToken);
+
+    internal Task<ConversationAppendResult> AppendHistoricalNativeMessageAsync(
+        ConversationAppendRequest request,
+        CancellationToken cancellationToken = default) =>
+        AppendNativeMessageCoreAsync(request, false, cancellationToken);
+
+    private async Task<ConversationAppendResult> AppendNativeMessageCoreAsync(
+        ConversationAppendRequest request,
+        bool advanceRevision,
+        CancellationToken cancellationToken)
     {
         ValidateAppendRequest(request);
         using var tenantScope = currentTenant.Change(request.TenantId);
