@@ -374,6 +374,7 @@ public sealed partial class ConversationCore(
 
         builder.AppendLine("</capabilities>");
         builder.AppendLine("Each occurrence capability must be exactly one of the short codes listed above (K1, K2, C, S, or H when handoff is available); capability booleans must match the occurrences.");
+        builder.AppendLine("Each occurrence's dependsOn array contains zero-based indices of earlier occurrences only (each index must be less than that occurrence's own index); never include its own index, a later index, or a negative index, and use [] when there is no dependency.");
         builder.AppendLine("<source_references>");
         builder.AppendLine("Each occurrence sourceRefs entry must cite an actual messageId from conversation_context. For a text or transcript span, include messageId, textField (text|transcript), and both start and end UTF-16 half-open offsets (start inclusive, end exclusive) within that text; use textLength or transcriptLength for an entire message span. For a whole-message or media-only reference, include messageId (and mediaIds belonging to that message when relevant) and omit textField, start, and end. Never include start or end without textField, never cite an unknown messageId, and never include mediaIds from another message.");
         builder.AppendLine("</source_references>");

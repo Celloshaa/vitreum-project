@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OpenAI;
 using System.ClientModel;
+using System.ClientModel.Primitives;
 using Volo.Abp;
 using Volo.Abp.EntityFrameworkCore;
 using Volo.Abp.EntityFrameworkCore.PostgreSql;
@@ -54,9 +55,17 @@ public sealed class VitreumAiModule : AbpModule
         services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<AiRuntimeOptions>();
+            var httpClient = new HttpClient(new CloudflareChatRequestHandler
+            {
+                InnerHandler = new HttpClientHandler()
+            });
             return new OpenAIClient(
                 new ApiKeyCredential(options.ApiToken),
-                new OpenAIClientOptions { Endpoint = options.OpenAiEndpoint });
+                new OpenAIClientOptions
+                {
+                    Endpoint = options.OpenAiEndpoint,
+                    Transport = new HttpClientPipelineTransport(httpClient)
+                });
         });
         services.AddHttpClient(OpenRouterGenerationUsageClient.HttpClientName);
         services.AddSingleton<IOpenRouterGenerationUsageClient, OpenRouterGenerationUsageClient>();
