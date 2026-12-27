@@ -114,10 +114,13 @@ def migrate_legacy_profile(
         profile_id,
         artifact_path if artifact_exists else None,
     )
+    marker_digest = sealed_digest
+    if marker_digest is None and artifact_exists and artifact_path is not None:
+        marker_digest = _sha256_file(artifact_path)
     artifact_auth_platform_id = _validate_artifact_auth_marker(
         artifacts_root,
         profile_id,
-        sealed_digest,
+        marker_digest,
     )
 
     key_bytes: bytes | None = None

@@ -14,7 +14,7 @@ import {
 import { signedInGate } from "@/features/session/routeState";
 import { readInstagramStatusState, readSessionState } from "@/features/session/sessionState";
 import { ActionButton } from "@/shared/ActionButton";
-import { LoadingIndicator, LoadingScreen } from "@/shared/LoadingState";
+import { LoadingIndicator } from "@/shared/LoadingState";
 import { ProductShell } from "@/shared/ProductShell";
 import { InstagramAccountHealth } from "@/features/instagram/InstagramAccountHealth";
 import { InstagramMetrics } from "@/features/instagram/InstagramMetrics";

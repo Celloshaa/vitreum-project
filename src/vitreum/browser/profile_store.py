@@ -37,7 +37,7 @@ class PortableProfileStore:
         self.artifacts_root.mkdir(parents=True, exist_ok=True, mode=0o700)
 
         if key is None:
-            raise ProfileArtifactError("an independently supplied browser profile key is required")
+            raise ProfileArtifactError("an explicitly supplied browser profile key is required")
         key_bytes = key.encode("ascii") if isinstance(key, str) else key
         self.key_mode = "external_key"
 

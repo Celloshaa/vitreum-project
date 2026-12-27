@@ -102,7 +102,7 @@ const mocks = vi.hoisted(() => ({
     isPending: false,
     isError: false,
     data: { state: "connected", username: "vitreum_test" } as
-      | { state?: string; username?: string }
+      | { state?: string; username?: string; message?: string | null }
       | undefined
   },
   getStatus: vi.fn(),
