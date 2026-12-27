@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -420,6 +421,7 @@ internal sealed class AdminConversationCoordinator(
 
         var observedAt = root.LastInboundAt ?? source.OccurredAt ?? source.RecordedAt;
         var history = new List<ChannelConversationMessage>();
+        var privateHistory = new List<ChannelConversationMessage>();
         foreach (var projection in projections.Where(item =>
                      item.Sequence < source.Sequence &&
                      item.ContentState != ConversationContentStates.Deleted &&
@@ -439,13 +441,70 @@ internal sealed class AdminConversationCoordinator(
                 continue;
             }
 
-            history.Add(new ChannelConversationMessage(
+            privateHistory.Add(new ChannelConversationMessage(
                 projection.ProviderMessageId ?? projection.Id.ToString("N"),
                 ProjectionSpeaker(projection.Actor),
                 resolved.Text,
                 projection.OccurredAt ?? projection.RecordedAt,
                 resolved.Media));
         }
+
+        var knownProviderMessageIds = projections
+            .Where(item => !string.IsNullOrWhiteSpace(item.ProviderMessageId))
+            .Select(item => item.ProviderMessageId!)
+            .ToHashSet(StringComparer.Ordinal);
+        var targetIndex = -1;
+        for (var index = 0; index < providerMessages.Count; index++)
+        {
+            if (string.Equals(providerMessages[index].Id, source.ProviderMessageId, StringComparison.Ordinal))
+            {
+                targetIndex = index;
+                break;
+            }
+        }
+        if (targetIndex > 0)
+        {
+            for (var index = 0; index < targetIndex; index++)
+            {
+                var providerMessage = providerMessages[index];
+                if (string.IsNullOrWhiteSpace(providerMessage.Id) ||
+                    knownProviderMessageIds.Contains(providerMessage.Id) ||
+                    providerMessage.IsDeleted == true)
+                {
+                    continue;
+                }
+
+                var resolved = await media.ResolveAsync(
+                    root.TenantId!.Value,
+                    providerConversationId,
+                    providerMessage,
+                    storedText: null,
+                    storedTranscript: null,
+                    storedMedia: [],
+                    labelPrefix: "history",
+                    cancellationToken: cancellationToken);
+                if (string.IsNullOrWhiteSpace(resolved.Text) && resolved.Media.Count == 0)
+                {
+                    continue;
+                }
+
+                privateHistory.Add(new ChannelConversationMessage(
+                    providerMessage.Id,
+                    string.Equals(
+                        providerMessage.Direction.Value,
+                        "incoming",
+                        StringComparison.OrdinalIgnoreCase)
+                        ? "customer"
+                        : "page",
+                    resolved.Text,
+                    ParseProviderTimestamp(providerMessage, observedAt.AddMilliseconds(index - targetIndex)),
+                    resolved.Media));
+            }
+        }
+
+        history.AddRange(privateHistory
+            .OrderBy(item => item.OccurredAt)
+            .ThenBy(item => item.MessageId, StringComparer.Ordinal));
 
         var publicMessages = await conversationStore.ReadCounterpartyPublicMessagesAsync(
             root.TenantId!.Value,
@@ -1289,6 +1348,26 @@ internal sealed class AdminConversationCoordinator(
         string.Equals(root.HandoffState, ConversationHandoffStates.Open, StringComparison.Ordinal) &&
         root.HandoffSourceMessageId is Guid sourceMessageId &&
         replyToMessageId == sourceMessageId;
+
+    private static DateTimeOffset ParseProviderTimestamp(
+        InstagramProviderMessageOutput message,
+        DateTimeOffset fallback)
+    {
+        foreach (var value in new[] { message.CreatedAt, message.SentAt })
+        {
+            if (!string.IsNullOrWhiteSpace(value) &&
+                DateTimeOffset.TryParse(
+                    value,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out var parsed))
+            {
+                return parsed;
+            }
+        }
+
+        return fallback;
+    }
 
     private static string CommandIdentity(Conversation conversation, Guid sourceTurnId) =>
         conversation.InteractionType == ConversationInteractionTypes.Comment

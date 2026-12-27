@@ -1475,13 +1475,11 @@ public sealed partial class ConversationCore
             }
         }
 
-        public List<PromptImage> Take()
+        public List<PromptImage> Peek()
         {
             lock (_gate)
             {
-                var taken = _pending;
-                _pending = [];
-                return taken;
+                return _pending.ToList();
             }
         }
     }
@@ -1497,7 +1495,7 @@ public sealed partial class ConversationCore
             CancellationToken cancellationToken = default)
         {
             var list = messages.ToList();
-            var pending = injector.Take();
+            var pending = injector.Peek();
             if (pending.Count > 0)
             {
                 var contents = new List<AIContent>

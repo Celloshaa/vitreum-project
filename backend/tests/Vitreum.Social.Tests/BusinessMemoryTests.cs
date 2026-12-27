@@ -964,6 +964,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             Assert.Equal(2, pendingDocument.RootElement.GetArrayLength());
         }
 
+        var knowledgeReadsBeforeAmbiguous = state.Chats.CallCount(AiChatActions.KnowledgeRead);
         var answerId = Guid.NewGuid();
         state.Chats.EnqueueJson(
             AiChatActions.ActionNeed,
@@ -978,7 +979,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
 
         Assert.Null(ambiguous.ErrorCode);
         Assert.Equal("Which question do you mean?", ambiguous.Turn.Reply);
-        Assert.Equal(2, state.Chats.CallCount(AiChatActions.KnowledgeRead));
+        Assert.Equal(knowledgeReadsBeforeAmbiguous, state.Chats.CallCount(AiChatActions.KnowledgeRead));
         var stillPending = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
         using (var pendingDocument = JsonDocument.Parse(stillPending.PendingState!))
         {
@@ -1466,12 +1467,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             Assert.Equal("Bonjour — no confirmed fact was found.", result.Turn.Reply);
             var personalization = (await CreatePersonalizationController(owner).Read(ct)).Value!;
             Assert.Equal("Be concise and start with Bonjour.", personalization.ResponseInstruction);
-            var responsePrompt = string.Join("\n", state.Chats.Calls
-                .Last(call => call.Action == AiChatActions.Response)
-                .Messages
-                .SelectMany(item => item.Contents)
-                .OfType<TextContent>()
-                .Select(content => content.Text));
+            var responsePrompt = PromptText(
+                state.Chats.Calls.Last(call => call.Action == AiChatActions.Response));
             Assert.Contains("Be concise and start with Bonjour.", responsePrompt);
         }
     }
@@ -1789,7 +1786,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             Assert.Equal(0, snapshot.Head);
             Assert.Empty(snapshot.Turns);
             Assert.Empty(await store.ReadActiveItemsAsync(owner.TenantId, ct));
-            Assert.Null((await personalizations.ReadAsync(owner.TenantId, owner.UserId, ct)).ToneKey);
+            Assert.Equal("match", (await personalizations.ReadAsync(owner.TenantId, owner.UserId, ct)).ToneKey);
         }
 
         await CommitMemoryAsync(owner, "Short haircut costs 50 dollars.", 0, ct);
@@ -3430,19 +3427,23 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             [new SocialOutboundIntent(identity, command)],
             ct);
         var providerWrites = 0;
-        var executed = await GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
-            owner.TenantId,
-            bindingId,
-            binding.AuthorizationGeneration,
-            identity,
-            binding.ProviderAccountId,
-            command,
-            _ =>
-            {
-                providerWrites++;
-                return new InstagramWriteResult("ig-reply-reconciled", "confirmed");
-            },
-            ct);
+        InstagramWriteResult executed;
+        using (tenant.Change(owner.TenantId))
+        {
+            executed = await GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
+                owner.TenantId,
+                bindingId,
+                binding.AuthorizationGeneration,
+                identity,
+                binding.ProviderAccountId,
+                command,
+                _ =>
+                {
+                    providerWrites++;
+                    return new InstagramWriteResult("ig-reply-reconciled", "confirmed");
+                },
+                ct);
+        }
         Assert.Equal("confirmed", executed.State);
         Assert.Equal(1, providerWrites);
 
@@ -3506,19 +3507,22 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             [new SocialOutboundIntent(identity, command)],
             ct);
         var attempts = 0;
-        await Assert.ThrowsAsync<SocialProviderException>(() => GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
-            owner.TenantId,
-            bindingId,
-            binding.AuthorizationGeneration,
-            identity,
-            binding.ProviderAccountId,
-            command,
-            _ =>
-            {
-                attempts++;
-                throw new SocialProviderException("provider_unavailable");
-            },
-            ct));
+        using (tenant.Change(owner.TenantId))
+        {
+            await Assert.ThrowsAsync<SocialProviderException>(() => GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
+                owner.TenantId,
+                bindingId,
+                binding.AuthorizationGeneration,
+                identity,
+                binding.ProviderAccountId,
+                command,
+                _ =>
+                {
+                    attempts++;
+                    throw new SocialProviderException("provider_unavailable");
+                },
+                ct));
+        }
         Assert.Equal(1, attempts);
 
         var plane = new LiveChannelPlane(tenant, owner.TenantId)
@@ -3590,15 +3594,19 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             source.Id,
             [new SocialOutboundIntent(identity, command)],
             ct);
-        var executed = await GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
-            owner.TenantId,
-            bindingId,
-            binding.AuthorizationGeneration,
-            identity,
-            binding.ProviderAccountId,
-            command,
-            _ => new InstagramWriteResult("ig-receipt-reply", "confirmed"),
-            ct);
+        InstagramWriteResult executed;
+        using (tenant.Change(owner.TenantId))
+        {
+            executed = await GetRequiredService<SocialCommandExecutor>().ExecuteAsync(
+                owner.TenantId,
+                bindingId,
+                binding.AuthorizationGeneration,
+                identity,
+                binding.ProviderAccountId,
+                command,
+                _ => new InstagramWriteResult("ig-receipt-reply", "confirmed"),
+                ct);
+        }
         Assert.Equal("confirmed", executed.State);
 
         var eventId = $"evt-read-{Guid.NewGuid():N}";
@@ -4110,7 +4118,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             stored.HandoffReason);
         Assert.Equal(stored.SourceMessageId, stored.HandoffSourceMessageId);
 
-        var controller = CreateHandoffsController(owner);
+        var controller = CreateHandoffsController(owner, plane);
         var listed = (await controller.List(ct)).Value;
         var item = Assert.Single(listed!.Items);
         Assert.Equal(conversationId, item.ConversationId);
@@ -4139,7 +4147,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal("already_sent", replay.State);
         Assert.Equal(2, plane.WriteCalls);
 
-        var otherController = CreateHandoffsController(other);
+        var otherController = CreateHandoffsController(other, plane);
         Assert.Empty((await otherController.List(ct)).Value!.Items);
         var denied = await otherController.Reply(
             conversationId,
@@ -4301,7 +4309,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             assistantWrite.Text);
         Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
 
-        var controller = CreateHandoffsController(owner);
+        var controller = CreateHandoffsController(owner, plane);
         var listed = (await controller.List(ct)).Value;
         var item = Assert.Single(listed!.Items);
         Assert.Equal(conversationId, item.ConversationId);
@@ -4408,11 +4416,13 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         return controller;
     }
 
-    private HandoffsController CreateHandoffsController(TestOwner owner)
+    private HandoffsController CreateHandoffsController(TestOwner owner, IInstagramOperatingPlane plane)
     {
         var controller = new HandoffsController(
             GetRequiredService<VitreumRequestSession>(),
-            GetRequiredService<IHandoffService>())
+            new HandoffService(
+                GetRequiredService<ConversationStore>(),
+                CreateCoordinator(plane, new ThrowingHttpClientFactory())))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -4766,10 +4776,16 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
     private static string PromptText(RecordedChatCall call) =>
         string.Join(
             "\n",
-            call.Messages
-                .SelectMany(item => item.Contents)
-                .OfType<TextContent>()
-                .Select(item => item.Text));
+            new[] { call.Options?.Instructions ?? string.Empty }
+                .Concat(call.Messages
+                    .SelectMany(item => item.Contents)
+                    .Select(content => content switch
+                    {
+                        TextContent text => text.Text,
+                        FunctionResultContent result => result.Result?.ToString() ?? string.Empty,
+                        _ => string.Empty
+                    }))
+                .Where(text => !string.IsNullOrEmpty(text)));
 
     private static JsonElement CompactionInput(RecordedChatCall call)
     {

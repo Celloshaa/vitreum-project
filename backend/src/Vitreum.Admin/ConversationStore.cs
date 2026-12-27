@@ -520,11 +520,20 @@ public sealed class ConversationStore(
                         message.ProviderThreadId
                     })
                 .ToListAsync(ct);
+            var conversations = candidates
+                .GroupBy(item => item.Id)
+                .Select(group => new
+                {
+                    Id = group.Key,
+                    HasBlankThread = group.Any(item => string.IsNullOrWhiteSpace(item.ProviderThreadId)),
+                    MatchesThread = !string.IsNullOrWhiteSpace(providerThreadId) &&
+                                    group.Any(item => string.Equals(item.ProviderThreadId, providerThreadId, StringComparison.Ordinal))
+                })
+                .ToList();
             var match = string.IsNullOrWhiteSpace(providerThreadId)
-                ? candidates.FirstOrDefault(item => string.IsNullOrWhiteSpace(item.ProviderThreadId))
-                  ?? (candidates.Count == 1 ? candidates[0] : null)
-                : candidates.SingleOrDefault(item =>
-                    string.Equals(item.ProviderThreadId, providerThreadId, StringComparison.Ordinal));
+                ? conversations.FirstOrDefault(item => item.HasBlankThread)
+                  ?? (conversations.Count == 1 ? conversations[0] : null)
+                : conversations.SingleOrDefault(item => item.MatchesThread);
             if (match is null)
             {
                 return null;
@@ -816,7 +825,7 @@ public sealed class ConversationStore(
                           conversation.BindingId == bindingId &&
                           (bindingGeneration == null || conversation.BindingGeneration == bindingGeneration) &&
                           (string.IsNullOrWhiteSpace(providerThreadId) ||
-                           string.Equals(linkedMessage.ProviderThreadId, providerThreadId, StringComparison.Ordinal))
+                           linkedMessage.ProviderThreadId == providerThreadId)
                     select new { link.PartIndex, link.MessageId })
                 .ToListAsync(cancellationToken);
             if (matches.Count != 1)
