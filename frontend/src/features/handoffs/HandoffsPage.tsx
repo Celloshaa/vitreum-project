@@ -11,9 +11,9 @@ import { getErrorMessage } from "@/api/errors";
 import { useHandoffs, useSession } from "@/api/queries";
 import { signedInGate } from "@/features/session/routeState";
 import { readSessionState } from "@/features/session/sessionState";
+import { PageHeader } from "@/shared/PageHeader";
 import { ActionButton } from "@/shared/ActionButton";
 import { LoadingIndicator, LoadingScreen } from "@/shared/LoadingState";
-import { PageHeader } from "@/shared/PageHeader";
 import { ProductShell } from "@/shared/ProductShell";
 import { SurfaceCard } from "@/shared/SurfaceCard";
 
