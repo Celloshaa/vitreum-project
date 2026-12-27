@@ -3531,8 +3531,14 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             {
                 Assert.Equal(identity, commandIdentity);
                 var resolved = new InstagramWriteResult("ig-reply-reconciled", "reconciled");
-                await GetRequiredService<ISocialOutboundCommandLedger>()
-                    .UpdateResultInCurrentUnitAsync(owner.TenantId, commandIdentity, resolved, null, token);
+                using (var resolveUow = GetRequiredService<IUnitOfWorkManager>().Begin(
+                           requiresNew: true,
+                           isTransactional: true))
+                {
+                    await GetRequiredService<ISocialOutboundCommandLedger>()
+                        .UpdateResultInCurrentUnitAsync(owner.TenantId, commandIdentity, resolved, null, token);
+                    await resolveUow.CompleteAsync(token);
+                }
                 return resolved;
             }
         };

@@ -106,9 +106,13 @@ internal sealed class AdminConversationCoordinator(
             cancellationToken);
         var source = sourceTurnId is Guid requested
             ? projections.SingleOrDefault(item => item.Id == requested)
-            : projections.LastOrDefault(item =>
-                item.Actor == ConversationActors.Customer &&
-                item.ContentState != ConversationContentStates.Deleted);
+            : projections
+                .Where(item =>
+                    item.Actor == ConversationActors.Customer &&
+                    item.ContentState != ConversationContentStates.Deleted)
+                .OrderBy(item => item.OccurredAt ?? item.RecordedAt)
+                .ThenBy(item => item.Sequence)
+                .LastOrDefault();
         var commandIdentity = CommandIdentity(root, source?.Id ?? sourceTurnId ?? Guid.Empty);
 
         var reservedReplay = await conversationStore.FindDeliveryAsync(
@@ -488,14 +492,53 @@ internal sealed class AdminConversationCoordinator(
                     continue;
                 }
 
+                var incoming = string.Equals(
+                    providerMessage.Direction.Value,
+                    "incoming",
+                    StringComparison.OrdinalIgnoreCase);
+                await conversationStore.AppendNativeMessageAsync(
+                    new ConversationAppendRequest(
+                        root.TenantId!.Value,
+                        root.OwnerUserId,
+                        binding.Id,
+                        binding.AuthorizationGeneration,
+                        binding.Platform,
+                        root.CounterpartyNamespace,
+                        root.CounterpartyNativeId,
+                        ConversationInteractionTypes.Dm,
+                        Guid.NewGuid(),
+                        $"provider-message:{providerMessage.Id}",
+                        incoming ? ConversationActors.Customer : ConversationActors.Page,
+                        root.CounterpartyNamespace,
+                        string.IsNullOrWhiteSpace(providerMessage.SenderId)
+                            ? root.CounterpartyNativeId
+                            : providerMessage.SenderId.Trim(),
+                        providerMessage.ContentNotRetained == true
+                            ? string.Empty
+                            : providerMessage.Message?.Trim() ?? string.Empty,
+                        resolved.Transcript,
+                        ParseProviderTimestamp(providerMessage, observedAt.AddMilliseconds(index - targetIndex)),
+                        DateTimeOffset.UtcNow,
+                        providerConversationId,
+                        providerMessage.Id,
+                        PostId: null,
+                        ParentProviderMessageId: AdminInstagramMediaResolver.ReadQuotedMessageId(
+                            providerMessage.Metadata,
+                            null),
+                        ReplyToMessageId: null,
+                        ContentState: ConversationContentStates.Observed,
+                        Visibility: ConversationVisibilities.Visible,
+                        SourceUpdatedAt: null,
+                        ResultReferences: null,
+                        Media: resolved.Writes,
+                        ScheduleWork: false,
+                        CompareMedia: false),
+                    cancellationToken,
+                    advanceRevision: false);
+                knownProviderMessageIds.Add(providerMessage.Id);
                 privateHistory.Add(new ChannelConversationMessage(
                     providerMessage.Id,
-                    string.Equals(
-                        providerMessage.Direction.Value,
-                        "incoming",
-                        StringComparison.OrdinalIgnoreCase)
-                        ? "customer"
-                        : "page",
+                    incoming ? "customer" : "page",
                     resolved.Text,
                     ParseProviderTimestamp(providerMessage, observedAt.AddMilliseconds(index - targetIndex)),
                     resolved.Media));

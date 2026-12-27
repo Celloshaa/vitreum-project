@@ -244,7 +244,8 @@ public sealed class ConversationStore(
 
     internal async Task<ConversationAppendResult> AppendNativeMessageAsync(
         ConversationAppendRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool advanceRevision = true)
     {
         ValidateAppendRequest(request);
         using var tenantScope = currentTenant.Change(request.TenantId);
@@ -323,7 +324,10 @@ public sealed class ConversationStore(
                 media.UnavailableReason));
         }
 
-        root.SetRevision(sequence, now);
+        if (advanceRevision)
+        {
+            root.SetRevision(sequence, now);
+        }
         if (request.Actor == ConversationActors.Customer)
         {
             root.RecordInbound(request.OccurredAt ?? request.RecordedAt, now);
