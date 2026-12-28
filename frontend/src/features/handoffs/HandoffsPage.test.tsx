@@ -89,8 +89,8 @@ describe("HandoffsPage", () => {
       refetch
     }));
     renderPage();
-    expect(screen.getByRole("alert")).toHaveTextContent("Handoffs are unavailable.");
-    expect(screen.getByText("We couldn’t load handoffs.")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("We couldn’t load handoffs.");
+    expect(screen.queryByText("Handoffs are unavailable.")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
@@ -133,6 +133,8 @@ describe("HandoffsPage", () => {
       text: "سلام، خودم پیگیری می‌کنم."
     }));
     await screen.findByRole("alert");
+    expect(screen.getByRole("alert")).toHaveTextContent("Handoffs are unavailable right now. Please try again.");
+    expect(screen.queryByText("retry")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Send reply" }));
     await waitFor(() => expect(api.replyHandoff).toHaveBeenCalledTimes(2));
     const second = api.replyHandoff.mock.calls[1]?.[0] as { requestId: string };

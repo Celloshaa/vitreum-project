@@ -56,6 +56,11 @@ const errorMessages: Readonly<Record<string, string>> = {
   "calendar.owner_follow_up": "The business owner needs to review this calendar request.",
   "calendar.provider_unavailable": "Calendar is unavailable right now. Please try again later.",
 
+  "handoffs.invalid_input": "Enter a reply and try again.",
+  "handoffs.not_found": "We couldn’t find that handoff. Refresh and try again.",
+  "handoffs.not_open": "This handoff is no longer open.",
+  "handoffs.unavailable": "Handoffs are unavailable right now. Please try again.",
+
   "social.connection_account_invalid": "That Instagram account isn’t available for connection. Please try again from your dashboard.",
   "social.connect_attempt_missing": "Your Instagram connection expired. Please start connecting again from your dashboard.",
   "social.account_mismatch": "That Instagram account doesn’t match this connection. Please try again from your dashboard.",
@@ -106,6 +111,9 @@ export function messageForErrorCode(code: string): string | undefined {
   }
   if (code.startsWith("calendar.")) {
     return "Calendar could not complete that request. Please try again.";
+  }
+  if (code.startsWith("handoffs.")) {
+    return "We couldn’t complete that handoff request. Please try again.";
   }
   return undefined;
 }

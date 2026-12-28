@@ -17,6 +17,20 @@ describe("central API error catalog", () => {
         "fallback"
       )
     ).toBe("Instagram couldn’t open right now. Please try again in a moment.");
+
+    expect(
+      getErrorMessage(
+        new AppError("handoffs.unavailable", "Handoffs are unavailable.", 503),
+        "fallback"
+      )
+    ).toBe("Handoffs are unavailable right now. Please try again.");
+
+    expect(
+      getErrorMessage(
+        new AppError("handoffs.future_code", "raw internal detail", 500),
+        "fallback"
+      )
+    ).toBe("We couldn’t complete that handoff request. Please try again.");
   });
 
   it("normalizes API envelopes through the same catalog", () => {

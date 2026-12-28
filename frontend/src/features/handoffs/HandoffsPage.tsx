@@ -56,7 +56,7 @@ export default function HandoffsPage() {
   const handoffs = useHandoffs(signedIn);
   const queryClient = useQueryClient();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [localError, setLocalError] = useState<unknown>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const attempts = useRef(new Map<string, { fingerprint: string; requestId: string }>());
 
@@ -115,8 +115,6 @@ export default function HandoffsPage() {
     reply.mutate({ conversationId: item.conversationId, requestId, text });
   }
 
-  const displayedError = localError ?? handoffs.error;
-
   return (
     <ProductShell>
       <div className="mx-auto max-w-2xl space-y-6" dir={locale === "fa" ? "rtl" : "ltr"}>
@@ -131,12 +129,9 @@ export default function HandoffsPage() {
           {strings.directReplyNotice}
         </p>
 
-        {displayedError ? (
+        {localError ? (
           <p className="text-sm text-danger" role="alert">
-            {getErrorMessage(
-              displayedError,
-              displayedError === handoffs.error ? strings.loadError : strings.genericError
-            )}
+            {localError}
           </p>
         ) : null}
         {statusMessage ? (
@@ -151,7 +146,7 @@ export default function HandoffsPage() {
           </div>
         ) : handoffs.isError ? (
           <div className="vitreum-inset space-y-3 rounded-2xl p-4">
-            <p className="text-sm text-danger">{strings.loadError}</p>
+            <p className="text-sm text-danger" role="alert">{strings.loadError}</p>
             <ActionButton onClick={() => void handoffs.refetch()} quiet>
               {strings.retry}
             </ActionButton>
@@ -162,7 +157,7 @@ export default function HandoffsPage() {
           </p>
         ) : (
           <div className="space-y-4">
-            {(handoffs.data ?? []).map((item) => {
+            {(handoffs.data ?? []).map((item: HandoffItem) => {
               const replyBusy = reply.isPending && reply.variables?.conversationId === item.conversationId;
               const resumeBusy = resume.isPending && resume.variables === item.conversationId;
               const draft = drafts[item.conversationId] ?? "";
