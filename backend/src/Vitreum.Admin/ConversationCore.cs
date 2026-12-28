@@ -451,10 +451,6 @@ public sealed partial class ConversationCore(
                 throw InvalidModel("Action Need must return continue or new_topic for knowledge-base chat.");
             }
         }
-        else if (!string.IsNullOrWhiteSpace(decision.TopicRelation))
-        {
-            throw InvalidModel("Non knowledge-base channels cannot set topic_relation.");
-        }
 
         var occurrences = decision.Occurrences ?? [];
         if (isKbChat && (decision.Handoff || occurrences.Any(item =>

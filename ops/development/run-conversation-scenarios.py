@@ -317,7 +317,12 @@ def summary_response(name: str, response: dict):
     }
 
 
+ONLY_SCENARIOS: set[str] | None = None
+
+
 def run_scenario(report, name: str, fn):
+    if ONLY_SCENARIOS is not None and name not in ONLY_SCENARIOS:
+        return {"name": name, "skipped": True}
     started = time.monotonic()
     record = {"name": name, "startedAt": datetime.now(timezone.utc).isoformat()}
     try:
@@ -350,6 +355,12 @@ def run_scenario(report, name: str, fn):
 
 
 def run(args) -> int:
+    global ONLY_SCENARIOS
+    ONLY_SCENARIOS = (
+        {item.strip() for item in args.only.split(",") if item.strip()}
+        if getattr(args, "only", None)
+        else None
+    )
     base_url = args.base_url.strip()
     parsed = urllib.parse.urlparse(base_url)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
@@ -474,6 +485,30 @@ def run(args) -> int:
         scenarios.get("dmStraightHair", {}).get("inbound", "موهام رو اتو کردم و صاف شده؛ رنگ می‌گیره؟"),
         "straight",
         straight_checks,
+    ))
+
+    def address_hours_checks(response, checks):
+        reply = response_text(response)
+        check(contains_any(reply, ["طوبی", "کبار", "دیبگان"]), "gives salon address", checks)
+        check(contains_any(reply, ["وقت", "هماهنگ", "پیام", "ساعت", "مشاوره", "حضوری"]), "mentions consultation coordination", checks)
+        check(len(kb_items) >= 13, "kb seeded", checks)
+
+    run_scenario(report, "dm_address_hours", lambda: dm_case(
+        "dm_address_hours",
+        "سلام عزیزم کجا هستید شما برا مشاوره حضوری؟ امروز هستید؟",
+        "address",
+        address_hours_checks,
+    ))
+
+    def thanks_checks(response, checks):
+        reply = response_text(response)
+        check(contains_any(reply, ["خواهش", "قربان", "خوشحال", "عزیز", "قشنگ", "خوش"]), "warm Persian thanks reply", checks)
+
+    run_scenario(report, "dm_thanks", lambda: dm_case(
+        "dm_thanks",
+        "سلام عزیزم، ممنونم از راهنماییتون",
+        "thanks",
+        thanks_checks,
     ))
 
     # History preservation and input growth.
@@ -771,7 +806,7 @@ def run(args) -> int:
             channel="comment",
             conversation_id="",
             contact_id="vitreum_scout",
-            messages=[message(message_id, text, parent_provider_message_id=f"sim-parent-{run_id}")],
+            messages=[message(message_id, text)],
             post_id=post_id,
             source_post_text="نمونه پست رنگ و مشاوره مو",
             fail_send_with=fail_send_with,
@@ -864,7 +899,7 @@ def run(args) -> int:
                 "checks": checks,
                 "kbItemsBefore": items_before,
                 "kbItemsAfter": items_after,
-                "replyText": turn.get("replyText") or turn.get("text") or "",
+                "replyText": turn.get("reply") or turn.get("replyText") or turn.get("text") or "",
             }
             return record
 
@@ -890,7 +925,7 @@ def run(args) -> int:
                 "checks": checks,
                 "kbItemsBefore": items_before,
                 "kbItemsAfter": items_after,
-                "replyText": turn.get("replyText") or turn.get("text") or "",
+                "replyText": turn.get("reply") or turn.get("replyText") or turn.get("text") or "",
             }
 
         run_scenario(report, "kb_sample_knowledge", kb_sample_knowledge)
@@ -916,7 +951,7 @@ def run(args) -> int:
                 "checks": checks,
                 "kbItemsBefore": items_before,
                 "kbItemsAfter": items_after,
-                "replyText": turn.get("replyText") or turn.get("text") or "",
+                "replyText": turn.get("reply") or turn.get("replyText") or turn.get("text") or "",
                 "image": screenshots[0].name,
             }
 
@@ -946,7 +981,7 @@ def run(args) -> int:
                 "checks": checks,
                 "kbItemsBefore": items_before,
                 "kbItemsAfter": items_after,
-                "replyText": turn.get("replyText") or turn.get("text") or "",
+                "replyText": turn.get("reply") or turn.get("replyText") or turn.get("text") or "",
                 "images": [screenshots[0].name, screenshots[1].name],
             }
 
@@ -967,6 +1002,7 @@ def main() -> int:
     parser.add_argument("--fixture", default=str(DEFAULT_FIXTURE))
     parser.add_argument("--report", default=str(DEFAULT_REPORT))
     parser.add_argument("--skip-kb-chat", action="store_true")
+    parser.add_argument("--only", help="Comma-separated scenario names to run")
     args = parser.parse_args()
     try:
         return run(args)
