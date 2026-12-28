@@ -1167,6 +1167,44 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
     }
 
     [Fact]
+    public void PersonalizationRequestSerializationPreservesPatchFieldsAndNulls()
+    {
+        var request = JsonSerializer.Deserialize<UpdatePersonalizationRequest>("""
+            {
+              "toneKey": "formal",
+              "emoji": null,
+              "channels": [
+                {
+                  "channelKey": "instagram.dm",
+                  "responsePolicy": "DM policy",
+                  "toneKey": null,
+                  "allowedCapabilities": ["knowledge.read"]
+                }
+              ],
+              "nodeInstructions": [
+                { "nodeKey": "knowledge.read", "text": null }
+              ]
+            }
+            """)!;
+
+        var json = JsonSerializer.Serialize(request);
+
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        Assert.Equal("formal", root.GetProperty("toneKey").GetString());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("emoji").ValueKind);
+        Assert.False(root.TryGetProperty("warmth", out _));
+        var channel = root.GetProperty("channels")[0];
+        Assert.Equal("instagram.dm", channel.GetProperty("channelKey").GetString());
+        Assert.Equal("DM policy", channel.GetProperty("responsePolicy").GetString());
+        Assert.Equal(JsonValueKind.Null, channel.GetProperty("toneKey").ValueKind);
+        Assert.Equal("knowledge.read", channel.GetProperty("allowedCapabilities")[0].GetString());
+        var node = root.GetProperty("nodeInstructions")[0];
+        Assert.Equal("knowledge.read", node.GetProperty("nodeKey").GetString());
+        Assert.Equal(JsonValueKind.Null, node.GetProperty("text").ValueKind);
+    }
+
+    [Fact]
     public async Task PersonalizationPatchSemanticsAndTokenLimitResolution()
     {
         var ct = TestContext.Current.CancellationToken;

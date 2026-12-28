@@ -276,8 +276,64 @@ internal sealed class UpdatePersonalizationChannelRequestConverter : JsonConvert
     public override void Write(
         Utf8JsonWriter writer,
         UpdatePersonalizationChannelRequest value,
-        JsonSerializerOptions options) =>
-        throw new NotSupportedException();
+        JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        WriteStringIfPresent(
+            writer,
+            value,
+            nameof(value.ChannelKey),
+            "channelKey",
+            value.ChannelKey);
+        WriteStringIfPresent(
+            writer,
+            value,
+            nameof(value.ResponsePolicy),
+            "responsePolicy",
+            value.ResponsePolicy);
+        WriteStringIfPresent(
+            writer,
+            value,
+            nameof(value.ToneKey),
+            "toneKey",
+            value.ToneKey);
+        if (value.Present.Contains(nameof(value.AllowedCapabilities)) ||
+            value.AllowedCapabilities is not null)
+        {
+            writer.WritePropertyName("allowedCapabilities");
+            if (value.AllowedCapabilities is null)
+            {
+                writer.WriteNullValue();
+            }
+            else
+            {
+                writer.WriteStartArray();
+                foreach (var capability in value.AllowedCapabilities)
+                {
+                    writer.WriteStringValue(capability);
+                }
+
+                writer.WriteEndArray();
+            }
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static void WriteStringIfPresent(
+        Utf8JsonWriter writer,
+        UpdatePersonalizationChannelRequest value,
+        string property,
+        string jsonName,
+        string? text)
+    {
+        if (!value.Present.Contains(property) && text is null)
+        {
+            return;
+        }
+
+        writer.WriteString(jsonName, text);
+    }
 }
 
 internal sealed class UpdatePersonalizationRequestConverter : JsonConverter<UpdatePersonalizationRequest>
@@ -365,8 +421,84 @@ internal sealed class UpdatePersonalizationRequestConverter : JsonConverter<Upda
     public override void Write(
         Utf8JsonWriter writer,
         UpdatePersonalizationRequest value,
-        JsonSerializerOptions options) =>
-        throw new NotSupportedException();
+        JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        WriteStringIfPresent(
+            writer,
+            value,
+            nameof(value.ResponseInstruction),
+            "responseInstruction",
+            value.ResponseInstruction);
+        WriteStringIfPresent(writer, value, nameof(value.ToneKey), "toneKey", value.ToneKey);
+        WriteStringIfPresent(writer, value, nameof(value.ToneText), "toneText", value.ToneText);
+        WriteStringIfPresent(writer, value, nameof(value.Warmth), "warmth", value.Warmth);
+        WriteStringIfPresent(
+            writer,
+            value,
+            nameof(value.Enthusiasm),
+            "enthusiasm",
+            value.Enthusiasm);
+        WriteStringIfPresent(
+            writer,
+            value,
+            nameof(value.HeadersAndLists),
+            "headersAndLists",
+            value.HeadersAndLists);
+        WriteStringIfPresent(writer, value, nameof(value.Emoji), "emoji", value.Emoji);
+
+        if (value.Channels is not null)
+        {
+            writer.WritePropertyName("channels");
+            writer.WriteStartArray();
+            foreach (var channel in value.Channels)
+            {
+                JsonSerializer.Serialize(writer, channel, options);
+            }
+
+            writer.WriteEndArray();
+        }
+
+        if (value.NodeInstructions is not null)
+        {
+            writer.WritePropertyName("nodeInstructions");
+            writer.WriteStartArray();
+            foreach (var instruction in value.NodeInstructions)
+            {
+                writer.WriteStartObject();
+                if (instruction.NodeKey is not null)
+                {
+                    writer.WriteString("nodeKey", instruction.NodeKey);
+                }
+
+                if (instruction.TextSpecified || instruction.Text is not null)
+                {
+                    writer.WriteString("text", instruction.Text);
+                }
+
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static void WriteStringIfPresent(
+        Utf8JsonWriter writer,
+        UpdatePersonalizationRequest value,
+        string property,
+        string jsonName,
+        string? text)
+    {
+        if (!value.Present.Contains(property) && text is null)
+        {
+            return;
+        }
+
+        writer.WriteString(jsonName, text);
+    }
 
     private static List<UpdatePersonalizationChannelRequest>? ReadChannels(
         ref Utf8JsonReader reader,
