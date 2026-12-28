@@ -168,6 +168,9 @@ public sealed record AiProviderUsageEvidence(string Provider, string? ProviderMo
 
     public static AiProviderUsageEvidence FromEmbedding(string provider, string providerModel, UsageDetails? usage) =>
         new(provider, providerModel, null, usage?.InputTokenCount, usage?.OutputTokenCount, usage?.TotalTokenCount, usage?.CachedInputTokenCount, usage?.ReasoningTokenCount, null, null);
+
+    public static AiProviderUsageEvidence ForFailure(string provider, string? configuredProviderModel = null) =>
+        new(provider, configuredProviderModel, null, null, null, null, null, null, null, null);
 }
 
 public sealed record AiCacheObservation(int HitCount, int MissCount, string? CacheKeyHash)

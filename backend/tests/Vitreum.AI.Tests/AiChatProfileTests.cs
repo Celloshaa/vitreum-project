@@ -293,6 +293,75 @@ public sealed class AiChatProfileTests
         });
     }
 
+    [Fact]
+    public async Task MeteredChatFailureRecordsProviderAndConfiguredModel()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var flow = $"test.chat.failure-attribution.{Guid.NewGuid():N}";
+        var accessor = new VitreumAiExecutionContextAccessor();
+        var meter = new VstV1Meter();
+        var store = new RecordingLedgerStore();
+        var recorder = new AiUsageRecorder(store, NullLogger<AiUsageRecorder>.Instance);
+        using var provider = new CallbackChatClient((_, _, _) =>
+            Task.FromException<ChatResponse>(new HttpRequestException("provider down")));
+        using var metered = new MeteredChatClient(
+            provider,
+            accessor,
+            meter,
+            recorder,
+            AiRuntimeOptions.CloudflareProvider,
+            "configured-model");
+        using var execution = accessor.Begin(VitreumAiExecutionContext.System(
+            Guid.NewGuid(),
+            flow,
+            AiLogicalModels.ChatPrimary));
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => metered.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "hello")],
+            cancellationToken: cancellationToken));
+
+        var ledger = Assert.Single(store.Ledgers.Values);
+        Assert.Equal(AiLedgerStatus.Failed, ledger.Status);
+        Assert.Equal("cloudflare-workers-ai", ledger.Provider);
+        Assert.Equal("configured-model", ledger.ProviderModel);
+        Assert.Equal(AiFailureCategory.ProviderFailure.ToString(), ledger.FailureCode);
+        Assert.Null(ledger.ProviderInputTokens);
+    }
+
+    [Fact]
+    public async Task MeteredEmbeddingFailureRecordsProviderModelAndMappedFailure()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var flow = $"test.embedding.failure-attribution.{Guid.NewGuid():N}";
+        var accessor = new VitreumAiExecutionContextAccessor();
+        var trace = new AiCacheTraceAccessor();
+        var meter = new VstV1Meter();
+        var store = new RecordingLedgerStore();
+        var recorder = new AiUsageRecorder(store, NullLogger<AiUsageRecorder>.Instance);
+        using var provider = new CallbackEmbeddingGenerator((_, _, _) =>
+            Task.FromException<GeneratedEmbeddings<Embedding<float>>>(new HttpRequestException("provider down")));
+        using var metered = new MeteredEmbeddingGenerator(
+            provider,
+            "embedding-model",
+            accessor,
+            trace,
+            meter,
+            recorder);
+        using var execution = accessor.Begin(VitreumAiExecutionContext.System(
+            Guid.NewGuid(),
+            flow,
+            AiLogicalModels.EmbeddingPrimary,
+            cachePolicy: AiCachePolicy.Exact));
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => metered.GenerateAsync(["query"], cancellationToken: cancellationToken));
+
+        var ledger = Assert.Single(store.Ledgers.Values);
+        Assert.Equal(AiLedgerStatus.Failed, ledger.Status);
+        Assert.Equal("cloudflare-workers-ai", ledger.Provider);
+        Assert.Equal("embedding-model", ledger.ProviderModel);
+        Assert.Equal(AiFailureCategory.ProviderFailure.ToString(), ledger.FailureCode);
+    }
+
     private static AiRuntimeOptions CreateOptions() =>
         new(
             AiRuntimeOptions.CloudflareProvider,

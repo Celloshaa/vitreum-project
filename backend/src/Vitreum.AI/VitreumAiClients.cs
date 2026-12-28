@@ -65,7 +65,7 @@ internal sealed class MeteredChatClient : DelegatingChatClient
         catch (Exception exception)
         {
             var failure = AiFailureClassifier.Classify(exception, _provider);
-            await _recorder.FailAsync(invocationId, true, failure.Category.ToString(), null, AiCacheObservation.None, CancellationToken.None).ConfigureAwait(false);
+            await _recorder.FailAsync(invocationId, true, failure.Category.ToString(), AiProviderUsageEvidence.ForFailure(_provider, _configuredProviderModel), AiCacheObservation.None, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
 
@@ -92,7 +92,7 @@ internal sealed class MeteredChatClient : DelegatingChatClient
             catch (Exception exception)
             {
                 var failure = AiFailureClassifier.Classify(exception, _provider);
-                await _recorder.FailAsync(invocationId, true, failure.Category.ToString(), null, AiCacheObservation.None, CancellationToken.None).ConfigureAwait(false);
+                await _recorder.FailAsync(invocationId, true, failure.Category.ToString(), AiProviderUsageEvidence.ForFailure(_provider, _configuredProviderModel), AiCacheObservation.None, CancellationToken.None).ConfigureAwait(false);
                 throw;
             }
 
@@ -158,7 +158,8 @@ internal sealed class MeteredEmbeddingGenerator : DelegatingEmbeddingGenerator<s
         catch (Exception exception)
         {
             var cache = _cacheTrace.Snapshot(); var providerInvoked = !(cache.HitCount > 0 && cache.MissCount == 0);
-            await _recorder.FailAsync(invocationId, providerInvoked, exception.GetType().Name, null, cache, CancellationToken.None).ConfigureAwait(false);
+            var failure = AiFailureClassifier.Classify(exception, ProviderName);
+            await _recorder.FailAsync(invocationId, providerInvoked, failure.Category.ToString(), providerInvoked ? AiProviderUsageEvidence.ForFailure(ProviderName, _providerModel) : null, cache, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
 
