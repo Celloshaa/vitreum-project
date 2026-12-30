@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AppError } from "@/api/errors";
+import { AppError, providerFailureMessage } from "@/api/errors";
 
 import BusinessMemoryPage from "./BusinessMemoryPage";
 
@@ -321,7 +321,7 @@ describe("BusinessMemoryPage", () => {
     fireEvent.change(composer, { target: { value: "A message that failed on the server" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    expect(await screen.findByText("The AI service is unavailable right now. Please try again.")).toBeInTheDocument();
+    expect(await screen.findByText(providerFailureMessage)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Message the assistant" })).toHaveValue("");
   });
 
@@ -449,7 +449,7 @@ describe("BusinessMemoryPage", () => {
     );
     fireEvent.click(screen.getByRole("radio", { name: "Short and direct" }));
     fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
-    expect(await screen.findByText("The AI service is unavailable right now. Please try again.")).toBeInTheDocument();
+    expect(await screen.findByText(providerFailureMessage)).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 

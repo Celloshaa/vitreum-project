@@ -278,7 +278,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             Assert.Contains("\"enum\"", schema);
             Assert.Contains("\"answer\"", schema);
             Assert.Contains("\"clarify\"", schema);
-            Assert.Contains("\"no_reply\"", schema);
+            Assert.DoesNotContain("\"no_reply\"", schema);
             Assert.Contains("\"succeeded\"", schema);
             Assert.Contains("\"no_op\"", schema);
         }
@@ -1851,7 +1851,10 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             Assert.Equal("Be concise and start with Bonjour.", personalization.ResponseInstruction);
             var responsePrompt = PromptText(
                 state.Chats.Calls.Last(call => call.Action == AiChatActions.Response));
-            Assert.Contains("Be concise and start with Bonjour.", responsePrompt);
+            // Customer-facing response instructions belong to external channels and are
+            // intentionally withheld from KB-management replies (see
+            // KbManagementDoesNotInheritContactIntakeInstructions).
+            Assert.DoesNotContain("Be concise and start with Bonjour.", responsePrompt);
         }
     }
 

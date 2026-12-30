@@ -6,7 +6,7 @@ import type {
   CalendarOperationResult,
   CalendarStatus
 } from "@/api/calendar";
-import { AppError } from "@/api/errors";
+import { AppError, providerFailureMessage } from "@/api/errors";
 import { renderRoute } from "@/test/renderRoute";
 
 import CalendarPage from "./CalendarPage";
@@ -143,7 +143,7 @@ describe("CalendarPage", () => {
     }));
     renderPage();
     expect(screen.getByText("We couldn’t load your Calendar.")).toBeInTheDocument();
-    expect(screen.getByText("Calendar is unavailable right now. Please try again later.")).toBeInTheDocument();
+    expect(screen.getByText(providerFailureMessage)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });

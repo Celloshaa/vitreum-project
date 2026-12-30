@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AppError } from "@/api/errors";
+import { AppError, providerFailureMessage } from "@/api/errors";
 
 import DashboardPage from "./DashboardPage";
 
@@ -377,7 +377,7 @@ describe("DashboardPage", () => {
 
     render(<MemoryRouter><DashboardPage /></MemoryRouter>);
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/can’t connect another Instagram account right now/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(providerFailureMessage);
     expect(screen.queryByText(/provider|billing|Zernio/i)).not.toBeInTheDocument();
   });
 });
