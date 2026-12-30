@@ -370,9 +370,9 @@ def format_active(active):
 
 
 def guard_local_iteration(tokens, cwd):
-    """Only the fixed launcher may compile/restore for source observation.
+    """Only the fixed launcher may compile/restore or run focused development tests.
 
-    Applies to Claude Bash and Codex's native Bash-shaped event. This is a
+    Applies to the native Bash-shaped hook event. This is a
     command guard, not a sandbox for arbitrary interpreted code.
     """
     base = os.path.basename(tokens[0])
@@ -383,8 +383,19 @@ def guard_local_iteration(tokens, cwd):
         plain = len(args) == 2 and args[1] in ('prepare', 'start', 'stop', 'status', 'clean')
         configured = (len(args) == 4 and args[1:3] == ['start', '--env-file']
                       and os.path.isabs(args[3]))
-        if script_index != 0 or not (plain or configured):
-            deny('Use local-loop.py prepare|start|stop|status|clean, optionally start --env-file /private/path; internal modes require the managed unit.')
+        tail = args[6:]
+        if tail and tail[-1] == '--restore':
+            tail = tail[:-1]
+        method = not tail or (len(tail) == 2 and tail[0] == '--method'
+                             and re.fullmatch(r'[A-Za-z_]\w*', tail[1]))
+        focused = (len(args) in (6, 7, 8, 9) and args[1:3] == ['test', '--project']
+                   and args[4] == '--class'
+                   and method
+                   and resolve_path(cwd, args[3]).startswith(DEFAULT_PROJECT_DIR + '/backend/tests/')
+                   and args[3].endswith('.csproj')
+                   and re.fullmatch(r'[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)+', args[5]))
+        if script_index != 0 or not (plain or configured or focused):
+            deny('Use local-loop.py prepare|start|stop|status|clean, start --env-file /private/path, or test --project backend/tests/...csproj --class Exact.Class [--method ExactMethod] [--restore]; internal modes require the managed unit.')
         return
     if os.path.commonpath((os.path.realpath(cwd), DEFAULT_PROJECT_DIR)) != DEFAULT_PROJECT_DIR:
         return
@@ -402,8 +413,8 @@ def guard_local_iteration(tokens, cwd):
     elif base in ('node', 'nodejs'):
         forbidden = any(os.path.basename(a) in ('npm-cli.js', 'npx-cli.js', 'vite.js', 'vitest.mjs') for a in args)
     if forbidden:
-        deny('Local executable gates remain hosted-only. For approved isolated working-tree observation use '
-             '`python3 ops/development/local-loop.py prepare|start|stop|status|clean`.')
+        deny('Canonical gates remain hosted-only. Use the bounded local-loop.py launcher for source observation '
+             'or focused development tests: test --project backend/tests/...csproj --class Exact.Class [--restore].')
 
 
 def main() -> None:

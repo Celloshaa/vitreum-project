@@ -150,6 +150,21 @@ public sealed partial class ConversationCore
                     continue;
                 }
 
+                if ((occurrence.DependsOn ?? []).Any(dependency => !executed.Any(item =>
+                        item.Ordinal == dependency && item.Result.Outcome is
+                            SelectedNodeOutcomes.Succeeded or SelectedNodeOutcomes.NoOp)))
+                {
+                    executed.Add(new ExecutedCapability(index, capability,
+                        new SelectedNodeResult
+                        {
+                            Outcome = SelectedNodeOutcomes.AwaitingInput,
+                            Response = new NodeResponse { Disposition = NodeResponseDispositions.Clarify },
+                            MissingFields = ["dependency"]
+                        }, []));
+                    pendingMissingFields.Add("order");
+                    continue;
+                }
+
                 var externalAllowed = (capability is ConversationCapabilities.KnowledgeAnswer
                                       or ConversationCapabilities.Calendar
                                       or ConversationCapabilities.Handoff) &&
@@ -294,8 +309,8 @@ public sealed partial class ConversationCore
                     cancellationToken);
             }
 
-            ValidateNodeResponse(finalResponse, NodeResponseDispositions.NoReply);
-            var disposition = finalResponse.Disposition!.Trim().ToLowerInvariant();
+            ValidateNodeResponse(finalResponse);
+            var disposition = finalResponse.Disposition;
             if (disposition == NodeResponseDispositions.NoReply)
             {
                 return new ChannelReplyOutcome(null, true, null, handoffReason);

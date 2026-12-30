@@ -258,9 +258,9 @@ PY
   exit 66
 }
 export AI__Cloudflare__AccountId="${workers_ai_values[0]}"
-export AI__Cloudflare__ApiToken
-AI__Cloudflare__ApiToken="$(cat "$WORKERS_AI_TOKEN_FILE")"
-export AI__Models__Embedding='@cf/qwen/qwen3-embedding-0.6b'
+export AI__Cloudflare__ApiTokenFile="$WORKERS_AI_TOKEN_FILE"
+export AI__Models__Embedding='baai/bge-m3'
+export AI__EmbeddingProvider=openrouter
 export AI__Models__EmbeddingDimensions=1024
 export AI__Models__Transcription='@cf/openai/whisper-large-v3-turbo'
 export AI__ChatProfiles__default__Input__Text=true
@@ -268,25 +268,24 @@ export AI__ChatProfiles__default__Input__Images=true
 export AI__ChatProfiles__default__Output__Text=true
 export AI__ChatProfiles__default__Output__StructuredJson=true
 AI_CHAT_ROUTE_ACTION_NEED_PROFILE=''
-if [[ -s "$OPENROUTER_KEY_FILE" ]]; then
-  export AI__Provider=openrouter
-  export AI__OpenRouter__ApiKeyFile="$OPENROUTER_KEY_FILE"
-  export AI__OpenRouter__BaseUrl='https://openrouter.ai/api/v1'
-  export AI__Models__Chat='nvidia/nemotron-3.5-super-vl:free'
-  export AI__ChatProfiles__default__ContextWindowTokens=1000000
-  export AI__ChatProfiles__cloudflare__Provider=cloudflare-workers-ai
-  export AI__ChatProfiles__cloudflare__Model='@cf/qwen/qwen3.8-27b'
-  export AI__ChatProfiles__cloudflare__Input__Text=true
-  export AI__ChatProfiles__cloudflare__Input__Images=true
-  export AI__ChatProfiles__cloudflare__Output__Text=true
-  export AI__ChatProfiles__cloudflare__Output__StructuredJson=true
-  export AI__ChatProfiles__cloudflare__ContextWindowTokens=262144
-  AI_CHAT_ROUTE_ACTION_NEED_PROFILE=cloudflare
-else
-  export AI__Provider=cloudflare-workers-ai
-  export AI__Models__Chat='@cf/qwen/qwen3.8-27b'
-  export AI__ChatProfiles__default__ContextWindowTokens=262144
-fi
+AI_CHAT_ROUTE_ARGS=()
+export AI__Provider=openrouter
+export AI__OpenRouter__ApiKeyFile="$OPENROUTER_KEY_FILE"
+export AI__OpenRouter__BaseUrl='https://openrouter.ai/api/v1'
+export AI__Models__Chat='deepseek/deepseek-v4.1-flash-20261214'
+export AI__ChatProfiles__default__ContextWindowTokens=1000000
+export AI__ChatProfiles__cloudflare_0__Provider=cloudflare-workers-ai
+export AI__ChatProfiles__cloudflare_0__Model='@cf/qwen/qwen3.8-27b'
+export AI__ChatProfiles__cloudflare_0__Input__Images=true
+export AI__ChatProfiles__cloudflare_0__Output__StructuredJson=true
+export AI__ChatProfiles__cloudflare_0__CloudflareAccountId="$AI__Cloudflare__AccountId"
+export AI__ChatProfiles__cloudflare_0__CloudflareApiTokenFile="$WORKERS_AI_TOKEN_FILE"
+export AI__ChatProfiles__cloudflare_1__Provider=cloudflare-workers-ai
+export AI__ChatProfiles__cloudflare_1__Model='@cf/qwen/qwen3.8-27b'
+export AI__ChatProfiles__cloudflare_1__Input__Images=true
+export AI__ChatProfiles__cloudflare_1__Output__StructuredJson=true
+export AI__ChatProfiles__cloudflare_1__CloudflareAccountId=d4ff5ed4b6634ff292dfd81783597362
+export AI__ChatProfiles__cloudflare_1__CloudflareApiTokenFile=/var/lib/developer/instance/credentials/cloudflare.owner
 unset workers_ai_values
 
 export ConnectionStrings__Default="Host=127.0.0.1;Port=55432;Database=vitreum_development;Username=developer;Maximum Pool Size=$BACKEND_POOL_MAX;Minimum Pool Size=0;Connection Idle Lifetime=60;Connection Pruning Interval=10"
@@ -337,8 +336,10 @@ export DOTNET_ENVIRONMENT=Development
 export DOTNET_SYSTEM_NET_DISABLEIPV6=1
 
 if [[ -n "$AI_CHAT_ROUTE_ACTION_NEED_PROFILE" ]]; then
-  setsid env "AI__ChatRoutes__conversation.actionNeed=$AI_CHAT_ROUTE_ACTION_NEED_PROFILE" \
-    "$RELEASE_ROOT/backend/Vitreum.Host" >"$LOG_DIR/backend.log" 2>&1 &
+  AI_CHAT_ROUTE_ARGS+=("AI__ChatRoutes__conversation.actionNeed=$AI_CHAT_ROUTE_ACTION_NEED_PROFILE")
+fi
+if (( ${#AI_CHAT_ROUTE_ARGS[@]} > 0 )); then
+  setsid env "${AI_CHAT_ROUTE_ARGS[@]}" "$RELEASE_ROOT/backend/Vitreum.Host" >"$LOG_DIR/backend.log" 2>&1 &
 else
   setsid "$RELEASE_ROOT/backend/Vitreum.Host" >"$LOG_DIR/backend.log" 2>&1 &
 fi

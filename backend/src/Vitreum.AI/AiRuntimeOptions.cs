@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 
 namespace Vitreum.AI;
@@ -18,6 +19,8 @@ public sealed record AiRuntimeOptions(
 
     public string? OpenRouterApiKey { get; init; }
 
+    public IReadOnlyList<AiChatProfile> ChatCandidates { get; init; } = [];
+
     public IReadOnlyDictionary<string, AiChatProfile> ChatProfiles { get; init; } =
         new Dictionary<string, AiChatProfile>(StringComparer.OrdinalIgnoreCase);
 
@@ -34,6 +37,8 @@ public sealed record AiRuntimeOptions(
 
     public bool UsesOpenRouterChat =>
         string.Equals(Provider, OpenRouterProvider, StringComparison.Ordinal);
+
+    public string EmbeddingProvider { get; init; } = CloudflareProvider;
 
     public static bool IsSupportedProvider(string provider) =>
         string.Equals(provider, CloudflareProvider, StringComparison.Ordinal) ||
@@ -54,6 +59,14 @@ public sealed record AiRuntimeOptions(
         {
             throw new InvalidOperationException(
                 $"Unsupported AI provider '{provider}'. Supported providers are '{CloudflareProvider}' and '{OpenRouterProvider}'.");
+        }
+
+        var embeddingProvider = (Optional(configuration, "AI:EmbeddingProvider") ?? CloudflareProvider).ToLowerInvariant();
+        if (!string.Equals(embeddingProvider, CloudflareProvider, StringComparison.Ordinal) &&
+            !string.Equals(embeddingProvider, OpenRouterProvider, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"Unsupported AI embedding provider '{embeddingProvider}'. Supported providers are '{CloudflareProvider}' and '{OpenRouterProvider}'.");
         }
 
         var openRouterBaseUrl = Optional(configuration, "AI:OpenRouter:BaseUrl")
@@ -120,10 +133,45 @@ public sealed record AiRuntimeOptions(
             routes[section.Key] = profileName;
         }
 
+        var candidateSections = configuration.GetSection("AI:ChatCandidates").GetChildren().ToArray();
+        Array.Sort(candidateSections, (left, right) =>
+        {
+            if (int.TryParse(left.Key, out var leftIndex) && int.TryParse(right.Key, out var rightIndex))
+            {
+                return leftIndex.CompareTo(rightIndex);
+            }
+
+            return StringComparer.Ordinal.Compare(left.Key, right.Key);
+        });
+        var candidates = candidateSections.Select(section => ParseProfile(section, chatModel, provider)).ToArray();
+        if (candidates.Length == 0 && string.Equals(provider, OpenRouterProvider, StringComparison.Ordinal))
+        {
+            candidates = [.. AiChatRouting.OwnerCandidates(), .. profiles.Values.Where(profile =>
+                profile.Name != "default" && profile.Provider == CloudflareProvider)];
+        }
+
+        if (candidates.Length > 0 && embeddingProvider != OpenRouterProvider)
+        {
+            throw new InvalidOperationException("Ordered provider routing requires the owner-approved OpenRouter bge-m3 embedding configuration; no alternate embedding provider is selected.");
+        }
+
+        if ((embeddingProvider == OpenRouterProvider || candidates.Any(candidate => candidate.Provider == OpenRouterProvider)) &&
+            string.IsNullOrWhiteSpace(openRouterApiKey))
+        {
+            throw new InvalidOperationException("OpenRouter candidates/embeddings require AI:OpenRouter:ApiKey or AI:OpenRouter:ApiKeyFile.");
+        }
+
+        if (embeddingProvider == OpenRouterProvider &&
+            (Required(configuration, "AI:Models:Embedding") != "baai/bge-m3" || dimensions != 1024))
+        {
+            throw new InvalidOperationException("OpenRouter embeddings require baai/bge-m3 with 1024 dimensions.");
+        }
+
         return new(
             provider,
             Required(configuration, "AI:Cloudflare:AccountId"),
-            Required(configuration, "AI:Cloudflare:ApiToken"),
+            ReadSecret(configuration, "AI:Cloudflare:ApiToken", "AI:Cloudflare:ApiTokenFile")
+                ?? throw new InvalidOperationException("Missing required AI configuration 'AI:Cloudflare:ApiToken' or 'AI:Cloudflare:ApiTokenFile'."),
             chatModel,
             Required(configuration, "AI:Models:Embedding"),
             dimensions,
@@ -132,7 +180,9 @@ public sealed record AiRuntimeOptions(
             ChatProfiles = profiles,
             ChatRoutes = routes,
             OpenRouterBaseUrl = openRouterBaseUrl,
-            OpenRouterApiKey = openRouterApiKey
+            OpenRouterApiKey = openRouterApiKey,
+            ChatCandidates = candidates,
+            EmbeddingProvider = embeddingProvider
         };
     }
 
@@ -215,7 +265,43 @@ public sealed record AiRuntimeOptions(
                 ReadBoolean(section.GetSection("Output"), "StructuredJson", defaultValue: false, section.Path)),
             ReadOptionalPositiveLong(section, "ContextWindowTokens"))
         {
-            Provider = provider
+            Provider = provider,
+            CloudflareAccountId = Optional(section, "CloudflareAccountId"),
+            CloudflareApiTokenFile = Optional(section, "CloudflareApiTokenFile"),
+            ServiceTier = Optional(section, "ServiceTier"),
+            ProviderEndpoints = section.GetSection("ProviderEndpoints").GetChildren()
+                .Select(endpoint => endpoint.Value?.Trim() ?? string.Empty).ToArray(),
+            NetworkTimeout = ReadNetworkTimeout(section),
+            ReasoningEffort = ReadOptionalReasoningEffort(section, section.Path)
+        };
+    }
+
+    private static TimeSpan? ReadNetworkTimeout(IConfigurationSection section)
+    {
+        var value = Optional(section, "NetworkTimeout");
+        return value is null ? null : TimeSpan.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out var timeout) && timeout > TimeSpan.Zero
+            ? timeout : throw new InvalidOperationException($"{section.Path}:NetworkTimeout must be a positive caller/product-supplied duration.");
+    }
+
+    private static ReasoningEffort? ReadOptionalReasoningEffort(
+        IConfigurationSection section,
+        string parentPath)
+    {
+        var raw = section["ReasoningEffort"];
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return null;
+        }
+
+        return raw.Trim().ToLowerInvariant() switch
+        {
+            "none" => ReasoningEffort.None,
+            "low" => ReasoningEffort.Low,
+            "medium" => ReasoningEffort.Medium,
+            "high" => ReasoningEffort.High,
+            "extrahigh" or "extra_high" or "xhigh" => ReasoningEffort.ExtraHigh,
+            _ => throw new InvalidOperationException(
+                $"{parentPath}:ReasoningEffort must be none, low, medium, high, or extrahigh.")
         };
     }
 

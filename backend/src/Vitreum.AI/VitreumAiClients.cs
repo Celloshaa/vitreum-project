@@ -55,7 +55,9 @@ internal sealed class MeteredChatClient : DelegatingChatClient
 
     public override async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
     {
-        var materialized = messages.ToArray(); var context = _context.RequireCurrent();
+        var materialized = messages.ToArray();
+        AiChatRouting.ValidateRequest(materialized, options);
+        var context = _context.RequireCurrent();
         var invocationId = await _recorder.BeginAsync(context, AiModality.Chat, _meter.CountChatInput(materialized, options), null, cancellationToken).ConfigureAwait(false);
         ChatResponse response;
         try
@@ -76,7 +78,9 @@ internal sealed class MeteredChatClient : DelegatingChatClient
 
     public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var materialized = messages.ToArray(); var context = _context.RequireCurrent();
+        var materialized = messages.ToArray();
+        AiChatRouting.ValidateRequest(materialized, options);
+        var context = _context.RequireCurrent();
         var invocationId = await _recorder.BeginAsync(context, AiModality.Chat, _meter.CountChatInput(materialized, options), null, cancellationToken).ConfigureAwait(false);
         var updates = new List<ChatResponseUpdate>();
         await using var enumerator = base.GetStreamingResponseAsync(materialized, options, cancellationToken).GetAsyncEnumerator(cancellationToken);
@@ -108,7 +112,8 @@ internal sealed class MeteredChatClient : DelegatingChatClient
         ChatResponse response,
         CancellationToken cancellationToken)
     {
-        if (!string.Equals(_provider, AiRuntimeOptions.OpenRouterProvider, StringComparison.Ordinal) ||
+        var selectedProvider = AiProviderUsageEvidence.FromChat(_provider, response, _configuredProviderModel).Provider;
+        if (!string.Equals(selectedProvider, AiRuntimeOptions.OpenRouterProvider, StringComparison.Ordinal) ||
             response.Usage?.InputTokenCount is not null ||
             string.IsNullOrWhiteSpace(response.ResponseId) ||
             _generationUsage is null)
@@ -116,35 +121,40 @@ internal sealed class MeteredChatClient : DelegatingChatClient
             return response;
         }
 
-        var nativePromptTokens = await _generationUsage
-            .ReadNativePromptTokensAsync(response.ResponseId, cancellationToken)
+        var nativeUsage = await _generationUsage
+            .ReadNativeUsageAsync(response.ResponseId, cancellationToken)
             .ConfigureAwait(false);
-        if (nativePromptTokens is not long promptTokens)
+        if (nativeUsage is null)
         {
             return response;
         }
 
         var usage = response.Usage;
+        var inputTokens = usage?.InputTokenCount ?? nativeUsage.PromptTokens;
+        var outputTokens = usage?.OutputTokenCount ?? nativeUsage.CompletionTokens;
         response.Usage = new UsageDetails
         {
-            InputTokenCount = promptTokens,
-            OutputTokenCount = usage?.OutputTokenCount,
-            TotalTokenCount = usage?.TotalTokenCount is long total && total >= promptTokens
-                ? total
-                : promptTokens + (usage?.OutputTokenCount ?? 0),
-            CachedInputTokenCount = usage?.CachedInputTokenCount,
-            ReasoningTokenCount = usage?.ReasoningTokenCount
+            InputTokenCount = inputTokens,
+            OutputTokenCount = outputTokens,
+            TotalTokenCount = usage?.TotalTokenCount ?? (inputTokens is long input && outputTokens is long output ? input + output : null),
+            CachedInputTokenCount = usage?.CachedInputTokenCount ?? nativeUsage.CachedTokens,
+            ReasoningTokenCount = usage?.ReasoningTokenCount ?? nativeUsage.ReasoningTokens
         };
+        if (nativeUsage.Cost is decimal cost)
+        {
+            response.AdditionalProperties ??= [];
+            response.AdditionalProperties[AiChatRouting.CostProperty] = cost;
+        }
+
         return response;
     }
 }
 
 internal sealed class MeteredEmbeddingGenerator : DelegatingEmbeddingGenerator<string, Embedding<float>>
 {
-    private const string ProviderName = AiRuntimeOptions.CloudflareProvider;
-    private readonly string _providerModel; private readonly VitreumAiExecutionContextAccessor _context; private readonly AiCacheTraceAccessor _cacheTrace; private readonly VstV1Meter _meter; private readonly AiUsageRecorder _recorder;
-    public MeteredEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> innerGenerator, string providerModel, VitreumAiExecutionContextAccessor context, AiCacheTraceAccessor cacheTrace, VstV1Meter meter, AiUsageRecorder recorder) : base(innerGenerator)
-    { _providerModel = providerModel; _context = context; _cacheTrace = cacheTrace; _meter = meter; _recorder = recorder; }
+    private readonly string _providerName; private readonly string _providerModel; private readonly VitreumAiExecutionContextAccessor _context; private readonly AiCacheTraceAccessor _cacheTrace; private readonly VstV1Meter _meter; private readonly AiUsageRecorder _recorder;
+    public MeteredEmbeddingGenerator(IEmbeddingGenerator<string, Embedding<float>> innerGenerator, string providerModel, VitreumAiExecutionContextAccessor context, AiCacheTraceAccessor cacheTrace, VstV1Meter meter, AiUsageRecorder recorder, string providerName = AiRuntimeOptions.CloudflareProvider) : base(innerGenerator)
+    { _providerName = providerName; _providerModel = providerModel; _context = context; _cacheTrace = cacheTrace; _meter = meter; _recorder = recorder; }
     public override async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
     {
         var materialized = values.Select(VstV1Meter.NormalizeExactText).ToArray(); var context = _context.RequireCurrent();
@@ -158,13 +168,13 @@ internal sealed class MeteredEmbeddingGenerator : DelegatingEmbeddingGenerator<s
         catch (Exception exception)
         {
             var cache = _cacheTrace.Snapshot(); var providerInvoked = !(cache.HitCount > 0 && cache.MissCount == 0);
-            var failure = AiFailureClassifier.Classify(exception, ProviderName);
-            await _recorder.FailAsync(invocationId, providerInvoked, failure.Category.ToString(), providerInvoked ? AiProviderUsageEvidence.ForFailure(ProviderName, _providerModel) : null, cache, CancellationToken.None).ConfigureAwait(false);
+            var failure = AiFailureClassifier.Classify(exception, _providerName);
+            await _recorder.FailAsync(invocationId, providerInvoked, failure.Category.ToString(), providerInvoked ? AiProviderUsageEvidence.ForFailure(_providerName, _providerModel) : null, cache, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
 
         var completedCache = _cacheTrace.Snapshot(); var cacheOnly = completedCache.HitCount > 0 && completedCache.MissCount == 0;
-        await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, null, cacheOnly ? null : AiProviderUsageEvidence.FromEmbedding(ProviderName, _providerModel, result.Usage), completedCache, cancellationToken).ConfigureAwait(false);
+        await _recorder.CompleteAsync(invocationId, cacheOnly ? AiExecutionSource.VitreumCache : AiExecutionSource.Provider, !cacheOnly, null, cacheOnly ? null : AiProviderUsageEvidence.FromEmbedding(_providerName, _providerModel, result.Usage), completedCache, cancellationToken).ConfigureAwait(false);
         return result;
     }
 }

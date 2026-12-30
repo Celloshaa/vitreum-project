@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AppError, getErrorMessage, normalizeApiError } from "./errors";
+import { AppError, getErrorMessage, normalizeApiError, providerFailureMessage } from "./errors";
 
 describe("central API error catalog", () => {
   it("uses business-facing catalog copy across known codes", () => {
@@ -9,7 +9,7 @@ describe("central API error catalog", () => {
         new AppError("social.provider_billing_required", "internal provider message", 403),
         "fallback"
       )
-    ).toContain("can’t connect another Instagram account right now");
+    ).toBe(providerFailureMessage);
 
     expect(
       getErrorMessage(
@@ -51,6 +51,18 @@ describe("central API error catalog", () => {
     expect(error.code).toBe("social.vitreum_browser_unavailable");
     expect(error.message).toBe("Instagram couldn’t open right now. Please try again in a moment.");
     expect(error.traceId).toBe("trace-1");
+  });
+
+  it("hides internal provider details while keeping actionable validation", () => {
+    const response = new Response(null, { status: 429 });
+    const error = normalizeApiError({ error: {
+      code: "business.rate_limited", message: "private provider quota detail"
+    } }, response);
+    expect(error.code).toBe("business.rate_limited");
+    expect(error.status).toBe(429);
+    expect(error.message).toBe("فعلاً یک مشکلی داریم، لطفاً چند دقیقه بعد مجدداً تلاش کنید");
+    expect(getErrorMessage(new AppError("business.invalid_media", "private", 415), "fallback"))
+      .toContain("supported image or audio");
   });
 
   it("keeps a safe fallback for unknown failures", () => {

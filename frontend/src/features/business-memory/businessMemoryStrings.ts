@@ -1,4 +1,4 @@
-import { AppError } from "@/api/errors";
+import { AppError, providerFailureMessage } from "@/api/errors";
 
 export type BusinessMemoryLocale = "fa" | "en";
 
@@ -127,16 +127,16 @@ const fa: BusinessMemoryStrings = {
     network: "ارتباط برقرار نشد. پیام شما آماده است دوباره فرستاده شود.",
     imageType: "فقط فایل تصویری می‌توانید پیوست کنید.",
     recordingUnavailable: "ضبط صدا در این مرورگر در دسترس نیست.",
-    transcriptionFailed: "تبدیل گفتار انجام نشد. می‌توانید دوباره ضبط کنید یا متن را بنویسید.",
-    rateLimited: "سرویس هوش مصنوعی الان شلوغ است. کمی بعد دوباره تلاش کنید.",
-    quotaExhausted: "سقف سرویس هوش مصنوعی رسیده است. بعداً دوباره تلاش کنید.",
-    capabilityUnavailable: "مدل هوش مصنوعی تعیین‌شده این درخواست را انجام نمی‌دهد.",
-    invalidModelResponse: "پاسخ سرویس هوش مصنوعی قابل استفاده نبود. دوباره تلاش کنید.",
-    embeddingFailed: "سرویس حافظه نتوانست این تغییر را آماده کند. دوباره تلاش کنید.",
+    transcriptionFailed: providerFailureMessage,
+    rateLimited: providerFailureMessage,
+    quotaExhausted: providerFailureMessage,
+    capabilityUnavailable: providerFailureMessage,
+    invalidModelResponse: providerFailureMessage,
+    embeddingFailed: providerFailureMessage,
     invalidMedia: "این فایل قابل استفاده نیست. تصویر یا صوت پشتیبانی‌شده انتخاب کنید.",
     unsupportedMedia: "این نوع فایل پشتیبانی نمی‌شود.",
-    configurationMissing: "تنظیمات دستیار کامل نیست. با پشتیبانی تماس بگیرید.",
-    providerUnavailable: "سرویس هوش مصنوعی الان در دسترس نیست. دوباره تلاش کنید."
+    configurationMissing: providerFailureMessage,
+    providerUnavailable: providerFailureMessage
   }
 };
 
@@ -207,16 +207,16 @@ const en: BusinessMemoryStrings = {
     network: "The server could not be reached. Your message is ready to send again.",
     imageType: "Only image files can be attached.",
     recordingUnavailable: "Voice recording is not available in this browser.",
-    transcriptionFailed: "Voice transcription failed. Record again or enter text instead.",
-    rateLimited: "The AI service is busy right now. Please try again shortly.",
-    quotaExhausted: "The AI service limit has been reached. Please try again later.",
-    capabilityUnavailable: "The configured AI model cannot complete this request.",
-    invalidModelResponse: "The AI service returned an unusable response. Please try again.",
-    embeddingFailed: "The knowledge service could not prepare this change. Please try again.",
+    transcriptionFailed: providerFailureMessage,
+    rateLimited: providerFailureMessage,
+    quotaExhausted: providerFailureMessage,
+    capabilityUnavailable: providerFailureMessage,
+    invalidModelResponse: providerFailureMessage,
+    embeddingFailed: providerFailureMessage,
     invalidMedia: "That file could not be used. Choose a supported image or audio file.",
     unsupportedMedia: "That file format is not supported here.",
-    configurationMissing: "Assistant configuration is incomplete. Please contact the operator.",
-    providerUnavailable: "The AI service is unavailable right now. Please try again."
+    configurationMissing: providerFailureMessage,
+    providerUnavailable: providerFailureMessage
   }
 };
 

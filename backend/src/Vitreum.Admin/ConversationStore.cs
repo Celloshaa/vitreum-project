@@ -1508,10 +1508,6 @@ public sealed class ConversationStore(
                     relatedItemIds = item.RelatedItemIds ?? []
                 })
                 .ToArray();
-        var compactionProgress = transient?.Compaction is { Covered.Count: > 0 } compaction &&
-                                 !string.IsNullOrWhiteSpace(compaction.RunningSummary)
-            ? JsonSerializer.Serialize(compaction, ResultJson)
-            : null;
         await uow.CompleteAsync(cancellationToken);
         return new BusinessMemoryConversationSnapshot(
             root?.Revision ?? 0,
@@ -1519,8 +1515,7 @@ public sealed class ConversationStore(
             turns,
             root?.CompactionSummary,
             root?.CompactedThroughSequence,
-            pending.Length == 0 ? null : JsonSerializer.Serialize(pending, ResultJson),
-            compactionProgress);
+            pending.Length == 0 ? null : JsonSerializer.Serialize(pending, ResultJson));
     }
 
     internal async Task<IReadOnlyList<BusinessMemoryTurnRecord>> ReadConversationAsync(
@@ -1538,58 +1533,26 @@ public sealed class ConversationStore(
         }, cancellationToken);
     }
 
-    internal async Task RecordKbCompactionProgressAsync(
-        Guid tenantId,
-        Guid ownerId,
-        long observedHead,
-        ConversationCompactionProgressState progress,
-        CancellationToken cancellationToken = default)
+    internal async Task<bool> PublishKbCompactionAsync(
+        Guid tenantId, Guid ownerId, long expectedBoundary, long throughSequence,
+        string summary, CancellationToken cancellationToken)
     {
         using var tenantScope = currentTenant.Change(tenantId);
-        using var uow = units.Begin(
-            new AbpUnitOfWorkOptions
-            {
-                IsTransactional = true,
-                IsolationLevel = IsolationLevel.RepeatableRead
-            },
-            requiresNew: true);
+        using var uow = units.Begin(new AbpUnitOfWorkOptions
+        {
+            IsTransactional = true,
+            IsolationLevel = IsolationLevel.RepeatableRead
+        }, requiresNew: true);
         var db = await contexts.GetDbContextAsync();
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            SELECT pg_advisory_xact_lock(hashtextextended({KbScopeKey(tenantId, ownerId)}, 0))
-            """, cancellationToken);
         var root = await FindKbRootAsync(db, tenantId, ownerId, cancellationToken);
-        if (root is null)
-        {
-            throw new BusinessMemoryConflictException(
-                "The conversation changed before compaction progress was saved.");
-        }
-
+        if (root is null) return false;
         root = await LockConversationAsync(db, root.Id, tenantId, cancellationToken);
-        if (root.Revision != observedHead ||
-            (root.CompactedThroughSequence ?? 0) != progress.Boundary)
-        {
-            throw new BusinessMemoryConflictException(
-                "The conversation changed before compaction progress was saved.");
-        }
-
-        var transient = root.ReadTransient();
-        transient.Compaction = new ConversationCompactionProgressState
-        {
-            Boundary = progress.Boundary,
-            RunningSummary = progress.RunningSummary,
-            Covered = progress.Covered
-                .Select(item => new ConversationCompactionCoverageState
-                {
-                    MessageId = item.MessageId,
-                    TextField = item.TextField,
-                    Start = item.Start,
-                    End = item.End
-                })
-                .ToList()
-        };
-        root.SetTransient(transient, DateTimeOffset.UtcNow);
+        if ((root.CompactedThroughSequence ?? 0) != expectedBoundary || throughSequence > root.Revision)
+            return false;
+        root.SetCompaction(summary, throughSequence, DateTimeOffset.UtcNow);
         await db.SaveChangesAsync(cancellationToken);
         await uow.CompleteAsync(cancellationToken);
+        return true;
     }
 
     internal async Task<BusinessMemoryCommitResult> CommitKbTurnAsync(
@@ -1773,7 +1736,6 @@ public sealed class ConversationStore(
         {
             root.SetCompaction(request.Compaction.Summary, request.Compaction.ThroughSequence, now);
             transient = root.ReadTransient();
-            transient.Compaction = null;
         }
 
         if (clearPending || pendingMissingFields is { Count: > 0 })

@@ -62,7 +62,6 @@ internal sealed class ConversationTransientState
 {
     public ConversationClaimState? Claim { get; set; }
     public List<ConversationContinuationState> Continuations { get; set; } = [];
-    public ConversationCompactionProgressState? Compaction { get; set; }
 }
 
 internal sealed class ConversationClaimState
@@ -82,21 +81,6 @@ internal sealed class ConversationContinuationState
     public List<Guid>? RelatedItemIds { get; set; }
 }
 
-internal sealed class ConversationCompactionProgressState
-{
-    public long Boundary { get; set; }
-    public string? RunningSummary { get; set; }
-    public List<ConversationCompactionCoverageState> Covered { get; set; } = [];
-}
-
-internal sealed class ConversationCompactionCoverageState
-{
-    public string MessageId { get; set; } = string.Empty;
-    public string? TextField { get; set; }
-    public int? Start { get; set; }
-    public int? End { get; set; }
-}
-
 internal static class ConversationTransientJson
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
@@ -113,20 +97,6 @@ internal static class ConversationTransientJson
             .GroupBy(item => item.SourceTurnId)
             .Select(group => group.Last())
             .ToList();
-        if (state.Compaction is not null)
-        {
-            state.Compaction.Covered = (state.Compaction.Covered ?? [])
-                .Where(item => !string.IsNullOrWhiteSpace(item.MessageId))
-                .GroupBy(item => (item.MessageId, item.TextField, item.Start, item.End))
-                .Select(group => group.Last())
-                .ToList();
-            if (state.Compaction.Covered.Count == 0 ||
-                string.IsNullOrWhiteSpace(state.Compaction.RunningSummary))
-            {
-                state.Compaction = null;
-            }
-        }
-
         if (state.Continuations.Count == 0)
         {
             state.Claim = null;
@@ -138,7 +108,7 @@ internal static class ConversationTransientJson
             state.Claim = null;
         }
 
-        if (state.Continuations.Count == 0 && state.Compaction is null)
+        if (state.Continuations.Count == 0)
         {
             return null;
         }

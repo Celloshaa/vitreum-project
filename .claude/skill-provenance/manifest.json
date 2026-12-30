@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-23",
+  "installation": "Unmodified official skill directories installed with OpenAI's skill-installer; shared through native discovery. No hooks or executable helpers enabled.",
+  "skills": [
+    {
+      "name": "manage-units-of-work",
+      "repository": "https://github.com/abpframework/abp-skills",
+      "commit": "937482d1312d0e0043e2a8d93af56fb234e2075a",
+      "sourcePath": "plugins/abp-data-access/skills/manage-units-of-work",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/abpframework/abp-skills/blob/937482d1312d0e0043e2a8d93af56fb234e2075a/LICENSE",
+      "claudePath": ".claude/skills/manage-units-of-work",
+      "codexPath": ".agents/skills/manage-units-of-work",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "gitBlobSha": "5ab4b03c0a5e05432dd74e0758ba7895c8e578cb",
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "name": "optimizing-ef-core-queries",
+      "repository": "https://github.com/dotnet/skills",
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "sourcePath": "plugins/dotnet-data/skills/optimizing-ef-core-queries",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/dotnet/skills/blob/33c0c744b09ba5c8c0f73b0ec12cbedbc8806412/LICENSE",
+      "claudePath": ".claude/skills/optimizing-ef-core-queries",
+      "codexPath": ".agents/skills/optimizing-ef-core-queries",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "gitBlobSha": "933e9405219441e887a9f70ed999400e36394af6",
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "name": "agent-framework-builder-dotnet",
+      "repository": "https://github.com/microsoft/agent-framework",
+      "commit": "7e23e3f1c7e8ef2f19169da71cc72cba02974731",
+      "sourcePath": "skills/agent-framework-builder-dotnet",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/microsoft/agent-framework/blob/7e23e3f1c7e8ef2f19169da71cc72cba02974731/LICENSE",
+      "claudePath": ".claude/skills/agent-framework-builder-dotnet",
+      "codexPath": ".agents/skills/agent-framework-builder-dotnet",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "gitBlobSha": "ca17610353167c8bc2384aa30dbafe9cbe370987",
+          "mode": "100644"
+        },
+        {
+          "path": "references/agent-builder.md",
+          "gitBlobSha": "189a6c9ee8fadd473eb8844b52e18d72b8ccb93f",
+          "mode": "100644"
+        },
+        {
+          "path": "references/declarative.md",
+          "gitBlobSha": "483bfdf3efe9a038e907937ae67c677cd860f0ff",
+          "mode": "100644"
+        },
+        {
+          "path": "references/evaluation.md",
+          "gitBlobSha": "65025ccf7756bdb116c686cde48d6ce9be12ed29",
+          "mode": "100644"
+        },
+        {
+          "path": "references/extensibility.md",
+          "gitBlobSha": "510ca228a0f7618ce4959cc9701622c83015c002",
+          "mode": "100644"
+        },
+        {
+          "path": "references/harness-agent-builder.md",
+          "gitBlobSha": "87a71b22cbec2d7a68a1f8ee25ccfd1a83639254",
+          "mode": "100644"
+        },
+        {
+          "path": "references/hosting-and-deployment.md",
+          "gitBlobSha": "b86f8c50cb13fd9a8fbe5cc814125d7a7cf6a6db",
+          "mode": "100644"
+        },
+        {
+          "path": "references/integrations.md",
+          "gitBlobSha": "078f8731eca6e6bd70c2a30f3ec02d752a62c191",
+          "mode": "100644"
+        },
+        {
+          "path": "references/observability.md",
+          "gitBlobSha": "c0838b089434cc2b7e3381c952b862222c556263",
+          "mode": "100644"
+        },
+        {
+          "path": "references/workflow-builder.md",
+          "gitBlobSha": "a4ecc78e5afd05cf23026475606974c12964e0e6",
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "name": "heroui-react",
+      "repository": "https://github.com/heroui-inc/heroui",
+      "commit": "a087f9725a2df641fbbe38ee9e7a25800c8b8aee",
+      "sourcePath": "skills/heroui-react",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://github.com/heroui-inc/heroui/blob/a087f9725a2df641fbbe38ee9e7a25800c8b8aee/skills/heroui-react/LICENSE.txt",
+      "claudePath": ".claude/skills/heroui-react",
+      "codexPath": ".agents/skills/heroui-react",
+      "files": [
+        {
+          "path": "LICENSE.txt",
+          "gitBlobSha": "bf4dfe2e9c9943535853e1e3725e6a38c320792f",
+          "mode": "100644"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha": "6da6e6400a83e6dcb1749a690d06a5cd4684af65",
+          "mode": "100644"
+        },
+        {
+          "path": "scripts/_local_docs.mjs",
+          "gitBlobSha": "0d7150976ba8e0635c3af9871632144b1ee5484f",
+          "mode": "100644"
+        },
+        {
+          "path": "scripts/get_component_docs.mjs",
+          "gitBlobSha": "5403bfd6392b79ba46280834141c984785eb3f6d",
+          "mode": "100644"
+        },
+        {
+          "path": "scripts/get_docs.mjs",
+          "gitBlobSha": "99fba6e03734a8c74b1b3e9c644cbcea01be360c",
+          "mode": "100644"
+        },
+        {
+          "path": "scripts/get_source.mjs",
+          "gitBlobSha": "9dc335550afa3bda748b50295ad3bfa0097243e4",
+          "mode": "100644"
+        },
+        {
+          "path": "scripts/get_styles.mjs",
+          "gitBlobSha": "53238066e9be2df308fee344485f7fa8ce3e6341",
+          "mode": "100644"
+        },
+        {
+          "path": "scripts/get_theme.mjs",
+          "gitBlobSha": "32bfe5e64f609b15fd5684d6d07d37b6bb281c1d",
+          "mode": "100644"
+        },
+        {
+          "path": "scripts/list_components.mjs",
+          "gitBlobSha": "44eb4996fd1094cff9bd829191a2ca99f7ae7a32",
+          "mode": "100644"
+        }
+      ]
+    },
+    {
+      "name": "zernio-api",
+      "repository": "https://github.com/zernio-dev/zernio-api",
+      "commit": "ecd706bf86b09504d7326ead36189fddbfd7e4b9",
+      "sourcePath": ".",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/zernio-dev/zernio-api/blob/ecd706bf86b09504d7326ead36189fddbfd7e4b9/LICENSE",
+      "claudePath": ".claude/skills/zernio-api",
+      "codexPath": ".agents/skills/zernio-api",
+      "files": [
+        {
+          "path": "LICENSE",
+          "gitBlobSha": "85fe339d7da0992031f12aed7b72b3a5440a0332",
+          "mode": "100644"
+        },
+        {
+          "path": "README.md",
+          "gitBlobSha": "875152e881f666b99ac8c5b2c313cef3a3426a70",
+          "mode": "100644"
+        },
+        {
+          "path": "SKILL.md",
+          "gitBlobSha": "3fcb04587658f03555a0cfad4f319c43a3ecb5f0",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/account-groups.md",
+          "gitBlobSha": "f09c3319dd9915400c7dde9e874b525ba0a9d9e3",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/accounts.md",
+          "gitBlobSha": "024a4b5ec1ab67c79d420d87c7397907f6eb05ad",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/ads.md",
+          "gitBlobSha": "3239071850fe1d345fb2aad4e1a372e2b176c773",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/analytics.md",
+          "gitBlobSha": "3e36dfe0d40625beece3cd2f4af61e8e35b6d66c",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/api-keys.md",
+          "gitBlobSha": "5fac78abd82680876ee0ee50877a9dd41436571e",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/authentication.md",
+          "gitBlobSha": "959edb9254d1d9079d3572ab075f1247a3888e9a",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/broadcasts.md",
+          "gitBlobSha": "fefedacfe05e55b0872b4c860349c602aade58a5",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/connect.md",
+          "gitBlobSha": "9dbe3e3d853877b606f01199a71bcda6bb6f4816",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/contacts.md",
+          "gitBlobSha": "b38afa02276f22032118333ccd6775e587948d4f",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/errors.md",
+          "gitBlobSha": "a7b8d5889c3396e337ddc124c47724cef1f8c53d",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/fix-conversion-tracking.md",
+          "gitBlobSha": "79e9f210738430e4cb23f2319a163df0a1dd801e",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/gmb.md",
+          "gitBlobSha": "202803884ad092cca443ea999c5d2b0b9eff2ce9",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/inbox.md",
+          "gitBlobSha": "33c2dab26db0c7f6621f9931083447c76e47c972",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/media.md",
+          "gitBlobSha": "53d08f6cd30db488a71738b9b961520928a192af",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/platforms.md",
+          "gitBlobSha": "36796bda7a0379e69d7c2e0ed9bc4ec809ab7369",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/posts.md",
+          "gitBlobSha": "8daf11f85fdf60c49c0807e8ac5df2d934a01774",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/queue.md",
+          "gitBlobSha": "cb18e5b4ae768de5b2e87f83398b30962e4bc569",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/sdks.md",
+          "gitBlobSha": "28b36da4c4bdf56f2a79f8ba485b3259d075c54a",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/sequences.md",
+          "gitBlobSha": "107412ac5e2054e6bd06dffa88cb69f8bb30bb6a",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/tools.md",
+          "gitBlobSha": "b975d80f89e992a3612e1cf9be53ba511192c5c9",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/twitter-actions.md",
+          "gitBlobSha": "064938235dee625257729dc5d8cce3896774ac46",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/users.md",
+          "gitBlobSha": "e897afb84a7e29c737bf1d0650abebf147975829",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/webhooks.md",
+          "gitBlobSha": "3c20180d7c7d606d3344e6cc4ec29dbefa4cc46d",
+          "mode": "100644"
+        },
+        {
+          "path": "rules/whatsapp.md",
+          "gitBlobSha": "05c7432e25cbb0312903c40fa7ef81d9df64611a",
+          "mode": "100644"
+        }
+      ]
+    }
+  ]
+}

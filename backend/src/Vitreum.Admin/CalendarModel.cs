@@ -28,12 +28,12 @@ public static class CalendarOperationStates
 
 public static class CalendarOutcomes
 {
-    public const string Succeeded = SelectedNodeOutcomes.Succeeded;
-    public const string NoOp = SelectedNodeOutcomes.NoOp;
-    public const string AwaitingInput = SelectedNodeOutcomes.AwaitingInput;
-    public const string AwaitingAuthorization = SelectedNodeOutcomes.AwaitingAuthorization;
-    public const string Failed = SelectedNodeOutcomes.Failed;
-    public const string Ambiguous = SelectedNodeOutcomes.Ambiguous;
+    public const string Succeeded = "succeeded";
+    public const string NoOp = "no_op";
+    public const string AwaitingInput = "awaiting_input";
+    public const string AwaitingAuthorization = "awaiting_authorization";
+    public const string Failed = "failed";
+    public const string Ambiguous = "ambiguous";
     public const string Conflict = "conflict";
 }
 

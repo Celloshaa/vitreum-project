@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Volo.Abp;
 using Volo.Abp.AspNetCore.Mvc;
 using Vitreum.Identity;
+using Vitreum.AI;
 
 namespace Vitreum.Admin;
 
@@ -353,7 +354,7 @@ internal static class CalendarMessages
     internal const string Setup = "Enable the Vitreum calendar and its notifications in Google Calendar.";
     internal const string Conflict = "The calendar event changed in Google Calendar. Review it before trying again.";
     internal const string Ambiguous = "The calendar action could not be confirmed. Review Google Calendar before retrying.";
-    internal const string Unavailable = "Calendar is unavailable right now. Please try again later.";
+    internal const string Unavailable = AiFailureClassifier.UserMessage;
     internal const string OwnerFollowUp = "The business owner needs to review this calendar request.";
 
     internal static string CodeFor(string outcome) => outcome switch

@@ -153,9 +153,12 @@ public sealed record AiProviderUsageEvidence(string Provider, string? ProviderMo
         string? configuredProviderModel = null)
     {
         var usage = response.Usage;
+        var cost = response.AdditionalProperties?.TryGetValue(AiChatRouting.CostProperty, out var costValue) == true && costValue is decimal nativeCost
+            ? nativeCost
+            : (decimal?)null;
         return new(
-            provider,
-            response.ModelId ?? configuredProviderModel,
+            response.AdditionalProperties?.TryGetValue(AiChatRouting.ProviderProperty, out var selectedProvider) == true && selectedProvider is string name ? name : provider,
+            response.ModelId ?? (response.AdditionalProperties?.TryGetValue(AiChatRouting.ModelProperty, out var selectedModel) == true ? selectedModel as string : null) ?? configuredProviderModel,
             response.ResponseId,
             usage?.InputTokenCount,
             usage?.OutputTokenCount,
@@ -163,7 +166,8 @@ public sealed record AiProviderUsageEvidence(string Provider, string? ProviderMo
             usage?.CachedInputTokenCount,
             usage?.ReasoningTokenCount,
             null,
-            null);
+            null,
+            cost);
     }
 
     public static AiProviderUsageEvidence FromEmbedding(string provider, string providerModel, UsageDetails? usage) =>

@@ -5,6 +5,27 @@ namespace Vitreum.AI.Tests;
 
 public sealed class AiFailureTests
 {
+    [Theory]
+    [InlineData("business.rate_limited")]
+    [InlineData("business.configuration_missing")]
+    [InlineData("business.embedding_failed")]
+    [InlineData("business.transcription_failed")]
+    [InlineData("calendar.provider_unavailable")]
+    [InlineData("social.provider_billing_required")]
+    public void InternalProviderFailureHasOnlyOwnerApprovedPublicMessage(string code)
+    {
+        Assert.Equal("فعلاً یک مشکلی داریم، لطفاً چند دقیقه بعد مجدداً تلاش کنید",
+            AiFailureClassifier.PublicMessageFor(code));
+    }
+
+    [Theory]
+    [InlineData("business.invalid_media")]
+    [InlineData("business.conversation_conflict")]
+    [InlineData("calendar.reconnect_required")]
+    [InlineData("identity.invalid_credentials")]
+    public void ActionableValidationKeepsItsExistingMessageOwnership(string code) =>
+        Assert.Null(AiFailureClassifier.PublicMessageFor(code));
+
     [Fact]
     public void CloudflareNativeCodesSeparateQuotaCapacityAndRateLimit()
     {

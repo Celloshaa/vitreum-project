@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Vitreum.Admin;
@@ -36,27 +37,50 @@ public static class ConversationCapabilities
         value is KnowledgeAnswer or KnowledgeUpdate or Calendar or Settings or Handoff;
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<SelectedNodeOutcome>))]
+public enum SelectedNodeOutcome
+{
+    [JsonStringEnumMemberName("succeeded")] Succeeded,
+    [JsonStringEnumMemberName("no_op")] NoOp,
+    [JsonStringEnumMemberName("awaiting_input")] AwaitingInput,
+    [JsonStringEnumMemberName("awaiting_authorization")] AwaitingAuthorization,
+    [JsonStringEnumMemberName("failed")] Failed,
+    [JsonStringEnumMemberName("ambiguous")] Ambiguous,
+    [JsonStringEnumMemberName("cancelled")] Cancelled
+}
+
 public static class SelectedNodeOutcomes
 {
-    public const string Succeeded = "succeeded";
-    public const string NoOp = "no_op";
-    public const string AwaitingInput = "awaiting_input";
-    public const string AwaitingAuthorization = "awaiting_authorization";
-    public const string Failed = "failed";
-    public const string Ambiguous = "ambiguous";
-    public const string Cancelled = "cancelled";
+    public const SelectedNodeOutcome Succeeded = SelectedNodeOutcome.Succeeded;
+    public const SelectedNodeOutcome NoOp = SelectedNodeOutcome.NoOp;
+    public const SelectedNodeOutcome AwaitingInput = SelectedNodeOutcome.AwaitingInput;
+    public const SelectedNodeOutcome AwaitingAuthorization = SelectedNodeOutcome.AwaitingAuthorization;
+    public const SelectedNodeOutcome Failed = SelectedNodeOutcome.Failed;
+    public const SelectedNodeOutcome Ambiguous = SelectedNodeOutcome.Ambiguous;
+    public const SelectedNodeOutcome Cancelled = SelectedNodeOutcome.Cancelled;
 
-    public static bool IsKnown(string? value) =>
+    public static bool IsKnown(SelectedNodeOutcome? value) =>
         value is Succeeded or NoOp or AwaitingInput or AwaitingAuthorization or Failed or Ambiguous or Cancelled;
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<NodeResponseDisposition>))]
+public enum NodeResponseDisposition
+{
+    [JsonStringEnumMemberName("answer")]
+    Answer,
+    [JsonStringEnumMemberName("clarify")]
+    Clarify,
+    [JsonStringEnumMemberName("no_reply")]
+    NoReply
 }
 
 public static class NodeResponseDispositions
 {
-    public const string Answer = "answer";
-    public const string Clarify = "clarify";
-    public const string NoReply = "no_reply";
+    public const NodeResponseDisposition Answer = NodeResponseDisposition.Answer;
+    public const NodeResponseDisposition Clarify = NodeResponseDisposition.Clarify;
+    public const NodeResponseDisposition NoReply = NodeResponseDisposition.NoReply;
 
-    public static bool IsKnown(string? value) => value is Answer or Clarify or NoReply;
+    public static bool IsKnown(NodeResponseDisposition? value) => value is Answer or Clarify or NoReply;
 }
 
 public static class ConversationTextFields
@@ -104,18 +128,22 @@ public sealed class ActionNeedDecision
     public bool KnowledgeAnswer { get; set; }
 
     [JsonPropertyName("knowledge_update")]
+    [System.ComponentModel.Description("Owner teaching, correcting or deleting business facts. Tone, response instructions and other personalization changes belong to settings, not business facts.")]
     public bool KnowledgeUpdate { get; set; }
 
     [JsonPropertyName("calendar")]
     public bool Calendar { get; set; }
 
     [JsonPropertyName("settings")]
+    [System.ComponentModel.Description("Owner changes tone, wording, response instructions or personalization, including 'from now on reply like this'. Use the Settings node/apply_settings rather than storing these preferences as business facts.")]
     public bool Settings { get; set; }
 
     [JsonPropertyName("handoff")]
     public bool Handoff { get; set; }
 
-    [JsonPropertyName("topic_relation")]
+    // Kept for source compatibility with existing in-process callers; topic classification
+    // is no longer requested from the model or used by conversation control.
+    [JsonIgnore]
     public string? TopicRelation { get; set; }
 
     [JsonPropertyName("occurrences")]
@@ -170,7 +198,7 @@ public sealed class ActionNeedUnresolved
 public sealed class SelectedNodeResult
 {
     [JsonPropertyName("outcome")]
-    public string? Outcome { get; set; }
+    public SelectedNodeOutcome? Outcome { get; set; }
 
     [JsonPropertyName("response")]
     public NodeResponse? Response { get; set; }
@@ -188,16 +216,63 @@ public sealed class SelectedNodeResult
 public sealed class NodeResponse
 {
     [JsonPropertyName("disposition")]
-    public string? Disposition { get; set; }
+    [JsonRequired]
+    public NodeResponseDisposition? Disposition { get; set; }
 
     [JsonPropertyName("text")]
+    [JsonRequired]
+    [System.ComponentModel.Description("Required and nonempty for answer/clarify; null only for no_reply.")]
     public string? Text { get; set; }
 
     [JsonPropertyName("evidenceIds")]
+    [JsonConverter(typeof(TolerantGuidListConverter))]
     public List<Guid>? EvidenceIds { get; set; }
 
     [JsonPropertyName("resultReferences")]
     public List<string>? ResultReferences { get; set; }
+}
+
+public sealed class TolerantGuidListConverter : JsonConverter<List<Guid>?>
+{
+    public override List<Guid>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null)
+        {
+            return null;
+        }
+
+        var ids = new List<Guid>();
+        if (reader.TokenType != JsonTokenType.StartArray)
+        {
+            reader.Skip();
+            return ids;
+        }
+
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType == JsonTokenType.String && Guid.TryParse(reader.GetString(), out var id))
+            {
+                ids.Add(id);
+            }
+            else if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray)
+            {
+                reader.Skip();
+            }
+        }
+
+        return ids;
+    }
+
+    public override void Write(Utf8JsonWriter writer, List<Guid>? value, JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        foreach (var id in value ?? [])
+        {
+            writer.WriteStringValue(id);
+        }
+
+        writer.WriteEndArray();
+    }
 }
 
 public sealed class NodeFailure
@@ -239,9 +314,11 @@ public sealed class MemoryChangeInput
 public sealed class SettingsChangeInput
 {
     [JsonPropertyName("field")]
+    [JsonRequired]
     public string? Field { get; set; }
 
     [JsonPropertyName("value")]
+    [System.ComponentModel.Description("Scalar value for the selected field. Custom tone wording belongs in toneText; instruction changes belong in responseInstruction or an editable node field.")]
     public string? Value { get; set; }
 
     [JsonPropertyName("values")]
@@ -309,10 +386,4 @@ public sealed class SearchMemoryPageResult
 
     [JsonPropertyName("error")]
     public string? Error { get; set; }
-}
-
-public sealed class CompactionResult
-{
-    [JsonPropertyName("summary")]
-    public string? Summary { get; set; }
 }

@@ -14,6 +14,17 @@ export class AppError extends Error {
   }
 }
 
+export const providerFailureMessage = "فعلاً یک مشکلی داریم، لطفاً چند دقیقه بعد مجدداً تلاش کنید";
+
+const providerFailureCodes = new Set([
+  "business.configuration_missing", "business.rate_limited", "business.quota_exhausted",
+  "business.capability_unavailable", "business.invalid_model_response", "business.input_capacity",
+  "business.output_incomplete", "business.embedding_failed", "business.transcription_failed",
+  "business.provider_unavailable", "personalization.configuration_missing",
+  "calendar.provider_unavailable", "social.provider_unavailable", "social.provider_billing_required",
+  "social.provider_rate_limited", "social.provider_not_configured"
+]);
+
 const errorMessages: Readonly<Record<string, string>> = {
   "identity.invalid_credentials": "The email or password you entered is incorrect.",
   "identity.credentials_required": "Enter your email and password to continue.",
@@ -29,8 +40,6 @@ const errorMessages: Readonly<Record<string, string>> = {
   "business.unsupported_media": "That file format isn’t supported here.",
   "business.validation_error": "Check the message and try again.",
   "business.conversation_conflict": "The conversation changed before this message was saved. Review the latest messages and send again.",
-  "business.configuration_missing": "Assistant configuration is incomplete. Please contact the operator.",
-  "personalization.configuration_missing": "Assistant settings are not configured yet.",
   "personalization.invalid_tone": "Choose one of the available tones.",
   "personalization.invalid_channel": "That assistant channel is not available.",
   "personalization.invalid_capability": "That assistant capability is not recognized.",
@@ -54,7 +63,6 @@ const errorMessages: Readonly<Record<string, string>> = {
   "calendar.conflict": "The calendar event changed in Google Calendar. Review it before trying again.",
   "calendar.unconfirmed": "The calendar action could not be confirmed. Review Google Calendar before retrying.",
   "calendar.owner_follow_up": "The business owner needs to review this calendar request.",
-  "calendar.provider_unavailable": "Calendar is unavailable right now. Please try again later.",
 
   "handoffs.invalid_input": "Enter a reply and try again.",
   "handoffs.not_found": "We couldn’t find that handoff. Refresh and try again.",
@@ -69,9 +77,6 @@ const errorMessages: Readonly<Record<string, string>> = {
   "social.account_unhealthy": "This Instagram account needs attention before it can be used. Please try again from your dashboard.",
   "social.account_already_bound": "This Instagram account is already connected to another Vitreum account. Disconnect it there first or choose a different account.",
   "social.recovery_invalid": "We couldn’t recover this Instagram connection. Please start again from your dashboard.",
-  "social.provider_billing_required": "You can’t connect another Instagram account right now. Your account wasn’t changed. Please try again when account capacity is available.",
-  "social.provider_rate_limited": "Instagram is receiving too many requests right now. Please wait a moment and try again.",
-  "social.provider_not_configured": "Instagram connection isn’t available right now. Please try again later.",
   "social.instagram_connection_required": "Connect your Instagram account before continuing.",
   "social.command_intent_conflict": "This request conflicts with an earlier action. Refresh and try again.",
   "social.reconciliation_unproven": "We couldn’t confirm the earlier Instagram action. Please check the account before trying again.",
@@ -92,6 +97,7 @@ const authQueryMessages: Readonly<Record<string, string>> = {
 };
 
 export function messageForErrorCode(code: string): string | undefined {
+  if (providerFailureCodes.has(code)) return providerFailureMessage;
   const known = errorMessages[code];
   if (known) return known;
   if (code.startsWith("social.instagram_") && code.endsWith("_unconfirmed")) {
@@ -107,7 +113,7 @@ export function messageForErrorCode(code: string): string | undefined {
     return "We couldn’t complete your sign-in. Please try again.";
   }
   if (code.startsWith("business.")) {
-    return "The assistant could not complete that request. Please try again.";
+    return providerFailureMessage;
   }
   if (code.startsWith("calendar.")) {
     return "Calendar could not complete that request. Please try again.";

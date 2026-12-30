@@ -12,7 +12,6 @@ public static class PersonalizationInstructionKeys
     public const string Settings = "settings";
     public const string Handoff = "handoff";
     public const string Response = "conversation.response";
-    public const string Compaction = "kb_chat.compaction";
     public const string CandidateMedia = "knowledge.candidate_media";
     public const string Evidence = "conversation.evidence";
     public const string MediaUnavailable = "conversation.media_unavailable";
@@ -407,9 +406,10 @@ public sealed class PersonalizationSnapshot
         var builder = new System.Text.StringBuilder();
         AppendLine(builder, OperatorInstruction(PersonalizationInstructionKeys.Evidence));
         builder.AppendLine(EffectiveInstruction(nodeKey));
-        AppendLine(builder, ChannelResponsePolicy);
+        var isKbChat = string.Equals(ChannelKey, PersonalizationChannelRegistry.KbChatKey, StringComparison.Ordinal);
+        if (!isKbChat) AppendLine(builder, ChannelResponsePolicy);
         AppendLine(builder, ChannelToneText ?? ToneText);
-        AppendLine(builder, ResponseInstruction);
+        if (!isKbChat) AppendLine(builder, ResponseInstruction);
         AppendPreference(builder, "Warmth", Warmth);
         AppendPreference(builder, "Enthusiasm", Enthusiasm);
         AppendPreference(builder, "Headers and lists", HeadersAndLists);

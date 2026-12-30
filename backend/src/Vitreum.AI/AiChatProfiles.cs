@@ -36,6 +36,23 @@ public sealed record AiChatProfile(
 {
     public string Provider { get; init; } = AiRuntimeOptions.CloudflareProvider;
 
+    public string? CloudflareAccountId { get; init; }
+
+    public string? CloudflareApiTokenFile { get; init; }
+
+    public ReasoningEffort? ReasoningEffort { get; init; }
+
+    public string? ServiceTier { get; init; }
+
+    // OpenRouter endpoint slugs, applied as both order and only with fallbacks disabled.
+    public IReadOnlyList<string> ProviderEndpoints { get; init; } = [];
+
+    // Capability-filtered free pool; OpenRouter, not the application, sorts available endpoints.
+    public IReadOnlyList<string> FallbackModels { get; init; } = [];
+
+    // Absent means the installed SDK default, never an application-chosen latency threshold.
+    public TimeSpan? NetworkTimeout { get; init; }
+
     public static AiChatProfile Default(
         string model,
         string provider = AiRuntimeOptions.CloudflareProvider) =>
@@ -75,7 +92,7 @@ public interface IAiChatClientFactory
         AiChatRequirements? requirements = null);
 }
 
-internal sealed class AiChatClientFactory : IAiChatClientFactory
+internal sealed class AiChatClientFactory : IAiChatClientFactory, IDisposable
 {
     private const string DefaultProfileName = "default";
     private readonly AiRuntimeOptions _options;
@@ -97,6 +114,7 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
         IOpenRouterGenerationUsageClient generationUsage)
     {
         _options = options;
+        AiChatRouting.ValidateCandidates(options.ChatCandidates);
         _cloudflareClient = cloudflareClient;
         _context = context;
         _meter = meter;
@@ -111,7 +129,9 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
 
     internal AiChatCatalog Catalog { get; }
 
-    public ResolvedAiChatClient DefaultClient => GetClient(DefaultProfileName);
+    public ResolvedAiChatClient DefaultClient => _options.ChatCandidates.Count > 0
+        ? GetRoutedClient(new AiChatRequirements())
+        : GetClient(DefaultProfileName);
 
     public ResolvedAiChatClient Resolve(string action, AiChatRequirements? requirements = null)
     {
@@ -121,6 +141,11 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
         }
 
         requirements ??= new AiChatRequirements();
+        if (_options.ChatCandidates.Count > 0)
+        {
+            return GetRoutedClient(requirements);
+        }
+
         var baseAction = action.EndsWith(AiChatActions.ImageSuffix, StringComparison.OrdinalIgnoreCase)
             ? action[..^AiChatActions.ImageSuffix.Length]
             : action;
@@ -156,10 +181,17 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
             profile.Provider,
             AiRuntimeOptions.OpenRouterProvider,
             StringComparison.Ordinal);
-        var openAiClient = isOpenRouter ? _openRouterClient.Value : _cloudflareClient;
-        var provider = openAiClient
+        var openAiClient = profile.Provider switch
+        {
+            AiRuntimeOptions.OpenRouterProvider => profile.NetworkTimeout is null ? _openRouterClient.Value : new OpenAIClient(
+                new ApiKeyCredential(_options.OpenRouterApiKey ?? throw new InvalidOperationException("OpenRouter credential is missing.")),
+                AiChatRouting.ClientOptions(_options.OpenRouterEndpoint, profile.NetworkTimeout)),
+            AiRuntimeOptions.CloudflareProvider => BuildCloudflareClient(profile),
+            _ => throw new InvalidOperationException("Unsupported chat profile provider.")
+        };
+        var provider = AiChatRouting.Configure(openAiClient
             .GetChatClient(profile.Model)
-            .AsIChatClient();
+            .AsIChatClient(), profile);
         var metered = new MeteredChatClient(
             provider,
             _context,
@@ -181,7 +213,66 @@ internal sealed class AiChatClientFactory : IAiChatClientFactory
 
         return new OpenAIClient(
             new ApiKeyCredential(_options.OpenRouterApiKey),
-            new OpenAIClientOptions { Endpoint = _options.OpenRouterEndpoint });
+            AiChatRouting.ClientOptions(_options.OpenRouterEndpoint));
+    }
+
+    private OpenAIClient BuildCloudflareClient(AiChatProfile profile) =>
+        profile.CloudflareAccountId is null && profile.NetworkTimeout is null
+            ? _cloudflareClient
+            : AiChatRouting.CloudflareClient(
+                profile.CloudflareAccountId ?? _options.AccountId,
+                profile.CloudflareApiTokenFile is { } file
+                    ? File.ReadAllText(file).Trim()
+                    : _options.ApiToken,
+                profile.NetworkTimeout);
+
+    private ResolvedAiChatClient GetRoutedClient(AiChatRequirements requirements)
+    {
+        if (requirements.ImageCount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(requirements));
+        }
+
+        var candidates = AiChatRouting.GroupFreeCandidates(_options.ChatCandidates.Where(candidate =>
+            (!requirements.RequiresText || candidate.Input.Text) &&
+            (requirements.ImageCount == 0 || candidate.Input.Images) &&
+            (candidate.Input.MaxImages is not int maxImages || requirements.ImageCount <= maxImages) &&
+            (!requirements.RequiresStructuredJson || candidate.Output.StructuredJson) &&
+            (requirements.InputTokens is not long tokens || candidate.ContextWindowTokens is not long capacity || tokens < capacity))
+            .ToArray());
+        if (candidates.Length == 0)
+        {
+            throw new AiChatCapabilityException("No configured chat candidate supports this request.");
+        }
+
+        var key = "ordered:" + string.Join('\0', candidates.Select(candidate =>
+            candidate.Name + ":" + string.Join(',', candidate.FallbackModels)));
+        return _clients.GetOrAdd(key, _ => new Lazy<ResolvedAiChatClient>(() =>
+        {
+            var router = AiChatRouting.Create(candidates, candidate =>
+            {
+                var sdk = candidate.Provider switch
+                {
+                    AiRuntimeOptions.OpenRouterProvider => candidate.NetworkTimeout is null ? _openRouterClient.Value : new OpenAIClient(
+                        new ApiKeyCredential(_options.OpenRouterApiKey ?? throw new InvalidOperationException("OpenRouter credential is missing.")),
+                        AiChatRouting.ClientOptions(_options.OpenRouterEndpoint, candidate.NetworkTimeout)),
+                    AiRuntimeOptions.CloudflareProvider => BuildCloudflareClient(candidate),
+                    _ => throw new InvalidOperationException("Unsupported chat candidate provider.")
+                };
+                return sdk.GetChatClient(candidate.Model).AsIChatClient();
+            });
+            // Ledger and function execution must never run inside the transport failover boundary.
+            var metered = new MeteredChatClient(router, _context, _meter, _recorder, "ordered", generationUsage: _generationUsage);
+            return new ResolvedAiChatClient(candidates[0], metered);
+        }, LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+    }
+
+    public void Dispose()
+    {
+        foreach (var client in _clients.Values.Where(client => client.IsValueCreated))
+        {
+            client.Value.Client.Dispose();
+        }
     }
 
     private static void Validate(AiChatProfile profile, AiChatRequirements requirements)

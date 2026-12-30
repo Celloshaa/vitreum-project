@@ -206,7 +206,7 @@ public sealed class PersonalizationController(
                 .ToArray());
 
     private static ObjectResult ConfigurationMissing() =>
-        Error(503, "personalization.configuration_missing", "Assistant settings are not configured yet.");
+        Error(503, "personalization.configuration_missing", AiFailureClassifier.UserMessage);
 
     private bool CrossSite() =>
         Request.Headers["Sec-Fetch-Site"].ToString() is "cross-site" or "same-site";

@@ -49,6 +49,16 @@ public sealed class AiInputCapacityException(string message, Exception? innerExc
 
 public static class AiFailureClassifier
 {
+    public const string UserMessage = "فعلاً یک مشکلی داریم، لطفاً چند دقیقه بعد مجدداً تلاش کنید";
+
+    public static string? PublicMessageFor(string code) => code is
+        "business.configuration_missing" or "business.rate_limited" or "business.quota_exhausted" or
+        "business.capability_unavailable" or "business.invalid_model_response" or "business.input_capacity" or
+        "business.output_incomplete" or "business.embedding_failed" or "business.transcription_failed" or
+        "business.provider_unavailable" or "personalization.configuration_missing" or
+        "calendar.provider_unavailable" or "social.provider_unavailable" or "social.provider_billing_required" or
+        "social.provider_rate_limited" or "social.provider_not_configured" ? UserMessage : null;
+
     private static readonly Regex ContextLimitPattern = new(
         "context|maximum context|too many tokens|prompt is too long|input.*length|token limit|max_tokens|" +
         "context_length_exceeded|input capacity|capacity exceeded|context window",

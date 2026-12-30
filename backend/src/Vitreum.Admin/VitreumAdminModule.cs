@@ -35,6 +35,9 @@ public sealed class VitreumAdminModule : AbpModule
         services.AddTransient<IHandoffService, HandoffService>();
         services.AddTransient<ISocialReadReceiptApplier, AdminSocialInboundConsumer>();
         services.AddTransient<ConversationCore>();
+        services.AddSingleton(System.Threading.Channels.Channel.CreateUnbounded<KbCompactionRequest>(
+            new System.Threading.Channels.UnboundedChannelOptions { SingleReader = true }));
+        services.AddHostedService<KbCompactionWorker>();
         services.AddHttpClient<IGoogleCalendarClient, GoogleCalendarClient>();
         services.AddTransient<CalendarService>();
         services.AddTransient<IGoogleCalendarGrantSink>(serviceProvider =>

@@ -5,9 +5,16 @@ using Microsoft.Extensions.Logging;
 
 namespace Vitreum.AI;
 
+internal sealed record OpenRouterGenerationUsage(
+    long? PromptTokens,
+    long? CompletionTokens,
+    long? CachedTokens,
+    long? ReasoningTokens,
+    decimal? Cost);
+
 internal interface IOpenRouterGenerationUsageClient
 {
-    Task<long?> ReadNativePromptTokensAsync(
+    Task<OpenRouterGenerationUsage?> ReadNativeUsageAsync(
         string responseId,
         CancellationToken cancellationToken = default);
 }
@@ -25,7 +32,7 @@ internal sealed class OpenRouterGenerationUsageClient(
             new EventId(2001, nameof(LogGenerationUsageFailed)),
             "OpenRouter generation usage read failed for response {ResponseId} with HTTP {Status} and native code {NativeCode}.");
 
-    public async Task<long?> ReadNativePromptTokensAsync(
+    public async Task<OpenRouterGenerationUsage?> ReadNativeUsageAsync(
         string responseId,
         CancellationToken cancellationToken = default)
     {
@@ -60,29 +67,24 @@ internal sealed class OpenRouterGenerationUsageClient(
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
-            if (!document.RootElement.TryGetProperty("data", out var data) ||
-                data.ValueKind != JsonValueKind.Object ||
-                !data.TryGetProperty("native_tokens_prompt", out var promptElement))
+            if (!document.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
             {
                 LogGenerationUsageFailed(logger, responseId, (int)response.StatusCode, "usage_missing", null);
                 return null;
             }
 
-            if (promptElement.ValueKind == JsonValueKind.Number &&
-                promptElement.TryGetInt64(out var numeric) && numeric >= 0)
+            var prompt = ReadNullableLong(data, "native_tokens_prompt");
+            var completion = ReadNullableLong(data, "native_tokens_completion");
+            var cached = ReadNullableLong(data, "native_tokens_cached");
+            var reasoning = ReadNullableLong(data, "native_tokens_reasoning");
+            var cost = ReadNullableDecimal(data, "total_cost");
+            if (prompt is null && completion is null && cached is null && reasoning is null && cost is null)
             {
-                return numeric;
+                LogGenerationUsageFailed(logger, responseId, (int)response.StatusCode, "usage_missing", null);
+                return null;
             }
 
-            if (promptElement.ValueKind == JsonValueKind.String &&
-                long.TryParse(promptElement.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) &&
-                parsed >= 0)
-            {
-                return parsed;
-            }
-
-            LogGenerationUsageFailed(logger, responseId, (int)response.StatusCode, "usage_invalid", null);
-            return null;
+            return new OpenRouterGenerationUsage(prompt, completion, cached, reasoning, cost);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -98,5 +100,43 @@ internal sealed class OpenRouterGenerationUsageClient(
                 null);
             return null;
         }
+    }
+
+    private static long? ReadNullableLong(JsonElement data, string property)
+    {
+        if (!data.TryGetProperty(property, out var element))
+        {
+            return null;
+        }
+
+        if (element.ValueKind == JsonValueKind.Number && element.TryGetInt64(out var numeric) && numeric >= 0)
+        {
+            return numeric;
+        }
+
+        return element.ValueKind == JsonValueKind.String &&
+            long.TryParse(element.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) &&
+            parsed >= 0
+            ? parsed
+            : null;
+    }
+
+    private static decimal? ReadNullableDecimal(JsonElement data, string property)
+    {
+        if (!data.TryGetProperty(property, out var element))
+        {
+            return null;
+        }
+
+        if (element.ValueKind == JsonValueKind.Number && element.TryGetDecimal(out var numeric) && numeric >= 0)
+        {
+            return numeric;
+        }
+
+        return element.ValueKind == JsonValueKind.String &&
+            decimal.TryParse(element.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) &&
+            parsed >= 0
+            ? parsed
+            : null;
     }
 }

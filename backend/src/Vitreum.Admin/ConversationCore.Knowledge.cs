@@ -46,13 +46,27 @@ public sealed partial class ConversationCore
             cancellationToken);
         var searchTool = AIFunctionFactory.Create(
             typeof(KnowledgeNodeState).GetMethod(
-                nameof(KnowledgeNodeState.SearchMemoryAsync),
+                nameof(KnowledgeNodeState.StartSearchAsync),
                 BindingFlags.Instance | BindingFlags.Public)!,
             state,
             "search_memory",
             policy.OperatorInstruction(PersonalizationInstructionKeys.ToolPrefix + "search_memory"),
             PromptJson);
-        var tools = new List<AITool> { searchTool };
+        var continuationTool = AIFunctionFactory.Create(
+            typeof(KnowledgeNodeState).GetMethod(
+                nameof(KnowledgeNodeState.ContinueSearchAsync),
+                BindingFlags.Instance | BindingFlags.Public)!,
+            state,
+            "continue_memory_search",
+            "Read the next candidate page only when a material request facet still lacks evidence. Submit exactly one judgment for every candidate of the preceding page.",
+            PromptJson);
+        var tools = new List<AITool> { searchTool, continuationTool };
+        var completionTool = CreateCompletionTool(state.Complete,
+            "Finish with the grounded result and exact last-page judgments after addressing every request facet.", view.IsKbChat);
+        if (capability != ConversationCapabilities.Handoff)
+        {
+            tools.Add(completionTool);
+        }
         if (allowUpdate)
         {
             tools.Add(AIFunctionFactory.Create(
@@ -73,13 +87,16 @@ public sealed partial class ConversationCore
                     BindingFlags.Instance | BindingFlags.Public)!,
                 state,
                 "request_handoff",
+                "Terminal operation: submit reason, grounded contact responseText, evidenceIds and every last-page judgment. No further model turn follows.\n" +
                 policy.OperatorInstruction(PersonalizationInstructionKeys.ToolPrefix + "request_handoff") + "\n" +
-                policy.EffectiveInstruction(PersonalizationInstructionKeys.Handoff),
+                (capability == ConversationCapabilities.Handoff
+                    ? string.Empty
+                    : policy.EffectiveInstruction(PersonalizationInstructionKeys.Handoff)),
                 PromptJson));
         }
 
         var instructions = string.Equals(capability, ConversationCapabilities.Handoff, StringComparison.Ordinal)
-            ? policy.ComposeReplyInstructions(PersonalizationInstructionKeys.Handoff) + "\n" + SelectedNodeResultContract
+            ? BuildHandoffInstructions(policy)
             : BuildKnowledgeInstructions(policy, allowUpdate);
         var flow = string.Equals(capability, ConversationCapabilities.Handoff, StringComparison.Ordinal)
             ? "conversation.handoff"
@@ -99,8 +116,22 @@ public sealed partial class ConversationCore
                 tenantId,
                 ownerId,
                 resourceId,
-                cancellationToken);
-            state.CompleteResult(result);
+                cancellationToken,
+                configureToolOptions: options =>
+                {
+                    // The native invocation loop receives only legal transitions, not every tool at every turn.
+                    options.Tools = !state.HasSearched
+                        ? [searchTool]
+                        : state.HasCompletedAction
+                            ? [completionTool]
+                            : tools.Where(tool => tool != searchTool &&
+                                (tool != continuationTool || state.HasMoreCandidates)).ToList();
+                    options.ToolMode = !state.HasSearched
+                        ? ChatToolMode.RequireSpecific("search_memory")
+                        : ChatToolMode.RequireAny;
+                    options.AllowMultipleToolCalls = false;
+                },
+                completedToolResult: () => state.CompletedResult);
             return new KnowledgeNodeOutput(
                 result,
                 state.StagedChanges,
@@ -118,6 +149,10 @@ public sealed partial class ConversationCore
             throw;
         }
         catch (BusinessMemoryValidationException)
+        {
+            throw;
+        }
+        catch (ConversationModelException)
         {
             throw;
         }
@@ -159,9 +194,25 @@ public sealed partial class ConversationCore
                 nameof(SettingsNodeState.ApplySettingsAsync),
                 BindingFlags.Instance | BindingFlags.Public)!,
             state,
-            "apply_settings",
-            policy.OperatorInstruction(PersonalizationInstructionKeys.ToolPrefix + "apply_settings"),
-            PromptJson);
+            new AIFunctionFactoryOptions
+            {
+                Name = "apply_settings",
+                Description = policy.OperatorInstruction(PersonalizationInstructionKeys.ToolPrefix + "apply_settings"),
+                SerializerOptions = PromptJson,
+                JsonSchemaCreateOptions = new AIJsonSchemaCreateOptions
+                {
+                    TransformSchemaNode = (context, schema) =>
+                    {
+                        if (context.DeclaringType == typeof(SettingsChangeInput) && context.PropertyInfo?.Name == "field")
+                        {
+                            schema["enum"] = JsonSerializer.SerializeToNode(SettingsNodeState.AllowedFields, PromptJson);
+                        }
+                        return schema;
+                    }
+                }
+            });
+        var completionTool = CreateCompletionTool(state.Complete,
+            "Finish with the actual settings result or necessary clarification.", view.IsKbChat);
         var instructions = policy.ComposeReplyInstructions(PersonalizationInstructionKeys.Settings) + "\n" + SelectedNodeResultContract;
         var context = JsonSerializer.Serialize(new
         {
@@ -183,7 +234,6 @@ public sealed partial class ConversationCore
             nodeInstructions = current.NodeInstructions.Select(node => new
             {
                 nodeKey = node.NodeKey,
-                defaultText = node.DefaultText,
                 overrideText = node.OverrideText
             })
         }, PromptJson);
@@ -196,15 +246,19 @@ public sealed partial class ConversationCore
                 resolved,
                 instructions,
                 messages,
-                [tool],
+                [tool, completionTool],
                 null,
                 null,
                 "conversation.settings",
                 tenantId,
                 ownerId,
                 resourceId,
-                cancellationToken);
-            state.CompleteResult(result);
+                cancellationToken,
+                configureToolOptions: options =>
+                {
+                    options.Tools = state.Patch is null ? [tool, completionTool] : [completionTool];
+                },
+                completedToolResult: () => state.CompletedResult);
             return new SettingsNodeOutput(
                 result,
                 state.Patch,
@@ -215,6 +269,10 @@ public sealed partial class ConversationCore
             throw;
         }
         catch (BusinessMemoryConflictException)
+        {
+            throw;
+        }
+        catch (ConversationModelException)
         {
             throw;
         }
@@ -260,7 +318,6 @@ public sealed partial class ConversationCore
         var resultsPayload = new
         {
             pendingRelation = decision?.PendingRelation,
-            topicRelation = decision?.TopicRelation,
             pendingClarificationAmbiguous,
             results,
             unresolvedFields
@@ -282,7 +339,7 @@ public sealed partial class ConversationCore
             ownerId,
             resourceId,
             cancellationToken);
-        ValidateNodeResponse(response, NodeResponseDispositions.NoReply);
+        ValidateNodeResponse(response);
         return response;
     }
 
@@ -291,18 +348,7 @@ public sealed partial class ConversationCore
         bool allowUpdate)
     {
         var builder = new StringBuilder();
-        builder.AppendLine(
-            "Mandatory workflow: before returning the final SelectedNodeResult, call search_memory at least once with a concrete non-empty query and requestMore=false. If search_memory reports an error, correct the arguments and call it again. A result returned without a successful search_memory call is rejected.");
-        builder.AppendLine(
-            "Pagination: request another page only with requestMore=true and previousJudgments listing exactly every candidate of the immediately preceding page. Do not search again after the final page or after apply_memory_change succeeds.");
-        builder.AppendLine(
-            "Final judgments: lastPageJudgments in the final SelectedNodeResult must contain exactly one {itemId, relevance} entry for every candidate of the MOST RECENT search_memory result page, copying each candidate itemId verbatim. Never mix items from earlier pages, omit a candidate, or invent itemIds. If that page has zero candidates, omit lastPageJudgments or return an empty array. If apply_memory_change already accepted the judgments for that same page, you may omit lastPageJudgments from the final result.");
-        if (allowUpdate)
-        {
-            builder.AppendLine(
-                "For knowledge_update, judge every candidate of the last candidate page, call apply_memory_change when a clear change is required, and return the final SelectedNodeResult only after the tool result is known.");
-        }
-
+        AppendKnowledgeWorkflowInstructions(builder);
         builder.AppendLine(SelectedNodeResultContract);
         builder.Append(policy.ComposeReplyInstructions(
             allowUpdate
@@ -311,14 +357,32 @@ public sealed partial class ConversationCore
         return builder.ToString().TrimEnd();
     }
 
-    private static void ValidateNodeResponse(NodeResponse? response, string? allowNullFor = null)
+    private static string BuildHandoffInstructions(PersonalizationSnapshot policy)
+    {
+        var builder = new StringBuilder();
+        AppendKnowledgeWorkflowInstructions(builder);
+        builder.AppendLine(
+            "Complete this node with request_handoff: supply one concise reason, a non-empty grounded responseText for the contact, evidenceIds and lastPageJudgments for the most recent candidate page. The backend validates and returns that response after accepting the handoff; do not generate a separate final result.");
+        builder.Append(policy.ComposeReplyInstructions(PersonalizationInstructionKeys.Handoff));
+        return builder.ToString().TrimEnd();
+    }
+
+    private static void AppendKnowledgeWorkflowInstructions(StringBuilder builder)
+    {
+        builder.AppendLine(
+            "Start with search_memory(query). Use continue_memory_search only while a material request facet lacks evidence: hasMore is availability, not an obligation. Only offered tools are legal.");
+        builder.AppendLine(
+            "Each continuation submits previousJudgments for exactly the preceding page. Complete with lastPageJudgments for exactly the most recent page: one {itemId, relevance: relevant|irrelevant|uncertain} per candidate, copying IDs verbatim. Use [] for an empty page; judgments already accepted by apply_memory_change may be omitted. Completion tools return the validated result directly; do not generate a separate final reply.");
+    }
+
+    private static void ValidateNodeResponse(NodeResponse? response)
     {
         if (response is null)
         {
             return;
         }
 
-        var disposition = response.Disposition?.Trim().ToLowerInvariant();
+        var disposition = response.Disposition;
         if (!NodeResponseDispositions.IsKnown(disposition))
         {
             throw InvalidModel("A node response used an unknown disposition.");
@@ -391,7 +455,6 @@ public sealed partial class ConversationCore
         private int _pageNumber;
         private string? _readStamp;
         private Exception? _fatal;
-        private IReadOnlyList<IBusinessMemoryChange> _stagedChanges = [];
         private List<string> _changeReferences = [];
         private string? _appliedSignature;
         private string? _handoffReason;
@@ -401,6 +464,10 @@ public sealed partial class ConversationCore
         public IReadOnlyList<IBusinessMemoryChange> StagedChanges => _changes;
         public IReadOnlyList<string> ChangeReferences => _changeReferences;
         public string? HandoffReason => _handoffReason;
+        public SelectedNodeResult? CompletedResult { get; private set; }
+        public bool HasSearched => _searched;
+        public bool HasMoreCandidates => _hasMore;
+        public bool HasCompletedAction => _appliedSignature is not null || _handoffReason is not null;
 
         public Guid[] AcceptedRelevantIds() =>
             _judged.Where(pair => pair.Value == SearchRelevance.Relevant)
@@ -412,50 +479,34 @@ public sealed partial class ConversationCore
                 .Select(pair => pair.Key)
                 .ToArray();
 
-        public async Task<string> SearchMemoryAsync(
-            string query,
-            bool requestMore,
-            SearchMemoryJudgment[]? previousJudgments)
+        public async Task<string> StartSearchAsync(string query)
         {
             if (_fatal is not null)
             {
-                return ErrorJson("search_failed");
+                return RejectTool("search_failed");
             }
 
             try
             {
-                if (!_searched)
+                if (_searched)
                 {
-                    if (requestMore || string.IsNullOrWhiteSpace(query))
-                    {
-                        return ErrorJson("query_required");
-                    }
+                    return RejectTool("search_already_started");
+                }
 
-                    if (ownerId is null)
-                    {
-                        using var system = core.AiContext.Begin(VitreumAiExecutionContext.System(
-                            tenantId,
-                            "conversation.search_memory",
-                            AiLogicalModels.EmbeddingPrimary,
-                            resourceId: resourceId,
-                            correlationId: resourceId,
-                            cachePolicy: AiCachePolicy.None));
-                        _queryVector = await EmbedQueryAsync(query.Trim());
-                    }
-                    else
-                    {
-                        using var user = core.AiContext.Begin(VitreumAiExecutionContext.User(
-                            tenantId,
-                            ownerId.Value,
-                            "conversation.search_memory",
-                            AiLogicalModels.EmbeddingPrimary,
-                            resourceId: resourceId,
-                            correlationId: resourceId,
-                            cachePolicy: AiCachePolicy.None));
-                        _queryVector = await EmbedQueryAsync(query.Trim());
-                    }
+                if (string.IsNullOrWhiteSpace(query))
+                {
+                    return RejectTool("query_required");
+                }
 
-                    var page = await core.MemoryStore.ReadCandidatePageAsync(
+                using var scope = core.AiContext.Begin(ownerId is Guid owner
+                    ? VitreumAiExecutionContext.User(tenantId, owner, "conversation.search_memory",
+                        AiLogicalModels.EmbeddingPrimary, resourceId: resourceId, correlationId: resourceId,
+                        cachePolicy: AiCachePolicy.None)
+                    : VitreumAiExecutionContext.System(tenantId, "conversation.search_memory",
+                        AiLogicalModels.EmbeddingPrimary, resourceId: resourceId, correlationId: resourceId,
+                        cachePolicy: AiCachePolicy.None));
+                _queryVector = await EmbedQueryAsync(query.Trim());
+                var page = await core.MemoryStore.ReadCandidatePageAsync(
                         tenantId,
                         _queryVector,
                         BusinessMemoryStore.EmbeddingProfile(core.Options),
@@ -463,22 +514,38 @@ public sealed partial class ConversationCore
                         null,
                         1,
                         cancellationToken);
-                    _searched = true;
-                    _readStamp = page.ReadStamp;
-                    _cursor = page.LastCursor;
-                    _hasMore = page.HasMore;
-                    _pageNumber = 1;
-                    return await PageResultAsync(page.Items);
+                _searched = true;
+                _readStamp = page.ReadStamp;
+                _cursor = page.LastCursor;
+                _hasMore = page.HasMore;
+                _pageNumber = 1;
+                return await PageResultAsync(page.Items);
+            }
+            catch (Exception exception) when (exception is not ConversationModelException && !cancellationToken.IsCancellationRequested)
+            {
+                _fatal = exception;
+                core.LogSafeFailure("conversation.search_memory", tenantId, resourceId, "search_failed", exception);
+                return RejectTool("search_failed");
+            }
+        }
+
+        public async Task<string> ContinueSearchAsync(SearchMemoryJudgment[] previousJudgments)
+        {
+            if (_fatal is not null)
+            {
+                return RejectTool("search_failed");
+            }
+
+            try
+            {
+                if (!_searched)
+                {
+                    return RejectTool("search_required");
                 }
 
                 if (!ValidateAndRecordJudgments(previousJudgments, _lastPageItems))
                 {
-                    return InvalidPageJudgmentsJson();
-                }
-
-                if (!requestMore)
-                {
-                    return ErrorJson("request_more_expected");
+                    return RejectPageJudgments();
                 }
 
                 if (!_hasMore || _cursor is null || _queryVector is null)
@@ -505,7 +572,7 @@ public sealed partial class ConversationCore
                 if (!string.Equals(next.ReadStamp, _readStamp, StringComparison.Ordinal))
                 {
                     _stale = true;
-                    return ErrorJson("stale_read_stamp");
+                    return RejectTool("stale_read_stamp");
                 }
 
                 _cursor = next.LastCursor;
@@ -513,15 +580,11 @@ public sealed partial class ConversationCore
                 _pageNumber++;
                 return await PageResultAsync(next.Items);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
+            catch (Exception exception) when (exception is not ConversationModelException && !cancellationToken.IsCancellationRequested)
             {
                 _fatal = exception;
                 core.LogSafeFailure("conversation.search_memory", tenantId, resourceId, "search_failed", exception);
-                return ErrorJson("search_failed");
+                return RejectTool("search_failed");
             }
         }
 
@@ -531,39 +594,39 @@ public sealed partial class ConversationCore
         {
             if (!allowUpdate)
             {
-                return ErrorJson("not_authorized");
+                return RejectTool("not_authorized");
             }
 
             if (_fatal is not null)
             {
-                return ErrorJson("search_failed");
+                return RejectTool("search_failed");
             }
 
             if (_conflict)
             {
-                return ErrorJson("changed_after_completed_step");
+                return RejectTool("changed_after_completed_step");
             }
 
             if (!_searched)
             {
-                return ErrorJson("search_required");
+                return RejectTool("search_required");
             }
 
             if (lastPageJudgments is not null)
             {
                 if (!ValidateAndRecordJudgments(lastPageJudgments, _lastPageItems))
                 {
-                    return InvalidPageJudgmentsJson();
+                    return RejectPageJudgments();
                 }
             }
             else if (_lastPageItems.Any(item => !_judged.ContainsKey(item.ItemId)))
             {
-                return ErrorJson("judgments_required");
+                return RejectTool("judgments_required");
             }
 
             if (changes is not { Length: > 0 })
             {
-                return ErrorJson("changes_required");
+                return RejectTool("changes_required");
             }
 
             var signature = JsonSerializer.Serialize(changes, PromptJson);
@@ -575,7 +638,7 @@ public sealed partial class ConversationCore
                 }
 
                 _conflict = true;
-                return ErrorJson("changed_after_completed_step");
+                return RejectTool("changed_after_completed_step");
             }
 
             try
@@ -583,7 +646,7 @@ public sealed partial class ConversationCore
                 var validation = ValidateChanges(changes, out var normalized);
                 if (validation is not null)
                 {
-                    return ErrorJson(validation);
+                    return RejectTool(validation);
                 }
 
                 var statements = normalized
@@ -661,7 +724,6 @@ public sealed partial class ConversationCore
                 _changes.Clear();
                 _changes.AddRange(pending);
                 _changeReferences = references;
-                _stagedChanges = pending;
                 _appliedSignature = signature;
                 return AckJson();
             }
@@ -669,46 +731,80 @@ public sealed partial class ConversationCore
             {
                 throw;
             }
+            catch (ConversationModelException)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
                 _fatal = exception;
                 core.LogSafeFailure("conversation.apply_memory_change", tenantId, resourceId, "apply_failed", exception);
-                return ErrorJson("apply_failed");
+                return RejectTool("apply_failed");
             }
         }
 
-        public string RequestHandoff(string? reason)
+        public string RequestHandoff(
+            string reason,
+            string responseText,
+            Guid[] evidenceIds,
+            SearchMemoryJudgment[] lastPageJudgments)
         {
+            ArgumentNullException.ThrowIfNull(evidenceIds);
+            ArgumentNullException.ThrowIfNull(lastPageJudgments);
             if (!allowHandoff)
             {
-                return ErrorJson("not_authorized");
+                return RejectTool("not_authorized");
             }
 
             if (_fatal is not null)
             {
-                return ErrorJson("handoff_failed");
+                return RejectTool("handoff_failed");
             }
 
             if (!_searched)
             {
-                return ErrorJson("search_required");
+                return RejectTool("search_required");
             }
 
             var normalized = reason?.Trim();
             if (string.IsNullOrWhiteSpace(normalized))
             {
-                return ErrorJson("reason_required");
+                return RejectTool("reason_required");
+            }
+
+            if (string.IsNullOrWhiteSpace(responseText))
+            {
+                return RejectTool("response_required");
             }
 
             if (_handoffReason is not null)
             {
                 return string.Equals(_handoffReason, normalized, StringComparison.Ordinal)
                     ? AckJson()
-                    : ErrorJson("changed_after_completed_step");
+                    : RejectTool("changed_after_completed_step");
             }
 
             _handoffReason = normalized;
+            var completed = new SelectedNodeResult
+            {
+                Outcome = SelectedNodeOutcomes.Succeeded,
+                Response = new NodeResponse
+                {
+                    Disposition = NodeResponseDispositions.Answer,
+                    Text = responseText.Trim(),
+                    EvidenceIds = evidenceIds.ToList(),
+                    ResultReferences = []
+                },
+                LastPageJudgments = lastPageJudgments.ToList()
+            };
+            Complete(completed);
             return AckJson();
+        }
+
+        public void Complete(SelectedNodeResult result)
+        {
+            CompleteResult(result);
+            CompletedResult = result;
         }
 
         public void CompleteResult(SelectedNodeResult result)
@@ -739,7 +835,7 @@ public sealed partial class ConversationCore
                 throw InvalidModel("A handoff node must call request_handoff before returning a result.");
             }
 
-            var outcome = result.Outcome?.Trim().ToLowerInvariant();
+            var outcome = result.Outcome;
             if (!SelectedNodeOutcomes.IsKnown(outcome))
             {
                 throw InvalidModel("A knowledge node returned an unknown outcome.");
@@ -1061,16 +1157,10 @@ public sealed partial class ConversationCore
             return Json(new { applied = true });
         }
 
-        private static string ErrorJson(string code) =>
-            Json(new { applied = false, error = code });
+        private static string RejectTool(string code) =>
+            throw InvalidModel("Knowledge tool rejected the operation: " + code);
 
-        private string InvalidPageJudgmentsJson() =>
-            Json(new
-            {
-                applied = false,
-                error = "invalid_page_judgments",
-                expectedItemIds = _lastPageItems.Select(item => item.ItemId).ToArray()
-            });
+        private static string RejectPageJudgments() => RejectTool("invalid_page_judgments");
 
         private static string Json(object value) =>
             JsonSerializer.Serialize(value, PromptJson);
@@ -1086,18 +1176,36 @@ public sealed partial class ConversationCore
         PersonalizationView current,
         PersonalizationSnapshot policy)
     {
+        public static IReadOnlyList<string> AllowedFields { get; } =
+        [
+            "responseInstruction", "toneKey", "toneText", "warmth", "enthusiasm", "headersAndLists", "emoji",
+            .. PersonalizationNodeRegistry.UserEditableKeys.Select(key => "node." + key),
+            .. PersonalizationChannelRegistry.All.SelectMany(channel => new[]
+            {
+                "channel." + channel.ChannelKey + ".responsePolicy",
+                "channel." + channel.ChannelKey + ".toneKey",
+                "channel." + channel.ChannelKey + ".allowedCapabilities"
+            })
+        ];
         private PersonalizationPatch? _patch;
         private string? _signature;
         private List<string> _fields = [];
 
         public PersonalizationPatch? Patch => _patch;
+        public SelectedNodeResult? CompletedResult { get; private set; }
         public IReadOnlyList<string> ResultReferences => _fields.Select(name => "settings:" + name).ToArray();
+
+        public void Complete(SelectedNodeResult result)
+        {
+            CompleteResult(result);
+            CompletedResult = result;
+        }
 
         public Task<string> ApplySettingsAsync(SettingsChangeInput[]? changes)
         {
             if (changes is not { Length: > 0 })
             {
-                return Task.FromResult(ErrorJson("changes_required"));
+                return Task.FromResult(RejectTool("changes_required"));
             }
 
             var signature = JsonSerializer.Serialize(changes, PromptJson);
@@ -1105,13 +1213,13 @@ public sealed partial class ConversationCore
             {
                 return Task.FromResult(string.Equals(signature, _signature, StringComparison.Ordinal)
                     ? Json(new { applied = true, fields = _fields })
-                    : ErrorJson("changed_after_completed_step"));
+                    : RejectTool("changed_after_completed_step"));
             }
 
             var error = BuildPatch(changes, out var patch, out var fields);
             if (error is not null)
             {
-                return Task.FromResult(ErrorJson(error));
+                return Task.FromResult(RejectTool(error));
             }
 
             _patch = patch;
@@ -1134,7 +1242,7 @@ public sealed partial class ConversationCore
 
         public void CompleteResult(SelectedNodeResult result)
         {
-            var outcome = result.Outcome?.Trim().ToLowerInvariant();
+            var outcome = result.Outcome;
             if (!SelectedNodeOutcomes.IsKnown(outcome))
             {
                 throw new ConversationModelException(
@@ -1378,8 +1486,8 @@ public sealed partial class ConversationCore
         private bool ValidateTone(string? toneKey) =>
             toneKey is null || current.Tones.Any(tone => string.Equals(tone.Key, toneKey, StringComparison.Ordinal));
 
-        private static string ErrorJson(string code) =>
-            JsonSerializer.Serialize(new { applied = false, error = code }, PromptJson);
+        private static string RejectTool(string code) =>
+            throw InvalidModel("Settings tool rejected the operation: " + code);
 
         private static string Json(object value) =>
             JsonSerializer.Serialize(value, PromptJson);
@@ -1434,7 +1542,6 @@ public sealed partial class ConversationCore
         private readonly object _gate = new();
         private readonly HashSet<string> _attached = new(StringComparer.Ordinal);
         private List<PromptImage> _pending = [];
-        private List<Guid> _lastAttached = [];
         private bool _overflow;
 
         public bool LastOverflow
@@ -1467,10 +1574,6 @@ public sealed partial class ConversationCore
             lock (_gate)
             {
                 _pending = images.ToList();
-                _lastAttached = images
-                    .Where(image => Guid.TryParse(image.MediaId, out _))
-                    .Select(image => Guid.Parse(image.MediaId))
-                    .ToList();
                 _overflow |= overflow;
             }
         }

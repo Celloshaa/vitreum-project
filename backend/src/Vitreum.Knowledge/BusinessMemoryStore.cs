@@ -99,8 +99,7 @@ public sealed record BusinessMemoryConversationSnapshot(
     IReadOnlyList<BusinessMemoryTurnRecord> Turns,
     string? CompactionSummary = null,
     long? CompactedThroughSequence = null,
-    string? PendingState = null,
-    string? CompactionProgressState = null);
+    string? PendingState = null);
 
 public sealed record BusinessMemoryStateSnapshot(string? ReadStamp);
 

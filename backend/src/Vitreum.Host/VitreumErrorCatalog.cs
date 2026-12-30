@@ -6,6 +6,7 @@ using Volo.Abp.ExceptionHandling.Localization;
 using Volo.Abp.Http;
 using Volo.Abp.Localization.ExceptionHandling;
 using Vitreum.Social;
+using Vitreum.AI;
 
 namespace Vitreum.Host;
 
@@ -28,15 +29,6 @@ public static class VitreumErrorCatalog
             ["business.unsupported_media"] = "That file format isn’t supported here.",
             ["business.validation_error"] = "Check the message and try again.",
             ["business.conversation_conflict"] = "The conversation changed before this message was saved. Review the latest messages and send again.",
-            ["business.rate_limited"] = "The AI service is busy right now. Please try again shortly.",
-            ["business.quota_exhausted"] = "The AI service limit has been reached. Please try again later.",
-            ["business.capability_unavailable"] = "The configured AI model cannot complete this request.",
-            ["business.invalid_model_response"] = "The AI service returned an unusable response. Please try again.",
-            ["business.input_capacity"] = "The AI context is full. Please shorten this message or start a new topic.",
-            ["business.output_incomplete"] = "The AI service returned an incomplete response. Please try again.",
-            ["business.embedding_failed"] = "The knowledge service could not prepare this change. Please try again.",
-            ["business.transcription_failed"] = "Voice transcription failed. Your recording is still available to retry or enter as text.",
-            ["business.provider_unavailable"] = "The AI service is unavailable right now. Please try again.",
 
             ["calendar.invalid_calendar_id"] = "Enter a valid app-created calendar ID.",
             ["calendar.invalid_input"] = "Enter the missing calendar details and try again.",
@@ -46,7 +38,6 @@ public static class VitreumErrorCatalog
             ["calendar.conflict"] = "The calendar event changed in Google Calendar. Review it before trying again.",
             ["calendar.unconfirmed"] = "The calendar action could not be confirmed. Review Google Calendar before retrying.",
             ["calendar.owner_follow_up"] = "The business owner needs to review this calendar request.",
-            ["calendar.provider_unavailable"] = "Calendar is unavailable right now. Please try again later.",
 
             ["social.connection_account_invalid"] = "That Instagram account isn’t available for connection. Please try again from your dashboard.",
             ["social.connect_attempt_missing"] = "Your Instagram connection expired. Please start connecting again from your dashboard.",
@@ -56,9 +47,6 @@ public static class VitreumErrorCatalog
             ["social.account_unhealthy"] = "This Instagram account needs attention before it can be used. Please try again from your dashboard.",
             ["social.account_already_bound"] = "This Instagram account is already connected to another Vitreum account. Disconnect it there first or choose a different account.",
             ["social.recovery_invalid"] = "We couldn’t recover this Instagram connection. Please start again from your dashboard.",
-            ["social.provider_billing_required"] = "You can’t connect another Instagram account right now. Your account wasn’t changed. Please try again when account capacity is available.",
-            ["social.provider_rate_limited"] = "Instagram is receiving too many requests right now. Please wait a moment and try again.",
-            ["social.provider_not_configured"] = "Instagram connection isn’t available right now. Please try again later.",
             ["social.instagram_connection_required"] = "Connect your Instagram account before continuing.",
             ["social.command_intent_conflict"] = "This request conflicts with an earlier action. Refresh and try again.",
             ["social.reconciliation_unproven"] = "We couldn’t confirm the earlier Instagram action. Please check the account before trying again.",
@@ -75,6 +63,10 @@ public static class VitreumErrorCatalog
 
     public static string MessageFor(string code)
     {
+        if (AiFailureClassifier.PublicMessageFor(code) is { } providerMessage)
+        {
+            return providerMessage;
+        }
         if (KnownMessages.TryGetValue(code, out var message))
         {
             return message;
@@ -98,7 +90,7 @@ public static class VitreumErrorCatalog
 
         if (code.StartsWith("business.", StringComparison.Ordinal))
         {
-            return "The assistant could not complete that request. Please try again.";
+            return AiFailureClassifier.UserMessage;
         }
 
         if (code.StartsWith("calendar.", StringComparison.Ordinal))

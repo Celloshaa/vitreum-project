@@ -60,10 +60,241 @@ public sealed class BusinessMemoryTestModule : AbpModule
 public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestModule>
 {
     private static readonly string[] KnowledgeReadCapability = ["knowledge.read"];
+    private static readonly string[] KbReplyDispositions = ["answer", "clarify"];
 
     protected override void SetAbpApplicationCreationOptions(AbpApplicationCreationOptions options)
     {
         options.UseAutofac();
+    }
+
+    [Theory]
+    [InlineData("settings", "complete")]
+    [InlineData("settings", "contract_error")]
+    [InlineData("settings", "bad_arguments")]
+    [InlineData("settings", "bad_final")]
+    [InlineData("settings", "bare_result")]
+    [InlineData("settings", "clarify")]
+    [InlineData("calendar", "bad_arguments")]
+    [InlineData("calendar", "bad_final")]
+    [InlineData("calendar", "bare_result")]
+    [InlineData("calendar", "clarify")]
+    public async Task SettingsAndCalendarUseNativeFailFastWithoutRepair(string node, string mode)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var core = GetRequiredService<ConversationCore>();
+        var id = Guid.NewGuid();
+        var capability = node == "settings" ? ConversationCapabilities.Settings : ConversationCapabilities.Calendar;
+        var action = node == "settings" ? AiChatActions.Settings : AiChatActions.Calendar;
+        const string message = "Handle this request.";
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, ActionNeedFor(id.ToString("D"), message, capability));
+        if (mode == "clarify")
+        {
+            state.Chats.EnqueueResult(action, new SelectedNodeResult
+            {
+                Outcome = SelectedNodeOutcomes.AwaitingInput,
+                MissingFields = ["request_detail"],
+                Response = new NodeResponse { Disposition = NodeResponseDispositions.Clarify, Text = "Which detail?" }
+            });
+        }
+        else if (mode is "bad_final" or "bare_result")
+        {
+            state.Chats.EnqueueText(action, mode == "bad_final" ? "not JSON"
+                : JsonSerializer.Serialize(new SelectedNodeResult
+                {
+                    Outcome = SelectedNodeOutcomes.Succeeded,
+                    Response = new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Claimed success." }
+                }));
+        }
+        else
+        {
+            var arguments = node == "calendar"
+                ? new Dictionary<string, object?> { ["eventId"] = Array.Empty<string>() }
+                : new Dictionary<string, object?>
+                {
+                    ["changes"] = mode == "bad_arguments" ? "not an array"
+                        : mode == "contract_error" ? Array.Empty<SettingsChangeInput>()
+                        : new[]
+                        {
+                            new SettingsChangeInput { Field = "responseInstruction", Value = "Be concise." },
+                            new SettingsChangeInput { Field = "toneText", Value = "Warm and natural." }
+                        }
+                };
+            state.Chats.EnqueueFunctionCall(action, "operation",
+                node == "calendar" ? "calendar_get_event" : "apply_settings", arguments);
+            if (mode == "complete")
+            {
+                state.Chats.EnqueueResult(action, new SelectedNodeResult
+                {
+                    Outcome = SelectedNodeOutcomes.Succeeded,
+                    Response = new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Saved." }
+                });
+            }
+        }
+
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        var outcome = await core.RunOwnerAsync(new OwnerConversationRequest(
+            owner.TenantId, owner.UserId, id, 0, message, []), ct);
+        var calls = state.Chats.Calls.Where(call => call.Action == action).ToArray();
+        Assert.Equal(mode == "complete" ? 2 : 1, calls.Length);
+        Assert.All(calls, call => Assert.False(call.Options!.AllowMultipleToolCalls));
+        Assert.All(calls, call => Assert.Null(call.Options!.ResponseFormat));
+        Assert.All(calls, call => Assert.IsType<RequiredChatToolMode>(call.Options!.ToolMode));
+        var initial = PromptText(calls[0]);
+        if (node == "settings")
+        {
+            Assert.DoesNotContain("\"defaultText\"", initial, StringComparison.Ordinal);
+            var schema = calls[0].Options!.Tools!.OfType<AIFunctionDeclaration>().Single(tool => tool.Name == "apply_settings").JsonSchema;
+            var allowed = schema.GetProperty("properties").GetProperty("changes").GetProperty("items")
+                .GetProperty("properties").GetProperty("field").GetProperty("enum").EnumerateArray()
+                .Select(value => value.GetString()).ToArray();
+            Assert.Contains("toneText", allowed);
+            Assert.Contains("responseInstruction", allowed);
+            Assert.Contains("node." + PersonalizationInstructionKeys.KnowledgeRead, allowed);
+            Assert.Contains("channel." + PersonalizationChannelRegistry.InstagramDmKey + ".allowedCapabilities", allowed);
+            Assert.DoesNotContain("tone", allowed);
+        }
+        if (mode == "clarify")
+        {
+            Assert.Null(outcome.ErrorCode);
+            Assert.Equal("Which detail?", outcome.Turn.Reply);
+        }
+        else if (mode == "complete")
+        {
+            Assert.Null(outcome.ErrorCode);
+            Assert.Equal("complete_result", Assert.Single(calls[1].Options!.Tools!).Name);
+            var policy = await GetRequiredService<PersonalizationStore>().ReadPolicyAsync(
+                owner.TenantId, owner.UserId, PersonalizationChannelRegistry.KbChatKey, ct);
+            Assert.Equal("Be concise.", policy.ResponseInstruction);
+            Assert.Equal("Warm and natural.", policy.ToneText);
+        }
+        else
+        {
+            Assert.NotNull(outcome.ErrorCode);
+        }
+    }
+
+    [Theory]
+    [InlineData("complete")]
+    [InlineData("restart")]
+    [InlineData("past_end")]
+    [InlineData("bad_arguments")]
+    [InlineData("bad_final")]
+    [InlineData("invalid_judgments")]
+    [InlineData("continue")]
+    [InlineData("invalid_disposition")]
+    [InlineData("invalid_outcome")]
+    public async Task KnowledgeToolWorkflowExposesOnlyLegalTransitionsWithoutRepair(string mode)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var store = GetRequiredService<BusinessMemoryStore>();
+        var state = GetRequiredService<TestAiState>();
+        var sourceId = Guid.NewGuid();
+        const string query = "What are the hours?";
+        SearchMemoryJudgment[] firstJudgments = [];
+        SearchMemoryJudgment[] finalJudgments = [];
+        Guid[] evidence = [];
+        var hasCandidates = mode is "continue" or "invalid_judgments";
+        if (hasCandidates)
+        {
+            await CommitMemoryAsync(owner, "The salon opens at 9.", 0, ct);
+            await CommitMemoryAsync(owner, "The salon closes at 5.", 1, ct);
+            var vector = (await state.QueryEmbeddings.GenerateAsync([query], cancellationToken: ct))[0].Vector.ToArray();
+            var profile = BusinessMemoryStore.EmbeddingProfile(state.Options);
+            var first = await store.ReadCandidatePageAsync(owner.TenantId, vector, profile, [], null, 1, ct);
+            var second = await store.ReadCandidatePageAsync(owner.TenantId, vector, profile, [], first.LastCursor, 1, ct);
+            firstJudgments = Relevant(Assert.Single(first.Items).ItemId);
+            finalJudgments = Relevant(Assert.Single(second.Items).ItemId);
+            evidence = [firstJudgments[0].ItemId, finalJudgments[0].ItemId];
+        }
+
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed,
+            ActionNeedFor(sourceId.ToString("D"), query, ConversationCapabilities.KnowledgeAnswer));
+        if (mode == "bad_arguments")
+        {
+            state.Chats.EnqueueFunctionCall(AiChatActions.KnowledgeRead, "invalid", "search_memory",
+                new Dictionary<string, object?> { ["query"] = Array.Empty<string>() });
+        }
+        else
+        {
+            EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, query);
+            if (hasCandidates)
+            {
+                state.Chats.EnqueueFunctionCall(AiChatActions.KnowledgeRead, "next", "continue_memory_search",
+                    new Dictionary<string, object?> { ["previousJudgments"] = mode == "invalid_judgments" ? Array.Empty<SearchMemoryJudgment>() : firstJudgments });
+            }
+            if (mode is "invalid_disposition" or "invalid_outcome")
+            {
+                state.Chats.EnqueueResult(AiChatActions.KnowledgeRead, new SelectedNodeResult
+                {
+                    Outcome = mode == "invalid_outcome" ? (SelectedNodeOutcome)999 : SelectedNodeOutcomes.Succeeded,
+                    Response = new NodeResponse
+                    {
+                        Disposition = mode == "invalid_disposition" ? (NodeResponseDisposition)999 : NodeResponseDispositions.Answer,
+                        Text = "Invalid reply"
+                    },
+                    LastPageJudgments = []
+                });
+            }
+            else if (mode is "complete" or "continue")
+            {
+                state.Chats.EnqueueResult(AiChatActions.KnowledgeRead,
+                    KnowledgeResult("The available facts are above.", evidence, finalJudgments));
+            }
+            else if (mode == "bad_final")
+            {
+                state.Chats.EnqueueText(AiChatActions.KnowledgeRead, "not JSON");
+            }
+            else if (mode != "invalid_judgments")
+            {
+                state.Chats.EnqueueFunctionCall(AiChatActions.KnowledgeRead, "illegal",
+                    mode == "restart" ? "search_memory" : "continue_memory_search",
+                    new Dictionary<string, object?> { ["query"] = query, ["previousJudgments"] = Array.Empty<SearchMemoryJudgment>() });
+            }
+        }
+
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        var outcome = await core.RunOwnerAsync(new OwnerConversationRequest(
+            owner.TenantId, owner.UserId, sourceId, hasCandidates ? 2 : 0, query, []), ct);
+        var calls = state.Chats.Calls.Where(call => call.Action == AiChatActions.KnowledgeRead).ToArray();
+        Assert.Equal(mode == "bad_arguments" ? 1 : mode == "continue" ? 3 : 2, calls.Length);
+        Assert.All(calls, call => Assert.Null(call.Options!.ResponseFormat));
+        Assert.Equal("search_memory", Assert.Single(calls[0].Options!.Tools!).Name);
+        Assert.IsType<RequiredChatToolMode>(calls[0].Options!.ToolMode);
+        Assert.False(calls[0].Options!.AllowMultipleToolCalls);
+        if (hasCandidates)
+        {
+            Assert.Contains(calls[1].Options!.Tools!, tool => tool.Name == "continue_memory_search");
+            Assert.DoesNotContain(calls[1].Options!.Tools!, tool => tool.Name == "search_memory");
+        }
+        if (mode is not ("bad_arguments" or "invalid_judgments"))
+        {
+            var completion = Assert.IsAssignableFrom<AIFunction>(Assert.Single(calls[^1].Options!.Tools!));
+            Assert.Equal("complete_result", completion.Name);
+            var schema = completion.JsonSchema.GetRawText();
+            Assert.Contains("\"enum\"", schema);
+            Assert.Contains("\"answer\"", schema);
+            Assert.Contains("\"clarify\"", schema);
+            Assert.Contains("\"no_reply\"", schema);
+            Assert.Contains("\"succeeded\"", schema);
+            Assert.Contains("\"no_op\"", schema);
+        }
+        if (mode is "complete" or "continue")
+        {
+            Assert.Null(outcome.ErrorCode);
+            Assert.Equal("The available facts are above.", outcome.Turn.Reply);
+        }
+        else
+        {
+            Assert.NotNull(outcome.ErrorCode);
+            if (mode is "invalid_disposition" or "invalid_outcome")
+                Assert.Equal("business.invalid_model_response", outcome.ErrorCode);
+            Assert.Null(outcome.Turn.Reply);
+        }
+        Assert.False(outcome.MemoryChanged);
     }
 
     [Fact]
@@ -79,7 +310,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var mediaBytes = new byte[] { 1, 2, 3, 4 };
         var clientMessageId = Guid.NewGuid();
 
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 clientMessageId.ToString("D"),
@@ -99,7 +330,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 Statement = "A short haircut costs 50 dollars.",
                 MediaIds = [mediaId]
             }]);
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeUpdate,
             KnowledgeResult(
                 "I saved the short haircut price and its reference image."));
@@ -150,7 +381,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(1, state.Chats.CallCount(AiChatActions.ActionNeed));
 
         var reviseId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 reviseId.ToString("D"),
@@ -172,7 +403,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 Statement = "A short haircut costs 55 dollars."
             }],
             "revise-apply");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeUpdate,
             KnowledgeResult(
                 "The short haircut price is now 55 dollars.",
@@ -215,7 +446,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
 
         var firstId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(firstId.ToString("D"), "We open at 9.", ConversationCapabilities.KnowledgeUpdate));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeUpdate, "We open at 9.");
@@ -228,7 +459,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 Operation = MemoryChangeOperations.Create,
                 Statement = "The salon opens at 9."
             }]);
-        state.Chats.EnqueueJson(AiChatActions.KnowledgeUpdate, KnowledgeResult("Saved."));
+        state.Chats.EnqueueResult(AiChatActions.KnowledgeUpdate, KnowledgeResult("Saved."));
         await core.RunOwnerAsync(
             new OwnerConversationRequest(
                 owner.TenantId,
@@ -241,7 +472,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
 
         var item = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
         var clarifyId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 clarifyId.ToString("D"),
@@ -252,7 +483,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             AiChatActions.KnowledgeUpdate,
             "We open at 9 on weekdays except holidays.",
             "clarify-search");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeUpdate,
             KnowledgeResult(
                 "Do you mean all weekdays?",
@@ -306,8 +537,48 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(calls + 1, state.Chats.CallCount(AiChatActions.ActionNeed));
     }
 
-    [Fact]
-    public async Task MissingA1UsageCompactsPriorSegmentOnceAndContinues()
+    [Theory]
+    [InlineData(ConversationChannel.DirectMessage)]
+    [InlineData(ConversationChannel.PublicComment)]
+    public async Task ChannelDependenciesBlockOperationsUntilTheirPrerequisiteCompletes(ConversationChannel channel)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var source = new ConversationSourceReference { MessageId = "dependency-message" };
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, new ActionNeedDecision
+        {
+            PendingRelation = ActionNeedPendingRelations.None,
+            KnowledgeAnswer = true,
+            Occurrences =
+            [
+                new ActionNeedOccurrence { Capability = ConversationCapabilities.KnowledgeAnswer, SourceRefs = [source], DependsOn = [] },
+                new ActionNeedOccurrence { Capability = ConversationCapabilities.KnowledgeAnswer, SourceRefs = [source], DependsOn = [0] }
+            ],
+            Unresolved = [new ActionNeedUnresolved { Occurrence = 0, SourceRefs = [source], Kind = UnresolvedNeedKinds.Reference }]
+        });
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Clarify, Text = "Which service do you mean?" });
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        var result = await GetRequiredService<ConversationCore>().RunChannelGraphAsync(new ChannelConversationRequest(
+            owner.TenantId, owner.UserId, Guid.NewGuid(), channel, "dependency-conversation", "contact",
+            "dependency-message", null, "Do that, then answer the dependent question.", null, null,
+            [new ChannelConversationMessage("earlier-message", "customer", "RAW HISTORY SENTINEL", DateTimeOffset.UtcNow, [])],
+            [], []), ct);
+        Assert.Null(result.ErrorCode);
+        Assert.Equal("Which service do you mean?", result.Text);
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.KnowledgeRead));
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Calendar));
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
+        Assert.Contains("RAW HISTORY SENTINEL", PromptText(state.Chats.Calls[^1]));
+    }
+
+    [Theory]
+    [InlineData(4999L, false)]
+    [InlineData(5000L, true)]
+    [InlineData(5001L, true)]
+    [InlineData(null, false)]
+    public async Task KbCompactionUsesNativeTotalInputThreshold(long? inputTokens, bool shouldCompact)
     {
         var ct = TestContext.Current.CancellationToken;
         var owner = await CreateOwnerAsync(ct);
@@ -316,10 +587,10 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
 
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply." });
         var first = await core.RunOwnerAsync(
@@ -333,13 +604,22 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             ct);
         Assert.Null(first.ErrorCode);
 
-        state.Chats.EnqueueJsonWithoutUsage(
-            AiChatActions.ActionNeed,
-            NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
-            AiChatActions.Compaction,
-            new CompactionResult { Summary = "CONTINUITY-SUMMARY" });
-        state.Chats.EnqueueJson(
+        if (inputTokens is null)
+        {
+            state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        }
+        else
+        {
+            state.Chats.EnqueueJsonWithUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed(),
+                outputTokens: 5, inputTokens: inputTokens.Value);
+        }
+
+        if (shouldCompact)
+        {
+            state.Chats.EnqueueResult(AiChatActions.Compaction,
+                new CompactionResult { Summary = "CONTINUITY-SUMMARY" });
+        }
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second reply." });
         var second = await core.RunOwnerAsync(
@@ -353,28 +633,49 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             ct);
 
         Assert.Null(second.ErrorCode);
-        Assert.Equal(1, state.Chats.CallCount(AiChatActions.Compaction));
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
+        var queue = GetRequiredService<System.Threading.Channels.Channel<KbCompactionRequest>>();
+        Assert.Equal(shouldCompact, queue.Reader.TryRead(out var job));
+        if (shouldCompact) await core.CompactKbHistoryInBackgroundAsync(job!, ct);
+        Assert.Equal(shouldCompact ? 1 : 0, state.Chats.CallCount(AiChatActions.Compaction));
         var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
-        Assert.Equal("CONTINUITY-SUMMARY", snapshot.CompactionSummary);
-        Assert.Equal(1, snapshot.CompactedThroughSequence);
-        var compactionCall = state.Chats.Calls.Last(call => call.Action == AiChatActions.Compaction);
-        var compactionPrompt = string.Join("\n", compactionCall.Messages
-            .SelectMany(message => message.Contents)
-            .OfType<TextContent>()
-            .Select(content => content.Text));
-        Assert.Contains("First topic message", compactionPrompt);
+        if (shouldCompact) Assert.Contains("CONTINUITY-SUMMARY", snapshot.CompactionSummary);
+        else Assert.Null(snapshot.CompactionSummary);
+        Assert.Equal(shouldCompact ? 2L : (long?)null, snapshot.CompactedThroughSequence);
+        if (shouldCompact)
+        {
+            var nativeCall = state.Chats.Calls.Single(call => call.Action == AiChatActions.Compaction);
+            Assert.Contains("First topic message", PromptText(nativeCall));
+            Assert.Contains("\"toolCallRecordsIncluded\":false", PromptText(nativeCall));
+            Assert.Contains("Tool-call records are omitted from this input and are not evidence that no tools were called",
+                PromptText(nativeCall), StringComparison.Ordinal);
+#pragma warning disable MAAI001
+            Assert.Equal(Microsoft.Agents.AI.Compaction.SummarizationCompactionStrategy.DefaultSummarizationPrompt,
+                nativeCall.Messages.Single(message => message.Role == ChatRole.System).Text);
+            Assert.Equal(ChatRole.User, nativeCall.Messages[^1].Role);
+            Assert.Equal(Microsoft.Agents.AI.Compaction.SummarizationCompactionStrategy.DefaultSummarizationPrompt,
+                nativeCall.Messages[^1].Text);
+#pragma warning restore MAAI001
+            Assert.Null(nativeCall.Options?.ResponseFormat);
+            Assert.Equal(5000, nativeCall.Options?.MaxOutputTokens);
+            Assert.Contains(snapshot.Turns, turn => turn.Text == "First topic message" && turn.Reply == "First reply.");
+        }
         var responseCall = state.Chats.Calls.Last(call => call.Action == AiChatActions.Response);
         var responsePrompt = string.Join("\n", responseCall.Messages
             .SelectMany(message => message.Contents)
             .OfType<TextContent>()
             .Select(content => content.Text));
-        Assert.Contains("CONTINUITY-SUMMARY", responsePrompt);
+        Assert.Contains("<conversation_summary>", responsePrompt);
+        Assert.Contains("<recent_conversation_turns>", responsePrompt);
+        Assert.Contains("<current_user_message>", responsePrompt);
         Assert.Contains("Second topic message", responsePrompt);
-        Assert.DoesNotContain("First topic message", responsePrompt);
+        Assert.DoesNotContain("CONTINUITY-SUMMARY", responsePrompt);
+        Assert.Contains("First topic message", responsePrompt);
+        Assert.Contains("First reply.", responsePrompt);
     }
 
     [Fact]
-    public async Task NewTopicCompactsOnceEvenWhenUsageIsUnknown()
+    public async Task TopicChangeDoesNotTriggerCompaction()
     {
         var ct = TestContext.Current.CancellationToken;
         var owner = await CreateOwnerAsync(ct);
@@ -383,64 +684,47 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Start reply." });
         await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "Start topic", []),
             ct);
 
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
-        state.Chats.EnqueueJson(
-            AiChatActions.Compaction,
-            new CompactionResult { Summary = "TOPIC-SUMMARY" });
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "New topic reply." });
         var changed = await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "New topic", []),
             ct);
         Assert.Null(changed.ErrorCode);
-        Assert.Equal(1, state.Chats.CallCount(AiChatActions.Compaction));
-        Assert.Equal(
-            5000,
-            state.Chats.Calls.Single(call => call.Action == AiChatActions.Compaction)
-                .Options?.MaxOutputTokens);
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
         var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
-        Assert.Equal("TOPIC-SUMMARY", snapshot.CompactionSummary);
-        Assert.Equal(1, snapshot.CompactedThroughSequence);
+        Assert.Null(snapshot.CompactionSummary);
+        Assert.Null(snapshot.CompactedThroughSequence);
 
         state.Chats.EnqueueJsonWithoutUsage(
             AiChatActions.ActionNeed,
             NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
-        state.Chats.EnqueueJson(
-            AiChatActions.Compaction,
-            new CompactionResult { Summary = "MERGED-SUMMARY" });
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Third reply." });
         var third = await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Another topic", []),
             ct);
         Assert.Null(third.ErrorCode);
-        Assert.Equal(2, state.Chats.CallCount(AiChatActions.Compaction));
-        var compactionCalls = state.Chats.Calls
-            .Where(call => call.Action == AiChatActions.Compaction)
-            .ToArray();
-        Assert.All(compactionCalls, call => Assert.Equal(5000, call.Options?.MaxOutputTokens ?? 0));
-        Assert.Equal(
-            "TOPIC-SUMMARY",
-            CompactionInput(compactionCalls[1]).GetProperty("previousSummary").GetString());
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
         var finalSnapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
-        Assert.Equal("MERGED-SUMMARY", finalSnapshot.CompactionSummary);
-        Assert.Equal(2, finalSnapshot.CompactedThroughSequence);
+        Assert.Null(finalSnapshot.CompactionSummary);
+        Assert.Null(finalSnapshot.CompactedThroughSequence);
     }
 
     [Fact]
-    public async Task KbHistoryTokenLimitUsesPerOwnerOverrideForEachMergedTopicCompaction()
+    public async Task KbSummaryOutputLimitIsSeparateFromNativeInputTrigger()
     {
         var ct = TestContext.Current.CancellationToken;
         var owner = await CreateOwnerAsync(ct);
@@ -449,21 +733,20 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
         await SetKbHistoryTokenLimitAsync(owner.UserId, 321, ct);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply." });
         await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First topic", []),
             ct);
 
-        state.Chats.EnqueueJson(
-            AiChatActions.ActionNeed,
-            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueJsonWithUsage(
+            AiChatActions.ActionNeed, NoCapabilityActionNeed(), outputTokens: 5, inputTokens: 5000);
+        state.Chats.EnqueueResult(
             AiChatActions.Compaction,
             new CompactionResult { Summary = "FIRST-LIMITED-SUMMARY" });
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second reply." });
         var second = await core.RunOwnerAsync(
@@ -471,28 +754,92 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             ct);
         Assert.Null(second.ErrorCode);
 
-        state.Chats.EnqueueJson(
-            AiChatActions.ActionNeed,
-            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
-        state.Chats.EnqueueJson(
+        await DrainKbCompactionAsync(ct);
+        state.Chats.EnqueueJsonWithUsage(
+            AiChatActions.ActionNeed, NoCapabilityActionNeed(), outputTokens: 5, inputTokens: 5000);
+        state.Chats.EnqueueResult(
             AiChatActions.Compaction,
             new CompactionResult { Summary = "MERGED-LIMITED-SUMMARY" });
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Third reply." });
         var third = await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Third topic", []),
             ct);
         Assert.Null(third.ErrorCode);
+        await DrainKbCompactionAsync(ct);
 
         var compactionCalls = state.Chats.Calls
             .Where(call => call.Action == AiChatActions.Compaction)
             .ToArray();
         Assert.Equal(2, compactionCalls.Length);
         Assert.All(compactionCalls, call => Assert.Equal(321, call.Options?.MaxOutputTokens ?? 0));
-        Assert.Equal(
-            "FIRST-LIMITED-SUMMARY",
-            CompactionInput(compactionCalls[1]).GetProperty("previousSummary").GetString());
+        Assert.Contains("FIRST-LIMITED-SUMMARY", PromptText(compactionCalls[1]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task KbRawWindowUsesTenCompletedTurnsAndCurrentMessageOnce()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var core = GetRequiredService<ConversationCore>();
+        var state = GetRequiredService<TestAiState>();
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        for (var index = 0; index < 12; index++)
+        {
+            state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+            state.Chats.EnqueueResult(AiChatActions.Response,
+                new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = $"REPLY-{index:D2}" });
+            var result = await core.RunOwnerAsync(new OwnerConversationRequest(
+                owner.TenantId, owner.UserId, Guid.NewGuid(), index, $"USER-{index:D2}", []), ct);
+            Assert.Null(result.ErrorCode);
+        }
+
+        var windowCall = state.Chats.Calls.Last(call => call.Action == AiChatActions.Response);
+        var windowPrompt = PromptText(windowCall);
+        Assert.Equal(10, windowCall.Messages.Count(message => message.Role == ChatRole.Assistant));
+        Assert.DoesNotContain("USER-00", windowPrompt);
+        for (var index = 1; index < 11; index++)
+        {
+            Assert.Contains($"USER-{index:D2}", windowPrompt);
+            Assert.Contains($"REPLY-{index:D2}", windowPrompt);
+        }
+        Assert.Equal(1, windowPrompt.Split("USER-11").Length - 1);
+
+        state.Chats.EnqueueJsonWithUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed(),
+            outputTokens: 5, inputTokens: 5000);
+        state.Chats.EnqueueResult(AiChatActions.Compaction,
+            new CompactionResult { Summary = "EARLIER-CONVERSATION-SUMMARY" });
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "REPLY-12" });
+        var compacted = await core.RunOwnerAsync(new OwnerConversationRequest(
+            owner.TenantId, owner.UserId, Guid.NewGuid(), 12, "USER-12", []), ct);
+        Assert.Null(compacted.ErrorCode);
+        await DrainKbCompactionAsync(ct);
+        var compactionPrompt = PromptText(state.Chats.Calls.Single(call => call.Action == AiChatActions.Compaction));
+        Assert.Contains("USER-00", compactionPrompt);
+        Assert.Contains("REPLY-11", compactionPrompt);
+        Assert.Contains("USER-12", compactionPrompt);
+
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "REPLY-13" });
+        var next = await core.RunOwnerAsync(new OwnerConversationRequest(
+            owner.TenantId, owner.UserId, Guid.NewGuid(), 13, "USER-13", []), ct);
+        Assert.Null(next.ErrorCode);
+        foreach (var call in state.Chats.Calls.TakeLast(2))
+        {
+            var prompt = PromptText(call);
+            Assert.Contains("<conversation_summary>", prompt);
+            Assert.Contains("EARLIER-CONVERSATION-SUMMARY", prompt);
+            Assert.Contains("<recent_conversation_turns>", prompt);
+            Assert.Contains("USER-12", prompt);
+            Assert.Contains("REPLY-12", prompt);
+            Assert.Contains("USER-11", prompt);
+            Assert.Contains("REPLY-11", prompt);
+            Assert.Equal(1, prompt.Split("USER-13").Length - 1);
+            Assert.Contains("<current_user_message>", prompt);
+        }
     }
 
     [Fact]
@@ -506,16 +853,16 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
         await SetKbHistoryTokenLimitAsync(owner.UserId, 1, ct);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First raw reply." });
         await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First raw topic message", []),
             ct);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second raw reply." });
         var continued = await core.RunOwnerAsync(
@@ -543,44 +890,46 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Base reply." });
         await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "Base topic", []),
             ct);
 
-        state.Chats.EnqueueJson(
-            AiChatActions.ActionNeed,
-            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueJsonWithUsage(
+            AiChatActions.ActionNeed, NoCapabilityActionNeed(), outputTokens: 5, inputTokens: 5000);
+        state.Chats.EnqueueResult(
             AiChatActions.Compaction,
             new CompactionResult { Summary = "BASE-SUMMARY" });
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "New topic reply." });
         await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "New topic message", []),
             ct);
+        await DrainKbCompactionAsync(ct);
         await SetKbHistoryTokenLimitAsync(owner.UserId, 321, ct);
 
-        state.Chats.EnqueueJson(
-            AiChatActions.ActionNeed,
-            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJsonWithUsage(
+            AiChatActions.ActionNeed, NoCapabilityActionNeed(), outputTokens: 5, inputTokens: 5000);
         state.Chats.EnqueueJsonWithUsage(
             AiChatActions.Compaction,
             new CompactionResult { Summary = "TOO-LARGE-SUMMARY" },
             322);
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Overflow turn reply." });
         var failed = await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Overflow topic", []),
             ct);
 
-        Assert.Equal("business.output_incomplete", failed.ErrorCode);
-        Assert.Null(failed.Turn.Reply);
+        Assert.Null(failed.ErrorCode);
+        Assert.Equal("Overflow turn reply.", failed.Turn.Reply);
+        await Assert.ThrowsAnyAsync<Exception>(() => DrainKbCompactionAsync(ct));
         var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
-        Assert.Equal("BASE-SUMMARY", snapshot.CompactionSummary);
-        Assert.Equal(1, snapshot.CompactedThroughSequence);
+        Assert.Contains("BASE-SUMMARY", snapshot.CompactionSummary);
+        Assert.Equal(2, snapshot.CompactedThroughSequence);
         Assert.Contains(snapshot.Turns, turn => turn.Text == "Base topic");
         Assert.Contains(snapshot.Turns, turn => turn.Text == "New topic message");
         Assert.DoesNotContain("TOO-LARGE-SUMMARY", snapshot.CompactionSummary ?? string.Empty);
@@ -598,28 +947,30 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply." });
         await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First raw message", []),
             ct);
 
-        state.Chats.EnqueueJson(
-            AiChatActions.ActionNeed,
-            NoCapabilityActionNeed(ActionNeedTopicRelations.NewTopic));
+        state.Chats.EnqueueJsonWithUsage(
+            AiChatActions.ActionNeed, NoCapabilityActionNeed(), outputTokens: 5, inputTokens: 5000);
         state.Chats.EnqueueJsonWithUsage(
             AiChatActions.Compaction,
             new CompactionResult { Summary = "TRUNCATED-SUMMARY" },
             10,
             ChatFinishReason.Length);
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Next reply." });
         var failed = await core.RunOwnerAsync(
             new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Next topic", []),
             ct);
 
-        Assert.Equal("business.output_incomplete", failed.ErrorCode);
-        Assert.Null(failed.Turn.Reply);
+        Assert.Null(failed.ErrorCode);
+        Assert.Equal("Next reply.", failed.Turn.Reply);
+        await Assert.ThrowsAnyAsync<Exception>(() => DrainKbCompactionAsync(ct));
         var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
         Assert.Null(snapshot.CompactionSummary);
         Assert.Null(snapshot.CompactedThroughSequence);
@@ -627,221 +978,214 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Contains(snapshot.Turns, turn => turn.Text == "Next topic");
     }
 
-    [Fact]
-    public async Task CompactionPartitionsBySourceAndResumesPersistedCoverage()
+    [Theory]
+    [InlineData("provider")]
+    [InlineData("empty")]
+    [InlineData("truncated")]
+    public async Task NativeCompactionFailurePreservesStoredHistory(string failure)
     {
         var ct = TestContext.Current.CancellationToken;
         var owner = await CreateOwnerAsync(ct);
         var core = GetRequiredService<ConversationCore>();
-        var conversationStore = GetRequiredService<ConversationStore>();
         var state = GetRequiredService<TestAiState>();
-        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Original reply" });
+        await core.RunOwnerAsync(new OwnerConversationRequest(
+            owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "Original message", []), ct);
+        state.Chats.EnqueueJsonWithUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed(),
+            outputTokens: 5, inputTokens: 5000);
+        if (failure == "provider")
+        {
+            state.Chats.EnqueueException(AiChatActions.Compaction, new InvalidOperationException("Provider failed"));
+        }
+        else if (failure == "empty")
+        {
+            state.Chats.EnqueueText(AiChatActions.Compaction, "");
+        }
+        else
+        {
+            state.Chats.EnqueueJsonWithUsage(AiChatActions.Compaction,
+                new CompactionResult { Summary = "Incomplete" }, 5, ChatFinishReason.Length);
+        }
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Current reply" });
+        var result = await core.RunOwnerAsync(new OwnerConversationRequest(
+            owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Current message", []), ct);
+        Assert.Null(result.ErrorCode);
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
+        await Assert.ThrowsAnyAsync<Exception>(() => DrainKbCompactionAsync(ct));
+        var snapshot = await GetRequiredService<ConversationStore>().ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Null(snapshot.CompactionSummary);
+        Assert.Null(snapshot.CompactedThroughSequence);
+        Assert.Contains(snapshot.Turns, turn => turn.Text == "Original message" && turn.Reply == "Original reply");
+        Assert.Equal(1, state.Chats.CallCount(AiChatActions.Compaction));
+    }
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
-            AiChatActions.Response,
-            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply." });
-        await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First topic message", []),
-            ct);
-
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
-            AiChatActions.Response,
-            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second reply." });
-        await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Second topic message", []),
-            ct);
-
-        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueException(
-            AiChatActions.Compaction,
-            new AiInputCapacityException("The complete source batch does not fit."));
-        state.Chats.EnqueueJson(
-            AiChatActions.Compaction,
-            new CompactionResult { Summary = "FIRST-HALF" });
-        state.Chats.EnqueueException(
-            AiChatActions.Compaction,
-            new InvalidOperationException("Scripted second-half failure."));
-        var failed = await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Trigger compaction", []),
-            ct);
-
-        Assert.Equal("business.provider_unavailable", failed.ErrorCode);
-        Assert.Null(failed.Turn.Reply);
-        var afterFailure = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
-        Assert.Null(afterFailure.CompactionSummary);
-        Assert.Null(afterFailure.CompactedThroughSequence);
-        Assert.NotNull(afterFailure.CompactionProgressState);
-        Assert.Equal(3, afterFailure.Head);
-
-        var failedCalls = state.Chats.Calls
-            .Where(call => call.Action == AiChatActions.Compaction)
-            .ToArray();
-        Assert.Equal(3, failedCalls.Length);
-        Assert.Equal(4, CompactionSources(failedCalls[0]).Length);
-        Assert.Equal(2, CompactionSources(failedCalls[1]).Length);
-        Assert.Equal(2, CompactionSources(failedCalls[2]).Length);
-        Assert.Contains("First topic message", PromptText(failedCalls[0]));
-        Assert.Contains("First topic message", PromptText(failedCalls[1]));
-        Assert.DoesNotContain("First topic message", PromptText(failedCalls[2]));
-
-        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
-            AiChatActions.Compaction,
-            new CompactionResult { Summary = "RESUMED-SUMMARY" });
-        state.Chats.EnqueueJson(
-            AiChatActions.Response,
-            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Final reply." });
-        var resumed = await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 3, "Fourth message", []),
-            ct);
-
-        Assert.Null(resumed.ErrorCode);
-        var resumedCall = state.Chats.Calls.Last(call => call.Action == AiChatActions.Compaction);
-        var resumedSources = CompactionSources(resumedCall);
-        Assert.Equal(3, resumedSources.Length);
-        Assert.Equal(
-            "FIRST-HALF",
-            CompactionInput(resumedCall).GetProperty("previousSummary").GetString());
-        var resumedPrompt = PromptText(resumedCall);
-        Assert.DoesNotContain("First topic message", resumedPrompt);
-        Assert.DoesNotContain("First reply.", resumedPrompt);
-        Assert.Contains("Second topic message", resumedPrompt);
-        Assert.Contains("Trigger compaction", resumedPrompt);
-
-        var finalSnapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
-        Assert.Equal("RESUMED-SUMMARY", finalSnapshot.CompactionSummary);
-        Assert.Equal(3, finalSnapshot.CompactedThroughSequence);
-        Assert.Null(finalSnapshot.CompactionProgressState);
+    private async Task DrainKbCompactionAsync(CancellationToken cancellationToken)
+    {
+        var queue = GetRequiredService<System.Threading.Channels.Channel<KbCompactionRequest>>();
+        Assert.True(queue.Reader.TryRead(out var job));
+        await GetRequiredService<ConversationCore>().CompactKbHistoryInBackgroundAsync(job!, cancellationToken);
     }
 
     [Fact]
-    public async Task CompactionSplitsOversizedSourceAtUnicodeScalarBoundariesWithExactOffsets()
+    public async Task KbManagementDoesNotInheritContactIntakeInstructions()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var policies = GetRequiredService<PersonalizationStore>();
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        await policies.PatchAsync(owner.TenantId, owner.UserId, new PersonalizationPatch
+        {
+            ResponseInstructionSpecified = true,
+            ResponseInstruction = "CUSTOMER INTAKE: ask the customer for hair photos."
+        }, cancellationToken: ct);
+        var kb = await policies.ReadPolicyAsync(owner.TenantId, owner.UserId,
+            PersonalizationChannelRegistry.KbChatKey, ct);
+        var dm = await policies.ReadPolicyAsync(owner.TenantId, owner.UserId, "instagram.dm", ct);
+        Assert.DoesNotContain("CUSTOMER INTAKE", kb.ComposeReplyInstructions(PersonalizationInstructionKeys.Response));
+        Assert.Contains("CUSTOMER INTAKE", dm.ComposeReplyInstructions(PersonalizationInstructionKeys.Response));
+        Assert.Equal(kb.ResponseInstruction, dm.ResponseInstruction);
+        Assert.Contains(kb.ToneText, kb.ComposeReplyInstructions(PersonalizationInstructionKeys.Response));
+        var routingSchema = AIJsonUtilities.CreateJsonSchema(typeof(ActionNeedDecision)).GetRawText();
+        Assert.Contains("personalization changes belong to settings", routingSchema);
+        Assert.Contains("apply_settings", routingSchema);
+    }
+
+    [Fact]
+    public async Task BackgroundCompactionAllowsAnotherTurnAndPreservesConcurrentHistory()
     {
         var ct = TestContext.Current.CancellationToken;
         var owner = await CreateOwnerAsync(ct);
         var core = GetRequiredService<ConversationCore>();
-        var conversationStore = GetRequiredService<ConversationStore>();
+        var store = GetRequiredService<ConversationStore>();
         var state = GetRequiredService<TestAiState>();
-        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
-        const string sourceText = "😀a😀b😀c";
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        state.Chats.EnqueueJsonWithUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed(),
+            outputTokens: 5, inputTokens: 5000);
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "First reply" });
+        var first = await core.RunOwnerAsync(new OwnerConversationRequest(
+            owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "First message", []), ct);
+        Assert.Null(first.ErrorCode);
+        Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
 
-        state.Chats.EnqueueException(
-            AiChatActions.ActionNeed,
-            new AiInputCapacityException("The current message does not fit."));
-        var first = await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, sourceText, []),
-            ct);
-        Assert.Equal("business.input_capacity", first.ErrorCode);
-        Assert.Null(first.Turn.Reply);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        state.Chats.CompactionGate = release.Task;
+        state.Chats.EnqueueText(AiChatActions.Compaction, "Earlier summary");
+        var worker = DrainKbCompactionAsync(ct);
+        await state.Chats.CompactionStarted.Task.WaitAsync(ct);
+        Assert.False(worker.IsCompleted);
 
-        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueException(
-            AiChatActions.Compaction,
-            new AiInputCapacityException("The complete old source does not fit."));
-        state.Chats.EnqueueException(
-            AiChatActions.Compaction,
-            new AiInputCapacityException("The first half does not fit."));
-        state.Chats.EnqueueJson(AiChatActions.Compaction, new CompactionResult { Summary = "PART-1" });
-        state.Chats.EnqueueJson(AiChatActions.Compaction, new CompactionResult { Summary = "PART-2" });
-        state.Chats.EnqueueJson(AiChatActions.Compaction, new CompactionResult { Summary = "PART-3" });
-        state.Chats.EnqueueJson(
-            AiChatActions.Response,
-            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Done." });
-        var second = await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Second message", []),
-            ct);
-
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, NoCapabilityActionNeed());
+        state.Chats.EnqueueResult(AiChatActions.Response,
+            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Second reply" });
+        var second = await core.RunOwnerAsync(new OwnerConversationRequest(
+            owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Concurrent message", []), ct);
         Assert.Null(second.ErrorCode);
-        var calls = state.Chats.Calls
-            .Where(call => call.Action == AiChatActions.Compaction)
-            .ToArray();
-        Assert.Equal(5, calls.Length);
+        Assert.False(worker.IsCompleted);
+        release.SetResult();
+        await worker;
 
-        var original = Assert.Single(CompactionSources(calls[0]));
-        Assert.Equal(sourceText, original.GetProperty("text").GetString());
-        Assert.False(original.TryGetProperty("start", out _));
-
-        var firstHalf = Assert.Single(CompactionSources(calls[1]));
-        Assert.Equal("text", firstHalf.GetProperty("textField").GetString());
-        Assert.Equal(0, firstHalf.GetProperty("start").GetInt32());
-        Assert.Equal(3, firstHalf.GetProperty("end").GetInt32());
-        Assert.Equal("😀a", firstHalf.GetProperty("text").GetString());
-
-        var leadingScalar = Assert.Single(CompactionSources(calls[2]));
-        Assert.Equal(0, leadingScalar.GetProperty("start").GetInt32());
-        Assert.Equal(2, leadingScalar.GetProperty("end").GetInt32());
-        Assert.Equal("😀", leadingScalar.GetProperty("text").GetString());
-
-        var trailingText = Assert.Single(CompactionSources(calls[3]));
-        Assert.Equal(2, trailingText.GetProperty("start").GetInt32());
-        Assert.Equal(3, trailingText.GetProperty("end").GetInt32());
-        Assert.Equal("a", trailingText.GetProperty("text").GetString());
-
-        var secondHalf = Assert.Single(CompactionSources(calls[4]));
-        Assert.Equal(3, secondHalf.GetProperty("start").GetInt32());
-        Assert.Equal(sourceText.Length, secondHalf.GetProperty("end").GetInt32());
-        Assert.Equal("😀b😀c", secondHalf.GetProperty("text").GetString());
-
-        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
-        Assert.Equal("PART-3", snapshot.CompactionSummary);
+        var snapshot = await store.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal(2, snapshot.Head);
         Assert.Equal(1, snapshot.CompactedThroughSequence);
-        Assert.Null(snapshot.CompactionProgressState);
+        Assert.Contains("Earlier summary", snapshot.CompactionSummary);
+        Assert.Contains(snapshot.Turns, turn => turn.Text == "First message" && turn.Reply == "First reply");
+        Assert.Contains(snapshot.Turns, turn => turn.Text == "Concurrent message" && turn.Reply == "Second reply");
+        Assert.False(await store.PublishKbCompactionAsync(owner.TenantId, owner.UserId,
+            0, 2, "Stale summary", ct));
     }
 
-    [Fact]
-    public async Task CompactionFailurePreservesPublishedSummaryBoundaryAndRawHistory()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KbNoReplyBecomesTerminalModelErrorBeforePersistence(bool selectedNode)
     {
         var ct = TestContext.Current.CancellationToken;
         var owner = await CreateOwnerAsync(ct);
-        var core = GetRequiredService<ConversationCore>();
-        var conversationStore = GetRequiredService<ConversationStore>();
         var state = GetRequiredService<TestAiState>();
-        using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        var id = Guid.NewGuid();
+        const string message = "Keep this conversation context.";
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, selectedNode
+            ? ActionNeedFor(id.ToString("D"), message, ConversationCapabilities.Settings)
+            : NoCapabilityActionNeed());
+        var response = new NodeResponse { Disposition = NodeResponseDispositions.NoReply };
+        if (selectedNode)
+        {
+            state.Chats.EnqueueResult(AiChatActions.Settings, new SelectedNodeResult
+            {
+                Outcome = SelectedNodeOutcomes.NoOp,
+                Response = response
+            });
+        }
+        else
+        {
+            state.Chats.EnqueueResult(AiChatActions.Response, response);
+        }
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        var outcome = await GetRequiredService<ConversationCore>().RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, id, 0, message, []), ct);
+        Assert.Equal("business.invalid_model_response", outcome.ErrorCode);
+        Assert.Equal(502, outcome.FailureStatus);
+        Assert.Null(outcome.Turn.Reply);
+        Assert.False(outcome.MemoryChanged);
+        var snapshot = await GetRequiredService<ConversationStore>().ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
+        Assert.Equal(1, snapshot.Head);
+        Assert.Equal(message, Assert.Single(snapshot.Turns).Text);
+        Assert.Equal(2, state.Chats.Calls.Count);
+        var call = state.Chats.Calls[^1];
+        var schema = selectedNode
+            ? call.Options!.Tools!.OfType<AIFunctionDeclaration>().Single(tool => tool.Name == "complete_result").JsonSchema
+                .GetProperty("properties").GetProperty("result").GetProperty("properties").GetProperty("response")
+            : Assert.IsType<ChatResponseFormatJson>(call.Options!.ResponseFormat).Schema!.Value;
+        var properties = schema.GetProperty("properties");
+        Assert.Equal(KbReplyDispositions, properties.GetProperty("disposition").GetProperty("enum")
+            .EnumerateArray().Select(value => value.GetString()));
+        Assert.Equal("string", properties.GetProperty("text").GetProperty("type").GetString());
+        Assert.Equal(1, properties.GetProperty("text").GetProperty("minLength").GetInt32());
+    }
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
-            AiChatActions.Response,
-            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Base reply." });
-        await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 0, "Base message", []),
-            ct);
-
-        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueJson(
-            AiChatActions.Compaction,
-            new CompactionResult { Summary = "BASE-SUMMARY" });
-        state.Chats.EnqueueJson(
-            AiChatActions.Response,
-            new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Published reply." });
-        await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 1, "Published message", []),
-            ct);
-
-        state.Chats.EnqueueJsonWithoutUsage(AiChatActions.ActionNeed, NoCapabilityActionNeed());
-        state.Chats.EnqueueException(
-            AiChatActions.Compaction,
-            new AiInputCapacityException("The complete new segment does not fit."));
-        state.Chats.EnqueueJson(
-            AiChatActions.Compaction,
-            new CompactionResult { Summary = "UNPUBLISHED-PREFIX" });
-        state.Chats.EnqueueException(
-            AiChatActions.Compaction,
-            new InvalidOperationException("Scripted interruption."));
-        var failed = await core.RunOwnerAsync(
-            new OwnerConversationRequest(owner.TenantId, owner.UserId, Guid.NewGuid(), 2, "Failing segment", []),
-            ct);
-
-        Assert.Equal("business.provider_unavailable", failed.ErrorCode);
-        var snapshot = await conversationStore.ReadSnapshotAsync(owner.TenantId, owner.UserId, ct);
-        Assert.Equal("BASE-SUMMARY", snapshot.CompactionSummary);
-        Assert.Equal(1, snapshot.CompactedThroughSequence);
-        Assert.Equal(3, snapshot.Turns.Count);
-        Assert.Equal("Published message", snapshot.Turns[1].Text);
-        Assert.Equal("Published reply.", snapshot.Turns[1].Reply);
-        Assert.NotNull(snapshot.CompactionProgressState);
-        Assert.DoesNotContain("UNPUBLISHED-PREFIX", snapshot.CompactionSummary ?? string.Empty);
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task CalendarStatusAndReadRecoveryKeepReplyOwnership(bool status, bool suppliedReply)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var id = Guid.NewGuid();
+        const string message = "Is my Calendar connected? Do not create an appointment.";
+        const string reply = "Your Google Calendar is not connected.";
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed,
+            ActionNeedFor(id.ToString("D"), message, ConversationCapabilities.Calendar));
+        state.Chats.EnqueueFunctionCall(AiChatActions.Calendar, "read",
+            status ? "calendar_get_status" : "calendar_list_events",
+            status ? new Dictionary<string, object?>() : new Dictionary<string, object?> { ["timeMin"] = null, ["timeMax"] = null });
+        state.Chats.EnqueueResult(AiChatActions.Calendar, new SelectedNodeResult
+        {
+            Outcome = status ? SelectedNodeOutcomes.Succeeded : SelectedNodeOutcomes.AwaitingAuthorization,
+            Response = suppliedReply ? new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = reply } : null
+        });
+        if (!suppliedReply)
+        {
+            state.Chats.EnqueueResult(AiChatActions.Response,
+                new NodeResponse { Disposition = NodeResponseDispositions.Clarify, Text = reply });
+        }
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        var outcome = await GetRequiredService<ConversationCore>().RunOwnerAsync(
+            new OwnerConversationRequest(owner.TenantId, owner.UserId, id, 0, message, []), ct);
+        Assert.Null(outcome.ErrorCode);
+        Assert.Equal(reply, outcome.Turn.Reply);
+        Assert.False(outcome.MemoryChanged);
+        Assert.Equal(suppliedReply ? 0 : 1, state.Chats.CallCount(AiChatActions.Response));
+        var calendarCalls = state.Chats.Calls.Where(call => call.Action == AiChatActions.Calendar).ToArray();
+        Assert.Equal(2, calendarCalls.Length);
+        Assert.DoesNotContain(calendarCalls, call => call.Messages.SelectMany(message => message.Contents)
+            .OfType<FunctionCallContent>().Any(content => content.Name == "calendar_create_event"));
     }
 
     [Fact]
@@ -888,7 +1232,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                         }
                     ]
                 };
-            state.Chats.EnqueueJson(AiChatActions.ActionNeed, malformed);
+            state.Chats.EnqueueResult(AiChatActions.ActionNeed, malformed);
             using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
             var outcome = await core.RunOwnerAsync(
                 new OwnerConversationRequest(
@@ -923,11 +1267,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         using var tenantScope = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
 
         var firstId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(firstId.ToString("D"), "We open on weekdays.", ConversationCapabilities.KnowledgeAnswer));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "We open on weekdays.");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "Which weekdays?",
@@ -939,14 +1283,14 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             ct);
 
         var secondId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedWithPending(
                 ActionNeedPendingRelations.Unrelated,
                 null,
                 ActionNeedFor(secondId.ToString("D"), "Our prices vary.", ConversationCapabilities.KnowledgeAnswer)));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "Our prices vary.");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "Which service do you mean?",
@@ -966,11 +1310,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
 
         var knowledgeReadsBeforeAmbiguous = state.Chats.CallCount(AiChatActions.KnowledgeRead);
         var answerId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             NoCapabilityActionNeed(
                 pendingRelation: ActionNeedPendingRelations.Answer));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Clarify, Text = "Which question do you mean?" });
         var ambiguous = await core.RunOwnerAsync(
@@ -996,12 +1340,12 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 pendingDocument.RootElement[1].GetProperty("sourceTurnId").GetString()!);
         }
 
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             NoCapabilityActionNeed(
                 pendingRelation: ActionNeedPendingRelations.Answer,
                 pendingSourceTurnId: firstSourceTurnId.ToString("D")));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.Answer, Text = "Noted for every weekday." });
         var answered = await core.RunOwnerAsync(
@@ -1430,7 +1774,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             Start = 0,
             End = message.Length
         };
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             new ActionNeedDecision
             {
@@ -1469,7 +1813,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                     }
                 }
             });
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.Settings,
             new SelectedNodeResult
             {
@@ -1481,8 +1825,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 }
             });
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "What is the rule?");
-        state.Chats.EnqueueJson(AiChatActions.KnowledgeRead, KnowledgeResult("No confirmed facts found."));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.KnowledgeRead, KnowledgeResult("No confirmed facts found."));
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse
             {
@@ -1527,14 +1871,14 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var other = active.Single(item => item.Statement == "Prices vary by service.");
 
         var firstId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 firstId.ToString("D"),
                 "We open at 9.",
                 ConversationCapabilities.KnowledgeAnswer));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "We open at 9.");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "Which weekdays?",
@@ -1569,7 +1913,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         }
 
         var secondId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedWithPending(
                 ActionNeedPendingRelations.Answer,
@@ -1579,7 +1923,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                     "Prices vary by service.",
                     ConversationCapabilities.KnowledgeAnswer)));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "Prices vary by service.");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "We open weekdays at 9.",
@@ -1750,11 +2094,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var judgmentOwner = await CreateOwnerAsync(ct);
         await CommitMemoryAsync(judgmentOwner, "The salon opens at 9.", 0, ct);
         Assert.Single(await store.ReadActiveItemsAsync(judgmentOwner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(invalidId.ToString("D"), "When do you open?", ConversationCapabilities.KnowledgeAnswer));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "When do you open?");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "Answer",
@@ -1832,7 +2176,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var approvedBefore = state.Embeddings.CallCount;
         var queryBefore = state.QueryEmbeddings.CallCount;
         var updateId = Guid.NewGuid();
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 updateId.ToString("D"),
@@ -1849,7 +2193,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 ItemId = item.ItemId,
                 Statement = "Short haircut costs 50 dollars."
             }]);
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeUpdate,
             KnowledgeResult(
                 "The current statement is unchanged.",
@@ -2002,14 +2346,14 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 : throw new InvalidOperationException("Unexpected read.")
         };
         var active = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 "current-message",
                 "How much is this short haircut?",
                 kbChat: false));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "How much is this short haircut?");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "For that short haircut, the price is 50 dollars.",
@@ -2061,8 +2405,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var callsAfterFirst = state.Chats.Calls.Count;
         Assert.Equal(3, callsAfterFirst);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse
             {
@@ -2143,11 +2487,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             "image/png",
             mediaBytes);
         var active = Assert.Single(await store.ReadActiveItemsAsync(owner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor("current-comment", "Can you confirm here?", kbChat: false));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "Can you confirm here?");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "Please send a clear photo by DM so we can help.",
@@ -2199,8 +2543,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal(readsBeforeSkip, plane.ReadCalls);
         Assert.Equal(callsBeforeSkip, state.Chats.Calls.Count);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.NoReply });
         var noReply = await dryRun.RunAsync(current with { CommentId = "no-reply-current" }, ct);
@@ -2263,16 +2607,33 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             "I would like the short haircut shown here.",
             "prior-message",
             ct);
+        var initialMessageIds = await ReadAdminAsync(
+            owner.TenantId,
+            (db, token) => db.ConversationMessages.AsNoTracking()
+                .Where(item => item.TenantId == owner.TenantId && item.ConversationId == conversationId)
+                .Select(item => item.ProviderMessageId)
+                .ToArrayAsync(token),
+            ct);
+        Assert.Equal("current-message", Assert.Single(initialMessageIds));
+        var messageCursors = new List<string?>();
         var imageBytes = new byte[] { 10, 11, 12 };
         var plane = new LiveChannelPlane(tenant, owner.TenantId)
         {
-            ReadHandler = (request, _, _) => request switch
+            ReadHandler = (request, page, _) =>
+            {
+                if (request is Messages)
+                {
+                    messageCursors.Add(page?.Cursor);
+                    Assert.True(page?.Cursor is null or "next-dm-page");
+                }
+
+                return request switch
             {
                 Messages => new InstagramProviderResult(
                     "listConversationMessages",
                     new InstagramProviderListConversationMessagesResponse
                     {
-                        Data =
+                        Data = page?.Cursor is null ?
                         [
                             new InstagramProviderMessageOutput
                             {
@@ -2293,7 +2654,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                                         MimeType = "image/png"
                                     }
                                 ]
-                            },
+                            }
+                        ] :
+                        [
                             new InstagramProviderMessageOutput
                             {
                                 Id = "current-message",
@@ -2315,7 +2678,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                                 ]
                             }
                         ],
-                        Pagination = new() { HasMore = false }
+                        Pagination = new()
+                        {
+                            HasMore = page?.Cursor is null,
+                            NextCursor = page?.Cursor is null ? "next-dm-page" : null
+                        }
                     }),
                 Attachment => new InstagramProviderResult(
                     "getMessageAttachment",
@@ -2325,11 +2692,12 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                         Refreshed = true
                     }),
                 _ => throw new InvalidOperationException("Unexpected read.")
+            };
             }
         };
         var active = Assert.Single(
             await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 "current-message",
@@ -2339,7 +2707,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             state,
             AiChatActions.KnowledgeRead,
             "I would like the short haircut shown here.");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "For that short haircut, the price is 50 dollars.",
@@ -2358,6 +2726,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var prompt = PromptText(actionCall);
         Assert.Contains("I would like the short haircut shown here.", prompt);
         Assert.Contains("This is the length I mean.", prompt);
+        Assert.Equal(2, messageCursors.Count);
+        Assert.Null(messageCursors[0]);
+        Assert.Equal("next-dm-page", messageCursors[1]);
         var images = actionCall.Messages
             .SelectMany(item => item.Contents)
             .OfType<DataContent>()
@@ -2380,6 +2751,13 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                             item.ConversationId == conversationId &&
                             item.Actor == ConversationActors.Assistant,
                     token),
+                IncomingIds = await db.ConversationMessages.AsNoTracking()
+                    .Where(item => item.TenantId == owner.TenantId &&
+                                   item.ConversationId == conversationId &&
+                                   item.Actor == ConversationActors.Customer)
+                    .OrderBy(item => item.OccurredAt ?? item.RecordedAt)
+                    .Select(item => item.ProviderMessageId)
+                    .ToArrayAsync(token),
                 Media = await (
                         from media in db.ConversationMedia.AsNoTracking()
                         join message in db.ConversationMessages.AsNoTracking()
@@ -2394,6 +2772,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Equal("For that short haircut, the price is 50 dollars.", stored.Outbound.Text);
         Assert.Equal(ConversationActors.Assistant, stored.Outbound.Actor);
         Assert.Equal("provider-1", stored.Outbound.ProviderMessageId);
+        Assert.Equal(2, stored.IncomingIds.Length);
+        Assert.Equal("prior-message", stored.IncomingIds[0]);
+        Assert.Equal("current-message", stored.IncomingIds[1]);
         Assert.Equal(2, stored.Media.Count);
         Assert.All(stored.Media, row =>
         {
@@ -2505,8 +2886,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse
             {
@@ -2603,11 +2984,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         };
         var active = Assert.Single(
             await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor("worker-message", "How much is a short haircut?", kbChat: false));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "How much is a short haircut?");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "A short haircut costs 50 dollars.",
@@ -2718,11 +3099,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         };
         var active = Assert.Single(
             await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor("voice-message", "I would like the short haircut.", kbChat: false));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "I would like the short haircut.");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "The short haircut is 50 dollars.",
@@ -2821,8 +3202,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse
             {
@@ -3090,11 +3471,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         };
         var active = Assert.Single(
             await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(providerCommentId, "Can you confirm here?", kbChat: false));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "Can you confirm here?");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "Please send a clear photo by DM so we can help.",
@@ -3146,8 +3527,8 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             observedAt.AddMinutes(1),
             ct);
 
-        state.Chats.EnqueueJson(AiChatActions.ActionNeed, SocialActionNeed());
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueResult(
             AiChatActions.Response,
             new NodeResponse { Disposition = NodeResponseDispositions.NoReply });
         var noReply = await RunCoordinatorAsync(
@@ -3180,7 +3561,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             observedAt.AddMinutes(2),
             ct);
         hideProviderComment = true;
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 lateCommentId,
@@ -3191,7 +3572,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             AiChatActions.KnowledgeRead,
             "What is the keratin treatment timeline?",
             "fallback-search");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult(
                 "Please send a photo by DM and we will confirm the timeline.",
@@ -3889,11 +4270,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                 _ => throw new InvalidOperationException("Unexpected read.")
             }
         };
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor("dm-current", "DM question about the post.", kbChat: false));
         EnqueueSearchMemory(state, AiChatActions.KnowledgeRead, "DM question about the post.");
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.KnowledgeRead,
             KnowledgeResult("Public DM reply.", [active.ItemId], Relevant(active.ItemId)));
         var coordinator = CreateCoordinator(plane, new ThrowingHttpClientFactory());
@@ -4099,7 +4480,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         };
         var active = Assert.Single(
             await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 "handoff-message-1",
@@ -4113,9 +4494,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         EnqueueRequestHandoff(
             state,
             AiChatActions.KnowledgeRead,
-            "پرسش ترکیب رنگ تأییدشده نیست و باید به کاربر ویترئوم ارجاع شود.");
-        state.Chats.EnqueueJson(
-            AiChatActions.KnowledgeRead,
+            "پرسش ترکیب رنگ تأییدشده نیست و باید به کاربر ویترئوم ارجاع شود.",
             KnowledgeResult(
                 "این مورد رو برای بررسی به کاربر ویترئوم ارجاع می‌دم و پیگیری می‌شه.",
                 [active.ItemId],
@@ -4133,6 +4512,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Contains(
             knowledgeCalls.SelectMany(call => call.Options?.Tools ?? Array.Empty<AITool>()),
             tool => tool.Name == "request_handoff");
+        Assert.Equal(2, knowledgeCalls.Length);
         Assert.All(knowledgeCalls, call => Assert.Null(call.Options?.ResponseFormat));
         Assert.Equal(0, state.Chats.CallCount(AiChatActions.Compaction));
 
@@ -4320,7 +4700,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         };
         var active = Assert.Single(
             await GetRequiredService<BusinessMemoryStore>().ReadActiveItemsAsync(owner.TenantId, ct));
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 providerCommentId,
@@ -4334,9 +4714,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         EnqueueRequestHandoff(
             state,
             AiChatActions.KnowledgeRead,
-            "پرسش ترکیب رنگ در کامنت پاسخ تأییدشده ندارد و باید به کاربر ویترئوم ارجاع شود.");
-        state.Chats.EnqueueJson(
-            AiChatActions.KnowledgeRead,
+            "پرسش ترکیب رنگ در کامنت پاسخ تأییدشده ندارد و باید به کاربر ویترئوم ارجاع شود.",
             KnowledgeResult(
                 "این مورد رو به کاربر ویترئوم ارجاع می‌دم؛ لطفاً در دایرکت ادامه بدید.",
                 [active.ItemId],
@@ -4397,7 +4775,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         var state = GetRequiredService<TestAiState>();
         var clientMessageId = Guid.NewGuid();
         const string text = "این را به کاربر ویترئوم ارجاع بده.";
-        state.Chats.EnqueueJson(
+        state.Chats.EnqueueResult(
             AiChatActions.ActionNeed,
             ActionNeedFor(
                 clientMessageId.ToString("D"),
@@ -4831,25 +5209,6 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
                     }))
                 .Where(text => !string.IsNullOrEmpty(text)));
 
-    private static JsonElement CompactionInput(RecordedChatCall call)
-    {
-        const string open = "<compaction_input>\n";
-        const string close = "\n</compaction_input>";
-        var prompt = PromptText(call);
-        var start = prompt.IndexOf(open, StringComparison.Ordinal);
-        var end = prompt.LastIndexOf(close, StringComparison.Ordinal);
-        Assert.True(start >= 0 && end > start);
-        using var document = JsonDocument.Parse(prompt[(start + open.Length)..end]);
-        return document.RootElement.Clone();
-    }
-
-    private static JsonElement[] CompactionSources(RecordedChatCall call) =>
-        CompactionInput(call)
-            .GetProperty("sources")
-            .EnumerateArray()
-            .Select(item => item.Clone())
-            .ToArray();
-
     private static JsonElement DeliveryPart(string? references, int partIndex)
     {
         using var document = JsonDocument.Parse(references ?? "{}");
@@ -4978,9 +5337,9 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         string text,
         Guid[]? evidenceIds = null,
         SearchMemoryJudgment[]? judgments = null,
-        string outcome = SelectedNodeOutcomes.Succeeded,
+        SelectedNodeOutcome outcome = SelectedNodeOutcomes.Succeeded,
         string[]? missingFields = null,
-        string disposition = NodeResponseDispositions.Answer) =>
+        NodeResponseDisposition disposition = NodeResponseDispositions.Answer) =>
         new()
         {
             Outcome = outcome,
@@ -5013,9 +5372,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             "search_memory",
             new Dictionary<string, object?>
             {
-                ["query"] = query,
-                ["requestMore"] = false,
-                ["previousJudgments"] = null
+                ["query"] = query
             });
 
     private static void EnqueueApplyMemory(
@@ -5038,6 +5395,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         TestAiState state,
         string action,
         string reason,
+        SelectedNodeResult completion,
         string callId = "handoff-1") =>
         state.Chats.EnqueueFunctionCall(
             action,
@@ -5045,7 +5403,10 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             "request_handoff",
             new Dictionary<string, object?>
             {
-                ["reason"] = reason
+                ["reason"] = reason,
+                ["responseText"] = completion.Response!.Text,
+                ["evidenceIds"] = completion.Response.EvidenceIds,
+                ["lastPageJudgments"] = completion.LastPageJudgments
             });
 
     private static InstagramProviderPost CreatePostFixture(string postId, string content) =>
@@ -5153,6 +5514,11 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
 
 }
 
+internal sealed class CompactionResult
+{
+    public string? Summary { get; set; }
+}
+
 internal sealed class TestAiState
     {
         public TestAiState()
@@ -5209,6 +5575,8 @@ internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChat
         private readonly ConcurrentQueue<RecordedChatCall> _calls = new();
 
         public IReadOnlyList<RecordedChatCall> Calls => _calls.ToArray();
+        public Task? CompactionGate { get; set; }
+        public TaskCompletionSource CompactionStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ResolvedAiChatClient DefaultClient => new(profile, new ScriptedChatClient("default", this));
 
         public ResolvedAiChatClient Resolve(string action, AiChatRequirements? requirements = null) =>
@@ -5224,8 +5592,20 @@ internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChat
             });
         }
 
-        public void EnqueueJson<T>(string action, T value)
+        public void EnqueueResult<T>(string action, T value)
         {
+            if (value is CompactionResult compaction)
+            {
+                EnqueueText(action, compaction.Summary!);
+                return;
+            }
+            if (value is SelectedNodeResult nodeResult)
+            {
+                EnqueueFunctionCall(action, "complete-" + Guid.NewGuid().ToString("N"), "complete_result",
+                    new Dictionary<string, object?> { ["result"] = nodeResult });
+                return;
+            }
+
             var json = JsonSerializer.Serialize(value, JsonOptions);
             EnqueueText(action, json);
         }
@@ -5244,7 +5624,8 @@ internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChat
             string action,
             T value,
             long outputTokens,
-            ChatFinishReason? finishReason = null)
+            ChatFinishReason? finishReason = null,
+            long inputTokens = 10)
         {
             var json = JsonSerializer.Serialize(value, JsonOptions);
             Enqueue(action, (_, _) =>
@@ -5255,9 +5636,9 @@ internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChat
                     ModelId = profile.Model,
                     Usage = new UsageDetails
                     {
-                        InputTokenCount = 10,
+                        InputTokenCount = inputTokens,
                         OutputTokenCount = outputTokens,
-                        TotalTokenCount = 10 + outputTokens
+                        TotalTokenCount = inputTokens + outputTokens
                     }
                 };
                 if (finishReason is not null)
@@ -5298,7 +5679,7 @@ internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChat
             Func<IReadOnlyList<ChatMessage>, ChatOptions?, ChatResponse> response) =>
             _responses.GetOrAdd(action, _ => new()).Enqueue(response);
 
-        private Task<ChatResponse> InvokeAsync(
+        private async Task<ChatResponse> InvokeAsync(
             string action,
             IEnumerable<ChatMessage> messages,
             ChatOptions? options,
@@ -5306,13 +5687,18 @@ internal sealed class ScriptedChatClientFactory(AiChatProfile profile) : IAiChat
         {
             cancellationToken.ThrowIfCancellationRequested();
             var materialized = messages.ToArray();
-            _calls.Enqueue(new RecordedChatCall(action, materialized, options));
+            _calls.Enqueue(new RecordedChatCall(action, materialized, options?.Clone()));
             if (!_responses.TryGetValue(action, out var queue) || !queue.TryDequeue(out var response))
             {
                 throw new InvalidOperationException($"No scripted response for action '{action}'.");
             }
 
-            return Task.FromResult(response(materialized, options));
+            if (action == AiChatActions.Compaction && CompactionGate is { } gate)
+            {
+                CompactionStarted.TrySetResult();
+                await gate.WaitAsync(cancellationToken);
+            }
+            return response(materialized, options);
         }
 
         private sealed class ScriptedChatClient(string action, ScriptedChatClientFactory owner) : IChatClient

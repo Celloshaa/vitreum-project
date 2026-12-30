@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using Microsoft.Extensions.AI;
 using Vitreum.AI;
+using Vitreum.Identity;
 
 namespace Vitreum.Admin;
 
@@ -31,9 +32,14 @@ public sealed partial class ConversationCore
             ImageCount: view.Images.Count);
         var resolved = chatClients.Resolve(AiChatActions.Calendar, requirements);
         var state = new CalendarNodeState(calendar, actor, cancellationToken);
-        var tools = new List<AITool>();
+        var completionTool = CreateCompletionTool(state.Complete,
+            "Finish with the actual calendar outcome or necessary clarification.", view.IsKbChat);
+        var tools = new List<AITool> { completionTool };
         if (actor.IsOwner)
         {
+            tools.Add(AIFunctionFactory.Create(
+                (Func<Task<CalendarStatusDto>>)state.GetStatusAsync,
+                "calendar_get_status", "Read the owner's Google Calendar connection status; do not create an appointment.", PromptJson));
             tools.Add(BuildCalendarTool(
                 nameof(CalendarNodeState.ListEventsAsync),
                 "calendar_list_events",
@@ -91,8 +97,12 @@ public sealed partial class ConversationCore
                 actor.TenantId,
                 actor.IsOwner ? actor.OwnerUserId : null,
                 resourceId,
-                cancellationToken);
-            state.CompleteResult(result);
+                cancellationToken,
+                configureToolOptions: options =>
+                {
+                    options.Tools = state.HasCompletedWrite ? [completionTool] : tools;
+                },
+                completedToolResult: () => state.CompletedResult);
             return new CalendarNodeOutput(result, state.ResultReferences);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -152,9 +162,28 @@ public sealed partial class ConversationCore
         private CalendarOperationResultDto? _readResult;
         private CalendarOperationResultDto? _readFailure;
         private CalendarEventListDto? _eventList;
+        private CalendarStatusDto? _status;
         private readonly List<string> _references = [];
 
         public IReadOnlyList<string> ResultReferences => _references;
+        public bool HasCompletedWrite => _writeResult is not null;
+        public SelectedNodeResult? CompletedResult { get; private set; }
+
+        public void Complete(SelectedNodeResult result)
+        {
+            CompleteResult(result);
+            CompletedResult = result;
+        }
+
+        public async Task<CalendarStatusDto> GetStatusAsync()
+        {
+            if (!actor.IsOwner)
+            {
+                throw new CalendarScopeException("Calendar status is available only to its owner.");
+            }
+            _status = await calendar.GetStatusAsync(new VitreumPrincipal(actor.OwnerUserId, actor.TenantId), cancellationToken);
+            return _status;
+        }
 
         public async Task<CalendarNodeToolResult> ListEventsAsync(string? timeMin, string? timeMax)
         {
@@ -280,7 +309,7 @@ public sealed partial class ConversationCore
 
         public void CompleteResult(SelectedNodeResult result)
         {
-            var outcome = result.Outcome?.Trim().ToLowerInvariant();
+            var outcome = result.Outcome;
             if (!SelectedNodeOutcomes.IsKnown(outcome))
             {
                 throw InvalidModel("Calendar node returned an unknown outcome.");
@@ -297,7 +326,7 @@ public sealed partial class ConversationCore
                     Certainty = "known",
                     Recovery = CalendarRecoveryActions.Retry
                 };
-                result.Response = new NodeResponse { Disposition = NodeResponseDispositions.Clarify };
+                SetClarification(result);
                 ValidateNodeResponse(result.Response);
                 return;
             }
@@ -323,7 +352,7 @@ public sealed partial class ConversationCore
                 return;
             }
 
-            if (_eventList is not null)
+            if (_eventList is not null || _status is not null)
             {
                 if (outcome is SelectedNodeOutcomes.Failed or SelectedNodeOutcomes.Ambiguous or SelectedNodeOutcomes.Cancelled)
                 {
@@ -373,7 +402,7 @@ public sealed partial class ConversationCore
                     };
                 if (operation.Recovery is not null)
                 {
-                    result.Response = new NodeResponse { Disposition = NodeResponseDispositions.Clarify };
+                    SetClarification(result);
                 }
 
                 return;
@@ -399,7 +428,21 @@ public sealed partial class ConversationCore
                 };
             if (mapped is SelectedNodeOutcomes.AwaitingInput or SelectedNodeOutcomes.AwaitingAuthorization)
             {
-                result.Response = new NodeResponse { Disposition = NodeResponseDispositions.Clarify };
+                SetClarification(result);
+            }
+        }
+
+        private static void SetClarification(SelectedNodeResult result)
+        {
+            // Operation state and reply text have separate owners. An absent reply
+            // is completed by the existing response node, not fabricated here.
+            if (!string.IsNullOrWhiteSpace(result.Response?.Text))
+            {
+                result.Response.Disposition = NodeResponseDispositions.Clarify;
+            }
+            else
+            {
+                result.Response = null;
             }
         }
 
@@ -522,7 +565,7 @@ public sealed partial class ConversationCore
                 [],
                 ["owner_follow_up"]);
 
-        private static string MapOutcome(CalendarOperationResultDto operation)
+        private static SelectedNodeOutcome MapOutcome(CalendarOperationResultDto operation)
         {
             var outcome = operation.Outcome?.Trim().ToLowerInvariant();
             return outcome switch

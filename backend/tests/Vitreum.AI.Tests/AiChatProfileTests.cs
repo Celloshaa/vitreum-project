@@ -15,6 +15,39 @@ public sealed class AiChatProfileTests
     private static readonly float[] DiagnosticVector = [1f, 2f];
 
     [Fact]
+    public void ConfigurationRetainsRequestPinsAndCloudflareAfterTheFreeTail()
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["AI:Provider"] = AiRuntimeOptions.OpenRouterProvider,
+            ["AI:OpenRouter:ApiKey"] = "test-only",
+            ["AI:Cloudflare:AccountId"] = "account",
+            ["AI:Cloudflare:ApiToken"] = "test-only",
+            ["AI:Models:Chat"] = "deepseek/deepseek-v4.1-flash-20261214",
+            ["AI:EmbeddingProvider"] = AiRuntimeOptions.OpenRouterProvider,
+            ["AI:Models:Embedding"] = "baai/bge-m3",
+            ["AI:Models:EmbeddingDimensions"] = "1024",
+            ["AI:Models:Transcription"] = "@cf/openai/whisper-large-v3-turbo",
+            ["AI:ChatProfiles:cloudflare:Provider"] = AiRuntimeOptions.CloudflareProvider,
+            ["AI:ChatProfiles:cloudflare:Model"] = "@cf/qwen/qwen3.8-27b"
+        };
+        var defaults = AiRuntimeOptions.From(BuildConfiguration(values));
+        Assert.Equal("deepseek-flex", defaults.ChatCandidates[0].Name);
+        Assert.Equal("deepseek-standard", defaults.ChatCandidates[1].Name);
+        Assert.All(defaults.ChatCandidates.Skip(2).SkipLast(1), candidate => Assert.EndsWith(":free", candidate.Model));
+        Assert.Equal(AiRuntimeOptions.CloudflareProvider, defaults.ChatCandidates[^1].Provider);
+        values["AI:ChatCandidates:0:Provider"] = AiRuntimeOptions.OpenRouterProvider;
+        values["AI:ChatCandidates:0:Model"] = defaults.ChatModel;
+        values["AI:ChatCandidates:0:ServiceTier"] = "flex";
+        values["AI:ChatCandidates:0:ProviderEndpoints:0"] = "fireworks/flex";
+        var explicitCandidates = AiRuntimeOptions.From(BuildConfiguration(values));
+        Assert.Equal("flex", explicitCandidates.ChatCandidates[0].ServiceTier);
+        Assert.Equal("fireworks/flex", Assert.Single(explicitCandidates.ChatCandidates[0].ProviderEndpoints));
+        values["AI:Provider"] = "unsupported";
+        Assert.Throws<InvalidOperationException>(() => AiRuntimeOptions.From(BuildConfiguration(values)));
+    }
+
+    [Fact]
     public void ConfigurationBuildsDefaultProfileAndValidatedRoutes()
     {
         var options = AiRuntimeOptions.From(BuildConfiguration(new Dictionary<string, string?>
@@ -65,6 +98,24 @@ public sealed class AiChatProfileTests
             })));
 
         Assert.Contains("AI:ChatProfiles:default:Model", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ProfileParsesConfiguredReasoningEffort()
+    {
+        var options = AiRuntimeOptions.From(BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["AI:Provider"] = AiRuntimeOptions.CloudflareProvider,
+            ["AI:Cloudflare:AccountId"] = "account",
+            ["AI:Cloudflare:ApiToken"] = "token",
+            ["AI:Models:Chat"] = "chat-default",
+            ["AI:Models:Embedding"] = "embedding-default",
+            ["AI:Models:EmbeddingDimensions"] = "1024",
+            ["AI:Models:Transcription"] = "speech-default",
+            ["AI:ChatProfiles:default:ReasoningEffort"] = "none"
+        }));
+
+        Assert.Equal(ReasoningEffort.None, options.ChatProfiles["default"].ReasoningEffort);
     }
 
     [Fact]
@@ -409,21 +460,21 @@ public sealed class AiChatProfileTests
 
     private sealed class StubGenerationUsageClient : IOpenRouterGenerationUsageClient
     {
-        public Task<long?> ReadNativePromptTokensAsync(
+        public Task<OpenRouterGenerationUsage?> ReadNativeUsageAsync(
             string responseId,
-            CancellationToken cancellationToken = default) => Task.FromResult<long?>(null);
+            CancellationToken cancellationToken = default) => Task.FromResult<OpenRouterGenerationUsage?>(null);
     }
 
-    private sealed class RecordingGenerationUsageClient(long? result) : IOpenRouterGenerationUsageClient
+    private sealed class RecordingGenerationUsageClient(long? promptTokens, long? completionTokens = null, decimal? cost = null) : IOpenRouterGenerationUsageClient
     {
         public List<string> ResponseIds { get; } = [];
 
-        public Task<long?> ReadNativePromptTokensAsync(
+        public Task<OpenRouterGenerationUsage?> ReadNativeUsageAsync(
             string responseId,
             CancellationToken cancellationToken = default)
         {
             ResponseIds.Add(responseId);
-            return Task.FromResult(result);
+            return Task.FromResult<OpenRouterGenerationUsage?>(new OpenRouterGenerationUsage(promptTokens, completionTokens, null, null, cost));
         }
     }
 

@@ -4,6 +4,8 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Volo.Abp;
@@ -13,6 +15,7 @@ using Volo.Abp.MultiTenancy;
 using Volo.Abp.Uow;
 using Vitreum.AI;
 using Vitreum.Identity;
+using Vitreum.Knowledge;
 using Vitreum.Social;
 
 namespace Vitreum.Admin;
@@ -42,7 +45,8 @@ public sealed record SimulationTurnRequest(
     string? RequestId,
     string? Text,
     string? FailSendWith,
-    string? FailSendDetail);
+    string? FailSendDetail,
+    string[]? KnowledgeStatements = null);
 
 public sealed record SimulationOutboundDto(
     string CommandIdentity,
@@ -111,6 +115,10 @@ public sealed class InternalConversationSimulationController(
     ConversationCore conversations,
     IAiTranscriptionService transcription,
     VitreumAiExecutionContextAccessor aiContext,
+    BusinessMemoryStore memoryStore,
+    [FromKeyedServices(AiEmbeddingServices.ApprovedFacts)]
+    IEmbeddingGenerator<string, Embedding<float>> approvedEmbeddings,
+    AiRuntimeOptions aiOptions,
     IHttpClientFactory httpClients,
     ILoggerFactory loggerFactory,
     IUnitOfWorkManager units) : AbpControllerBase
@@ -142,6 +150,43 @@ public sealed class InternalConversationSimulationController(
         var tenantId = principal.Value.TenantId;
         var ownerId = principal.Value.UserId;
         var mode = string.IsNullOrWhiteSpace(request.Mode) ? "inbound" : request.Mode.Trim().ToLowerInvariant();
+        if (mode == "seed_knowledge")
+        {
+            // Fixture preparation only: same authenticated Development endpoint, store validation and embeddings.
+            if (request.KnowledgeStatements is not { Length: > 0 } statements ||
+                statements.Any(string.IsNullOrWhiteSpace))
+            {
+                return Error(400, "simulation.knowledge_required", "Nonempty knowledge statements are required.");
+            }
+            using var tenant = currentTenant.Change(tenantId);
+            var existing = await memoryStore.ReadActiveItemsAsync(tenantId, cancellationToken);
+            var known = existing.Select(item => item.Statement).ToHashSet(StringComparer.Ordinal);
+            var missing = statements.Select(statement => statement.Trim()).Distinct(StringComparer.Ordinal)
+                .Where(statement => !known.Contains(statement)).ToArray();
+            if (missing.Length == 0)
+            {
+                return Ok(new { created = 0, ready = statements.Distinct(StringComparer.Ordinal).Count() });
+            }
+            var state = await memoryStore.ReadStateAsync(tenantId, cancellationToken);
+            using var execution = aiContext.Begin(VitreumAiExecutionContext.User(
+                tenantId, ownerId, "simulation.fixture", AiLogicalModels.EmbeddingPrimary,
+                cachePolicy: AiCachePolicy.Exact));
+            var vectors = await approvedEmbeddings.GenerateAsync(missing, cancellationToken: cancellationToken);
+            if (vectors.Count != missing.Length)
+            {
+                return Error(502, "simulation.embedding_incomplete", "Embedding batch was incomplete.");
+            }
+            var profile = BusinessMemoryStore.EmbeddingProfile(aiOptions);
+            IBusinessMemoryChange[] changes = missing.Select((statement, index) =>
+                (IBusinessMemoryChange)new BusinessMemoryCreate(statement, vectors[index].Vector.ToArray(), profile, []))
+                .ToArray();
+            memoryStore.ValidateChanges(changes);
+            using var unit = units.Begin(requiresNew: true, isTransactional: true);
+            await memoryStore.ApplyChangesInCurrentUnitAsync(tenantId, ownerId, Guid.NewGuid(),
+                state.ReadStamp, changes, [], DateTimeOffset.UtcNow, cancellationToken);
+            await unit.CompleteAsync(cancellationToken);
+            return Ok(new { created = missing.Length, ready = known.Union(missing).Count() });
+        }
         var bindingId = SimulatedBindingId(tenantId, ownerId);
         var counterpartyNamespace = $"instagram:{SimulatedAccountId}";
         await EnsureSimulatedBindingAsync(

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Microsoft.Agents.AI.Compaction;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -38,6 +39,7 @@ public sealed partial class ConversationCore(
     IEmbeddingGenerator<string, Embedding<float>> queryEmbeddings,
     AiRuntimeOptions options,
     VitreumAiExecutionContextAccessor aiContext,
+    System.Threading.Channels.Channel<KbCompactionRequest> compactionQueue,
     ILoggerFactory loggerFactory)
 {
     private BusinessMemoryStore MemoryStore => store;
@@ -52,7 +54,38 @@ public sealed partial class ConversationCore(
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
     private const string SelectedNodeResultContract =
-        "SelectedNodeResult JSON contract: outcome must be one of succeeded|no_op|awaiting_input|awaiting_authorization|failed|ambiguous|cancelled; response.disposition must be one of answer|clarify|no_reply; every lastPageJudgments relevance must be one of relevant|irrelevant|uncertain. Use succeeded when the requested operation was handled, awaiting_input when a clarification is the reply, and no_op when no change is needed. Return raw JSON only.";
+        "Finish with complete_result(result), not a separate text/JSON reply. Use succeeded for a handled request, awaiting_input for a necessary clarification, no_op when no change is needed. A successful write must use its operation tool first; a terminal request_handoff already completes the node.";
+    private static readonly AIJsonSchemaCreateOptions KbResponseSchemaOptions = new()
+    {
+        TransformSchemaNode = (context, schema) =>
+        {
+            if (context.DeclaringType == typeof(NodeResponse))
+            {
+                if (context.PropertyInfo?.Name == "disposition")
+                {
+                    schema["type"] = "string";
+                    schema["enum"] = JsonSerializer.SerializeToNode(
+                        new[] { NodeResponseDispositions.Answer, NodeResponseDispositions.Clarify }, PromptJson);
+                }
+                else if (context.PropertyInfo?.Name == "text")
+                {
+                    schema["type"] = "string";
+                    schema["minLength"] = 1;
+                    schema["description"] = "Nonempty reply to the knowledge-repository user.";
+                }
+            }
+            return schema;
+        }
+    };
+
+    private static AIFunction CreateCompletionTool(Action<SelectedNodeResult> complete, string description, bool kbChat) =>
+        AIFunctionFactory.Create(complete, new AIFunctionFactoryOptions
+        {
+            Name = "complete_result",
+            Description = description,
+            SerializerOptions = PromptJson,
+            JsonSchemaCreateOptions = kbChat ? KbResponseSchemaOptions : null
+        });
     private static readonly Action<ILogger, string, string?, string?, long?, int?, Exception?> LogActionNeedObserved =
         LoggerMessage.Define<string, string?, string?, long?, int?>(
             LogLevel.Debug,
@@ -147,6 +180,11 @@ public sealed partial class ConversationCore(
             plan.ClearPendingSourceTurnId,
             plan.PendingRelatedItemIds,
             cancellationToken);
+        if (!commit.Replayed && plan.ErrorCode is null && plan.ScheduleCompaction)
+        {
+            compactionQueue.Writer.TryWrite(new KbCompactionRequest(
+                request.TenantId, request.OwnerId, request.ClientMessageId));
+        }
         return ToOutcome(commit);
     }
 
@@ -156,174 +194,37 @@ public sealed partial class ConversationCore(
         PersonalizationSnapshot policy,
         CancellationToken cancellationToken)
     {
-        var historyTokenLimit = await personalizations.ResolveChatHistoryTokenLimitAsync(
-            request.OwnerId,
-            cancellationToken);
-        var boundary = snapshot.CompactedThroughSequence ?? 0;
-        var priorTurns = snapshot.Turns
-            .Where(turn => turn.Sequence > boundary)
-            .OrderBy(turn => turn.Sequence)
-            .ToArray();
-        var currentImages = request.Images
-            .Select(image => new PromptImage(
-                image.MediaId.ToString("D"),
-                NormalizeContentType(image.ContentType),
-                image.Bytes,
-                $"current:{image.MediaId:D}"))
-            .ToList();
+        var currentImages = request.Images.Select(image => new PromptImage(
+            image.MediaId.ToString("D"), NormalizeContentType(image.ContentType), image.Bytes,
+            $"current:{image.MediaId:D}")).ToList();
         var pending = ParsePendingClarifications(snapshot.PendingState);
-        var summary = snapshot.CompactionSummary;
-        var a1Messages = BuildKbMessages(priorTurns, request, currentImages);
-        var currentMessage = a1Messages.Single(message => message.IsCurrent);
-        var activeA1Messages = a1Messages;
-        var a1View = new ConversationView(
-            PersonalizationChannelRegistry.KbChatKey,
-            true,
-            summary,
-            a1Messages,
-            currentImages,
-            pending);
+        var messages = BuildKbMessages(snapshot.Turns, request, currentImages);
+        var view = new ConversationView(PersonalizationChannelRegistry.KbChatKey, true,
+            snapshot.CompactionSummary, messages, currentImages, pending);
+        var (decision, response) = await RunActionNeedAsync(request.TenantId, request.OwnerId,
+            request.ClientMessageId.ToString("N"), policy, view, cancellationToken);
+        ValidateActionNeedDecision(decision, messages, isKbChat: true, pending);
+        LogActionNeedObserved(loggerFactory.CreateLogger("Vitreum.Admin.ConversationCore"),
+            request.TenantId.ToString("D"), response.ModelId, response.ResponseId,
+            response.Usage?.InputTokenCount, currentImages.Count, null);
+        var plan = await ExecuteKbGraphAsync(request, snapshot, policy, view, decision,
+            compaction: null, pending, cancellationToken);
+        return plan with { ScheduleCompaction = response.Usage?.InputTokenCount >= 5000 };
+    }
 
-        ActionNeedDecision decision;
-        ChatResponse a1Response;
-        BusinessMemoryCompactionUpdate? compaction = null;
-        try
-        {
-            (decision, a1Response) = await RunActionNeedAsync(
-                request.TenantId,
-                request.OwnerId,
-                request.ClientMessageId.ToString("N"),
-                policy,
-                a1View,
-                cancellationToken);
-        }
-        catch (AiInputCapacityException) when (priorTurns.Length > 0)
-        {
-            var compacted = await CompactKbHistoryAsync(
-                request,
-                policy,
-                priorTurns,
-                summary,
-                snapshot.Head,
-                snapshot.CompactedThroughSequence ?? 0,
-                snapshot.CompactionProgressState,
-                historyTokenLimit,
-                cancellationToken);
-            compaction = new BusinessMemoryCompactionUpdate(compacted.Summary, compacted.ThroughSequence);
-            summary = compacted.Summary;
-            priorTurns = [];
-            var retryMessages = new List<GraphMessage> { currentMessage };
-            activeA1Messages = retryMessages;
-            (decision, a1Response) = await RunActionNeedAsync(
-                request.TenantId,
-                request.OwnerId,
-                request.ClientMessageId.ToString("N"),
-                policy,
-                new ConversationView(
-                    PersonalizationChannelRegistry.KbChatKey,
-                    true,
-                    summary,
-                    retryMessages,
-                    currentImages,
-                    pending),
-                cancellationToken);
-        }
-
-        ValidateActionNeedDecision(decision, activeA1Messages, isKbChat: true, pending);
-        LogActionNeedObserved(
-            loggerFactory.CreateLogger("Vitreum.Admin.ConversationCore"),
-            request.TenantId.ToString("D"),
-            a1Response.ModelId,
-            a1Response.ResponseId,
-            a1Response.Usage?.InputTokenCount,
-            currentImages.Count,
-            null);
-
-        var topicChanged = string.Equals(
-            decision.TopicRelation,
-            ActionNeedTopicRelations.NewTopic,
-            StringComparison.Ordinal);
-        var usageUnknown = a1Response.Usage?.InputTokenCount is null;
-        if (compaction is null && priorTurns.Length > 0 && (topicChanged || usageUnknown))
-        {
-            var compacted = await CompactKbHistoryAsync(
-                request,
-                policy,
-                priorTurns,
-                summary,
-                snapshot.Head,
-                snapshot.CompactedThroughSequence ?? 0,
-                snapshot.CompactionProgressState,
-                historyTokenLimit,
-                cancellationToken);
-            compaction = new BusinessMemoryCompactionUpdate(compacted.Summary, compacted.ThroughSequence);
-            summary = compacted.Summary;
-            priorTurns = [];
-        }
-
-        var nodeMessages = BuildKbMessages(priorTurns, request, currentImages);
-        var nodeView = new ConversationView(
-            PersonalizationChannelRegistry.KbChatKey,
-            true,
-            summary,
-            nodeMessages,
-            currentImages,
-            pending);
-        try
-        {
-            return await ExecuteKbGraphAsync(
-                request,
-                snapshot,
-                policy,
-                nodeView,
-                decision,
-                compaction,
-                pending,
-                cancellationToken);
-        }
-        catch (NodeCapacityException) when (priorTurns.Length > 0 && compaction is null)
-        {
-            var compacted = await CompactKbHistoryAsync(
-                request,
-                policy,
-                priorTurns,
-                summary,
-                snapshot.Head,
-                snapshot.CompactedThroughSequence ?? 0,
-                snapshot.CompactionProgressState,
-                historyTokenLimit,
-                cancellationToken);
-            compaction = new BusinessMemoryCompactionUpdate(compacted.Summary, compacted.ThroughSequence);
-            summary = compacted.Summary;
-            priorTurns = [];
-            var retryView = new ConversationView(
-                PersonalizationChannelRegistry.KbChatKey,
-                true,
-                summary,
-                BuildKbMessages(priorTurns, request, currentImages),
-                currentImages,
-                pending);
-            try
-            {
-                return await ExecuteKbGraphAsync(
-                    request,
-                    snapshot,
-                    policy,
-                    retryView,
-                    decision,
-                    compaction,
-                    pending,
-                    cancellationToken);
-            }
-            catch (NodeCapacityException)
-            {
-                return KbTurnPlan.Failed("business.input_capacity", snapshot.ReadStamp);
-            }
-        }
-        catch (NodeCapacityException)
-        {
-            return KbTurnPlan.Failed("business.input_capacity", snapshot.ReadStamp);
-        }
+    internal async Task CompactKbHistoryInBackgroundAsync(
+        KbCompactionRequest job, CancellationToken cancellationToken)
+    {
+        var snapshot = await conversationStore.ReadSnapshotAsync(job.TenantId, job.OwnerId, cancellationToken);
+        var boundary = snapshot.CompactedThroughSequence ?? 0;
+        var turns = snapshot.Turns.Where(turn => turn.Sequence > boundary).ToArray();
+        if (turns.Length == 0) return;
+        var summaryLimit = await personalizations.ResolveChatHistoryTokenLimitAsync(job.OwnerId, cancellationToken);
+        var request = new OwnerConversationRequest(job.TenantId, job.OwnerId, job.RequestId, snapshot.Head, null, []);
+        var compacted = await CompactKbHistoryAsync(request, turns, snapshot.CompactionSummary,
+            summaryLimit, cancellationToken);
+        await conversationStore.PublishKbCompactionAsync(job.TenantId, job.OwnerId,
+            boundary, compacted.ThroughSequence, compacted.Summary, cancellationToken);
     }
 
     private async Task<(ActionNeedDecision Decision, ChatResponse Response)> RunActionNeedAsync(
@@ -363,18 +264,24 @@ public sealed partial class ConversationCore(
         builder.AppendLine(policy.OperatorInstruction(PersonalizationInstructionKeys.Evidence));
         builder.AppendLine(policy.OperatorInstruction(PersonalizationInstructionKeys.ActionNeed));
         builder.AppendLine("<capabilities>");
-        builder.AppendLine("- knowledge_answer (K1): " + policy.EffectiveInstruction(PersonalizationInstructionKeys.KnowledgeRead));
-        builder.AppendLine("- knowledge_update (K2): " + policy.EffectiveInstruction(PersonalizationInstructionKeys.KnowledgeUpdate));
-        builder.AppendLine("- calendar (C): " + policy.EffectiveInstruction(PersonalizationInstructionKeys.Calendar));
-        builder.AppendLine("- settings (S): " + policy.EffectiveInstruction(PersonalizationInstructionKeys.Settings));
+        // This node selects capabilities; execution instructions belong to those
+        // nodes and otherwise compete with its classification-only contract.
+        builder.AppendLine("- knowledge_answer (K1): Retrieve stored business facts needed beyond the supplied conversation. Recalling supplied conversation text or media alone needs no repository lookup.");
+        builder.AppendLine("- knowledge_update (K2): Add, correct, or remove the user's business knowledge.");
+        builder.AppendLine("- calendar (C): Read Calendar status or manage calendar events.");
+        builder.AppendLine("- settings (S): Change tone, instructions, or personalization settings.");
         if (!isKbChat && policy.AllowedCapabilities.Contains(PersonalizationCapabilities.Handoff, StringComparer.Ordinal))
         {
             builder.AppendLine("- handoff (H): " + policy.EffectiveInstruction(PersonalizationInstructionKeys.Handoff));
         }
 
         builder.AppendLine("</capabilities>");
+        builder.AppendLine("Select each capability only when the message actually requires it: K1 when answering depends on the business's own knowledge; K2 when the Vitreum user asks to add, correct, or remove knowledge; C for calendar operations; S for settings changes; H only when the user's handoff instruction applies. Pure greetings, thanks, or social messages select none.");
+        builder.AppendLine("K1 searches the knowledge base for a normal answer; H is only for an explicit referral required by the user's own handoff instruction, never as a fallback for an ordinary question.");
         builder.AppendLine("Each occurrence capability must be exactly one of the short codes listed above (K1, K2, C, S, or H when handoff is available); capability booleans must match the occurrences.");
         builder.AppendLine("Each occurrence's dependsOn array contains zero-based indices of earlier occurrences only (each index must be less than that occurrence's own index); never include its own index, a later index, or a negative index, and use [] when there is no dependency.");
+        builder.AppendLine("Use unresolved only when a genuinely ambiguous reference, order, or scope prevents identifying the requested operation. Missing business facts or availability that a selected node must look up are not unresolved user meaning: dispatch K1 for an understood business question even when its answer is not yet in the conversation. Preserve independent answerable requests when another request genuinely needs clarification.");
+        builder.AppendLine("Each unresolved occurrence must be an existing zero-based index in occurrences. When the message is too ambiguous to identify any capability, return all capability booleans false with occurrences=[] and unresolved=[]; the responder can ask what the user means from the original message. Never invent an occurrence or refer to ordinal 0 when occurrences is empty.");
         builder.AppendLine("<source_references>");
         builder.AppendLine("Each occurrence sourceRefs entry must cite an actual messageId from conversation_context. For a text or transcript span, include messageId, textField (text|transcript), and both start and end UTF-16 half-open offsets (start inclusive, end exclusive) within that text; use textLength or transcriptLength for an entire message span. For a whole-message or media-only reference, include messageId (and mediaIds belonging to that message when relevant) and omit textField, start, and end. Never include start or end without textField, never cite an unknown messageId, and never include mediaIds from another message.");
         builder.AppendLine("</source_references>");
@@ -385,11 +292,30 @@ public sealed partial class ConversationCore(
         ConversationView view,
         PersonalizationSnapshot policy)
     {
+        var sourceMessages = view.Messages.Select(message => new
+        {
+            messageId = message.MessageId,
+            speaker = message.Speaker,
+            text = message.Text,
+            textLength = message.Text.Length,
+            transcript = message.Transcript,
+            transcriptLength = message.Transcript?.Length,
+            occurredAt = message.OccurredAt,
+            mediaIds = message.MediaIds,
+            media = message.Media?.Select(item => new
+            {
+                mediaId = item.MediaId,
+                label = item.Label,
+                contentType = item.ContentType,
+                available = item.Available
+            }),
+            isCurrent = message.IsCurrent
+        }).ToArray();
         var context = new
         {
             channelKey = view.ChannelKey,
             isKbChat = view.IsKbChat,
-            compactionSummary = view.CompactionSummary,
+            compactionSummary = view.IsKbChat ? null : view.CompactionSummary,
             pendingClarifications = view.Pending,
             notices = view.Notices,
             channelContext = view.Context,
@@ -399,31 +325,38 @@ public sealed partial class ConversationCore(
                 allowedCapabilities = policy.AllowedCapabilities,
                 responsePolicy = policy.ChannelResponsePolicy
             },
-            messages = view.Messages.Select(message => new
-            {
-                messageId = message.MessageId,
-                speaker = message.Speaker,
-                text = message.Text,
-                textLength = message.Text.Length,
-                transcript = message.Transcript,
-                transcriptLength = message.Transcript?.Length,
-                occurredAt = message.OccurredAt,
-                mediaIds = message.MediaIds,
-                media = message.Media?.Select(item => new
-                {
-                    mediaId = item.MediaId,
-                    label = item.Label,
-                    contentType = item.ContentType,
-                    available = item.Available
-                }),
-                isCurrent = message.IsCurrent
-            })
+            messages = view.IsKbChat ? null : sourceMessages
         };
         var text = "<conversation_context>\n" +
-                   JsonSerializer.Serialize(context, PromptJson) +
-                   "\n</conversation_context>";
+                   JsonSerializer.Serialize(context, PromptJson);
+        if (view.IsKbChat)
+        {
+            text += "\n" + BuildKbContextHeader(view.CompactionSummary) +
+                    JsonSerializer.Serialize(sourceMessages.Where(message => !message.isCurrent), PromptJson) +
+                    "\n</recent_conversation_turns>\n<current_user_message>\n" +
+                    KbCurrentMessageInstruction + "\n" +
+                    JsonSerializer.Serialize(sourceMessages.Single(message => message.isCurrent), PromptJson) +
+                    "\n</current_user_message>";
+        }
+
+        text += "\n</conversation_context>";
         return BuildUserMessage(text, view.Images);
     }
+
+    private const string KbCurrentMessageInstruction =
+        "This is the user's new message in the same conversation.";
+
+    private static string BuildKbContextHeader(string? summary) =>
+        "<conversation_summary>\n" +
+        "This is a summary compacted from earlier history in this same conversation. " +
+        "Use it as background context for the recent turns below.\n" +
+        (summary ?? string.Empty) + "\n</conversation_summary>\n" +
+        "<recent_conversation_turns>\n" +
+        "These are the last 10 completed turns of this same conversation: " +
+        "10 user messages and 10 model replies, totaling 20 raw messages, in chronological order. " +
+        "If fewer completed turns exist, all available turns are included. " +
+        "Speaker roles and original wording are preserved. " +
+        "If these recent messages explicitly correct information in the summary, follow the correction.\n";
 
     private static void ValidateActionNeedDecision(
         ActionNeedDecision decision,
@@ -442,14 +375,6 @@ public sealed partial class ConversationCore(
              !pendingClarifications.Any(item => item.SourceTurnId == pendingTurnId)))
         {
             throw InvalidModel("Action Need referenced an unknown pending clarification.");
-        }
-
-        if (isKbChat)
-        {
-            if (!ActionNeedTopicRelations.IsKnown(decision.TopicRelation?.Trim().ToLowerInvariant()))
-            {
-                throw InvalidModel("Action Need must return continue or new_topic for knowledge-base chat.");
-            }
         }
 
         var occurrences = decision.Occurrences ?? [];
@@ -556,529 +481,92 @@ public sealed partial class ConversationCore(
                reference.MediaIds.All(id => !string.IsNullOrWhiteSpace(id) && allowedMedia.Contains(id));
     }
 
+    // The owner-approved native MAF compactor owns summarization and its prompt.
+#pragma warning disable MAAI001
     private async Task<CompactedHistory> CompactKbHistoryAsync(
         OwnerConversationRequest request,
-        PersonalizationSnapshot policy,
         IReadOnlyList<BusinessMemoryTurnRecord> priorTurns,
         string? previousSummary,
-        long observedHead,
-        long boundary,
-        string? compactionProgressState,
         int historyTokenLimit,
         CancellationToken cancellationToken)
     {
-        var requirements = new AiChatRequirements(RequiresText: true, RequiresStructuredJson: true);
-        var resolved = chatClients.Resolve(AiChatActions.Compaction, requirements);
-        var instructions = BuildCompactionInstructions(policy);
-        var allSources = BuildCompactionSources(priorTurns);
-        var throughSequence = priorTurns.Max(turn => turn.Sequence);
-        var progress = ParseCompactionProgress(compactionProgressState, boundary);
-        var sources = allSources;
-        if (progress is not null)
-        {
-            sources = ReadRemainingCompactionSources(allSources, progress, out var validCovered);
-            progress.Covered = validCovered;
-            if (progress.Covered.Count == 0)
+        var resolved = chatClients.Resolve(AiChatActions.Compaction,
+            new AiChatRequirements(RequiresText: true));
+        using var scope = aiContext.Begin(VitreumAiExecutionContext.User(
+            request.TenantId, request.OwnerId, "kb_chat.compaction",
+            AiLogicalModels.ChatPrimary,
+            resourceId: request.ClientMessageId.ToString("N"),
+            correlationId: request.ClientMessageId.ToString("N")));
+        Exception? summarizationFailure = null;
+        var client = new ChatClientBuilder(resolved.Client)
+            .ConfigureOptions(options => options.MaxOutputTokens = historyTokenLimit)
+            .Use(async (messages, options, inner, ct) =>
             {
-                progress = null;
-            }
-            else if (sources.Count == 0)
-            {
-                var complete = progress.RunningSummary?.Trim();
-                if (!string.IsNullOrWhiteSpace(complete))
+                try
                 {
-                    return new CompactedHistory(complete, throughSequence);
+                    // OpenRouter treats a trailing assistant message as a prefill.
+                    // MAF supplies completed turns: start a new summarization response
+                    // using its unchanged native instruction, not a continuation.
+                    var summaryMessages = messages.ToList();
+                    if (summaryMessages.LastOrDefault()?.Role == ChatRole.Assistant)
+                    {
+                        summaryMessages.Add(new ChatMessage(ChatRole.User,
+                            SummarizationCompactionStrategy.DefaultSummarizationPrompt));
+                    }
+                    var response = await inner.GetResponseAsync(summaryMessages, options, ct);
+                    EnsureCompleteResponse(response, historyTokenLimit);
+                    if (string.IsNullOrWhiteSpace(response.Text))
+                    {
+                        throw InvalidModel("The native summarizer returned an empty summary.");
+                    }
+                    return response;
                 }
-
-                progress = null;
-            }
-        }
-
-        if (sources.Count == 0)
-        {
-            return new CompactedHistory(previousSummary ?? string.Empty, throughSequence);
-        }
-
-        var state = progress ?? new ConversationCompactionProgressState
-        {
-            Boundary = boundary,
-            Covered = []
-        };
-        state.Boundary = boundary;
-        var summary = await CompactCompactionSourcesAsync(
-            request,
-            resolved,
-            instructions,
-            progress?.RunningSummary ?? previousSummary,
-            sources,
-            persistProgress: progress is not null,
-            observedHead,
-            state,
-            historyTokenLimit,
-            cancellationToken);
-        return new CompactedHistory(summary, throughSequence);
-    }
-
-    private async Task<string> CompactCompactionSourcesAsync(
-        OwnerConversationRequest request,
-        ResolvedAiChatClient resolved,
-        string instructions,
-        string? runningSummary,
-        List<CompactionSource> sources,
-        bool persistProgress,
-        long observedHead,
-        ConversationCompactionProgressState progress,
-        int historyTokenLimit,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var summary = await RunCompactionBatchAsync(
-                request,
-                resolved,
-                instructions,
-                runningSummary,
-                sources,
-                historyTokenLimit,
-                cancellationToken);
-            if (persistProgress)
-            {
-                progress.RunningSummary = summary;
-                foreach (var source in sources)
+                catch (Exception exception) when (exception is not OperationCanceledException)
                 {
-                    AddCompactionCoverage(progress, source);
+                    summarizationFailure = exception;
+                    throw;
                 }
-
-                await conversationStore.RecordKbCompactionProgressAsync(
-                    request.TenantId,
-                    request.OwnerId,
-                    observedHead,
-                    progress,
-                    cancellationToken);
-            }
-
-            return summary;
-        }
-        catch (AiInputCapacityException) when (sources.Count > 1)
+            }, getStreamingResponseFunc: null).Build();
+        var messages = new List<ChatMessage>
         {
-            var split = (sources.Count + 1) / 2;
-            var first = await CompactCompactionSourcesAsync(
-                request,
-                resolved,
-                instructions,
-                runningSummary,
-                sources.GetRange(0, split),
-                persistProgress: true,
-                observedHead,
-                progress,
-                historyTokenLimit,
-                cancellationToken);
-            return await CompactCompactionSourcesAsync(
-                request,
-                resolved,
-                instructions,
-                first,
-                sources.GetRange(split, sources.Count - split),
-                persistProgress: true,
-                observedHead,
-                progress,
-                historyTokenLimit,
-                cancellationToken);
-        }
-        catch (AiInputCapacityException)
-        {
-            var single = sources[0];
-            if (!TrySplitCompactionSource(single, out var firstSource, out var secondSource))
+            new(ChatRole.User, JsonSerializer.Serialize(new
             {
-                throw new AiInputCapacityException(
-                    "The irreducible compaction source does not fit the selected model context.");
-            }
-
-            var first = await CompactCompactionSourcesAsync(
-                request,
-                resolved,
-                instructions,
-                runningSummary,
-                [firstSource],
-                persistProgress: true,
-                observedHead,
-                progress,
-                historyTokenLimit,
-                cancellationToken);
-            return await CompactCompactionSourcesAsync(
-                request,
-                resolved,
-                instructions,
-                first,
-                [secondSource],
-                persistProgress: true,
-                observedHead,
-                progress,
-                historyTokenLimit,
-                cancellationToken);
-        }
-    }
-
-    private async Task<string> RunCompactionBatchAsync(
-        OwnerConversationRequest request,
-        ResolvedAiChatClient resolved,
-        string instructions,
-        string? runningSummary,
-        IReadOnlyList<CompactionSource> sources,
-        int historyTokenLimit,
-        CancellationToken cancellationToken)
-    {
-        var payload = new
-        {
-            previousSummary = runningSummary,
-            sources = sources.Select(source => new
-            {
-                messageId = source.MessageId,
-                speaker = source.Speaker,
-                textField = source.TextField,
-                start = source.Start,
-                end = source.End,
-                text = source.Text,
-                transcript = source.Transcript,
-                mediaIds = source.MediaIds
-            })
+                source = "stored_user_and_assistant_conversation_text",
+                toolCallRecordsIncluded = false,
+                note = "Tool-call records are omitted from this input and are not evidence that no tools were called; do not infer or claim whether tools were called or that no actions occurred unless the stored conversation text explicitly states it."
+            }, PromptJson))
         };
-        var message = new ChatMessage(
-            ChatRole.User,
-            "<compaction_input>\n" + JsonSerializer.Serialize(payload, PromptJson) + "\n</compaction_input>");
-        var (result, _) = await RunStructuredAsync<CompactionResult>(
-            resolved,
-            instructions,
-            [message],
-            null,
-            null,
-            null,
-            "kb_chat.compaction",
-            request.TenantId,
-            request.OwnerId,
-            request.ClientMessageId.ToString("N"),
-            cancellationToken,
-            historyTokenLimit);
-        var summary = result.Summary?.Trim();
-        if (string.IsNullOrWhiteSpace(summary))
+        if (!string.IsNullOrWhiteSpace(previousSummary))
         {
-            throw new ConversationModelException(
-                "business.output_incomplete",
-                "Compaction returned an empty summary.");
+            messages.Add(new ChatMessage(ChatRole.Assistant, previousSummary));
         }
-
-        return summary;
-    }
-
-    private static string BuildCompactionInstructions(PersonalizationSnapshot policy) =>
-        policy.OperatorInstruction(PersonalizationInstructionKeys.Evidence) + "\n" +
-        policy.OperatorInstruction(PersonalizationInstructionKeys.Compaction);
-
-    private static List<CompactionSource> BuildCompactionSources(
-        IReadOnlyList<BusinessMemoryTurnRecord> turns)
-    {
-        var sources = new List<CompactionSource>();
-        foreach (var turn in turns.OrderBy(item => item.Sequence))
+        foreach (var turn in priorTurns.OrderBy(turn => turn.Sequence))
         {
-            var messageId = turn.ConversationMessageId?.ToString("D") ?? turn.ClientMessageId.ToString("D");
-            var mediaIds = turn.Images.Select(image => image.MediaId).ToArray();
-            var hasTextSource = !string.IsNullOrEmpty(turn.Text) || mediaIds.Length > 0;
-            if (hasTextSource)
-            {
-                sources.Add(new CompactionSource(
-                    messageId,
-                    "owner",
-                    null,
-                    null,
-                    null,
-                    turn.Text ?? string.Empty,
-                    null,
-                    mediaIds));
-            }
-
-            if (!string.IsNullOrWhiteSpace(turn.Transcript))
-            {
-                sources.Add(new CompactionSource(
-                    messageId + (hasTextSource ? ":transcript" : string.Empty),
-                    "owner",
-                    ConversationTextFields.Transcript,
-                    null,
-                    null,
-                    string.Empty,
-                    turn.Transcript,
-                    hasTextSource ? [] : mediaIds));
-            }
-
+            messages.Add(new ChatMessage(ChatRole.User, turn.Text ?? turn.Transcript ?? string.Empty));
             if (!string.IsNullOrWhiteSpace(turn.Reply))
             {
-                sources.Add(new CompactionSource(
-                    turn.ReplyMessageId?.ToString("D") ?? messageId + ":reply",
-                    "assistant",
-                    null,
-                    null,
-                    null,
-                    turn.Reply,
-                    null,
-                    []));
+                messages.Add(new ChatMessage(ChatRole.Assistant, turn.Reply));
             }
         }
-
-        return sources;
+        var strategy = new Microsoft.Agents.AI.Compaction.SummarizationCompactionStrategy(
+            client,
+            Microsoft.Agents.AI.Compaction.CompactionTriggers.Always,
+            minimumPreservedGroups: 0);
+        var reduced = (await strategy.AsChatReducer().ReduceAsync(messages, cancellationToken)).ToArray();
+        var summary = reduced.SingleOrDefault(message =>
+            message.AdditionalProperties?.ContainsKey(
+                Microsoft.Agents.AI.Compaction.CompactionMessageGroup.SummaryPropertyKey) == true);
+        if (summary is null)
+        {
+            if (summarizationFailure is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(summarizationFailure).Throw();
+            }
+            throw InvalidModel("Native conversation summarization did not complete; stored history is unchanged.");
+        }
+        return new CompactedHistory(summary.Text, priorTurns.Max(turn => turn.Sequence));
     }
-
-    private static bool TrySplitCompactionSource(
-        CompactionSource source,
-        out CompactionSource first,
-        out CompactionSource second)
-    {
-        var useTranscript = source.TextField == ConversationTextFields.Transcript ||
-                            string.IsNullOrEmpty(source.Text);
-        var content = useTranscript
-            ? source.Transcript ?? string.Empty
-            : source.Text ?? string.Empty;
-        if (content.Length <= 1)
-        {
-            first = source;
-            second = source;
-            return false;
-        }
-
-        var middle = content.Length / 2;
-        if (char.IsLowSurrogate(content[middle]))
-        {
-            if (middle > 1)
-            {
-                middle--;
-            }
-            else if (middle + 1 < content.Length)
-            {
-                middle++;
-            }
-            else
-            {
-                first = source;
-                second = source;
-                return false;
-            }
-        }
-
-        if (middle <= 0 || middle >= content.Length)
-        {
-            first = source;
-            second = source;
-            return false;
-        }
-
-        var baseStart = source.Start ?? 0;
-        var textField = useTranscript
-            ? ConversationTextFields.Transcript
-            : ConversationTextFields.Text;
-        first = source with
-        {
-            TextField = textField,
-            Start = baseStart,
-            End = baseStart + middle,
-            Text = useTranscript ? string.Empty : content[..middle],
-            Transcript = useTranscript ? content[..middle] : null
-        };
-        second = source with
-        {
-            TextField = textField,
-            Start = baseStart + middle,
-            End = baseStart + content.Length,
-            Text = useTranscript ? string.Empty : content[middle..],
-            Transcript = useTranscript ? content[middle..] : null,
-            MediaIds = []
-        };
-        return true;
-    }
-
-    private static ConversationCompactionProgressState? ParseCompactionProgress(
-        string? value,
-        long boundary)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        try
-        {
-            var progress = JsonSerializer.Deserialize<ConversationCompactionProgressState>(value, PromptJson);
-            if (progress is null ||
-                progress.Boundary != boundary ||
-                string.IsNullOrWhiteSpace(progress.RunningSummary))
-            {
-                return null;
-            }
-
-            progress.Covered = (progress.Covered ?? [])
-                .Where(item => !string.IsNullOrWhiteSpace(item.MessageId))
-                .ToList();
-            return progress.Covered.Count == 0 ? null : progress;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    private static List<CompactionSource> ReadRemainingCompactionSources(
-        IReadOnlyList<CompactionSource> sources,
-        ConversationCompactionProgressState progress,
-        out List<ConversationCompactionCoverageState> validCovered)
-    {
-        var remaining = new List<CompactionSource>();
-        var usedCoverage = new List<ConversationCompactionCoverageState>();
-        var usedKeys = new HashSet<(string, string?, int?, int?)>();
-        foreach (var source in sources)
-        {
-            var exact = (progress.Covered ?? []).FirstOrDefault(item =>
-                MatchesFullCoverage(item, source));
-            if (exact is not null)
-            {
-                MarkCoverageUsed(exact, usedCoverage, usedKeys);
-                continue;
-            }
-
-            var useTranscript = UsesTranscript(source);
-            var content = useTranscript ? source.Transcript ?? string.Empty : source.Text ?? string.Empty;
-            if (content.Length == 0)
-            {
-                remaining.Add(source);
-                continue;
-            }
-
-            var field = useTranscript
-                ? ConversationTextFields.Transcript
-                : ConversationTextFields.Text;
-            var baseStart = source.Start ?? 0;
-            var baseEnd = baseStart + content.Length;
-            var overlaps = (progress.Covered ?? [])
-                .Where(item =>
-                    string.Equals(item.MessageId, source.MessageId, StringComparison.Ordinal) &&
-                    string.Equals(NormalizeCompactionTextField(item.TextField), field, StringComparison.Ordinal) &&
-                    item.Start is int && item.End is int && item.End > item.Start)
-                .Select(item => new
-                {
-                    Start = Math.Max(baseStart, item.Start!.Value),
-                    End = Math.Min(baseEnd, item.End!.Value),
-                    Coverage = item
-                })
-                .Where(item => item.End > item.Start)
-                .OrderBy(item => item.Start)
-                .ThenBy(item => item.End)
-                .ToArray();
-            if (overlaps.Length == 0)
-            {
-                remaining.Add(source);
-                continue;
-            }
-
-            var cursor = baseStart;
-            foreach (var overlap in overlaps)
-            {
-                if (overlap.Start > cursor)
-                {
-                    remaining.Add(CreateCompactionSpan(
-                        source,
-                        content,
-                        useTranscript,
-                        cursor,
-                        overlap.Start,
-                        includeMedia: cursor == baseStart));
-                }
-
-                cursor = Math.Max(cursor, overlap.End);
-                MarkCoverageUsed(overlap.Coverage, usedCoverage, usedKeys);
-            }
-
-            if (cursor < baseEnd)
-            {
-                remaining.Add(CreateCompactionSpan(
-                    source,
-                    content,
-                    useTranscript,
-                    cursor,
-                    baseEnd,
-                    includeMedia: cursor == baseStart));
-            }
-        }
-
-        validCovered = usedCoverage;
-        return remaining;
-    }
-
-    private static CompactionSource CreateCompactionSpan(
-        CompactionSource source,
-        string content,
-        bool useTranscript,
-        int start,
-        int end,
-        bool includeMedia)
-    {
-        var baseStart = source.Start ?? 0;
-        var segment = content[(start - baseStart)..(end - baseStart)];
-        return source with
-        {
-            TextField = useTranscript
-                ? ConversationTextFields.Transcript
-                : ConversationTextFields.Text,
-            Start = start,
-            End = end,
-            Text = useTranscript ? string.Empty : segment,
-            Transcript = useTranscript ? segment : null,
-            MediaIds = includeMedia ? source.MediaIds : []
-        };
-    }
-
-    private static bool UsesTranscript(CompactionSource source) =>
-        source.TextField == ConversationTextFields.Transcript ||
-        (source.TextField is null && string.IsNullOrEmpty(source.Text));
-
-    private static bool MatchesFullCoverage(
-        ConversationCompactionCoverageState coverage,
-        CompactionSource source) =>
-        string.Equals(coverage.MessageId, source.MessageId, StringComparison.Ordinal) &&
-        string.Equals(
-            NormalizeCompactionTextField(coverage.TextField),
-            NormalizeCompactionTextField(source.TextField),
-            StringComparison.Ordinal) &&
-        coverage.Start == source.Start &&
-        coverage.End == source.End;
-
-    private static string? NormalizeCompactionTextField(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToLowerInvariant();
-
-    private static void AddCompactionCoverage(
-        ConversationCompactionProgressState progress,
-        CompactionSource source)
-    {
-        if (progress.Covered.Any(item => MatchesFullCoverage(item, source)))
-        {
-            return;
-        }
-
-        progress.Covered.Add(new ConversationCompactionCoverageState
-        {
-            MessageId = source.MessageId,
-            TextField = source.TextField,
-            Start = source.Start,
-            End = source.End
-        });
-    }
-
-    private static void MarkCoverageUsed(
-        ConversationCompactionCoverageState coverage,
-        List<ConversationCompactionCoverageState> used,
-        HashSet<(string, string?, int?, int?)> usedKeys)
-    {
-        var field = NormalizeCompactionTextField(coverage.TextField);
-        if (usedKeys.Add((coverage.MessageId, field, coverage.Start, coverage.End)))
-        {
-            used.Add(coverage);
-        }
-    }
+#pragma warning restore MAAI001
 
     private async Task<KbTurnPlan> ExecuteKbGraphAsync(
         OwnerConversationRequest request,
@@ -1125,7 +613,7 @@ public sealed partial class ConversationCore(
                 decision,
                 cancellationToken,
                 pendingClarificationAmbiguous: true);
-            ValidateNodeResponse(clarification, NodeResponseDispositions.NoReply);
+            ValidateNodeResponse(clarification);
             var clarificationText = clarification.Text?.Trim();
             if (clarification.Disposition != NodeResponseDispositions.Clarify ||
                 string.IsNullOrWhiteSpace(clarificationText))
@@ -1140,7 +628,7 @@ public sealed partial class ConversationCore(
                 null,
                 compaction,
                 null,
-                new BusinessMemoryTurnResult(SelectedNodeOutcomes.AwaitingInput, [], []),
+                new BusinessMemoryTurnResult("awaiting_input", [], []),
                 null,
                 null,
                 false,
@@ -1290,7 +778,7 @@ public sealed partial class ConversationCore(
             {
                 succeededOrdinals.Add(index);
             }
-            else if (result.Outcome == SelectedNodeOutcomes.AwaitingInput &&
+            else if (result.Outcome is SelectedNodeOutcomes.AwaitingInput or SelectedNodeOutcomes.AwaitingAuthorization &&
                      result.MissingFields is { Count: > 0 })
             {
                 pendingCapabilities.Add(capability);
@@ -1325,10 +813,12 @@ public sealed partial class ConversationCore(
                 cancellationToken);
         }
 
-        var disposition = finalResponse.Disposition!.Trim().ToLowerInvariant();
-        var reply = disposition == NodeResponseDispositions.NoReply
-            ? null
-            : finalResponse.Text!.Trim();
+        var disposition = finalResponse.Disposition;
+        if (disposition == NodeResponseDispositions.NoReply)
+        {
+            throw InvalidModel("A KB turn requires a reply; no_reply cannot satisfy its persistence contract.");
+        }
+        var reply = finalResponse.Text!.Trim();
         if (disposition == NodeResponseDispositions.Clarify && pendingMissingFields.Count == 0)
         {
             pendingMissingFields.Add("meaning");
@@ -1350,8 +840,8 @@ public sealed partial class ConversationCore(
             settingsPatches.Count > 0 ? settingsPatches : null,
             new BusinessMemoryTurnResult(
                 disposition == NodeResponseDispositions.Clarify
-                    ? SelectedNodeOutcomes.AwaitingInput
-                    : SelectedNodeOutcomes.Succeeded,
+                    ? "awaiting_input"
+                    : "succeeded",
                 evidenceIds.ToArray(),
                 references),
             pendingCapabilities.Distinct(StringComparer.Ordinal).ToArray(),
@@ -1364,7 +854,7 @@ public sealed partial class ConversationCore(
 
     private static bool IsFinishedResult(SelectedNodeResult result)
     {
-        if (result.Outcome is not (SelectedNodeOutcomes.Succeeded or SelectedNodeOutcomes.NoOp or SelectedNodeOutcomes.AwaitingInput))
+        if (result.Outcome is not (SelectedNodeOutcomes.Succeeded or SelectedNodeOutcomes.NoOp or SelectedNodeOutcomes.AwaitingInput or SelectedNodeOutcomes.AwaitingAuthorization))
         {
             return false;
         }
@@ -1390,7 +880,9 @@ public sealed partial class ConversationCore(
         Guid? ownerId,
         string resourceId,
         CancellationToken cancellationToken,
-        int? maxOutputTokens = null) where T : class
+        int? maxOutputTokens = null,
+        Action<ChatOptions>? configureToolOptions = null,
+        Func<T?>? completedToolResult = null) where T : class
     {
         using var execution = ownerId is Guid owner
             ? aiContext.Begin(VitreumAiExecutionContext.User(
@@ -1413,41 +905,67 @@ public sealed partial class ConversationCore(
                 mediaInjector,
                 mediaInstruction ?? throw new ArgumentNullException(nameof(mediaInstruction)));
         var hasTools = tools is { Count: > 0 };
+        if (hasTools)
+        {
+            // MEAI resets RequiredChatToolMode after each invocation. Reapply the stage's
+            // native tool choice immediately before every provider generation.
+            inner = new ChatClientBuilder(inner).ConfigureOptions(generationOptions =>
+            {
+                generationOptions.ToolMode = ChatToolMode.RequireAny;
+                configureToolOptions?.Invoke(generationOptions);
+            }).Build();
+        }
+
         IChatClient client = hasTools
-            ? new ChatClientBuilder(inner).UseFunctionInvocation().Build()
+            ? new ChatClientBuilder(inner).UseFunctionInvocation(configure: invoking =>
+            {
+                // Native fail-fast policy: malformed tools must not buy another repair generation.
+                invoking.MaximumConsecutiveErrorsPerRequest = 0;
+                invoking.TerminateOnUnknownCalls = true;
+                invoking.FunctionInvoker = async (context, token) =>
+                {
+                    var result = await context.Function.InvokeAsync(context.Arguments, token);
+                    configureToolOptions?.Invoke(context.Options!);
+                    context.Terminate = completedToolResult?.Invoke() is not null;
+                    return result;
+                };
+            }).Build()
             : inner;
+        var reasoning = resolved.Profile.ReasoningEffort is { } effort
+            ? new ReasoningOptions { Effort = effort }
+            : null;
+        var kbResponse = ownerId.HasValue &&
+            (typeof(T) == typeof(NodeResponse) || typeof(T) == typeof(SelectedNodeResult));
         var options = new ChatOptions
         {
-            Instructions = instructions,
+            Instructions = kbResponse
+                ? instructions + "\nThis is knowledge-repository chat: reply with answer or clarify and nonempty text. no_reply is only for external channels."
+                : instructions,
             Tools = hasTools ? [.. tools!] : [],
+            ToolMode = hasTools ? ChatToolMode.RequireAny : null,
+            AllowMultipleToolCalls = hasTools ? false : null,
             MaxOutputTokens = maxOutputTokens,
-            ResponseFormat = hasTools
-                ? null
+            Reasoning = reasoning,
+            ResponseFormat = hasTools ? null : kbResponse
+                ? ChatResponseFormat.ForJsonSchema(AIJsonUtilities.CreateJsonSchema(typeof(T),
+                    serializerOptions: PromptJson, inferenceOptions: KbResponseSchemaOptions), typeof(T).Name, string.Empty)
                 : ChatResponseFormat.ForJsonSchema<T>(PromptJson, typeof(T).Name, string.Empty)
         };
+        configureToolOptions?.Invoke(options);
         var response = await CallStructuredAsync(client, messages, options, resolved, cancellationToken);
         EnsureCompleteResponse(response, maxOutputTokens);
 
-        var result = DeserializeStructuredResponse<T>(response);
-        if (hasTools && result is null)
+        if (completedToolResult?.Invoke() is { } completed)
         {
-            var followUpMessages = new List<ChatMessage>(messages);
-            followUpMessages.AddRange(response.Messages);
-            followUpMessages.Add(new ChatMessage(
-                ChatRole.User,
-                "Return the final " + typeof(T).Name + " result now as raw JSON only, using the tool results above."));
-            var finalOptions = new ChatOptions
-            {
-                Instructions = instructions,
-                Tools = [],
-                MaxOutputTokens = maxOutputTokens,
-                ResponseFormat = ChatResponseFormat.ForJsonSchema<T>(PromptJson, typeof(T).Name, string.Empty)
-            };
-            response = await CallStructuredAsync(inner, followUpMessages, finalOptions, resolved, cancellationToken);
-            EnsureCompleteResponse(response, maxOutputTokens);
-            result = DeserializeStructuredResponse<T>(response);
+            return (completed, response);
         }
 
+        if (hasTools)
+        {
+            throw InvalidModel("The model did not complete through an available terminal tool.");
+        }
+
+        var result = DeserializeStructuredResponse<T>(response);
         if (result is null)
         {
             if (string.IsNullOrWhiteSpace(response.Text))
@@ -1518,109 +1036,8 @@ public sealed partial class ConversationCore(
         }
     }
 
-    private static T? DeserializeStructuredResponse<T>(ChatResponse response) where T : class
-    {
-        for (var index = response.Messages.Count - 1; index >= 0; index--)
-        {
-            var message = response.Messages[index];
-            if (message.Role != ChatRole.Assistant)
-            {
-                continue;
-            }
-
-            var text = message.Text?.Trim();
-            if (!string.IsNullOrWhiteSpace(text) && DeserializeStructured<T>(text) is { } parsed)
-            {
-                return parsed;
-            }
-        }
-
-        var combined = response.Text?.Trim();
-        return string.IsNullOrWhiteSpace(combined) ? null : DeserializeStructured<T>(combined);
-    }
-
-    private static T? DeserializeStructured<T>(string text) where T : class
-    {
-        if (TryDeserializeStructured<T>(text, out var result))
-        {
-            return result;
-        }
-
-        var trimmed = text.Trim();
-        if (trimmed.StartsWith("```", StringComparison.Ordinal))
-        {
-            var firstLineEnd = trimmed.IndexOf('\n');
-            var lastFence = trimmed.LastIndexOf("```", StringComparison.Ordinal);
-            if (firstLineEnd >= 0 && lastFence > firstLineEnd)
-            {
-                var fenced = trimmed[(firstLineEnd + 1)..lastFence].Trim();
-                if (TryDeserializeStructured<T>(fenced, out result))
-                {
-                    return result;
-                }
-            }
-        }
-
-        var firstBrace = trimmed.IndexOf('{');
-        var lastBrace = trimmed.LastIndexOf('}');
-        if (firstBrace >= 0 && lastBrace > firstBrace)
-        {
-            var candidate = trimmed[firstBrace..(lastBrace + 1)];
-            if (TryDeserializeStructured<T>(candidate, out result))
-            {
-                return result;
-            }
-        }
-
-        var firstBracket = trimmed.IndexOf('[');
-        var lastBracket = trimmed.LastIndexOf(']');
-        if (firstBracket >= 0 && lastBracket > firstBracket)
-        {
-            var candidate = trimmed[firstBracket..(lastBracket + 1)];
-            if (TryDeserializeStructured<T>(candidate, out result))
-            {
-                return result;
-            }
-        }
-
-        return null;
-    }
-
-    private static bool TryDeserializeStructured<T>(string text, out T result) where T : class
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(text);
-            if (document.RootElement.ValueKind == JsonValueKind.String)
-            {
-                var inner = document.RootElement.GetString();
-                if (!string.IsNullOrWhiteSpace(inner))
-                {
-                    var unwrapped = JsonSerializer.Deserialize<T>(inner, PromptJson);
-                    if (unwrapped is not null)
-                    {
-                        result = unwrapped;
-                        return true;
-                    }
-                }
-            }
-            else
-            {
-                var parsed = JsonSerializer.Deserialize<T>(text, PromptJson);
-                if (parsed is not null)
-                {
-                    result = parsed;
-                    return true;
-                }
-            }
-        }
-        catch (JsonException)
-        {
-        }
-
-        result = null!;
-        return false;
-    }
+    private static T? DeserializeStructuredResponse<T>(ChatResponse response) where T : class =>
+        new ChatResponse<T>(response, PromptJson).TryGetResult(out var result) ? result : null;
 
     private static List<GraphMessage> BuildKbMessages(
         IReadOnlyList<BusinessMemoryTurnRecord> priorTurns,
@@ -1628,7 +1045,10 @@ public sealed partial class ConversationCore(
         IReadOnlyList<PromptImage> currentImages)
     {
         var messages = new List<GraphMessage>();
-        foreach (var turn in priorTurns.OrderBy(item => item.Sequence))
+        foreach (var turn in priorTurns
+            .Where(item => !string.IsNullOrWhiteSpace(item.Reply))
+            .OrderBy(item => item.Sequence)
+            .TakeLast(10))
         {
             var messageId = turn.ConversationMessageId?.ToString("D") ?? turn.ClientMessageId.ToString("D");
             messages.Add(new GraphMessage(
@@ -1672,7 +1092,7 @@ public sealed partial class ConversationCore(
     private static List<ChatMessage> BuildNodeMessages(ConversationView view)
     {
         var messages = new List<ChatMessage>(view.Messages.Count + 1);
-        if (!string.IsNullOrWhiteSpace(view.CompactionSummary) ||
+        if ((!view.IsKbChat && !string.IsNullOrWhiteSpace(view.CompactionSummary)) ||
             view.Pending.Length > 0 ||
             view.Notices is { Count: > 0 } ||
             view.Context is not null)
@@ -1681,11 +1101,16 @@ public sealed partial class ConversationCore(
                 ChatRole.User,
                 "<conversation_memory>\n" + JsonSerializer.Serialize(new
                 {
-                    compactionSummary = view.CompactionSummary,
+                    compactionSummary = view.IsKbChat ? null : view.CompactionSummary,
                     pendingClarifications = view.Pending,
                     notices = view.Notices,
                     channelContext = view.Context
                 }, PromptJson) + "\n</conversation_memory>"));
+        }
+
+        if (view.IsKbChat)
+        {
+            messages.Add(new ChatMessage(ChatRole.User, BuildKbContextHeader(view.CompactionSummary)));
         }
 
         foreach (var message in view.Messages)
@@ -1704,9 +1129,16 @@ public sealed partial class ConversationCore(
                 header.Append("[transcript=").Append(message.Transcript.Length).Append(" chars]");
             }
 
+            var messageText = header + "\n" + message.Text;
+            if (view.IsKbChat && message.IsCurrent)
+            {
+                messageText = "</recent_conversation_turns>\n<current_user_message>\n" +
+                    KbCurrentMessageInstruction + "\n" + messageText + "\n</current_user_message>";
+            }
+
             var contents = new List<AIContent>
             {
-                new TextContent(header + "\n" + message.Text)
+                new TextContent(messageText)
             };
             foreach (var image in message.Images)
             {
@@ -1933,7 +1365,8 @@ public sealed partial class ConversationCore(
         bool ClearPending,
         string? ClearPendingSourceIdentity = null,
         Guid? ClearPendingSourceTurnId = null,
-        IReadOnlyList<Guid>? PendingRelatedItemIds = null)
+        IReadOnlyList<Guid>? PendingRelatedItemIds = null,
+        bool ScheduleCompaction = false)
     {
         public static KbTurnPlan Failed(string code, string? readStamp) =>
             new(null, code, readStamp, null, null, null, null, null, null, false, null, null);
@@ -1982,15 +1415,6 @@ public sealed partial class ConversationCore(
 
     private sealed record CompactedHistory(string Summary, long ThroughSequence);
 
-    private sealed record CompactionSource(
-        string MessageId,
-        string Speaker,
-        string? TextField,
-        int? Start,
-        int? End,
-        string Text,
-        string? Transcript,
-        IReadOnlyList<Guid> MediaIds);
 
     private sealed class ConversationModelException(
         string code,

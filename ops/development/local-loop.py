@@ -2,6 +2,7 @@
 """Bounded working-tree observation, never canonical verification. See LOCAL-LOOP.md."""
 import argparse
 import base64
+import contextlib
 import hashlib
 import http.cookiejar
 import json
@@ -9,6 +10,7 @@ import os
 from pathlib import Path
 import queue
 import re
+import resource
 import secrets
 import shlex
 import shutil
@@ -30,6 +32,9 @@ NODE = Path('/var/lib/developer/.local/bin/node').resolve()
 HOST = REPO / 'backend/src/Vitreum.Host/Vitreum.Host.csproj'
 UNIT = 'vitreum-local-loop'
 PREPARE_UNIT = 'vitreum-local-prepare'
+TEST_UNIT = 'vitreum-local-test'
+LOCAL_SLICE = 'vitreum-local.slice'
+CGROUP_BASE = Path('/sys/fs/cgroup/vitreum.slice') / LOCAL_SLICE
 START_TIMEOUT = 600  # Cold C# analyzers exceeded 180s at the measured one-CPU cap.
 NPM_VERSION = '12.2.3'
 NPM_INTEGRITY = 'ovmNRRe76Jvcp1E6iOePQ6H9Zr4XMOrqgfaeGNhtRvP3XSl2Lo/a9C1N5/jRlLLrsqCem/omgGdZHpZ5a6yn1Q=='
@@ -76,6 +81,7 @@ def environment(configured=False, extra=None):
             'DOTNET_CLI_HOME': str(STATE / 'home'), 'NUGET_PACKAGES': str(STATE / 'nuget'),
             'DOTNET_CLI_TELEMETRY_OPTOUT': '1', 'DOTNET_SKIP_FIRST_TIME_EXPERIENCE': '1',
             'DOTNET_PROCESSOR_COUNT': '1', 'NODE_OPTIONS': '--max-old-space-size=256',
+            'DOTNET_GCConserveMemory': '9',
             'npm_config_cache': str(STATE / 'npm-cache'), 'npm_config_userconfig': '/dev/null',
             'npm_config_registry': 'https://registry.npmjs.org/',
             'npm_config_fetch_retries': '0', 'npm_config_fetch_timeout': '30000',
@@ -83,18 +89,24 @@ def environment(configured=False, extra=None):
     return env
 
 
-def root(args, timeout=30, check=True):
+def root(args, timeout=30, check=True, capture_output=True):
     return subprocess.run(SSH + [shlex.join(args)], check=check, timeout=timeout,
-                          capture_output=True, text=True)
+                          capture_output=capture_output, text=True)
 
 
 def peak(name=UNIT):
-    path = Path('/sys/fs/cgroup/system.slice') / f'{name}.service/memory.peak'
+    path = CGROUP_BASE / f'{name}.service/memory.peak'
     return int(path.read_text()) if path.exists() else None
+
+
+def memory_observation():
+    return {name: (CGROUP_BASE / name).read_text().strip() for name in
+            ('memory.current', 'memory.peak', 'memory.events', 'memory.pressure')}
 
 
 def unit_args(name):
     return ['systemd-run', '--collect', f'--unit={name}', '--uid=developer', '--gid=developer',
+            f'--slice={LOCAL_SLICE}',
             '--property=CPUQuota=100%', '--property=MemoryHigh=1G',
             '--property=MemoryMax=1280M', '--property=MemorySwapMax=0',
             '--property=TasksMax=256', '--property=TimeoutStopSec=10s',
@@ -107,7 +119,7 @@ def internal_boundary(name):
     group = Path('/proc/self/cgroup').read_text()
     if f'/{name}.service' not in group:
         raise RuntimeError('Internal mode requires the managed local-loop unit')
-    cg = Path('/sys/fs/cgroup/system.slice') / f'{name}.service'
+    cg = CGROUP_BASE / f'{name}.service'
     if int((cg / 'memory.max').read_text()) != 1280 * 1024 * 1024:
         raise RuntimeError('Required memory bound absent')
     quota, period = map(int, (cg / 'cpu.max').read_text().split())
@@ -124,7 +136,7 @@ def lock_digest():
 
 
 def require_idle():
-    for name in (UNIT, PREPARE_UNIT):
+    for name in (UNIT, PREPARE_UNIT, TEST_UNIT):
         result = root(['systemctl', 'show', f'{name}.service', '-p', 'ActiveState', '--value'])
         if result.stdout.strip() not in ('inactive', 'failed'):
             raise RuntimeError('A local-loop unit already owns the state; leave it untouched')
@@ -308,11 +320,12 @@ def serve(env_file=None):
                            ASPNETCORE_CONTENTROOT=str(STATE / 'home'),
                            ASPNETCORE_ENVIRONMENT='Development', DOTNET_ENVIRONMENT='Development',
                            DOTNET_WATCH_SUPPRESS_LAUNCH_BROWSER='1',
+                           DOTNET_WATCH_RESTART_ON_RUDE_EDIT='1',
                            DOTNET_WATCH_SUPPRESS_BROWSER_REFRESH='1',
                            ConnectionStrings__Default='Host=127.0.0.1;Port=55433;Database=vitreum_loop;'
                            f'Username=loop;Password={pg_env["PGPASSWORD"]};Maximum Pool Size=8')
         backend_env.setdefault('ZERNIO_PUBLIC_BASE', 'https://localhost')
-        launch('backend', [str(DOTNET), 'watch', '--project', str(HOST), '--non-interactive',
+        launch('backend', [str(DOTNET), 'watch', '--project', str(HOST), '--non-interactive', '--no-hot-reload',
                            '--no-restore', '--no-launch-profile',
                            '--disable-build-servers',
                            '--artifacts-path', str(STATE / 'artifacts')],
@@ -379,12 +392,101 @@ def serve(env_file=None):
         # ExecStopPost owns scratch cleanup even if Python is killed by the cgroup.
 
 
+def focused_test_project(value):
+    path = (REPO / value).resolve()
+    if not path.is_relative_to(REPO / 'backend/tests') or path.suffix != '.csproj' or not path.is_file():
+        raise ValueError('Select one existing backend/tests project')
+    return path
+
+
+@contextlib.contextmanager
+def test_database(project, env):
+    if project.parent.name != 'Vitreum.Social.Tests':
+        yield
+        return
+    pg_env = pg_environment(env)
+    database = 'vitreum_test_' + uuid.uuid4().hex
+    pg_command('createdb', database, env=pg_env)
+    env['ZERNIO_PUBLIC_BASE'] = 'https://localhost'
+    env['ConnectionStrings__Default'] = (
+        f'Host=127.0.0.1;Port=55433;Database={database};Username=loop;'
+        f'Password={pg_env["PGPASSWORD"]};Maximum Pool Size=8')
+    try:
+        yield
+    finally:
+        pg_command('dropdb', '--if-exists', '--force', database, env=pg_env)
+
+
+def focused_test(project, test_class, restore=False, test_method=None):
+    """Native MTP/xUnit execution; no product credentials or live-provider work."""
+    internal_boundary(TEST_UNIT)
+    started = time.monotonic()
+    env = environment()
+    env['TESTINGPLATFORM_TELEMETRY_OPTOUT'] = '1'
+    # Production references share their existing RID pivot; tests retain theirs.
+    # Let native incremental checks rebuild only invalidated inputs.
+    artifacts = STATE / 'artifacts'
+    common = ['-p:UseArtifactsOutput=true', f'-p:ArtifactsPath={artifacts}',
+              '-p:UseSharedCompilation=false', '-p:BuildInParallel=false']
+    log_path = STATE / 'logs/test.log'
+    selection = ['--filter-class', test_class]
+    memory_before = memory_observation()
+    child_usage = None
+    if test_method:
+        selection += ['--filter-method', f'{test_class}.{test_method}']
+    with log_path.open('w') as log, test_database(project, env):
+        code = 0
+        if restore:
+            print(json.dumps({'phase': 'locked-restore', 'project': str(project.relative_to(REPO))}), flush=True)
+            code = subprocess.run([str(DOTNET), 'restore', str(project), '--locked-mode', *common],
+                                  cwd=REPO, env=env, stdout=log, stderr=log).returncode
+        if code == 0:
+            print(json.dumps({'phase': 'incremental-compile-and-test',
+                              'class': test_class, 'method': test_method}), flush=True)
+            usage_before = resource.getrusage(resource.RUSAGE_CHILDREN)
+            code = subprocess.run([
+                str(DOTNET), 'test', '--project', str(project), '--no-restore',
+                '--artifacts-path', str(artifacts), '--no-launch-profile',
+                '--max-parallel-test-modules', '1', *selection,
+                '--parallel', 'none', '--minimum-expected-tests', '1',
+                '--results-directory', str(STATE / 'test-results'), *common],
+                cwd=REPO, env=env, stdout=log, stderr=log).returncode
+            usage_after = resource.getrusage(resource.RUSAGE_CHILDREN)
+            child_usage = {'userCpuSeconds': usage_after.ru_utime - usage_before.ru_utime,
+                           'kernelCpuSeconds': usage_after.ru_stime - usage_before.ru_stime,
+                           'majorPageFaults': usage_after.ru_majflt - usage_before.ru_majflt}
+    receipt = {'status': 'PASS' if code == 0 else 'FAIL',
+               'claim': 'focused working-tree development tests; not hosted verification',
+               'project': str(project.relative_to(REPO)), 'class': test_class,
+               'method': test_method, 'isolatedDatabase': project.parent.name == 'Vitreum.Social.Tests',
+               'exitCode': code, 'seconds': time.monotonic() - started,
+               'peakBytes': peak(TEST_UNIT), 'log': str(log_path)}
+    receipt.update(childProcessUsage=child_usage, sliceMemoryBefore=memory_before,
+                   sliceMemoryAfter=memory_observation())
+    save('test-observation.json', receipt)
+    print(json.dumps(receipt), flush=True)
+    if code:
+        sys.exit(code)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('prepare', 'start', 'stop', 'status', 'clean', '_prepare', '_serve'))
+    parser.add_argument('action', choices=('prepare', 'start', 'stop', 'status', 'clean', 'test', '_prepare', '_serve', '_test'))
     parser.add_argument('--env-file', type=Path, help='Existing private systemd EnvironmentFile for backend configuration')
+    parser.add_argument('--project', help='One backend/tests .csproj for focused deterministic tests')
+    parser.add_argument('--class', dest='test_class', help='Exact fully qualified xUnit class; no wildcards')
+    parser.add_argument('--method', dest='test_method', help='Optional exact method name within the selected class')
+    parser.add_argument('--restore', action='store_true', help='Explicit locked test dependency setup when needed')
     options = parser.parse_args()
     action = options.action
+    if action in ('test', '_test'):
+        if not options.project or not re.fullmatch(r'[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)+', options.test_class or ''):
+            parser.error('test requires --project and one exact fully qualified --class')
+        project = focused_test_project(options.project)
+        if options.test_method is not None and not re.fullmatch(r'[A-Za-z_]\w*', options.test_method):
+            parser.error('--method requires one exact method name without wildcards')
+    elif options.project or options.test_class or options.test_method or options.restore:
+        parser.error('--project, --class and --restore require test')
     if options.env_file is not None:
         path = options.env_file
         if (action not in ('start', '_serve') or not path.is_absolute() or not path.is_file()
@@ -400,6 +502,29 @@ def main():
             raise
     elif action == '_serve':
         serve(options.env_file)
+    elif action == '_test':
+        focused_test(project, options.test_class, options.restore, options.test_method)
+    elif action == 'test':
+        active = root(['systemctl', 'is-active', f'{UNIT}.service'], check=False)
+        if active.stdout.strip() != 'active':
+            raise RuntimeError('Focused tests require the active healthy managed loop')
+        with urllib.request.urlopen('http://127.0.0.1:5056/health/ready') as response:
+            if response.status != 200:
+                raise RuntimeError('Managed loop is not ready')
+        internal = ['/usr/bin/python3', str(Path(__file__).resolve()), '_test',
+                    '--project', str(project.relative_to(REPO)), '--class', options.test_class]
+        if options.test_method:
+            internal += ['--method', options.test_method]
+        if options.restore:
+            internal.append('--restore')
+        result = root(unit_args(TEST_UNIT) + ['--wait', '--pipe',
+                      f'--property=Requisite={UNIT}.service', f'--property=After={UNIT}.service',
+                      f'--property=PartOf={UNIT}.service', *internal], timeout=None, check=False,
+                      capture_output=False)
+        if result.stdout:
+            print(result.stdout.strip())
+        if result.returncode:
+            raise RuntimeError('Focused tests failed; inspect private logs/test.log')
     elif action == 'prepare':
         require_idle()
         try:
@@ -438,7 +563,7 @@ def main():
                                          'reason': type(error).__name__})
             raise
     elif action in ('stop', 'clean'):
-        for name in (UNIT, PREPARE_UNIT):
+        for name in (TEST_UNIT, UNIT, PREPARE_UNIT):
             result = root(['systemctl', 'stop', f'{name}.service'], check=False)
             if result.returncode not in (0, 5):
                 raise RuntimeError('Could not confirm local-loop stop; private state retained')

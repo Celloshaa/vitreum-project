@@ -55,17 +55,7 @@ public sealed class VitreumAiModule : AbpModule
         services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<AiRuntimeOptions>();
-            var httpClient = new HttpClient(new CloudflareChatRequestHandler
-            {
-                InnerHandler = new HttpClientHandler()
-            });
-            return new OpenAIClient(
-                new ApiKeyCredential(options.ApiToken),
-                new OpenAIClientOptions
-                {
-                    Endpoint = options.OpenAiEndpoint,
-                    Transport = new HttpClientPipelineTransport(httpClient)
-                });
+            return AiChatRouting.CloudflareClient(options.AccountId, options.ApiToken);
         });
         services.AddHttpClient(OpenRouterGenerationUsageClient.HttpClientName);
         services.AddSingleton<IOpenRouterGenerationUsageClient, OpenRouterGenerationUsageClient>();
@@ -83,6 +73,7 @@ public sealed class VitreumAiModule : AbpModule
                 AiEmbeddingServices.ApprovedFacts));
 
         services.AddPostgresVectorStore(connectionString);
+        services.AddHttpClient(CloudflareWorkersTranscriptionService.HttpClientName);
         services.AddSingleton<IAiTranscriptionService, CloudflareWorkersTranscriptionService>();
     }
 
@@ -91,9 +82,7 @@ public sealed class VitreumAiModule : AbpModule
         object? _)
     {
         var options = services.GetRequiredService<AiRuntimeOptions>();
-        var provider = services.GetRequiredService<OpenAIClient>()
-            .GetEmbeddingClient(options.EmbeddingModel)
-            .AsIEmbeddingGenerator();
+        var provider = BuildProviderEmbeddings(services, options);
         var cached = new VitreumDistributedCachingEmbeddingGenerator(
             provider,
             services.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(),
@@ -105,7 +94,8 @@ public sealed class VitreumAiModule : AbpModule
             services.GetRequiredService<VitreumAiExecutionContextAccessor>(),
             services.GetRequiredService<AiCacheTraceAccessor>(),
             services.GetRequiredService<VstV1Meter>(),
-            services.GetRequiredService<AiUsageRecorder>());
+            services.GetRequiredService<AiUsageRecorder>(),
+            EmbeddingProviderName(options));
     }
 
     private static IEmbeddingGenerator<string, Embedding<float>> BuildTransientEmbeddings(
@@ -113,17 +103,28 @@ public sealed class VitreumAiModule : AbpModule
         object? _)
     {
         var options = services.GetRequiredService<AiRuntimeOptions>();
-        var provider = services.GetRequiredService<OpenAIClient>()
-            .GetEmbeddingClient(options.EmbeddingModel)
-            .AsIEmbeddingGenerator();
+        var provider = BuildProviderEmbeddings(services, options);
         return new MeteredEmbeddingGenerator(
             provider,
             options.EmbeddingModel,
             services.GetRequiredService<VitreumAiExecutionContextAccessor>(),
             services.GetRequiredService<AiCacheTraceAccessor>(),
             services.GetRequiredService<VstV1Meter>(),
-            services.GetRequiredService<AiUsageRecorder>());
+            services.GetRequiredService<AiUsageRecorder>(),
+            EmbeddingProviderName(options));
     }
+
+    private static IEmbeddingGenerator<string, Embedding<float>> BuildProviderEmbeddings(
+        IServiceProvider services,
+        AiRuntimeOptions options) =>
+        (options.EmbeddingProvider == AiRuntimeOptions.OpenRouterProvider
+            ? new OpenAIClient(new ApiKeyCredential(options.OpenRouterApiKey ?? throw new InvalidOperationException("OpenRouter embedding credential is missing.")),
+                new OpenAIClientOptions { Endpoint = options.OpenRouterEndpoint, RetryPolicy = new ClientRetryPolicy(0) })
+            : services.GetRequiredService<OpenAIClient>())
+            .GetEmbeddingClient(options.EmbeddingModel)
+            .AsIEmbeddingGenerator();
+
+    private static string EmbeddingProviderName(AiRuntimeOptions options) => options.EmbeddingProvider;
 
     public override void OnApplicationInitialization(ApplicationInitializationContext context)
     {
