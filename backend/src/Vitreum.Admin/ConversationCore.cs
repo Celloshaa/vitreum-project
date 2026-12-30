@@ -54,7 +54,7 @@ public sealed partial class ConversationCore(
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
     private const string SelectedNodeResultContract =
-        "Finish with complete_result(result), not a separate text/JSON reply. Use succeeded for a handled request, awaiting_input for a necessary clarification, no_op when no change is needed. A successful write must use its operation tool first; a terminal request_handoff already completes the node.";
+        "Finish with complete_result(result), not a separate text/JSON reply. Use succeeded for a handled request, awaiting_input for a necessary clarification, no_op when no change is needed. A succeeded or no_op result must include a nonempty response (answer or clarify; no_reply only when silence is required). A successful write must use its operation tool first; a terminal request_handoff already completes the node.";
     private static readonly AIJsonSchemaCreateOptions KbResponseSchemaOptions = new()
     {
         TransformSchemaNode = (context, schema) =>

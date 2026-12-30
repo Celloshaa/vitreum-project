@@ -398,8 +398,9 @@ public sealed partial class ConversationCore
 
         var historyImages = new List<PromptImage>[request.History.Count];
         var historyOmitted = false;
+        // Only media required by the current turn/post makes the turn unavailable.
+        // Historical attachments remain part of raw history without disabling current media.
         var mediaUnavailable = request.CurrentMedia.Concat(request.SourceMedia)
-            .Concat(request.History.SelectMany(message => message.Media))
             .Any(media => !media.Available);
         for (var index = request.History.Count - 1; index >= 0; index--)
         {

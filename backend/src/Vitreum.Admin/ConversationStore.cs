@@ -355,6 +355,14 @@ public sealed class ConversationStore(
             request.Actor == ConversationActors.Customer)
         {
             var transient = root.ReadTransient();
+            if (root.InteractionType == ConversationInteractionTypes.Dm)
+            {
+                // A DM turn answers the frontier of unanswered customer messages.
+                // A newer message supersedes earlier queued work; its history includes them.
+                transient.Continuations.RemoveAll(item => item.SourceTurnId != message.Id);
+                transient.Claim = null;
+            }
+
             var continuation = transient.Continuations.SingleOrDefault(
                 item => item.SourceTurnId == message.Id);
             if (continuation is null)
@@ -1943,6 +1951,33 @@ public sealed class ConversationStore(
         }
 
         var transient = root.ReadTransient();
+        var continuationIds = transient.Continuations.Select(item => item.SourceTurnId).ToArray();
+        var sequences = continuationIds.Length == 0
+            ? new Dictionary<Guid, long>()
+            : await db.ConversationMessages.AsNoTracking()
+                .Where(item => item.TenantId == rootTenantId && continuationIds.Contains(item.Id))
+                .ToDictionaryAsync(item => item.Id, item => item.Sequence, cancellationToken);
+        if (root.InteractionType == ConversationInteractionTypes.Dm && transient.Continuations.Count > 0)
+        {
+            var latestSequence = await db.ConversationMessages.AsNoTracking()
+                .Where(item => item.TenantId == rootTenantId && item.ConversationId == root.Id)
+                .MaxAsync(item => (long?)item.Sequence, cancellationToken) ?? 0;
+            var removed = transient.Continuations.RemoveAll(item =>
+                (item.Status is ConversationContinuationStatuses.Pending or ConversationContinuationStatuses.Claimed) &&
+                sequences.GetValueOrDefault(item.SourceTurnId) < latestSequence);
+            if (removed > 0)
+            {
+                if (transient.Claim is not null &&
+                    transient.Continuations.All(item => item.SourceTurnId != transient.Claim.SourceTurnId))
+                {
+                    transient.Claim = null;
+                }
+
+                root.SetTransient(transient, DateTimeOffset.UtcNow);
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+
         var candidates = transient.Continuations
             .Where(item => item.Status == ConversationContinuationStatuses.Pending)
             .ToArray();
@@ -1953,12 +1988,6 @@ public sealed class ConversationStore(
                 .ToArray();
         }
 
-        var candidateIds = candidates.Select(item => item.SourceTurnId).ToArray();
-        var sequences = candidateIds.Length == 0
-            ? new Dictionary<Guid, long>()
-            : await db.ConversationMessages.AsNoTracking()
-                .Where(item => item.TenantId == rootTenantId && candidateIds.Contains(item.Id))
-                .ToDictionaryAsync(item => item.Id, item => item.Sequence, cancellationToken);
         var continuation = candidates
             .OrderByDescending(item => sequences.GetValueOrDefault(item.SourceTurnId))
             .ThenBy(item => item.SourceTurnId)
@@ -1967,6 +1996,11 @@ public sealed class ConversationStore(
         {
             await uow.CompleteAsync(cancellationToken);
             return null;
+        }
+
+        if (root.InteractionType == ConversationInteractionTypes.Dm)
+        {
+            transient.Continuations.RemoveAll(item => item.SourceTurnId != continuation.SourceTurnId);
         }
 
         var token = Guid.NewGuid();

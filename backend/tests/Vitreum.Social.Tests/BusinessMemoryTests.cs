@@ -573,6 +573,38 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Contains("RAW HISTORY SENTINEL", PromptText(state.Chats.Calls[^1]));
     }
 
+    [Fact]
+    public async Task UnavailableHistoricalMediaDoesNotMarkCurrentPhotoUnavailable()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueResult(AiChatActions.Response, new NodeResponse
+        {
+            Disposition = NodeResponseDispositions.Answer,
+            Text = "I can see the current photo."
+        });
+        using var tenant = GetRequiredService<ICurrentTenant>().Change(owner.TenantId);
+        var result = await GetRequiredService<ConversationCore>().RunChannelGraphAsync(new ChannelConversationRequest(
+            owner.TenantId, owner.UserId, Guid.NewGuid(), ConversationChannel.DirectMessage,
+            "media-conversation", "contact", "current-message", null, "This is my hair.",
+            null, null,
+            [
+                new ChannelConversationMessage(
+                    "old-message", "customer", "Old attachment.", DateTimeOffset.UtcNow.AddMinutes(-5),
+                    [new ChannelConversationMedia("old-media", "history:old:0", "image/jpeg", null)])
+            ],
+            [new ChannelConversationMedia("current-media", "current:new:0", "image/jpeg", new byte[] { 1, 2, 3 })],
+            []), ct);
+
+        Assert.Null(result.ErrorCode);
+        Assert.Equal("I can see the current photo.", result.Text);
+        var actionCall = Assert.Single(state.Chats.Calls, call => call.Action == AiChatActions.ActionNeed);
+        Assert.DoesNotContain("never pretend an image was seen", PromptText(actionCall), StringComparison.Ordinal);
+        Assert.Single(actionCall.Messages.SelectMany(message => message.Contents).OfType<DataContent>());
+    }
+
     [Theory]
     [InlineData(4999L, false)]
     [InlineData(5000L, true)]
@@ -3032,6 +3064,103 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
     }
 
     [Fact]
+    public async Task ConsecutiveDmMessagesBeforeReplyShareOneTurn()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var owner = await CreateOwnerAsync(ct);
+        var state = GetRequiredService<TestAiState>();
+        var workerPlane = GetRequiredService<WorkerOperatingPlaneState>();
+        var bindingId = Guid.NewGuid();
+        await SeedConnectedBindingAsync(owner.TenantId, owner.UserId, bindingId, ct);
+
+        var providerConversationId = $"burst-{Guid.NewGuid():N}";
+        var observedAt = DateTimeOffset.UtcNow;
+        var (conversationId, _) = await SeedDmConversationAsync(
+            owner.TenantId, bindingId, "customer-burst", providerConversationId,
+            "burst-1", "First question about color.", observedAt,
+            transcript: null, replyToProviderMessageId: null, ct, scheduleWork: true);
+        var (secondConversationId, _) = await SeedDmConversationAsync(
+            owner.TenantId, bindingId, "customer-burst", providerConversationId,
+            "burst-2", "Second question about keratin.", observedAt.AddSeconds(1),
+            transcript: null, replyToProviderMessageId: null, ct, scheduleWork: true);
+        Assert.Equal(conversationId, secondConversationId);
+
+        var stored = await ReadAdminAsync(
+            owner.TenantId,
+            async (db, token) => new
+            {
+                Messages = await db.ConversationMessages.AsNoTracking()
+                    .Where(item => item.TenantId == owner.TenantId &&
+                                   item.ConversationId == conversationId)
+                    .OrderBy(item => item.Sequence)
+                    .Select(item => item.Id)
+                    .ToArrayAsync(token),
+                Conversation = await db.Conversations.AsNoTracking()
+                    .SingleAsync(item => item.Id == conversationId, token)
+            },
+            ct);
+        Assert.Equal(2, stored.Messages.Length);
+        var continuation = Assert.Single(stored.Conversation.ReadTransient().Continuations);
+        Assert.Equal(stored.Messages[1], continuation.SourceTurnId);
+
+        workerPlane.ReadAsync = (request, _, _) => request switch
+        {
+            Messages => Task.FromResult(new InstagramProviderResult(
+                "listConversationMessages",
+                new InstagramProviderListConversationMessagesResponse
+                {
+                    Data =
+                    [
+                        new InstagramProviderMessageOutput
+                        {
+                            Id = "burst-1", ConversationId = providerConversationId,
+                            AccountId = "account-burst", Platform = "instagram",
+                            Direction = InstagramProviderMessageOutputDirectionValue.Incoming,
+                            Message = "First question about color.", SenderId = "customer-burst",
+                            CreatedAt = observedAt.ToString("O")
+                        },
+                        new InstagramProviderMessageOutput
+                        {
+                            Id = "burst-2", ConversationId = providerConversationId,
+                            AccountId = "account-burst", Platform = "instagram",
+                            Direction = InstagramProviderMessageOutputDirectionValue.Incoming,
+                            Message = "Second question about keratin.", SenderId = "customer-burst",
+                            CreatedAt = observedAt.AddSeconds(1).ToString("O")
+                        }
+                    ],
+                    Pagination = new() { HasMore = false }
+                })),
+            _ => throw new InvalidOperationException("Unexpected worker read.")
+        };
+        state.Chats.EnqueueResult(AiChatActions.ActionNeed, SocialActionNeed());
+        state.Chats.EnqueueResult(AiChatActions.Response, new NodeResponse
+        {
+            Disposition = NodeResponseDispositions.Answer,
+            Text = "Answered both questions in one turn."
+        });
+
+        var worker = new AdminAiWorker(
+            GetRequiredService<IServiceScopeFactory>(),
+            GetRequiredService<ILogger<AdminAiWorker>>());
+        AdminAiClaim? claim;
+        await using (claim = await worker.TryClaimAsync(ct))
+        {
+            Assert.NotNull(claim);
+            Assert.Equal(stored.Messages[1], claim.SourceTurnId);
+            Assert.True(await worker.ProcessAsync(claim, ct));
+        }
+
+        var write = Assert.Single(workerPlane.Writes);
+        var send = Assert.IsType<SendMessage>(write.Command);
+        Assert.Equal("Answered both questions in one turn.", send.Text);
+        var responseCall = state.Chats.Calls.Single(call => call.Action == AiChatActions.Response);
+        var prompt = PromptText(responseCall);
+        Assert.Contains("First question about color.", prompt, StringComparison.Ordinal);
+        Assert.Contains("Second question about keratin.", prompt, StringComparison.Ordinal);
+        Assert.Null(await worker.TryClaimAsync(ct));
+    }
+
+    [Fact]
     public async Task LiveDmVoiceUsesTranscriptionAndKeepsAudioOutOfModelImages()
     {
         var ct = TestContext.Current.CancellationToken;
@@ -3369,6 +3498,16 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
             owner.TenantId,
             bindingId,
             "customer-fixture",
+            "other-post",
+            "other-post-comment",
+            "OTHER POST SENTINEL",
+            ConversationActors.Customer,
+            observedAt.AddMinutes(-3),
+            ct);
+        _ = await SeedCommentMessageAsync(
+            owner.TenantId,
+            bindingId,
+            "customer-fixture",
             postId,
             "root-comment",
             "What is the public price for this?",
@@ -3499,6 +3638,7 @@ public sealed class BusinessMemoryTests : AbpIntegratedTest<BusinessMemoryTestMo
         Assert.Contains("What is the public price for this?", prompt);
         Assert.Contains("Can you confirm here?", prompt);
         Assert.DoesNotContain("PRIVATE DM SENTINEL", prompt, StringComparison.Ordinal);
+        Assert.DoesNotContain("OTHER POST SENTINEL", prompt, StringComparison.Ordinal);
         var knowledgePrompt = string.Join(
             "\n",
             state.Chats.Calls

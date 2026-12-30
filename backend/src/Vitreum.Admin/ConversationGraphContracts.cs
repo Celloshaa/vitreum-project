@@ -201,6 +201,7 @@ public sealed class SelectedNodeResult
     public SelectedNodeOutcome? Outcome { get; set; }
 
     [JsonPropertyName("response")]
+    [System.ComponentModel.Description("Required for succeeded and no_op results: disposition answer or clarify with nonempty text, or no_reply with null text only when silence is required.")]
     public NodeResponse? Response { get; set; }
 
     [JsonPropertyName("missingFields")]
